@@ -69,8 +69,8 @@
                         <div id="lines" class="px-5 py-2"></div>
                         <div id="totals" class="px-5 py-4 border-t border-slate-100 space-y-2 sm-td"></div>
                         <div class="px-5 pb-5 space-y-2"><span id="eLines" class="f-err"></span>
-                            <button type="button" onclick="save(true)" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-check"></i>រក្សាទុក និងបញ្ជាក់</button>
-                            <button type="button" onclick="save(false)" class="w-full h-11 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold">រក្សាទុកជាព្រាង</button></div>
+                            <button id="saveConfirmBtn" type="button" onclick="save(true)" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-check"></i>រក្សាទុក និងបញ្ជាក់</button>
+                            <button id="saveDraftBtn" type="button" onclick="save(false)" class="w-full h-11 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold">រក្សាទុកជាព្រាង</button></div>
                     </section>
                 </div>
             </div>
@@ -143,7 +143,15 @@
             if (confirmNow) opsConfirmInvoice(inv.id);
             location.href = `view-invoice.html?id=${inv.id}`;
         }
-        document.addEventListener('DOMContentLoaded', () => { document.getElementById('date').value = opsToday(); syncDue(); renderCust(); renderPicker(); renderLines(); });
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!opsCan('invoice.confirm')) {
+                document.getElementById('saveConfirmBtn').classList.add('hidden');
+                const draftBtn = document.getElementById('saveDraftBtn');
+                draftBtn.className = 'w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2';
+                draftBtn.innerHTML = '<i class="fas fa-file-pen"></i>រក្សាទុកជាព្រាង (រង់ចាំបញ្ជាក់)';
+            }
+            document.getElementById('date').value = opsToday(); syncDue(); renderCust(); renderPicker(); renderLines();
+        });
     </script>
 </body>
 </html>

@@ -673,10 +673,10 @@ function opsRoleSeed() {
         { id: 'waiter', name: 'អ្នករត់តុ', scope: 'own', perms: P('table.serve'), limits: { discount: 0, refund: 0, adjust: 0 }, staffRole: 'waiter' },
         { id: 'kitchen', name: 'ផ្ទះបាយ · ចុងភៅ', scope: 'own', perms: P('kitchen.view kitchen.waste stock.view stock.count'), limits: { discount: 0, refund: 0, adjust: 0 }, staffRole: 'kitchen' },
         { id: 'storekeeper', name: 'អ្នកថែឃ្លាំង', scope: 'own', perms: P('stock.view stock.receive stock.count stock.transfer'), limits: { discount: 0, refund: 0, adjust: 20 }, staffRole: 'storekeeper' },
-        { id: 'purchaser', name: 'អ្នកទិញ', scope: 'all', perms: P('stock.view po.create stock.receive'), limits: { discount: 0, refund: 0, adjust: 0 } },
-        { id: 'sales', name: 'អ្នកលក់ដុំ និងអនឡាញ', scope: 'some', perms: P('online.accept delivery.assign invoice.create payment.receive stock.view report.sales'), limits: { discount: 10, refund: 0, adjust: 0 }, staffRole: 'sales' },
+        { id: 'purchaser', name: 'អ្នកបញ្ជាទិញ', scope: 'all', perms: P('stock.view po.create stock.receive'), limits: { discount: 0, refund: 0, adjust: 0 }, staffRole: 'purchaser' },
+        { id: 'sales', name: 'អ្នកលក់', scope: 'some', perms: P('online.accept delivery.assign invoice.create payment.receive stock.view report.sales'), limits: { discount: 10, refund: 0, adjust: 0 }, staffRole: 'sales' },
         { id: 'rider', name: 'អ្នកដឹកជញ្ជូន', scope: 'own', perms: P('delivery.deliver'), limits: { discount: 0, refund: 0, adjust: 0 }, staffRole: 'delivery' },
-        { id: 'finance', name: 'ហិរញ្ញវត្ថុ', scope: 'all', perms: P('invoice.confirm payment.receive payment.void bill.pay cod.settle cost.view report.sales audit.view'), limits: { discount: 0, refund: 1000, adjust: 0 } }
+        { id: 'finance', name: 'ហិរញ្ញវត្ថុ', scope: 'all', perms: P('invoice.confirm payment.receive payment.void bill.pay cod.settle cost.view report.sales audit.view'), limits: { discount: 0, refund: 1000, adjust: 0 }, staffRole: 'finance' }
     ];
 }
 function opsRoles() {
@@ -878,11 +878,11 @@ function opsCloseBadge() { return opsBranchCfg().stock === 'recipeDaily' && !ops
         return;
     }
     if (document.body) document.body.id = roleConfig(role).portal || 'posPortal';
-    // អ្នកគ្រប់គ្រង និងម្ចាស់អាជីវកម្ម៖ ផ្ទុកទិន្នន័យសមស្របសម្រាប់ផ្លាក និងការជូនដំណឹង · តួនាទីផ្សេងមិនផ្ទុកទិន្នន័យថ្លៃដើមទេ
-    if ((role === 'manager' || role === 'admin') && typeof mgrAllSales !== 'function') {
+    // ផ្ទុកទិន្នន័យសមស្របតាមតួនាទីសម្រាប់ផ្លាក និងការជូនដំណឹង · តួនាទីគ្មាន cost.view មិនផ្ទុក admin-data.js ទេ
+    if (['manager', 'admin', 'sales', 'purchaser', 'finance', 'storekeeper'].includes(role) && typeof mgrAllSales !== 'function') {
         document.write('<script src="../../shared/scripts/manager-data.js"><' + '/script>');
     }
-    if (role === 'admin' && typeof unconfirmedStockInCount !== 'function') {
+    if (['admin', 'finance'].includes(role) && typeof unconfirmedStockInCount !== 'function') {
         document.write('<script src="../../shared/scripts/admin-data.js"><' + '/script>');
     }
 })();
@@ -922,7 +922,7 @@ function opsPersonName(id) { return id ? ((typeof personName === 'function' && p
 /* សិទ្ធិរបស់អ្នកចូលប្រើ (គំរូ)៖ ភ្ជាប់តួនាទីពី ROLE_REGISTRY → តួនាទីសិទ្ធិលម្អិត · ប្រព័ន្ធពិតពិនិត្យនៅម៉ាស៊ីនមេ */
 function opsMyRole() {
     const r = typeof SESSION !== 'undefined' && SESSION ? roleOf(SESSION.userId) : 'cashier';
-    const fallback = { admin: 'owner', manager: 'branch_manager', cashier: 'cashier', kitchen: 'kitchen', delivery: 'rider', waiter: 'waiter', sales: 'sales', storekeeper: 'storekeeper' }[r] || 'cashier';
+    const fallback = { admin: 'owner', manager: 'branch_manager', cashier: 'cashier', sales: 'sales', purchaser: 'purchaser', finance: 'finance', kitchen: 'kitchen', delivery: 'rider', waiter: 'waiter', storekeeper: 'storekeeper' }[r] || 'cashier';
     return opsRoles().find(x => x.staffRole === r) || opsRoleById(fallback);
 }
 function opsCan(perm) { const r = opsMyRole(); return !!(r && r.perms.includes(perm)); }

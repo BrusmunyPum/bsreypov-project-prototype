@@ -154,18 +154,60 @@ const PORTAL_CONFIGS = {
     },
     salesPortal: {
         sidebarV2: true,
-        title: 'អ្នកលក់អនឡាញ',
-        roleName: 'អ្នកលក់អនឡាញ',
-        roleIcon: 'mdi:send-outline',
+        title: 'ផ្ទាំងការលក់',
+        roleName: 'អ្នកលក់',
+        roleIcon: 'mdi:briefcase-outline',
         userInitials: 'លក',
-        userName: 'អ្នកលក់អនឡាញ',
-        userRole: 'អ្នកលក់អនឡាញ',
-        policyNote: 'ទទួលការកម្មង់អនឡាញ ចាត់អ្នកដឹក និងគ្រប់គ្រងវិក្កយបត្រលក់។',
+        userName: 'អ្នកលក់',
+        userRole: 'អ្នកលក់',
+        policyNote: 'បង្កើតវិក្កយបត្រលក់ គ្រប់គ្រងអតិថិជន ទទួលការកម្មង់អនឡាញ ទទួលប្រាក់ និងពិនិត្យស្តុក · ការបញ្ជាក់វិក្កយបត្រ និងលុបការបង់ធ្វើដោយអ្នកគ្រប់គ្រង ឬហិរញ្ញវត្ថុ។',
         nav: [
-            { group: 'ការកម្មង់ និងដឹកជញ្ជូន', id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
+            { group: 'ការលក់', id: 'invoices', label: 'វិក្កយបត្រលក់', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
+            { id: 'customers', label: 'បញ្ជីអតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html' },
+            { id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
             { id: 'delivery', label: 'ដឹកជញ្ជូន', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
-            { group: 'លក់ដុំ', id: 'invoices', label: 'វិក្កយបត្រលក់', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
-            { id: 'customers', label: 'អតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html', ops: 'invoices' }
+            { group: 'ស្តុក និងរបាយការណ៍', id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', badgeFn: 'mgrLowStockCount', badgeTone: 'amber' },
+            { id: 'reports', label: 'របាយការណ៍លក់', icon: 'mdi:chart-box-outline', href: 'manager/reports/sales-report.html' }
+        ]
+    },
+    purchaserPortal: {
+        sidebarV2: true,
+        title: 'ផ្ទាំងបញ្ជាទិញ',
+        roleName: 'អ្នកបញ្ជាទិញ',
+        roleIcon: 'mdi:cart-arrow-down',
+        userInitials: 'ទញ',
+        userName: 'អ្នកបញ្ជាទិញ',
+        userRole: 'អ្នកបញ្ជាទិញ',
+        policyNote: 'បង្កើតការបញ្ជាទិញ គ្រប់គ្រងអ្នកផ្គត់ផ្គង់ ពិនិត្យទំនិញជិតអស់ និងទទួលទំនិញចូលស្តុក · ការបង់ប្រាក់ឱ្យអ្នកផ្គត់ផ្គង់ធ្វើដោយហិរញ្ញវត្ថុ ឬម្ចាស់អាជីវកម្ម។',
+        nav: [
+            { group: 'ការទិញ', id: 'purchase', label: 'បញ្ជាទិញ', icon: 'mdi:cart-arrow-down', href: 'manager/purchase/purchase-orders.html', badgeFn: 'lateOrderCount', badgeTone: 'amber' },
+            { id: 'suppliers', label: 'អ្នកផ្គត់ផ្គង់', icon: 'mdi:truck-outline', href: 'manager/suppliers/suppliers.html' },
+            { group: 'ស្តុកទំនិញ', id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', badgeFn: 'mgrLowStockCount', badgeTone: 'amber' },
+            { id: 'stock-history', label: 'ប្រវត្តិស្តុក', icon: 'mdi:history', href: 'manager/stock-history/stock-history.html' }
+        ]
+    },
+    financePortal: {
+        sidebarV2: true,
+        title: 'ផ្ទាំងហិរញ្ញវត្ថុ',
+        roleName: 'ហិរញ្ញវត្ថុ',
+        roleIcon: 'mdi:file-document-check-outline',
+        userInitials: 'ហវ',
+        userName: 'ហិរញ្ញវត្ថុ',
+        userRole: 'ហិរញ្ញវត្ថុ',
+        policyNote: 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ បញ្ជាក់វិក្កយបត្រលក់ លុបការបង់ដែលកត់ខុស ទទួលប្រាក់ COD បញ្ជាក់ថ្លៃដើម និងពិនិត្យរបាយការណ៍ · មិនកែបុគ្គលិក តម្លៃ ឬការកំណត់ប្រព័ន្ធ។',
+        nav: [
+            { group: 'ការទូទាត់', id: 'bills', label: 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់', icon: 'mdi:file-document-multiple-outline', href: 'admin/bills/bills.html', badgeFn: 'opsBillDueCount', badgeTone: 'amber' },
+            { id: 'invoices', label: 'វិក្កយបត្រលក់', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
+            { id: 'customers', label: 'អតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html', ops: 'invoices' },
+            { id: 'delivery', label: 'ប្រាក់ពីអ្នកដឹក (COD)', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
+            { id: 'cash', label: 'ចលនាសាច់ប្រាក់', icon: 'mdi:safe', href: 'manager/cash/cash.html', badgeFn: 'mgrPendingDropCount', badgeTone: 'amber' },
+            { group: 'ថ្លៃដើម និងរបាយការណ៍', id: 'stock-in', label: 'បញ្ជាក់ថ្លៃដើមស្តុកចូល', icon: 'mdi:truck-check-outline', href: 'admin/stock/stock-in.html', badgeFn: 'unconfirmedStockInCount', badgeTone: 'amber' },
+            { id: 'reports', label: 'ចំណូល និងប្រាក់ចំណេញ', icon: 'mdi:finance', href: 'admin/reports/profit-report.html' },
+            { id: 'sales-report', label: 'របាយការណ៍លក់', icon: 'mdi:chart-box-outline', href: 'manager/reports/sales-report.html' },
+            { id: 'stock-value', label: 'តម្លៃស្តុកសរុប', icon: 'mdi:chart-pie', href: 'admin/reports/stock-value.html' },
+            { id: 'shrinkage', label: 'ការខាតបង់ស្តុក', icon: 'mdi:package-variant-closed-remove', href: 'admin/reports/shrinkage.html' },
+            { id: 'daily-variance', label: 'ស្តុកខ្វះប្រចាំថ្ងៃ', icon: 'mdi:scale-unbalanced', href: 'admin/reports/daily-variance.html', ops: 'restaurant' },
+            { group: 'ត្រួតពិនិត្យ', id: 'audit', label: 'កំណត់ហេតុសវនកម្ម', icon: 'mdi:clipboard-text-clock-outline', href: 'admin/audit/audit.html' }
         ]
     },
     stockPortal: {
@@ -246,8 +288,21 @@ function sessionPortalConfig(cfg, portalId) {
 
 /* ស្ថានភាពផ្ទាល់ក្រោមឈ្មោះម៉ាក៖ មានតែអ្នកគិតលុយទេ (វេន និងពេលនៅសល់)
    អ្នកគ្រប់គ្រង និងម្ចាស់ហាងឃើញតួលេខទាំងនេះនៅលើផ្ទាំងគ្រប់គ្រងរួចហើយ */
+/* កំណត់ច្រករបារចំហៀងតាមតួនាទីអ្នកចូលប្រើ៖ តួនាទីឯកទេស (Sales · Purchaser · Finance · Delivery · Storekeeper) ប្រើរបារចំហៀងផ្ទាល់របស់ខ្លួនគ្រប់ទំព័រ */
+function effectivePortalId() {
+    const raw = (document.body && (document.body.dataset.portal || document.body.id)) || 'smPortal';
+    if (typeof SESSION !== 'undefined' && SESSION && !SESSION.control && typeof roleOf === 'function' && typeof roleConfig === 'function') {
+        const role = roleOf(SESSION.userId);
+        if (!['admin', 'manager', 'cashier'].includes(role)) {
+            const p = roleConfig(role).portal;
+            if (p && PORTAL_CONFIGS[p]) return p;
+        }
+    }
+    return raw;
+}
+
 function sidebarStatusHtml() {
-    const portal = document.body.id;
+    const portal = effectivePortalId();
     if (portal === 'posPortal' && typeof currentShift === 'function') {
         const sh = currentShift();
         if (!sh) {
@@ -306,8 +361,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar
 
 /* របារចំហៀងមិនអាចបង្រួមបានទេ (សម្រេចដោយម្ចាស់ផលិតផល) · លើទូរស័ព្ទប្រើថតចល័តជំនួសវិញ */
 
-function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot) {
-    const portalId = document.body.id;
+function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portalIdArg) {
+    const portalId = portalIdArg || effectivePortalId();
 
     let lastGroup = null;
     // multiBranch = បង្ហាញតែហាងដែលមានសាខាច្រើន (ឧ. ផ្ទេរស្តុក)
@@ -341,13 +396,15 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot) {
         managerPortal: 'អ្នកគ្រប់គ្រង',
         posPortal: 'ប្រព័ន្ធគិតលុយ (POS)',
         controlPortal: 'អ្នកគ្រប់គ្រងប្រព័ន្ធ',
+        salesPortal: 'ផ្ទាំងការលក់',
+        purchaserPortal: 'ផ្ទាំងបញ្ជាទិញ',
+        financePortal: 'ផ្ទាំងហិរញ្ញវត្ថុ',
         deliveryPortal: 'ផ្ទាំងដឹកជញ្ជូន',
-        salesPortal: 'អ្នកលក់អនឡាញ',
         stockPortal: 'អ្នកថែឃ្លាំង'
     }[portalId] || cfg.title;
     const canSwitch = (cfg.views || []).length > 1;
     // ចំណុចពណ៌ទិដ្ឋភាព៖ សម្គាល់ទិដ្ឋភាពនីមួយៗ (របារចំហៀងខ្លួនឯងនៅតែអព្យាក្រឹត)
-    const viewOf = { adminPortal: 'admin', managerPortal: 'manager', posPortal: 'cashier', controlPortal: 'control', deliveryPortal: 'manager', salesPortal: 'manager', stockPortal: 'manager' };
+    const viewOf = { adminPortal: 'admin', managerPortal: 'manager', posPortal: 'cashier', controlPortal: 'control', salesPortal: 'manager', purchaserPortal: 'manager', financePortal: 'admin', deliveryPortal: 'manager', stockPortal: 'manager' };
     const dot = id => `<span class="sb-view-dot view-${id}" aria-hidden="true"></span>`;
     const menuItem = (icon, label, attrs, tone) => `<button type="button" ${attrs}
         class="sb-menu-item w-full flex items-center gap-3 px-3 py-2 rounded-md text-left ${tone || ''}">
@@ -406,7 +463,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot) {
                 <div class="sb-divider h-px my-1"></div>
                 ${typeof SESSION !== 'undefined' && SESSION && !SESSION.control && (typeof roleConfig !== 'function' || roleConfig(roleOf(SESSION.userId)).multiApp) ? menuItem('mdi:apps', 'ផ្ទាំងកម្មវិធី BMS', `onclick="location.href='${roleRoot}/apps/home/home.html'"`) : ''}
                 ${(cfg.views || []).filter(v => !v.current).map(v => menuItem(v.icon, `ប្តូរទៅ${v.label}`, `onclick="location.href='${roleRoot}/${v.href}'"`)).join('')}
-                ${typeof SESSION !== 'undefined' && SESSION && !SESSION.control && typeof shopBranches === 'function' && shopBranches().length > 1 && roleOf(SESSION.userId) === 'admin'
+                ${typeof SESSION !== 'undefined' && SESSION && !SESSION.control && typeof shopBranches === 'function' && shopBranches().length > 1 && (typeof roleConfig === 'function' ? roleConfig(roleOf(SESSION.userId)).allBranches : roleOf(SESSION.userId) === 'admin')
                     ? menuItem('mdi:source-branch', `ប្តូរសាខា · ${escapeText(MERCHANT.branch)}`, `onclick="location.href='${roleRoot}/index.html?branch=1'"`) : ''}
                 ${portalId !== 'controlPortal' ? menuItem('mdi:lifebuoy', 'ជំនួយ និងទំនាក់ទំនង', 'onclick="closeSidebarMenus(); showSupportInfo()"') : ''}
                 ${menuItem('mdi:theme-light-dark', 'ទម្រង់ភ្លឺ ឬងងឹត', 'onclick="toggleDarkMode(); closeSidebarMenus()"')}
@@ -612,7 +669,7 @@ function renderPortalHeader() {
     const host = document.getElementById('headerHost');
     if (!host) return;
 
-    const portalId = document.body.dataset.portal || document.body.id || 'smPortal';
+    const portalId = effectivePortalId();
     const cfg = PORTAL_CONFIGS[portalId] || PORTAL_CONFIGS.smPortal;
     const title = host.dataset.title || '';
     const subtitle = host.dataset.subtitle || '';
@@ -670,14 +727,17 @@ function renderPortalSidebar() {
     const host = document.getElementById('sidebarHost');
     if (!host) return;
 
-    const portalId = document.body.dataset.portal || document.body.id || 'smPortal';
+    const portalId = effectivePortalId();
     const cfg = PORTAL_CONFIGS[portalId] || PORTAL_CONFIGS.smPortal;
     const roleRoot = getRoleRoot();
     const activeId = document.body.dataset.active || '';
     const sharedRoot = `${roleRoot}/shared`;
 
     if (cfg.sidebarV2) {
-        renderPortalSidebarV2(host, sessionPortalConfig(cfg, portalId), roleRoot, activeId, sharedRoot);
+        let resolvedActive = activeId;
+        if (portalId === 'financePortal' && activeId === 'reports' && location.pathname.includes('/manager/reports/')) resolvedActive = 'sales-report';
+        if (portalId === 'purchaserPortal' && location.pathname.includes('/manager/suppliers/')) resolvedActive = 'suppliers';
+        renderPortalSidebarV2(host, sessionPortalConfig(cfg, portalId), roleRoot, resolvedActive, sharedRoot, portalId);
         refreshSidebarStatus();
         setInterval(refreshSidebarStatus, 60000);
         return;

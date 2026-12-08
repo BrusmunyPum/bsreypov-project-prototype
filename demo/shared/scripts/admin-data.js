@@ -858,7 +858,7 @@ function getStaffCompensation(id) {
         phone: '012 345 678',
         joinedDate: '2026-01-01',
         payType: 'monthly',
-        baseSalaryUSD: id.startsWith('ADM') ? 0 : id.startsWith('MGR') ? 450 : id.startsWith('KIT') ? 280 : id.startsWith('DEL') ? 260 : 250,
+        baseSalaryUSD: id.startsWith('ADM') ? 0 : id.startsWith('MGR') ? 450 : id.startsWith('FIN') ? 420 : id.startsWith('PUR') ? 350 : id.startsWith('SLS') ? 320 : id.startsWith('KIT') ? 280 : id.startsWith('DEL') ? 260 : 250,
         foodAllowanceUSD: id.startsWith('ADM') ? 0 : 30,
         attendanceBonusUSD: id.startsWith('ADM') ? 0 : 15,
         bankName: 'ABA Bank',

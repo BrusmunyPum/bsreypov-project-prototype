@@ -506,6 +506,9 @@ const STAFF_SEED = [
     { id: 'MGR-02', name: 'ម៉ៅ ស្រីនាង', initials: 'មស', pin: '135791', phone: '089 444 555', email: 'sreynang@digitechkh.com', password: 'sreynang2026', role: 'manager' },
     { id: 'MGR-03', name: 'នួន សុខលី', initials: 'នស', pin: '864201', phone: '011 606 275', email: 'sokly@digitechkh.com', password: 'sokly2026', role: 'manager' },
     { id: 'ADM-01', name: 'ហេង ចាន់ថា', initials: 'ហច', pin: '999999', phone: '012 999 000', email: 'chantha@digitechkh.com', password: 'chantha2026', role: 'admin' },
+    { id: 'SLS-01', name: 'លឹម ស្រីមុំ', initials: 'លស', pin: '515151', phone: '012 710 225', email: 'sales@digitechkh.com', password: 'sales2026', role: 'sales' },
+    { id: 'PUR-01', name: 'គង់ ប៊ុនធឿន', initials: 'គប', pin: '616161', phone: '017 620 334', email: 'purchaser@digitechkh.com', password: 'purchaser2026', role: 'purchaser' },
+    { id: 'FIN-01', name: 'សុខ សុវណ្ណា', initials: 'សស', pin: '717171', phone: '011 830 445', email: 'finance@digitechkh.com', password: 'finance2026', role: 'finance' },
     { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '313131', phone: '012 640 118', email: 'vibol@digitechkh.com', password: 'vibol2026', role: 'delivery', riderId: 'RD-01' },
     { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '323232', phone: '096 771 205', email: 'samnang@digitechkh.com', password: 'samnang2026', role: 'delivery', riderId: 'RD-02' },
     // ម្ចាស់ហាងទីពីរ · ម្ចាស់ម្នាក់ = ហាងមួយ · ទីតាំងច្រើន = សាខា
@@ -646,7 +649,7 @@ const ROLE_REGISTRY = {
         home: 'admin/dashboard/dashboard.html',
         dest: 'ផ្ទាំងម្ចាស់អាជីវកម្ម',
         portal: 'adminPortal',
-        areas: ['admin', 'manager', 'stock', 'invoices', 'online', 'delivery', 'kitchen', 'display'],
+        areas: ['admin', 'bills', 'cost_stock', 'fin_reports', 'audit', 'manager', 'invoices', 'purchase', 'stock', 'stock_view', 'stock_receive', 'cash', 'sales_report', 'online', 'delivery', 'kitchen', 'display'],
         allBranches: true,
         multiApp: true,
         order: 1,
@@ -659,7 +662,7 @@ const ROLE_REGISTRY = {
         home: 'manager/dashboard/dashboard.html',
         dest: 'ផ្ទាំងអ្នកគ្រប់គ្រង',
         portal: 'managerPortal',
-        areas: ['manager', 'stock', 'invoices', 'cashier', 'tables', 'online', 'delivery', 'kitchen', 'display'],
+        areas: ['manager', 'invoices', 'purchase', 'stock', 'stock_view', 'stock_receive', 'cash', 'sales_report', 'cashier', 'tables', 'online', 'delivery', 'kitchen', 'display'],
         allBranches: false,
         multiApp: true,
         order: 2,
@@ -680,6 +683,45 @@ const ROLE_REGISTRY = {
         icon: 'fa-cash-register',
         desc: 'លក់ ទទួលប្រាក់ បើក និងបិទវេននៅប្រព័ន្ធ POS'
     },
+    sales: {
+        label: 'អ្នកលក់',
+        home: 'manager/invoices/invoices.html',
+        dest: 'ផ្ទាំងការលក់',
+        portal: 'salesPortal',
+        areas: ['invoices', 'online', 'delivery', 'stock_view', 'sales_report'],
+        allBranches: false,
+        multiApp: true,
+        order: 4,
+        prefix: 'SLS',
+        icon: 'fa-briefcase',
+        desc: 'វិក្កយបត្រលក់ អតិថិជន ការកម្មង់អនឡាញ ទទួលប្រាក់ និងពិនិត្យស្តុក'
+    },
+    purchaser: {
+        label: 'អ្នកបញ្ជាទិញ',
+        home: 'manager/purchase/purchase-orders.html',
+        dest: 'ផ្ទាំងបញ្ជាទិញ',
+        portal: 'purchaserPortal',
+        areas: ['purchase', 'stock_view', 'stock_receive'],
+        allBranches: true,
+        multiApp: true,
+        order: 5,
+        prefix: 'PUR',
+        icon: 'fa-cart-arrow-down',
+        desc: 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់ គ្រប់គ្រងអ្នកផ្គត់ផ្គង់ និងទទួលទំនិញចូលស្តុក'
+    },
+    finance: {
+        label: 'ហិរញ្ញវត្ថុ',
+        home: 'admin/bills/bills.html',
+        dest: 'ផ្ទាំងហិរញ្ញវត្ថុ',
+        portal: 'financePortal',
+        areas: ['bills', 'invoices', 'cash', 'delivery', 'online', 'cost_stock', 'fin_reports', 'sales_report', 'audit'],
+        allBranches: true,
+        multiApp: true,
+        order: 6,
+        prefix: 'FIN',
+        icon: 'fa-file-invoice-dollar',
+        desc: 'បង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ ផ្ទៀងការបង់ លុបការបង់ខុស COD និងរបាយការណ៍'
+    },
     kitchen: {
         label: 'ផ្ទះបាយ',
         home: 'cashier/display/kitchen.html',
@@ -688,7 +730,7 @@ const ROLE_REGISTRY = {
         areas: ['kitchen'],
         allBranches: false,
         multiApp: false,
-        order: 4,
+        order: 7,
         prefix: 'KIT',
         icon: 'fa-fire-burner',
         desc: 'ទទួលសំបុត្រម្ហូប និងបារភេសជ្ជៈ ប្តូរស្ថានភាពកំពុងធ្វើ និងរួចរាល់'
@@ -701,7 +743,7 @@ const ROLE_REGISTRY = {
         areas: ['delivery', 'online'],
         allBranches: false,
         multiApp: false,
-        order: 5,
+        order: 8,
         prefix: 'DEL',
         icon: 'fa-motorcycle',
         desc: 'ដឹកការកម្មង់ជូនភ្ញៀវ កត់ត្រាដឹកដល់ និងតាមដានប្រាក់ COD'
@@ -714,33 +756,20 @@ const ROLE_REGISTRY = {
         areas: ['tables', 'kitchen'],
         allBranches: false,
         multiApp: false,
-        order: 6,
+        order: 9,
         prefix: 'WTR',
         icon: 'fa-utensils',
         desc: 'បើកតុ កត់ម្ហូប និងបញ្ជូនទៅផ្ទះបាយ'
-    },
-    sales: {
-        label: 'អ្នកលក់អនឡាញ',
-        home: 'ops/online/online-orders.html',
-        dest: 'ផ្ទាំងការកម្មង់អនឡាញ',
-        portal: 'salesPortal',
-        areas: ['online', 'delivery', 'invoices'],
-        allBranches: false,
-        multiApp: true,
-        order: 7,
-        prefix: 'SLS',
-        icon: 'fa-paper-plane',
-        desc: 'ទទួលការកម្មង់អនឡាញ ចាត់អ្នកដឹក និងចេញវិក្កយបត្រលក់'
     },
     storekeeper: {
         label: 'អ្នកថែឃ្លាំង',
         home: 'manager/stock/stock.html',
         dest: 'ផ្ទាំងស្តុកទំនិញ',
         portal: 'stockPortal',
-        areas: ['stock'],
+        areas: ['stock', 'stock_view', 'stock_receive'],
         allBranches: false,
         multiApp: false,
-        order: 8,
+        order: 10,
         prefix: 'STK',
         icon: 'fa-boxes-stacked',
         desc: 'ទទួលទំនិញ រាប់ស្តុក និងផ្ទេរស្តុករវាងសាខា'
@@ -769,6 +798,10 @@ function roleHomeOf(roleOrId) {
 function pathAreaOf(path) {
     const p = String(path || '').replace(/\\/g, '/').split('?')[0];
     if (p.includes('/control/') || p.startsWith('control/')) return 'control';
+    if (p.includes('/admin/bills/') || p.startsWith('admin/bills/')) return 'bills';
+    if (p.includes('/admin/stock/') || p.startsWith('admin/stock/')) return 'cost_stock';
+    if (p.includes('/admin/audit/') || p.startsWith('admin/audit/')) return 'audit';
+    if ((p.includes('/admin/reports/') || p.startsWith('admin/reports/')) && !p.endsWith('/payroll.html')) return 'fin_reports';
     if (p.includes('/admin/') || p.startsWith('admin/')) return 'admin';
     if (p.includes('/cashier/display/kitchen.html') || p === 'cashier/display/kitchen.html') return 'kitchen';
     if (p.includes('/cashier/display/') || p.startsWith('cashier/display/')) return 'display';
@@ -776,8 +809,13 @@ function pathAreaOf(path) {
     if (p.includes('/cashier/') || p.startsWith('cashier/')) return 'cashier';
     if (p.includes('/ops/delivery/') || p.startsWith('ops/delivery/')) return 'delivery';
     if (p.includes('/ops/online/') || p.startsWith('ops/online/')) return 'online';
-    if (p.includes('/manager/stock') || p.startsWith('manager/stock')) return 'stock';
     if (p.includes('/manager/invoices/') || p.startsWith('manager/invoices/') || p.includes('/manager/customers/') || p.startsWith('manager/customers/')) return 'invoices';
+    if (p.includes('/manager/purchase/') || p.startsWith('manager/purchase/') || p.includes('/manager/suppliers/') || p.startsWith('manager/suppliers/')) return 'purchase';
+    if (p.includes('/manager/cash/') || p.startsWith('manager/cash/')) return 'cash';
+    if (p.includes('/manager/reports/') || p.startsWith('manager/reports/')) return 'sales_report';
+    if (p.endsWith('/manager/stock/stock.html') || p === 'manager/stock/stock.html' || p.includes('/manager/stock-history/') || p.startsWith('manager/stock-history/')) return 'stock_view';
+    if (p.endsWith('/manager/stock/create-stock-in.html') || p === 'manager/stock/create-stock-in.html' || p.endsWith('/manager/stock/print-labels.html') || p === 'manager/stock/print-labels.html') return 'stock_receive';
+    if (p.includes('/manager/stock') || p.startsWith('manager/stock')) return 'stock';
     if (p.includes('/manager/') || p.startsWith('manager/')) return 'manager';
     return '';
 }
@@ -909,6 +947,7 @@ function isManagerPage() {
 }
 
 function currentActorId() {
+    if (typeof SESSION !== 'undefined' && SESSION && SESSION.userId) return SESSION.userId;
     return isManagerPage() ? ME_MANAGER : ME_CASHIER;
 }
 
@@ -3900,8 +3939,8 @@ if (CURRENT_SHOP_ID === ACTIVE_SHOP_ID) {
     if (br.phone) MERCHANT.phone = br.phone;
 }
 const ME_CASHIER = SESSION ? SESSION.userId : 'CAS-01';
-// ម្ចាស់ហាងអាចមើលទំព័រអ្នកគ្រប់គ្រង ហើយសម្រេចក្នុងនាមខ្លួនឯង
-const ME_MANAGER = SESSION && (isManagerId(SESSION.userId) || isAdminId(SESSION.userId)) ? SESSION.userId : 'MGR-01';
+// ម្ចាស់អាជីវកម្ម អ្នកគ្រប់គ្រង និងតួនាទីឯកទេស (Sales · Purchaser · Finance) កត់ត្រាសកម្មភាពក្នុងនាមខ្លួនឯង
+const ME_MANAGER = SESSION && !SESSION.control ? SESSION.userId : 'MGR-01';
 const MY_REGISTER = resolveRegister(ME_CASHIER);
 
 /* ការពារទំព័រតាមតួនាទី (ROLE_REGISTRY)៖

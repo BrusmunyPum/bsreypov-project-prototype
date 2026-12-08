@@ -8,9 +8,12 @@ These are the accounts for the static demo (`demo/`). They are fake demo data, n
   2. **System Admin (`អ្នកគ្រប់គ្រងប្រព័ន្ធ`)** → System Admin dashboard (`control/dashboard/dashboard.html`)
   3. **Manager (`អ្នកគ្រប់គ្រង`)** → Manager dashboard (`manager/dashboard/dashboard.html`)
   4. **Cashier (`អ្នកគិតលុយ`)** → POS system (`cashier/terminal/pos-terminal.html`)
-  5. **Kitchen (`ផ្ទះបាយ`)** → Kitchen dashboard (`cashier/display/kitchen.html`)
-  6. **Delivery (`អ្នកដឹកជញ្ជូន`)** → Delivery dashboard (`ops/delivery/delivery.html`)
-  7. **More roles** (e.g., `waiter`, `sales`, `storekeeper`) automatically follow the same `ROLE_REGISTRY` flow.
+  5. **Sales (`អ្នកលក់`)** → Sales dashboard (`manager/invoices/invoices.html` + Customers, Online Orders, Delivery, Stock view, Sales Report)
+  6. **Purchaser (`អ្នកបញ្ជាទិញ`)** → Purchasing dashboard (`manager/purchase/purchase-orders.html` + Suppliers, Stock Receive)
+  7. **Finance (`ហិរញ្ញវត្ថុ`)** → Finance & Payments dashboard (`admin/bills/bills.html` + Sales Invoices / Void Payments, COD Settlement, Cash Safe, Cost Confirmation, Financial Reports, Audit)
+  8. **Kitchen (`ផ្ទះបាយ`)** → Kitchen dashboard (`cashier/display/kitchen.html`)
+  9. **Delivery (`អ្នកដឹកជញ្ជូន`)** → Delivery dashboard (`ops/delivery/delivery.html`)
+  10. **More roles** (e.g., `waiter`, `storekeeper`) automatically follow the same `ROLE_REGISTRY` flow.
 - **Optional POS till / PIN mode:** By default the login page opens in normal BMS web mode (no till lock; every role can sign in). To test fast 6-digit PIN login on a POS register, open "ព័ត៌មានសម្រាប់គំរូសាកល្បង" on the login page and pick a till (e.g., `POS-01`).
 
 ## Rules to know before you sign in
@@ -59,6 +62,14 @@ Tills: សាខាកណ្តាល ភ្នំពេញ POS-01 to POS-03 · 
 | ផល ស្រីនិច | `sreynich` | sreynich@digitechkh.com | 088 913 274 | `sreynich2026` | `161616` | សាខាសែនសុខ |
 | រស់ វិចិត្រ | `vichet` | vichet@digitechkh.com | 069 420 583 | `vichet2026` | `171717` | សាខាសែនសុខ |
 
+### Sales, Purchasing & Finance
+
+| Role | Name | Username | Email | Phone | Password | PIN | Scope |
+|---|---|---|---|---|---|---|---|
+| Sales | លឹម ស្រីមុំ | `sales` | sales@digitechkh.com | 012 710 225 | `sales2026` | `515151` | សាខាកណ្តាល ភ្នំពេញ |
+| Purchaser | គង់ ប៊ុនធឿន | `purchaser` | purchaser@digitechkh.com | 017 620 334 | `purchaser2026` | `616161` | All branches |
+| Finance | សុខ សុវណ្ណា | `finance` | finance@digitechkh.com | 011 830 445 | `finance2026` | `717171` | All branches |
+
 ### Delivery
 
 | Name | Username | Email | Phone | Password | PIN | Branch |
@@ -98,7 +109,10 @@ This account manages subscribed shops, plans and billing. It can only sign in on
 | 2. System Admin (`អ្នកគ្រប់គ្រងប្រព័ន្ធ`) | `admin` / `control2026` | System Admin Dashboard (`control/dashboard/dashboard.html`) |
 | 3. Manager (`អ្នកគ្រប់គ្រង`) | `vanna` / `vanna2026` (or `sopheak.coffee` / `sopheak2026`) | Manager Dashboard (`manager/dashboard/dashboard.html`) |
 | 4. Cashier (`អ្នកគិតលុយ`) | `makara` / `makara2026` (or `sreypich.coffee` / `sreypich2026`) | POS System (`cashier/terminal/pos-terminal.html`) |
-| 5. Kitchen (`ផ្ទះបាយ`) | `kitchen.coffee` / `kitchen2026` | Kitchen Dashboard (`cashier/display/kitchen.html`) |
-| 6. Delivery (`អ្នកដឹកជញ្ជូន`) | `vibol` / `vibol2026` (or `delivery.coffee` / `delivery2026`) | Delivery Dashboard (`ops/delivery/delivery.html`) |
+| 5. Sales (`អ្នកលក់`) | `sales` / `sales2026` | Sales Dashboard (`manager/invoices/invoices.html`) |
+| 6. Purchaser (`អ្នកបញ្ជាទិញ`) | `purchaser` / `purchaser2026` | Purchasing Dashboard (`manager/purchase/purchase-orders.html`) |
+| 7. Finance (`ហិរញ្ញវត្ថុ`) | `finance` / `finance2026` | Finance Dashboard (`admin/bills/bills.html`) |
+| 8. Kitchen (`ផ្ទះបាយ`) | `kitchen.coffee` / `kitchen2026` | Kitchen Dashboard (`cashier/display/kitchen.html`) |
+| 9. Delivery (`អ្នកដឹកជញ្ជូន`) | `vibol` / `vibol2026` (or `delivery.coffee` / `delivery2026`) | Delivery Dashboard (`ops/delivery/delivery.html`) |
 
 If the owner or a staff member changes a password or PIN inside the demo, the new value is used. To get back to the values above, click "ទិន្នន័យថ្មី" (reset data) on the guide page.

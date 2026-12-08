@@ -48,7 +48,7 @@
 
             <div class="w-full space-y-5">
                 <div id="kpis" class="ctl-kpis"></div>
-                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between"><div id="tabs"></div><a href="create-invoice.html" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>វិក្កយបត្រថ្មី</a></div>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between"><div id="tabs"></div><a id="newInvoiceBtn" href="create-invoice.html" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>វិក្កយបត្រថ្មី</a></div>
                     <div id="list" class="overflow-x-auto"></div></section>
             </div>
         </main>
@@ -76,6 +76,8 @@
                 + opsKpi('ទទួលខែនេះ', fmtUSD(collected), 'ការបង់ពីអតិថិជន');
             const tabs = [{ id: 'open', label: 'មិនទាន់បង់គ្រប់', count: open.length }, { id: 'overdue', label: 'ហួសកំណត់', count: od.length, warn: od.length > 0 }, { id: 'draft', label: 'ព្រាង', count: all.filter(i => i.status === 'draft').length }, { id: 'paid', label: 'បង់គ្រប់' }, { id: 'all', label: 'ទាំងអស់' }];
             document.getElementById('tabs').innerHTML = opsTabsBar(tabs, tab, 'setTab');
+            const newBtn = document.getElementById('newInvoiceBtn');
+            if (newBtn) newBtn.classList.toggle('hidden', !opsCan('invoice.create'));
             const rows = tab === 'open' ? open : tab === 'all' ? all : all.filter(i => st(i) === tab);
             document.getElementById('list').innerHTML = rows.length ? `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">លេខ</th><th class="text-left px-3 py-2.5 font-medium">អតិថិជន</th><th class="text-left px-3 py-2.5 font-medium">ថ្ងៃ</th><th class="text-left px-3 py-2.5 font-medium">ផុតកំណត់</th><th class="text-right px-3 py-2.5 font-medium">សរុប</th><th class="text-right px-3 py-2.5 font-medium">នៅជំពាក់</th><th class="text-left px-5 py-2.5 font-medium">ស្ថានភាព</th></tr></thead>
                 <tbody class="divide-y divide-slate-100">${rows.map(i => { const s = opsInvoiceState(i); const c = opsCustomerById(i.customerId) || { name: '—' }; return `<tr onclick="location.href='view-invoice.html?id=${i.id}'" class="sm-td cursor-pointer hover:bg-slate-50/70"><td class="px-5 py-3 sm-figure font-medium">${i.no}</td><td class="px-3 py-3">${escapeText(c.name)}</td><td class="px-3 py-3 text-slate-600">${fmtKhDate(i.date)}</td>

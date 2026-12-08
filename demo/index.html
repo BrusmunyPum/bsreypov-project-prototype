@@ -1,262 +1,801 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="km">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) - ចូលប្រើ</title>
-    <link rel="icon" type="image/png" href="shared/assets/favicon.png">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម</title>
+    <link rel="icon" type="image/png" href="shared/assets/favicon.png" />
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
     <script>
-        tailwind.config = {
-            theme: { extend: { colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46" }, fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] } } }
-        }
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              blue: {
+                50: "#ecfdf5",
+                100: "#d1fae5",
+                200: "#a7f3d0",
+                300: "#6ee7b7",
+                400: "#34d399",
+                500: "#059669",
+                600: "#047857",
+                700: "#065f46",
+                800: "#064e3b",
+                900: "#053d30",
+                950: "#022c22",
+              },
+              slate: {
+                50: "#fafafa",
+                100: "#f4f4f4",
+                200: "#e7e7e7",
+                300: "#d4d4d4",
+                400: "#a2a2a2",
+                500: "#737373",
+                600: "#545454",
+                700: "#404040",
+                800: "#292929",
+                900: "#171717",
+                950: "#070707",
+              },
+              primary: "#047857",
+              "primary-dark": "#065f46",
+            },
+            fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] },
+          },
+        },
+      };
     </script>
-    <link rel="stylesheet" href="shared/styles/custom.css">
-    <link rel="stylesheet" href="shared/styles/portal.css">
+    <link rel="stylesheet" href="shared/styles/custom.css" />
+    <link rel="stylesheet" href="shared/styles/portal.css" />
     <style>
-        /* ទំព័រចូលប្រើ — សរសេរជាទម្រង់ភ្លឺ · ទម្រង់ងងឹតមកពី custom.css (html.dark) */
-        .kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border: 1px solid #d4d4d4; border-bottom-width: 2px; border-radius: 5px; background: #fff; color: #545454; font-size: 12px !important; font-weight: 600; }
-        html.dark .kbd { background: #171717; border-color: #404040; color: #d4d4d4; }
-        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
-        .login-card { background: #ffffff; }
-        /* ជួរម៉ាកខាងលើគ្មានរបារ ទាំងទម្រង់ភ្លឺ និងងងឹត (custom.css ដាក់ផ្ទៃ និងបន្ទាត់លើ header) */
-        html.dark body#loginPortal { background: #111111 !important; }
-        #loginPortal > header { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-        html:not(.dark) .lock-art { mix-blend-mode: multiply; }
-        .spin { animation: spin .7s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
-        @media (max-width: 1023px) { .login-card { min-height: 0; max-width: 440px; } }
-        html.dark .login-card { background: #171717; border-color: #292929 !important; }
-        /* រូបភាពមានផ្ទៃសស្រអាប់ · ទម្រង់ភ្លឺលាយចូលផ្ទាំង កុំឱ្យឃើញប្រអប់ */
-        /* រូបភាពតាមទម្រង់៖ ភ្លឺ = pos-login.jpg · ងងឹត = pos-login-dark.jpg (ផ្ទៃពណ៌ខៀវងងឹតដូចរូប) */
-        .lock-art-dark { display: none; }
-        html.dark .lock-art-light { display: none; }
-        html.dark .lock-art-dark { display: block; }
-        html.dark .lock-art-wrap { background: #141414; border-color: #292929 !important; }
-        html.dark .lock-art-wrap #todayLine { background: rgba(20,20,20,.6) !important; border-color: rgba(255,255,255,.12) !important; }
-        .field { height: 52px; font-size: 16px !important; }
-        .pin-digit { font-size: 24px !important; }
-        .pin-key { transition: background-color .12s ease, border-color .12s ease, transform .08s ease; }
-        .pin-key:not(:disabled):hover { border-color: #a2a2a2; }
-        .pin-key.pressed { animation: keyPress .16s ease; }
-        @keyframes keyPress { 50% { transform: scale(.95); background: #f4f4f4; } }
-        .pin-dot { transition: background-color .12s ease, transform .12s ease; }
-        .pin-dot.filled { transform: scale(1.1); }
-        html.dark .pin-key.bg-white { background: #171717; border-color: #333 !important; color: #fafafa; }
-        html.dark .pin-key.bg-slate-50 { background: #1f1f1f; color: #a2a2a2; }
-        .field:focus { outline: none; border-color: #047857 !important; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
-        .field.is-error { border-color: #fb7185 !important; }
-        html.dark .field.is-error { border-color: #f43f5e !important; }
-        #loginBtn:focus-visible { outline: 3px solid #34d399; outline-offset: 2px; }
-        @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-        .shake { animation: shake .35s ease; }
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-        .fade-up { animation: fadeUp .2s ease; }
-
-        /* ផ្ទាំងចាប់ផ្តើម៖ ឡូហ្គោហាង (បញ្ជរ) ឬសញ្ញាប្រព័ន្ធ · ឈ្មោះ · បញ្ជរណា · របារផ្ទុក
-           សរសេរជាទម្រង់ភ្លឺ · ទម្រង់ងងឹតនៅខាងក្រោម · មាតិកាបំពេញមុនបង្ហាញ (គ្មានការលោតឈ្មោះ ឬឡូហ្គោ) */
-        #splash { position: fixed; inset: 0; z-index: 100; background: #fafafa; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .35s ease, visibility .35s ease; }
-        html.dark #splash { background: #111111; }
-        #splash.splash-out { opacity: 0; visibility: hidden; }
-        .splash-center { display: flex; flex-direction: column; align-items: center; gap: 36px; padding: 0 24px; }
-        .splash-brandrow { display: flex; align-items: center; gap: 18px; opacity: 0; }
-        .splash-brandrow.ready { animation: splashIn .45s cubic-bezier(.2,.8,.2,1) both; }
-        .splash-tile { width: 76px; height: 76px; border-radius: 20px; background: #fff; border: 1px solid #e7e7e7; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); display: flex; align-items: center; justify-content: center; padding: 10px; flex-shrink: 0; }
-        html.dark .splash-tile { background: #fff; border-color: #292929; box-shadow: none; }
-        .splash-tile.plain { padding: 0; border: 0; background: transparent; box-shadow: none; }
-        .splash-tile img { width: 100%; height: 100%; object-fit: contain; border-radius: 14px; }
-        .splash-name { font-size: 30px !important; line-height: 1.2; font-weight: 700; color: #171717; max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        html.dark .splash-name { color: #fafafa; }
-        .splash-sub { margin-top: 6px; color: #737373; }
-        html.dark .splash-sub { color: #a2a2a2; }
-        .splash-bar { position: relative; width: 168px; height: 3px; border-radius: 9999px; background: rgba(4,120,87,.14); overflow: hidden; }
-        html.dark .splash-bar { background: rgba(255,255,255,.1); }
-        .splash-bar span { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: inherit; background: #047857; animation: splashBar 1.1s cubic-bezier(.4,0,.2,1) infinite; }
-        html.dark .splash-bar span { background: #34d399; }
-        .splash-foot { position: absolute; bottom: 32px; color: #a2a2a2; }
-        html.dark .splash-foot { color: #737373; }
-        @keyframes splashIn { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
-        @keyframes splashBar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
-        @media (max-width: 480px) { .splash-tile { width: 60px; height: 60px; border-radius: 16px; } .splash-name { font-size: 24px !important; } }
-        @media (prefers-reduced-motion: reduce) {
-            .splash-brandrow.ready, .fade-up, .shake { animation: none; opacity: 1; }
-            .splash-bar span { animation: none; width: 100%; opacity: .5; }
-            #splash { transition: none; }
+      /* ទំព័រចូលប្រើ — សរសេរជាទម្រង់ភ្លឺ · ទម្រង់ងងឹតមកពី custom.css (html.dark) */
+      .kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        border: 1px solid #d4d4d4;
+        border-bottom-width: 2px;
+        border-radius: 5px;
+        background: #fff;
+        color: #545454;
+        font-size: 12px !important;
+        font-weight: 600;
+      }
+      html.dark .kbd {
+        background: #171717;
+        border-color: #404040;
+        color: #d4d4d4;
+      }
+      /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+      .login-card {
+        background: #ffffff;
+      }
+      /* ជួរម៉ាកខាងលើគ្មានរបារ ទាំងទម្រង់ភ្លឺ និងងងឹត (custom.css ដាក់ផ្ទៃ និងបន្ទាត់លើ header) */
+      html.dark body#loginPortal {
+        background: #111111 !important;
+      }
+      #loginPortal > header {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+      }
+      html:not(.dark) .lock-art {
+        mix-blend-mode: multiply;
+      }
+      .spin {
+        animation: spin 0.7s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
         }
+      }
+      @media (max-width: 1023px) {
+        .login-card {
+          min-height: 0;
+          max-width: 440px;
+        }
+      }
+      html.dark .login-card {
+        background: #171717;
+        border-color: #292929 !important;
+      }
+      /* រូបភាពមានផ្ទៃសស្រអាប់ · ទម្រង់ភ្លឺលាយចូលផ្ទាំង កុំឱ្យឃើញប្រអប់ */
+      /* រូបភាពតាមទម្រង់៖ ភ្លឺ = pos-login.jpg · ងងឹត = pos-login-dark.jpg (ផ្ទៃពណ៌ខៀវងងឹតដូចរូប) */
+      .lock-art-dark {
+        display: none;
+      }
+      html.dark .lock-art-light {
+        display: none;
+      }
+      html.dark .lock-art-dark {
+        display: block;
+      }
+      html.dark .lock-art-wrap {
+        background: #141414;
+        border-color: #292929 !important;
+      }
+      html.dark .lock-art-wrap #todayLine {
+        background: rgba(20, 20, 20, 0.6) !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+      }
+      .field {
+        height: 52px;
+        font-size: 16px !important;
+      }
+      .pin-digit {
+        font-size: 24px !important;
+      }
+      .pin-key {
+        transition:
+          background-color 0.12s ease,
+          border-color 0.12s ease,
+          transform 0.08s ease;
+      }
+      .pin-key:not(:disabled):hover {
+        border-color: #a2a2a2;
+      }
+      .pin-key.pressed {
+        animation: keyPress 0.16s ease;
+      }
+      @keyframes keyPress {
+        50% {
+          transform: scale(0.95);
+          background: #f4f4f4;
+        }
+      }
+      .pin-dot {
+        transition:
+          background-color 0.12s ease,
+          transform 0.12s ease;
+      }
+      .pin-dot.filled {
+        transform: scale(1.1);
+      }
+      html.dark .pin-key.bg-white {
+        background: #171717;
+        border-color: #333 !important;
+        color: #fafafa;
+      }
+      html.dark .pin-key.bg-slate-50 {
+        background: #1f1f1f;
+        color: #a2a2a2;
+      }
+      .field:focus {
+        outline: none;
+        border-color: #047857 !important;
+        box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.15);
+      }
+      .field.is-error {
+        border-color: #fb7185 !important;
+      }
+      html.dark .field.is-error {
+        border-color: #f43f5e !important;
+      }
+      #loginBtn:focus-visible {
+        outline: 3px solid #34d399;
+        outline-offset: 2px;
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20%,
+        60% {
+          transform: translateX(-8px);
+        }
+        40%,
+        80% {
+          transform: translateX(8px);
+        }
+      }
+      .shake {
+        animation: shake 0.35s ease;
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .fade-up {
+        animation: fadeUp 0.2s ease;
+      }
+
+      /* ផ្ទាំងចាប់ផ្តើម៖ ឡូហ្គោហាង (បញ្ជរ) ឬសញ្ញាប្រព័ន្ធ · ឈ្មោះ · បញ្ជរណា · របារផ្ទុក
+           សរសេរជាទម្រង់ភ្លឺ · ទម្រង់ងងឹតនៅខាងក្រោម · មាតិកាបំពេញមុនបង្ហាញ (គ្មានការលោតឈ្មោះ ឬឡូហ្គោ) */
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: #fafafa;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition:
+          opacity 0.35s ease,
+          visibility 0.35s ease;
+      }
+      html.dark #splash {
+        background: #111111;
+      }
+      #splash.splash-out {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .splash-center {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 36px;
+        padding: 0 24px;
+      }
+      .splash-brandrow {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        opacity: 0;
+      }
+      .splash-brandrow.ready {
+        animation: splashIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      .splash-tile {
+        width: 76px;
+        height: 76px;
+        border-radius: 20px;
+        background: #fff;
+        border: 1px solid #e7e7e7;
+        box-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.04),
+          0 8px 24px rgba(0, 0, 0, 0.06);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+        flex-shrink: 0;
+      }
+      html.dark .splash-tile {
+        background: #fff;
+        border-color: #292929;
+        box-shadow: none;
+      }
+      .splash-tile.plain {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+      }
+      .splash-tile img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: 14px;
+      }
+      .splash-name {
+        font-size: 30px !important;
+        line-height: 1.2;
+        font-weight: 700;
+        color: #171717;
+        max-width: 70vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      html.dark .splash-name {
+        color: #fafafa;
+      }
+      .splash-sub {
+        margin-top: 6px;
+        color: #737373;
+      }
+      html.dark .splash-sub {
+        color: #a2a2a2;
+      }
+      .splash-bar {
+        position: relative;
+        width: 168px;
+        height: 3px;
+        border-radius: 9999px;
+        background: rgba(4, 120, 87, 0.14);
+        overflow: hidden;
+      }
+      html.dark .splash-bar {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .splash-bar span {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 40%;
+        border-radius: inherit;
+        background: #047857;
+        animation: splashBar 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      html.dark .splash-bar span {
+        background: #34d399;
+      }
+      .splash-foot {
+        position: absolute;
+        bottom: 32px;
+        color: #a2a2a2;
+      }
+      html.dark .splash-foot {
+        color: #737373;
+      }
+      @keyframes splashIn {
+        from {
+          opacity: 0;
+          transform: translateY(6px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes splashBar {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(260%);
+        }
+      }
+      @media (max-width: 480px) {
+        .splash-tile {
+          width: 60px;
+          height: 60px;
+          border-radius: 16px;
+        }
+        .splash-name {
+          font-size: 24px !important;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash-brandrow.ready,
+        .fade-up,
+        .shake {
+          animation: none;
+          opacity: 1;
+        }
+        .splash-bar span {
+          animation: none;
+          width: 100%;
+          opacity: 0.5;
+        }
+        #splash {
+          transition: none;
+        }
+      }
     </style>
-</head>
-<body id="loginPortal" data-role-root="." class="min-h-screen bg-slate-50 font-sans text-slate-800 text-[16px] flex flex-col">
-
+  </head>
+  <body
+    id="loginPortal"
+    data-role-root="."
+    class="min-h-screen bg-slate-50 font-sans text-slate-800 text-[16px] flex flex-col"
+  >
     <div id="splash" role="status" aria-label="កំពុងផ្ទុក">
-        <div class="splash-center">
-            <div id="splashBrand" class="splash-brandrow">
-                <span id="splashTile" class="splash-tile"><img id="splashLogo" alt=""></span>
-                <div class="min-w-0">
-                    <p id="splashName" class="splash-name"></p>
-                    <p id="splashSub" class="splash-sub sm-td"></p>
-                </div>
-            </div>
-            <div class="splash-bar" aria-hidden="true"><span></span></div>
+      <div class="splash-center">
+        <div id="splashBrand" class="splash-brandrow">
+          <span id="splashTile" class="splash-tile"
+            ><img id="splashLogo" alt=""
+          /></span>
+          <div class="min-w-0">
+            <p id="splashName" class="splash-name"></p>
+            <p id="splashSub" class="splash-sub sm-td"></p>
+          </div>
         </div>
-        <p class="splash-foot sm-td-sub">អភិវឌ្ឍដោយ DIGITECHKH</p>
+        <div class="splash-bar" aria-hidden="true"><span></span></div>
+      </div>
+      <p class="splash-foot sm-td-sub">អភិវឌ្ឍដោយ DIGITECHKH</p>
     </div>
-
 
     <!-- ជួរម៉ាកខាងលើទំព័រ៖ ម៉ាក និងសាខា · នាឡិកា និងទម្រង់ (គ្មានរបារពណ៌ស) -->
     <header class="h-[72px] px-6 flex-shrink-0 flex items-center gap-3">
-        <!-- ឡូហ្គោ និងឈ្មោះបំពេញដោយស្គ្រីបខាងក្រោម មុនផ្ទាំងចាប់ផ្តើមបាត់ (មិនប្តូររូបក្រោយបង្ហាញ) -->
-        <img id="topLogo" alt="" class="w-10 h-10 object-contain flex-shrink-0 rounded-[10px]">
-        <span class="min-w-0">
-            <span id="topName" class="block sm-card-title text-slate-900 leading-tight truncate"></span>
-            <span class="block sm-td-sub text-slate-500 truncate">ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) · <span id="branchLabel"></span></span>
-        </span>
-        <span class="ml-auto text-right mr-1">
-            <span id="clock" class="block text-[20px] leading-tight font-bold text-slate-900 sm-figure"></span>
-            <span id="dateLine" class="block sm-td-sub text-slate-500 max-sm:hidden"></span>
-        </span>
-        <button onclick="toggleDarkMode()" type="button" aria-label="ប្តូររវាងទម្រង់ភ្លឺ និងទម្រង់ងងឹត" id="darkModeToggleBtn"
-            class="w-10 h-10 flex-shrink-0 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center transition">
-            <iconify-icon id="darkModeIcon" icon="mdi:weather-night" class="text-xl"></iconify-icon>
-        </button>
+      <!-- ឡូហ្គោ និងឈ្មោះបំពេញដោយស្គ្រីបខាងក្រោម មុនផ្ទាំងចាប់ផ្តើមបាត់ (មិនប្តូររូបក្រោយបង្ហាញ) -->
+      <img
+        id="topLogo"
+        alt=""
+        class="w-10 h-10 object-contain flex-shrink-0 rounded-[10px]"
+      />
+      <span class="min-w-0">
+        <span
+          id="topName"
+          class="block sm-card-title text-slate-900 leading-tight truncate"
+        ></span>
+        <span class="block sm-td-sub text-slate-500 truncate"
+          >ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) · <span id="branchLabel"></span
+        ></span>
+      </span>
+      <span class="ml-auto text-right mr-1">
+        <span
+          id="clock"
+          class="block text-[20px] leading-tight font-bold text-slate-900 sm-figure"
+        ></span>
+        <span
+          id="dateLine"
+          class="block sm-td-sub text-slate-500 max-sm:hidden"
+        ></span>
+      </span>
+      <button
+        onclick="toggleDarkMode()"
+        type="button"
+        aria-label="ប្តូររវាងទម្រង់ភ្លឺ និងទម្រង់ងងឹត"
+        id="darkModeToggleBtn"
+        class="w-10 h-10 flex-shrink-0 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center transition"
+      >
+        <iconify-icon
+          id="darkModeIcon"
+          icon="mdi:weather-night"
+          class="text-xl"
+        ></iconify-icon>
+      </button>
     </header>
 
-    <main class="w-full flex-1 bg-slate-50 flex flex-col items-center justify-center px-4 pb-8 pt-2">
-
-        <!-- បណ្ណតែមួយ៖ រូបភាពខាងឆ្វេង · ទម្រង់ចូលប្រើខាងស្តាំ (ទូរស័ព្ទ = តែទម្រង់) -->
-        <div id="loginCard" class="login-card w-full max-w-[960px] border border-slate-200 rounded-2xl overflow-hidden flex shadow-[0_1px_2px_rgba(23,23,23,.04),0_8px_24px_-12px_rgba(23,23,23,.12)] fade-up">
-            <div class="lock-art-wrap max-lg:hidden w-1/2 flex-shrink-0 relative border-r border-slate-100 flex flex-col justify-end pt-[72px]">
-                <!-- អត្ថបទនៅលើផ្ទៃទំនេរខាងលើរូបភាព -->
-                <div class="absolute inset-x-0 top-0 px-10 pt-10 z-10">
-                    <span id="greeting" class="block text-[22px] font-semibold text-slate-900 leading-tight">សូមស្វាគមន៍មកកាន់ BMS</span>
-                    <span class="block sm-td text-slate-500 mt-1.5">ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) · ចូលប្រើដើម្បីបើកផ្ទាំងការងារតាមតួនាទី (POS · ផ្ទះបាយ · ដឹកជញ្ជូន · គ្រប់គ្រង)</span>
-                    <span id="todayLine" class="mt-4 inline-flex items-center gap-2 sm-td-sub font-semibold text-slate-700 px-3 h-8 rounded-full border border-slate-200 bg-white/80"></span>
-                </div>
-                <img src="shared/assets/pos-login.jpg" alt="" class="lock-art lock-art-light block w-full h-auto">
-                <img src="shared/assets/pos-login-dark.jpg" alt="" class="lock-art-dark w-full h-auto">
-            </div>
-
-            <div id="loginPanel" class="relative flex-1 min-w-0 px-6 py-8 sm:px-12 sm:py-10 flex flex-col justify-center">
-                <!-- ទម្រង់អ៊ីមែល និងផ្ទាំង PIN ដាក់ជាន់គ្នាក្នុងក្រឡាតែមួយ ដូច្នេះកម្ពស់បណ្ណមិនប្តូរពេលប្តូរ -->
-                <div class="grid grid-cols-[minmax(0,1fr)]">
-                <div id="emailMode" class="w-full min-w-0" style="grid-area:1/1">
-                <form id="loginForm" onsubmit="return submitLogin(event)" novalidate class="w-full">
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="min-w-0">
-                            <h1 class="text-[26px] leading-tight font-semibold text-slate-900">ចូលប្រើប្រព័ន្ធ BMS</h1>
-                            <span class="block sm-td text-slate-500 mt-2">វាយឈ្មោះអ្នកប្រើ អ៊ីមែល ឬលេខទូរស័ព្ទ និងពាក្យសម្ងាត់</span>
-                        </div>
-                        <img src="shared/assets/KH.svg" alt="ទង់ជាតិកម្ពុជា" width="32" height="24" class="mt-1.5 flex-shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgba(23,23,23,0.08)]">
-                    </div>
-
-                    <label for="ident" class="block mt-8 sm-td font-semibold text-slate-700">ឈ្មោះអ្នកប្រើ អ៊ីមែល ឬលេខទូរស័ព្ទ</label>
-                    <div class="relative mt-1.5">
-                        <i class="fas fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] text-slate-400 pointer-events-none"></i>
-                        <input id="ident" name="username" type="text" enterkeyhint="next" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="ឧ. chantha, admin, vanna, makara…"
-                            class="field w-full rounded-lg border border-slate-300 bg-white pl-10 pr-12 text-slate-900 transition-colors" oninput="clearError('ident'); syncClear()">
-                        <button type="button" id="identClear" onclick="clearIdent()" aria-label="សម្អាត ដើម្បីប្រើគណនីផ្សេង"
-                            class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 items-center justify-center">
-                            <i class="fas fa-circle-xmark text-[15px]"></i>
-                        </button>
-                    </div>
-                    <span id="identErr" class="block sm-td-sub text-rose-600 mt-1.5 min-h-[22px] leading-snug"></span>
-
-                    <div class="flex items-baseline justify-between mt-2">
-                        <label for="pass" class="sm-td font-semibold text-slate-700 whitespace-nowrap">ពាក្យសម្ងាត់</label>
-                        <button type="button" onclick="forgotPassword()" class="sm-td-sub font-semibold text-blue-600 hover:text-blue-700">ភ្លេចពាក្យសម្ងាត់?</button>
-                    </div>
-                    <div class="relative mt-1.5">
-                        <i class="fas fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] text-slate-400 pointer-events-none"></i>
-                        <input id="pass" name="password" type="password" enterkeyhint="go" autocomplete="current-password" placeholder="វាយពាក្យសម្ងាត់"
-                            class="field w-full rounded-lg border border-slate-300 bg-white pl-10 pr-12 text-slate-900 transition-colors" oninput="clearError('pass')" onkeyup="capsHint(event)">
-                        <button type="button" id="eyeBtn" onclick="togglePass()" aria-label="បង្ហាញពាក្យសម្ងាត់"
-                            class="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center">
-                            <i id="eyeIcon" class="fas fa-eye text-[14px]"></i>
-                        </button>
-                    </div>
-                    <span id="passErr" class="block sm-td-sub text-rose-600 mt-1.5 min-h-[22px] leading-snug"></span>
-
-                    <div id="formMsg" class="hidden mt-1 rounded-lg border px-3 py-2.5 sm-td-sub" role="alert"></div>
-
-                    <button id="loginBtn" type="submit"
-                        class="mt-3 w-full h-12 rounded-lg bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
-                        <span id="loginBtnText" class="inline-flex items-center gap-2">ចូលប្រើ <i class="fas fa-arrow-right text-[13px]"></i></span>
-                    </button>
-                </form>
-
-                <!-- ជម្រើសចូលរហ័សនៅបញ្ជរ៖ លេខកូដ PIN 6 ខ្ទង់ (មិនជាន់គ្នា ដូច្នេះស្គាល់អ្នកប្រើ) -->
-                <div id="altLogin">
-                    <div id="pinAlt">
-                    <div class="my-5 flex items-center gap-3 sm-td-sub text-slate-400"><span class="flex-1 h-px bg-slate-200"></span>ឬ<span class="flex-1 h-px bg-slate-200"></span></div>
-                    <button type="button" onclick="showPinMode(true)"
-                        class="w-full h-12 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 sm-td font-semibold inline-flex items-center justify-center gap-2.5 transition-colors">
-                        <i class="fas fa-table-cells text-[14px] text-slate-500"></i> ចូលប្រើដោយលេខកូដ PIN
-                    </button>
-                    </div>
-                    <!-- របៀបចូលប្រើទូទៅ BMS៖ ពិនិត្យតួនាទីដោយស្វ័យប្រវត្តិ បញ្ជូនទៅផ្ទាំងការងាររបស់តួនាទីនីមួយៗ -->
-                    <p id="noDeviceNote" class="hidden mt-5 rounded-lg border border-slate-200 px-3 py-2.5 sm-td-sub text-slate-500 leading-relaxed">
-                        <i class="fas fa-sitemap mr-1.5 text-emerald-600"></i>ចូលប្រើធម្មតាតាមគណនី · ប្រព័ន្ធពិនិត្យតួនាទីដោយស្វ័យប្រវត្តិ (ម្ចាស់អាជីវកម្ម · អ្នកគ្រប់គ្រងប្រព័ន្ធ · អ្នកគ្រប់គ្រង · POS · ផ្ទះបាយ · ដឹកជញ្ជូន)
-                    </p>
-                    <p class="mt-6 flex items-center justify-center gap-2 sm-td-sub text-slate-400">
-                        <i class="fas fa-shield-halved text-[12px]"></i> ចាក់សោស្វ័យប្រវត្តិ ពេលវាយខុស 5 ដង
-                    </p>
-                </div>
-
-                </div>
-                <!-- បញ្ជរ៖ PIN ជាលំនាំដើម · ចូលដោយស្វ័យប្រវត្តិពេលគ្រប់ 6 ខ្ទង់ (គ្មានប៊ូតុងចូលប្រើ) -->
-                <div id="pinMode" class="invisible w-full min-w-0" style="grid-area:1/1" inert>
-                    <span class="flex justify-center min-w-0"><span id="deviceChip" class="inline-flex items-center gap-2 h-8 px-3 rounded-full bg-slate-100 sm-td-sub font-semibold text-slate-600 max-w-full min-w-0 overflow-hidden whitespace-nowrap"></span></span>
-                    <h2 class="mt-4 text-[24px] leading-tight font-semibold text-slate-900 text-center">វាយលេខកូដ PIN</h2>
-                    <span class="block sm-td text-slate-500 mt-1.5 text-center">លេខកូដ 6 ខ្ទង់ផ្ទាល់ខ្លួន · ចូលភ្លាមពេលវាយគ្រប់</span>
-                    <div id="pinDots" class="mt-6 h-6 flex items-center justify-center gap-4" aria-live="polite"></div>
-                    <p id="pinMsg" class="sm-td-sub mt-2 min-h-[22px] text-center"></p>
-                    <div id="pinKeys" class="grid grid-cols-3 gap-3 mt-2"></div>
-                    <button type="button" onclick="showPinMode(false)" class="mt-5 mx-auto flex items-center gap-2 h-10 px-3 rounded-lg sm-td-sub font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-50">
-                        <i class="fas fa-user text-[12px]"></i> ចូលដោយឈ្មោះអ្នកប្រើ និងពាក្យសម្ងាត់
-                    </button>
-                </div>
-                <!-- ជ្រើសសាខា៖ ម្ចាស់ហាងប្តូរសាខា (index.html?branch=1) -->
-                <div id="shopMode" class="invisible w-full" style="grid-area:1/1" inert>
-                    <h2 class="text-[24px] leading-tight font-semibold text-slate-900">ជ្រើសសាខា</h2>
-                    <span id="shopHello" class="block sm-td text-slate-500 mt-2"></span>
-                    <div id="shopList" class="mt-6 space-y-2.5"></div>
-                    <button type="button" id="shopBack" onclick="cancelShopPick()" class="mt-5 inline-flex items-center gap-2 h-9 sm-td-sub font-semibold text-slate-500 hover:text-slate-800">
-                        <i class="fas fa-arrow-left text-[12px]"></i> <span id="shopBackText">ចូលដោយគណនីផ្សេង</span>
-                    </button>
-                </div>
-                </div>
-            </div>
+    <main
+      class="w-full flex-1 bg-slate-50 flex flex-col items-center justify-center px-4 pb-8 pt-2"
+    >
+      <!-- បណ្ណតែមួយ៖ រូបភាពខាងឆ្វេង · ទម្រង់ចូលប្រើខាងស្តាំ (ទូរស័ព្ទ = តែទម្រង់) -->
+      <div
+        id="loginCard"
+        class="login-card w-full max-w-[960px] border border-slate-200 rounded-2xl overflow-hidden flex shadow-[0_1px_2px_rgba(23,23,23,.04),0_8px_24px_-12px_rgba(23,23,23,.12)] fade-up"
+      >
+        <div
+          class="lock-art-wrap max-lg:hidden w-1/2 flex-shrink-0 relative border-r border-slate-100 flex flex-col justify-end pt-[72px]"
+        >
+          <!-- អត្ថបទនៅលើផ្ទៃទំនេរខាងលើរូបភាព -->
+          <div class="absolute inset-x-0 top-0 px-10 pt-10 z-10">
+            <span
+              id="greeting"
+              class="block text-[22px] font-semibold text-slate-900 leading-tight"
+              >សូមស្វាគមន៍មកកាន់ BMS</span
+            >
+            <span class="block sm-td text-slate-500 mt-1.5"
+              >ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) ·
+              ចូលប្រើដើម្បីបើកផ្ទាំងការងារតាមតួនាទី (POS · ផ្ទះបាយ · ដឹកជញ្ជូន ·
+              គ្រប់គ្រង)</span
+            >
+            <span
+              id="todayLine"
+              class="mt-4 inline-flex items-center gap-2 sm-td-sub font-semibold text-slate-700 px-3 h-8 rounded-full border border-slate-200 bg-white/80"
+            ></span>
+          </div>
+          <img
+            src="shared/assets/pos-login.jpg"
+            alt=""
+            class="lock-art lock-art-light block w-full h-auto"
+          />
+          <img
+            src="shared/assets/pos-login-dark.jpg"
+            alt=""
+            class="lock-art-dark w-full h-auto"
+          />
         </div>
 
-        <div class="mt-6 w-full max-w-[960px] flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm-td-sub text-slate-400">
-            <span>© <span id="footYear"></span> ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) ជំនាន់ 1.0 · អភិវឌ្ឍដោយ DIGITECHKH</span>
-            <span class="text-slate-300 max-sm:hidden">·</span>
-            <button onclick="toggleDemo()" type="button" class="inline-flex items-center gap-1.5 h-8 text-slate-500 hover:text-slate-800 transition-colors">
-                <i class="fas fa-flask text-[11px]"></i> ព័ត៌មានសម្រាប់គំរូសាកល្បង
-                <i id="demoChevron" class="fas fa-chevron-up text-[10px] transition-transform"></i>
-            </button>
-            <span class="text-slate-300 max-sm:hidden">·</span>
-            <a href="guide/flows/flows.html" class="inline-flex items-center gap-1.5 h-8 text-slate-500 hover:text-slate-800 transition-colors">
-                <i class="fas fa-route text-[11px]"></i> ការណែនាំគំរូបង្ហាញ
-            </a>
+        <div
+          id="loginPanel"
+          class="relative flex-1 min-w-0 px-6 py-8 sm:px-12 sm:py-10 flex flex-col justify-center"
+        >
+          <!-- ទម្រង់អ៊ីមែល និងផ្ទាំង PIN ដាក់ជាន់គ្នាក្នុងក្រឡាតែមួយ ដូច្នេះកម្ពស់បណ្ណមិនប្តូរពេលប្តូរ -->
+          <div class="grid grid-cols-[minmax(0,1fr)]">
+            <div id="emailMode" class="w-full min-w-0" style="grid-area: 1/1">
+              <form
+                id="loginForm"
+                onsubmit="return submitLogin(event);"
+                novalidate
+                class="w-full"
+              >
+                <div class="flex items-start justify-between gap-4">
+                  <div class="min-w-0">
+                    <h1
+                      class="text-[26px] leading-tight font-semibold text-slate-900"
+                    >
+                      ចូលប្រើប្រព័ន្ធ BMS
+                    </h1>
+                    <span class="block sm-td text-slate-500 mt-2"
+                      >វាយឈ្មោះអ្នកប្រើ អ៊ីមែល ឬលេខទូរស័ព្ទ
+                      និងពាក្យសម្ងាត់</span
+                    >
+                  </div>
+                  <img
+                    src="shared/assets/KH.svg"
+                    alt="ទង់ជាតិកម្ពុជា"
+                    width="32"
+                    height="24"
+                    class="mt-1.5 flex-shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgba(23,23,23,0.08)]"
+                  />
+                </div>
+
+                <label
+                  for="ident"
+                  class="block mt-8 sm-td font-semibold text-slate-700"
+                  >ឈ្មោះអ្នកប្រើ អ៊ីមែល ឬលេខទូរស័ព្ទ</label
+                >
+                <div class="relative mt-1.5">
+                  <i
+                    class="fas fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] text-slate-400 pointer-events-none"
+                  ></i>
+                  <input
+                    id="ident"
+                    name="username"
+                    type="text"
+                    enterkeyhint="next"
+                    autocomplete="username"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    placeholder="ឧ. chantha, admin, vanna, makara…"
+                    class="field w-full rounded-lg border border-slate-300 bg-white pl-10 pr-12 text-slate-900 transition-colors"
+                    oninput="
+                      clearError('ident');
+                      syncClear();
+                    "
+                  />
+                  <button
+                    type="button"
+                    id="identClear"
+                    onclick="clearIdent()"
+                    aria-label="សម្អាត ដើម្បីប្រើគណនីផ្សេង"
+                    class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 items-center justify-center"
+                  >
+                    <i class="fas fa-circle-xmark text-[15px]"></i>
+                  </button>
+                </div>
+                <span
+                  id="identErr"
+                  class="block sm-td-sub text-rose-600 mt-1.5 min-h-[22px] leading-snug"
+                ></span>
+
+                <div class="flex items-baseline justify-between mt-2">
+                  <label
+                    for="pass"
+                    class="sm-td font-semibold text-slate-700 whitespace-nowrap"
+                    >ពាក្យសម្ងាត់</label
+                  >
+                  <button
+                    type="button"
+                    onclick="forgotPassword()"
+                    class="sm-td-sub font-semibold text-blue-600 hover:text-blue-700"
+                  >
+                    ភ្លេចពាក្យសម្ងាត់?
+                  </button>
+                </div>
+                <div class="relative mt-1.5">
+                  <i
+                    class="fas fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] text-slate-400 pointer-events-none"
+                  ></i>
+                  <input
+                    id="pass"
+                    name="password"
+                    type="password"
+                    enterkeyhint="go"
+                    autocomplete="current-password"
+                    placeholder="វាយពាក្យសម្ងាត់"
+                    class="field w-full rounded-lg border border-slate-300 bg-white pl-10 pr-12 text-slate-900 transition-colors"
+                    oninput="clearError('pass')"
+                    onkeyup="capsHint(event)"
+                  />
+                  <button
+                    type="button"
+                    id="eyeBtn"
+                    onclick="togglePass()"
+                    aria-label="បង្ហាញពាក្យសម្ងាត់"
+                    class="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center"
+                  >
+                    <i id="eyeIcon" class="fas fa-eye text-[14px]"></i>
+                  </button>
+                </div>
+                <span
+                  id="passErr"
+                  class="block sm-td-sub text-rose-600 mt-1.5 min-h-[22px] leading-snug"
+                ></span>
+
+                <div
+                  id="formMsg"
+                  class="hidden mt-1 rounded-lg border px-3 py-2.5 sm-td-sub"
+                  role="alert"
+                ></div>
+
+                <button
+                  id="loginBtn"
+                  type="submit"
+                  class="mt-3 w-full h-12 rounded-lg bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <span id="loginBtnText" class="inline-flex items-center gap-2"
+                    >ចូលប្រើ <i class="fas fa-arrow-right text-[13px]"></i
+                  ></span>
+                </button>
+              </form>
+
+              <!-- ជម្រើសចូលរហ័សនៅបញ្ជរ៖ លេខកូដ PIN 6 ខ្ទង់ (មិនជាន់គ្នា ដូច្នេះស្គាល់អ្នកប្រើ) -->
+              <div id="altLogin">
+                <div id="pinAlt">
+                  <div
+                    class="my-5 flex items-center gap-3 sm-td-sub text-slate-400"
+                  >
+                    <span class="flex-1 h-px bg-slate-200"></span>ឬ<span
+                      class="flex-1 h-px bg-slate-200"
+                    ></span>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="showPinMode(true)"
+                    class="w-full h-12 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 sm-td font-semibold inline-flex items-center justify-center gap-2.5 transition-colors"
+                  >
+                    <i
+                      class="fas fa-table-cells text-[14px] text-slate-500"
+                    ></i>
+                    ចូលប្រើដោយលេខកូដ PIN
+                  </button>
+                </div>
+                <!-- របៀបចូលប្រើទូទៅ BMS៖ ពិនិត្យតួនាទីដោយស្វ័យប្រវត្តិ បញ្ជូនទៅផ្ទាំងការងាររបស់តួនាទីនីមួយៗ -->
+                <p
+                  id="noDeviceNote"
+                  class="hidden mt-5 rounded-lg border border-slate-200 px-3 py-2.5 sm-td-sub text-slate-500 leading-relaxed"
+                >
+                  <i class="fas fa-sitemap mr-1.5 text-emerald-600"></i
+                  >ចូលប្រើធម្មតាតាមគណនី · ប្រព័ន្ធពិនិត្យតួនាទីដោយស្វ័យប្រវត្តិ
+                  (ម្ចាស់អាជីវកម្ម · អ្នកគ្រប់គ្រងប្រព័ន្ធ · អ្នកគ្រប់គ្រង · POS
+                  · អ្នកលក់ · អ្នកបញ្ជាទិញ · ហិរញ្ញវត្ថុ · ផ្ទះបាយ · ដឹកជញ្ជូន)
+                </p>
+                <p
+                  class="mt-6 flex items-center justify-center gap-2 sm-td-sub text-slate-400"
+                >
+                  <i class="fas fa-shield-halved text-[12px]"></i>
+                  ចាក់សោស្វ័យប្រវត្តិ ពេលវាយខុស 5 ដង
+                </p>
+              </div>
+            </div>
+            <!-- បញ្ជរ៖ PIN ជាលំនាំដើម · ចូលដោយស្វ័យប្រវត្តិពេលគ្រប់ 6 ខ្ទង់ (គ្មានប៊ូតុងចូលប្រើ) -->
+            <div
+              id="pinMode"
+              class="invisible w-full min-w-0"
+              style="grid-area: 1/1"
+              inert
+            >
+              <span class="flex justify-center min-w-0"
+                ><span
+                  id="deviceChip"
+                  class="inline-flex items-center gap-2 h-8 px-3 rounded-full bg-slate-100 sm-td-sub font-semibold text-slate-600 max-w-full min-w-0 overflow-hidden whitespace-nowrap"
+                ></span
+              ></span>
+              <h2
+                class="mt-4 text-[24px] leading-tight font-semibold text-slate-900 text-center"
+              >
+                វាយលេខកូដ PIN
+              </h2>
+              <span class="block sm-td text-slate-500 mt-1.5 text-center"
+                >លេខកូដ 6 ខ្ទង់ផ្ទាល់ខ្លួន · ចូលភ្លាមពេលវាយគ្រប់</span
+              >
+              <div
+                id="pinDots"
+                class="mt-6 h-6 flex items-center justify-center gap-4"
+                aria-live="polite"
+              ></div>
+              <p
+                id="pinMsg"
+                class="sm-td-sub mt-2 min-h-[22px] text-center"
+              ></p>
+              <div id="pinKeys" class="grid grid-cols-3 gap-3 mt-2"></div>
+              <button
+                type="button"
+                onclick="showPinMode(false)"
+                class="mt-5 mx-auto flex items-center gap-2 h-10 px-3 rounded-lg sm-td-sub font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-50"
+              >
+                <i class="fas fa-user text-[12px]"></i> ចូលដោយឈ្មោះអ្នកប្រើ
+                និងពាក្យសម្ងាត់
+              </button>
+            </div>
+            <!-- ជ្រើសសាខា៖ ម្ចាស់ហាងប្តូរសាខា (index.html?branch=1) -->
+            <div
+              id="shopMode"
+              class="invisible w-full"
+              style="grid-area: 1/1"
+              inert
+            >
+              <h2
+                class="text-[24px] leading-tight font-semibold text-slate-900"
+              >
+                ជ្រើសសាខា
+              </h2>
+              <span
+                id="shopHello"
+                class="block sm-td text-slate-500 mt-2"
+              ></span>
+              <div id="shopList" class="mt-6 space-y-2.5"></div>
+              <button
+                type="button"
+                id="shopBack"
+                onclick="cancelShopPick()"
+                class="mt-5 inline-flex items-center gap-2 h-9 sm-td-sub font-semibold text-slate-500 hover:text-slate-800"
+              >
+                <i class="fas fa-arrow-left text-[12px]"></i>
+                <span id="shopBackText">ចូលដោយគណនីផ្សេង</span>
+              </button>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <div
+        class="mt-6 w-full max-w-[960px] flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm-td-sub text-slate-400"
+      >
+        <span
+          >© <span id="footYear"></span> ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) ជំនាន់
+          1.0 · អភិវឌ្ឍដោយ DIGITECHKH</span
+        >
+        <span class="text-slate-300 max-sm:hidden">·</span>
+        <button
+          onclick="toggleDemo()"
+          type="button"
+          class="inline-flex items-center gap-1.5 h-8 text-slate-500 hover:text-slate-800 transition-colors"
+        >
+          <i class="fas fa-flask text-[11px]"></i> ព័ត៌មានសម្រាប់គំរូសាកល្បង
+          <i
+            id="demoChevron"
+            class="fas fa-chevron-up text-[10px] transition-transform"
+          ></i>
+        </button>
+        <span class="text-slate-300 max-sm:hidden">·</span>
+        <a
+          href="guide/flows/flows.html"
+          class="inline-flex items-center gap-1.5 h-8 text-slate-500 hover:text-slate-800 transition-colors"
+        >
+          <i class="fas fa-route text-[11px]"></i> ការណែនាំគំរូបង្ហាញ
+        </a>
+      </div>
     </main>
 
     <!-- គណនីគំរូ (ផ្ទាំងរអិល មិនមែនផ្នែកនៃផលិតផល) · ចុចលើជួរ = បំពេញទម្រង់ -->
-    <div id="demoBox" class="hidden fixed z-50 bottom-4 left-4 right-4 sm:right-auto sm:w-[460px] max-h-[80vh] overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-lg p-4">
-        <div class="flex items-center justify-between mb-2">
-            <span class="sm-td font-semibold text-slate-800">គណនីគំរូ</span>
-            <button onclick="toggleDemo()" type="button" aria-label="បិទ" class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center"><i class="fas fa-xmark"></i></button>
-        </div>
-        <span class="block sm-td-sub text-slate-500 mb-2">ចុចលើគណនី ដើម្បីបំពេញទម្រង់ · ចូលប្រើរួចបញ្ជូនទៅផ្ទាំងតាមតួនាទីដោយស្វ័យប្រវត្តិ</span>
-        <div id="demoAccounts" class="divide-y divide-slate-100"></div>
-        <div id="demoDevice" class="mt-3 rounded-lg border border-slate-200 px-3 py-2.5 flex items-center gap-3"></div>
-        <button onclick="resetDemo()" type="button"
-            class="mt-3 w-full h-10 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 sm-td-sub font-semibold text-slate-700 inline-flex items-center justify-center gap-2 transition-colors">
-            <i class="fas fa-rotate-left text-[12px]"></i> កំណត់ទិន្នន័យគំរូឡើងវិញ
+    <div
+      id="demoBox"
+      class="hidden fixed z-50 bottom-4 left-4 right-4 sm:right-auto sm:w-[460px] max-h-[80vh] overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-lg p-4"
+    >
+      <div class="flex items-center justify-between mb-2">
+        <span class="sm-td font-semibold text-slate-800">គណនីគំរូ</span>
+        <button
+          onclick="toggleDemo()"
+          type="button"
+          aria-label="បិទ"
+          class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center"
+        >
+          <i class="fas fa-xmark"></i>
         </button>
+      </div>
+      <span class="block sm-td-sub text-slate-500 mb-2"
+        >ចុចលើគណនី ដើម្បីបំពេញទម្រង់ ·
+        ចូលប្រើរួចបញ្ជូនទៅផ្ទាំងតាមតួនាទីដោយស្វ័យប្រវត្តិ</span
+      >
+      <div id="demoAccounts" class="divide-y divide-slate-100"></div>
+      <div
+        id="demoDevice"
+        class="mt-3 rounded-lg border border-slate-200 px-3 py-2.5 flex items-center gap-3"
+      ></div>
+      <button
+        onclick="resetDemo()"
+        type="button"
+        class="mt-3 w-full h-10 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 sm-td-sub font-semibold text-slate-700 inline-flex items-center justify-center gap-2 transition-colors"
+      >
+        <i class="fas fa-rotate-left text-[12px]"></i> កំណត់ទិន្នន័យគំរូឡើងវិញ
+      </button>
     </div>
 
     <script src="shared/scripts/ui-components.js"></script>
@@ -264,557 +803,874 @@
     <script src="shared/scripts/ops-data.js"></script>
     <script src="shared/scripts/portal.js"></script>
     <script>
-        /* ទំព័រចូលប្រើ៖ អ៊ីមែល ឬលេខទូរស័ព្ទ + ពាក្យសម្ងាត់ (verifyLogin ក្នុង data.js)
+      /* ទំព័រចូលប្រើ៖ អ៊ីមែល ឬលេខទូរស័ព្ទ + ពាក្យសម្ងាត់ (verifyLogin ក្នុង data.js)
            គណនីមួយ = ហាងមួយ · ម្ចាស់ហាងដែលមានសាខាច្រើនជ្រើសសាខាពីម៉ឺនុយគណនី (index.html?branch=1)
            កុំព្យូទ័របញ្ជរដែលបានចុះឈ្មោះ (thisDevice) → ផ្ទាំង PIN មុន · ឧបករណ៍ផ្សេងគ្មាន PIN
            សារខុសមិនប្រាប់ថាខុសត្រង់ណា · ខុស 5 ដង → ចាក់សោ 1 នាទី (pos_login_guard)
            ចងចាំអ៊ីមែល ឬលេខទូរស័ព្ទចុងក្រោយលើឧបករណ៍នេះ (pos_last_login) ដើម្បីវាយតែពាក្យសម្ងាត់
            គ្មានម៉ាស៊ីនមេទេ ដូច្នេះផ្ទៀងផ្ទាត់ក្នុងកម្មវិធីរុករក (គំរូសាកល្បងប៉ុណ្ណោះ) */
 
-        const GUARD_KEY = 'pos_login_guard';
-        const DEVICE = thisDevice();   // កុំព្យូទ័របញ្ជរដែលម្ចាស់ហាងបានចុះឈ្មោះ ឬ null
-        // រូបសម្គាល់ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)
-        const GENERIC_LOGO = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#047857"/><rect x="14" y="14" width="16" height="16" rx="4" fill="#fff"/><rect x="34" y="14" width="16" height="16" rx="4" fill="#a7f3d0"/><rect x="14" y="34" width="16" height="16" rx="4" fill="#a7f3d0"/><rect x="34" y="34" width="16" height="16" rx="4" fill="#fff"/></svg>');
-        const MAX_TRIES = 5;
-        let lockTick = null;
+      const GUARD_KEY = "pos_login_guard";
+      const DEVICE = thisDevice(); // កុំព្យូទ័របញ្ជរដែលម្ចាស់ហាងបានចុះឈ្មោះ ឬ null
+      // រូបសម្គាល់ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)
+      const GENERIC_LOGO =
+        "data:image/svg+xml;charset=utf-8," +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#047857"/><rect x="14" y="14" width="16" height="16" rx="4" fill="#fff"/><rect x="34" y="14" width="16" height="16" rx="4" fill="#a7f3d0"/><rect x="14" y="34" width="16" height="16" rx="4" fill="#a7f3d0"/><rect x="34" y="34" width="16" height="16" rx="4" fill="#fff"/></svg>',
+        );
+      const MAX_TRIES = 5;
+      let lockTick = null;
 
-        function guard() { return posRead(GUARD_KEY, { fails: 0, lockedUntil: 0 }); }
-        function lockedFor() { return Math.max(0, Math.ceil((guard().lockedUntil - Date.now()) / 1000)); }
+      function guard() {
+        return posRead(GUARD_KEY, { fails: 0, lockedUntil: 0 });
+      }
+      function lockedFor() {
+        return Math.max(
+          0,
+          Math.ceil((guard().lockedUntil - Date.now()) / 1000),
+        );
+      }
 
-        function setFieldError(id, text) {
-            document.getElementById(id).classList.toggle('is-error', !!text);
-            document.getElementById(id + 'Err').textContent = text || '';
+      function setFieldError(id, text) {
+        document.getElementById(id).classList.toggle("is-error", !!text);
+        document.getElementById(id + "Err").textContent = text || "";
+      }
+
+      function clearError(id) {
+        setFieldError(id, "");
+        if (!lockedFor()) showMsg("");
+      }
+
+      /* សារខាងលើប៊ូតុង៖ error (ក្រហម) · warn (ទឹកក្រូច) */
+      function showMsg(html, tone) {
+        const box = document.getElementById("formMsg");
+        box.classList.toggle("hidden", !html);
+        box.className = `${html ? "" : "hidden "}mt-1 rounded-lg border px-3 py-2.5 sm-td-sub ${
+          tone === "warn"
+            ? "border-amber-200 bg-amber-50 text-amber-800"
+            : "border-rose-200 bg-rose-50 text-rose-700"
+        }`;
+        box.innerHTML = html || "";
+      }
+
+      function renderLock() {
+        const s = lockedFor();
+        const btn = document.getElementById("loginBtn");
+        btn.disabled = s > 0;
+        clearTimeout(lockTick);
+        if (s > 0) {
+          showMsg(
+            `<i class="fas fa-lock mr-1.5"></i>វាយខុស ${MAX_TRIES} ដង · សូមរង់ចាំ ${s} វិនាទី រួចសាកម្តងទៀត`,
+          );
+          lockTick = setTimeout(renderLock, 1000);
+        } else if (
+          document.getElementById("formMsg").textContent.includes("រង់ចាំ")
+        ) {
+          showMsg("");
+        }
+      }
+
+      function togglePass() {
+        const input = document.getElementById("pass");
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        document.getElementById("eyeIcon").className =
+          `fas ${show ? "fa-eye-slash" : "fa-eye"} text-[14px]`;
+        document
+          .getElementById("eyeBtn")
+          .setAttribute(
+            "aria-label",
+            show ? "លាក់ពាក្យសម្ងាត់" : "បង្ហាញពាក្យសម្ងាត់",
+          );
+        input.focus();
+      }
+
+      function capsHint(e) {
+        if (!e.getModifierState || lockedFor()) return;
+        const on = e.getModifierState("CapsLock");
+        const err = document.getElementById("passErr");
+        if (on && !err.textContent)
+          err.innerHTML =
+            '<span class="text-amber-700"><i class="fas fa-triangle-exclamation mr-1"></i>Caps Lock កំពុងបើក</span>';
+        else if (!on && err.textContent.includes("Caps")) err.textContent = "";
+      }
+
+      function forgotPassword() {
+        showCustomConfirm({
+          title: "ភ្លេចពាក្យសម្ងាត់",
+          message:
+            "សូមទាក់ទងអ្នកគ្រប់គ្រង ឬម្ចាស់ហាង ដើម្បីកំណត់ពាក្យសម្ងាត់ថ្មីឱ្យអ្នក។ សម្រាប់សុវត្ថិភាព ប្រព័ន្ធមិនផ្ញើពាក្យសម្ងាត់តាមសារទេ។",
+          confirmText: "យល់ព្រម",
+          hideCancel: true,
+        });
+      }
+
+      /* ផ្ទាំងគោលដៅបន្ទាប់ពីចូលប្រើ (យកពី ROLE_REGISTRY ក្នុង data.js) */
+      function destinationOf(p) {
+        const role = roleOf(p.id);
+        return roleConfig(role).dest || "ផ្ទាំងការងារ";
+      }
+
+      function submitLogin(e) {
+        if (e) e.preventDefault();
+        // Enter ពីប្រអប់អ៊ីមែល/ទូរស័ព្ទ ពេលពាក្យសម្ងាត់នៅទទេ = ទៅប្រអប់បន្ទាប់ មិនមែនបង្ហាញកំហុស
+        if (
+          document.activeElement &&
+          document.activeElement.id === "ident" &&
+          !document.getElementById("pass").value &&
+          identValid(document.getElementById("ident").value)
+        ) {
+          document.getElementById("pass").focus();
+          return false;
+        }
+        if (lockedFor()) {
+          renderLock();
+          return false;
+        }
+        const ident = document.getElementById("ident").value.trim();
+        const pass = document.getElementById("pass").value;
+        // ពិនិត្យទម្រង់មុនផ្ទៀងផ្ទាត់ (មិនរាប់ជាការសាកខុស)
+        let bad = false;
+        if (!ident) {
+          setFieldError("ident", "សូមវាយឈ្មោះអ្នកប្រើ អ៊ីមែល ឬលេខទូរស័ព្ទ");
+          bad = true;
+        } else if (isPhoneLike(ident) && normPhone(ident).length < 9) {
+          setFieldError("ident", "លេខទូរស័ព្ទមិនគ្រប់ខ្ទង់ · ឧ. 012 345 678");
+          bad = true;
+        } else if (
+          !ident.includes("@") &&
+          !isPhoneLike(ident) &&
+          !/^[a-z0-9._-]{3,}$/i.test(ident)
+        ) {
+          setFieldError(
+            "ident",
+            "ឈ្មោះអ្នកប្រើជាអក្សរឡាតាំង លេខ . _ - យ៉ាងតិច 3 តួ",
+          );
+          bad = true;
+        } else if (
+          ident.includes("@") &&
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ident)
+        ) {
+          setFieldError("ident", "ទម្រង់អ៊ីមែលមិនត្រឹមត្រូវ");
+          bad = true;
+        }
+        if (!pass) {
+          setFieldError("pass", "សូមវាយពាក្យសម្ងាត់");
+          bad = true;
+        }
+        if (bad) {
+          document.querySelector(".field.is-error").focus();
+          return false;
         }
 
-        function clearError(id) {
-            setFieldError(id, '');
-            if (!lockedFor()) showMsg('');
+        setBusy(true);
+        const res = verifyLogin(ident, pass, DEVICE);
+        if (!res.person && !res.control) setTimeout(() => setBusy(false), 0);
+        if (res.control) {
+          posWrite(GUARD_KEY, { fails: 0, lockedUntil: 0 });
+          return finishControl(res.control);
         }
-
-        /* សារខាងលើប៊ូតុង៖ error (ក្រហម) · warn (ទឹកក្រូច) */
-        function showMsg(html, tone) {
-            const box = document.getElementById('formMsg');
-            box.classList.toggle('hidden', !html);
-            box.className = `${html ? '' : 'hidden '}mt-1 rounded-lg border px-3 py-2.5 sm-td-sub ${tone === 'warn'
-                ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-rose-200 bg-rose-50 text-rose-700'}`;
-            box.innerHTML = html || '';
-        }
-
-        function renderLock() {
-            const s = lockedFor();
-            const btn = document.getElementById('loginBtn');
-            btn.disabled = s > 0;
-            clearTimeout(lockTick);
-            if (s > 0) {
-                showMsg(`<i class="fas fa-lock mr-1.5"></i>វាយខុស ${MAX_TRIES} ដង · សូមរង់ចាំ ${s} វិនាទី រួចសាកម្តងទៀត`);
-                lockTick = setTimeout(renderLock, 1000);
-            } else if (document.getElementById('formMsg').textContent.includes('រង់ចាំ')) {
-                showMsg('');
-            }
-        }
-
-        function togglePass() {
-            const input = document.getElementById('pass');
-            const show = input.type === 'password';
-            input.type = show ? 'text' : 'password';
-            document.getElementById('eyeIcon').className = `fas ${show ? 'fa-eye-slash' : 'fa-eye'} text-[14px]`;
-            document.getElementById('eyeBtn').setAttribute('aria-label', show ? 'លាក់ពាក្យសម្ងាត់' : 'បង្ហាញពាក្យសម្ងាត់');
-            input.focus();
-        }
-
-        function capsHint(e) {
-            if (!e.getModifierState || lockedFor()) return;
-            const on = e.getModifierState('CapsLock');
-            const err = document.getElementById('passErr');
-            if (on && !err.textContent) err.innerHTML = '<span class="text-amber-700"><i class="fas fa-triangle-exclamation mr-1"></i>Caps Lock កំពុងបើក</span>';
-            else if (!on && err.textContent.includes('Caps')) err.textContent = '';
-        }
-
-        function forgotPassword() {
-            showCustomConfirm({
-                title: 'ភ្លេចពាក្យសម្ងាត់',
-                message: 'សូមទាក់ទងអ្នកគ្រប់គ្រង ឬម្ចាស់ហាង ដើម្បីកំណត់ពាក្យសម្ងាត់ថ្មីឱ្យអ្នក។ សម្រាប់សុវត្ថិភាព ប្រព័ន្ធមិនផ្ញើពាក្យសម្ងាត់តាមសារទេ។',
-                confirmText: 'យល់ព្រម',
-                hideCancel: true
-            });
-        }
-
-        /* ផ្ទាំងគោលដៅបន្ទាប់ពីចូលប្រើ (យកពី ROLE_REGISTRY ក្នុង data.js) */
-        function destinationOf(p) {
-            const role = roleOf(p.id);
-            return roleConfig(role).dest || 'ផ្ទាំងការងារ';
-        }
-
-        function submitLogin(e) {
-            if (e) e.preventDefault();
-            // Enter ពីប្រអប់អ៊ីមែល/ទូរស័ព្ទ ពេលពាក្យសម្ងាត់នៅទទេ = ទៅប្រអប់បន្ទាប់ មិនមែនបង្ហាញកំហុស
-            if (document.activeElement && document.activeElement.id === 'ident' && !document.getElementById('pass').value
-                && identValid(document.getElementById('ident').value)) {
-                document.getElementById('pass').focus();
-                return false;
-            }
-            if (lockedFor()) { renderLock(); return false; }
-            const ident = document.getElementById('ident').value.trim();
-            const pass = document.getElementById('pass').value;
-            // ពិនិត្យទម្រង់មុនផ្ទៀងផ្ទាត់ (មិនរាប់ជាការសាកខុស)
-            let bad = false;
-            if (!ident) { setFieldError('ident', 'សូមវាយឈ្មោះអ្នកប្រើ អ៊ីមែល ឬលេខទូរស័ព្ទ'); bad = true; }
-            else if (isPhoneLike(ident) && normPhone(ident).length < 9) { setFieldError('ident', 'លេខទូរស័ព្ទមិនគ្រប់ខ្ទង់ · ឧ. 012 345 678'); bad = true; }
-            else if (!ident.includes('@') && !isPhoneLike(ident) && !/^[a-z0-9._-]{3,}$/i.test(ident)) { setFieldError('ident', 'ឈ្មោះអ្នកប្រើជាអក្សរឡាតាំង លេខ . _ - យ៉ាងតិច 3 តួ'); bad = true; }
-            else if (ident.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ident)) { setFieldError('ident', 'ទម្រង់អ៊ីមែលមិនត្រឹមត្រូវ'); bad = true; }
-            if (!pass) { setFieldError('pass', 'សូមវាយពាក្យសម្ងាត់'); bad = true; }
-            if (bad) { document.querySelector('.field.is-error').focus(); return false; }
-
-            setBusy(true);
-            const res = verifyLogin(ident, pass, DEVICE);
-            if (!res.person && !res.control) setTimeout(() => setBusy(false), 0);
-            if (res.control) {
-                posWrite(GUARD_KEY, { fails: 0, lockedUntil: 0 });
-                return finishControl(res.control);
-            }
-            if (res.person) {
-                posWrite(GUARD_KEY, { fails: 0, lockedUntil: 0 });
-                // ទំព័រចូលនេះជារបស់ហាង (បញ្ជរ) ឬអ្នកគិតលុយនៅក្រៅបញ្ជរ → មិនអនុញ្ញាត
-                const why = loginBlockReason(res.person, DEVICE);
-                if (why) { setBusy(false); showMsg(blockText(why, res.person), 'warn'); return false; }
-                const busy = tillBusyFor(res.person, DEVICE);
-                if (busy) { setBusy(false); showMsg(busyText(busy), 'warn'); return false; }
-                try {
-                    localStorage.setItem('pos_last_login', ident);
-                } catch (err) { /* មិនអាចរក្សាទុក */ }
-                return afterPassword(res.person);
-            }
-            if (res.error === 'inactive') {
-                showMsg(`<i class="fas fa-user-slash mr-1.5"></i>គណនីរបស់ ${res.person.name} ត្រូវបានផ្អាក · សូមទាក់ទងម្ចាស់ហាង`, 'warn');
-                return false;
-            }
-            const g = guard();
-            g.fails += 1;
-            if (g.fails >= MAX_TRIES) { g.fails = 0; g.lockedUntil = Date.now() + 60000; }
-            posWrite(GUARD_KEY, g);
-            const pw = document.getElementById('pass');
-            pw.value = '';
-            pw.classList.add('is-error');
-            const form = document.getElementById('loginForm');
-            form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
-            if (g.lockedUntil > Date.now()) renderLock();
-            else showMsg(`<i class="fas fa-circle-exclamation mr-1.5"></i>ឈ្មោះអ្នកប្រើ អ៊ីមែល លេខទូរស័ព្ទ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ · នៅសល់ ${MAX_TRIES - g.fails} ដង`);
-            pw.focus();
+        if (res.person) {
+          posWrite(GUARD_KEY, { fails: 0, lockedUntil: 0 });
+          // ទំព័រចូលនេះជារបស់ហាង (បញ្ជរ) ឬអ្នកគិតលុយនៅក្រៅបញ្ជរ → មិនអនុញ្ញាត
+          const why = loginBlockReason(res.person, DEVICE);
+          if (why) {
+            setBusy(false);
+            showMsg(blockText(why, res.person), "warn");
             return false;
+          }
+          const busy = tillBusyFor(res.person, DEVICE);
+          if (busy) {
+            setBusy(false);
+            showMsg(busyText(busy), "warn");
+            return false;
+          }
+          try {
+            localStorage.setItem("pos_last_login", ident);
+          } catch (err) {
+            /* មិនអាចរក្សាទុក */
+          }
+          return afterPassword(res.person);
         }
+        if (res.error === "inactive") {
+          showMsg(
+            `<i class="fas fa-user-slash mr-1.5"></i>គណនីរបស់ ${res.person.name} ត្រូវបានផ្អាក · សូមទាក់ទងម្ចាស់ហាង`,
+            "warn",
+          );
+          return false;
+        }
+        const g = guard();
+        g.fails += 1;
+        if (g.fails >= MAX_TRIES) {
+          g.fails = 0;
+          g.lockedUntil = Date.now() + 60000;
+        }
+        posWrite(GUARD_KEY, g);
+        const pw = document.getElementById("pass");
+        pw.value = "";
+        pw.classList.add("is-error");
+        const form = document.getElementById("loginForm");
+        form.classList.remove("shake");
+        void form.offsetWidth;
+        form.classList.add("shake");
+        if (g.lockedUntil > Date.now()) renderLock();
+        else
+          showMsg(
+            `<i class="fas fa-circle-exclamation mr-1.5"></i>ឈ្មោះអ្នកប្រើ អ៊ីមែល លេខទូរស័ព្ទ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ · នៅសល់ ${MAX_TRIES - g.fails} ដង`,
+          );
+        pw.focus();
+        return false;
+      }
 
-        function isPhoneLike(v) {
-            return /^[\d\s+()-]+$/.test(v.trim());
-        }
-        function identValid(v) {
-            v = v.trim();
-            if (v.includes('@')) return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-            return isPhoneLike(v) ? normPhone(v).length >= 9 : /^[a-z0-9._-]{3,}$/i.test(v);
-        }
+      function isPhoneLike(v) {
+        return /^[\d\s+()-]+$/.test(v.trim());
+      }
+      function identValid(v) {
+        v = v.trim();
+        if (v.includes("@")) return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+        return isPhoneLike(v)
+          ? normPhone(v).length >= 9
+          : /^[a-z0-9._-]{3,}$/i.test(v);
+      }
 
-        /* កំពុងផ្ទៀងផ្ទាត់៖ ប៊ូតុងបង្ហាញសញ្ញាវិល និងមិនអាចចុចពីរដង */
-        function setBusy(on) {
-            const btn = document.getElementById('loginBtn');
-            btn.disabled = on || lockedFor() > 0;
-            document.getElementById('loginBtnText').innerHTML = on
-                ? '<i class="fas fa-circle-notch spin text-[14px]"></i> កំពុងចូល…'
-                : 'ចូលប្រើ <i class="fas fa-arrow-right text-[13px]"></i>';
-        }
+      /* កំពុងផ្ទៀងផ្ទាត់៖ ប៊ូតុងបង្ហាញសញ្ញាវិល និងមិនអាចចុចពីរដង */
+      function setBusy(on) {
+        const btn = document.getElementById("loginBtn");
+        btn.disabled = on || lockedFor() > 0;
+        document.getElementById("loginBtnText").innerHTML = on
+          ? '<i class="fas fa-circle-notch spin text-[14px]"></i> កំពុងចូល…'
+          : 'ចូលប្រើ <i class="fas fa-arrow-right text-[13px]"></i>';
+      }
 
-        function syncClear() {
-            const b = document.getElementById('identClear');
-            const has = !!document.getElementById('ident').value;
-            b.classList.toggle('hidden', !has);
-            b.classList.toggle('flex', has);
-        }
+      function syncClear() {
+        const b = document.getElementById("identClear");
+        const has = !!document.getElementById("ident").value;
+        b.classList.toggle("hidden", !has);
+        b.classList.toggle("flex", has);
+      }
 
-        function clearIdent() {
-            const i = document.getElementById('ident');
-            i.value = '';
-            document.getElementById('pass').value = '';
-            clearError('ident'); clearError('pass');
-            syncClear();
-            i.focus();
-        }
+      function clearIdent() {
+        const i = document.getElementById("ident");
+        i.value = "";
+        document.getElementById("pass").value = "";
+        clearError("ident");
+        clearError("pass");
+        syncClear();
+        i.focus();
+      }
 
-        /* ===== ចូលដោយលេខកូដ PIN ===== */
-        let pin = '';
-        function showPinMode(on) {
-            const em = document.getElementById('emailMode'), pm = document.getElementById('pinMode');
-            em.classList.toggle('invisible', on); em.inert = on;
-            pm.classList.toggle('invisible', !on); pm.inert = !on;
-            (on ? pm : em).classList.remove('fade-up'); void pm.offsetWidth; (on ? pm : em).classList.add('fade-up');
-            pin = '';
-            renderPinPad();
-            if (!on) document.getElementById('ident').focus();
+      /* ===== ចូលដោយលេខកូដ PIN ===== */
+      let pin = "";
+      function showPinMode(on) {
+        const em = document.getElementById("emailMode"),
+          pm = document.getElementById("pinMode");
+        em.classList.toggle("invisible", on);
+        em.inert = on;
+        pm.classList.toggle("invisible", !on);
+        pm.inert = !on;
+        (on ? pm : em).classList.remove("fade-up");
+        void pm.offsetWidth;
+        (on ? pm : em).classList.add("fade-up");
+        pin = "";
+        renderPinPad();
+        if (!on) document.getElementById("ident").focus();
+      }
+      let pinBusy = false;
+      // tone 'warn' = ស្ថានភាព (បញ្ជរកំពុងប្រើ) មិនមែនកំហុស → ពណ៌ទឹកក្រូច ចំណុចមិនក្រហម
+      function renderPinPad(err, tone) {
+        const locked = lockedFor();
+        const warn = tone === "warn";
+        document.getElementById("pinDots").innerHTML = Array.from(
+          { length: POS_PIN_LEN },
+          (_, i) => i,
+        )
+          .map(
+            (i) =>
+              `<span class="pin-dot w-4 h-4 rounded-full ${
+                i < pin.length
+                  ? err && !warn
+                    ? "bg-rose-500"
+                    : "bg-blue-600 filled"
+                  : (err && !warn) || locked
+                    ? "border-2 border-rose-300"
+                    : "border-2 border-slate-300"
+              }"></span>`,
+          )
+          .join("");
+        const msg = document.getElementById("pinMsg");
+        msg.innerHTML = locked
+          ? `<i class="fas fa-lock mr-1.5"></i>វាយខុស ${MAX_TRIES} ដង · សូមរង់ចាំ ${locked} វិនាទី`
+          : err || "";
+        msg.className = `sm-td-sub mt-2 min-h-[22px] text-center ${locked || (err && !warn) ? "text-rose-600 font-semibold" : warn ? "text-amber-700 font-semibold" : "text-slate-500"}`;
+        // គ្រាប់ចុចសាងម្តង (រក្សាការចុច និងការផ្តោត) · ធ្វើបច្ចុប្បន្នភាពតែស្ថានភាពបិទ
+        const keyBox = document.getElementById("pinKeys");
+        if (!keyBox.children.length) {
+          const keys = [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "C",
+            "0",
+            "⌫",
+          ];
+          keyBox.innerHTML = keys
+            .map(
+              (
+                k,
+              ) => `<button type="button" data-key="${k}" onclick="pinPress('${k}')"
+                    aria-label="${k === "C" ? "សម្អាត" : k === "⌫" ? "លុបមួយខ្ទង់" : k}"
+                    class="pin-key h-16 rounded-xl border select-none disabled:opacity-40 ${k === "C" || k === "⌫" ? "border-transparent bg-slate-50 text-slate-500 sm-td-sub font-semibold" : "border-slate-200 bg-white pin-digit text-slate-900 font-semibold sm-figure"}">${k === "C" ? "សម្អាត" : k === "⌫" ? '<i class="fas fa-delete-left text-lg"></i>' : k}</button>`,
+            )
+            .join("");
         }
-        let pinBusy = false;
-        // tone 'warn' = ស្ថានភាព (បញ្ជរកំពុងប្រើ) មិនមែនកំហុស → ពណ៌ទឹកក្រូច ចំណុចមិនក្រហម
-        function renderPinPad(err, tone) {
-            const locked = lockedFor();
-            const warn = tone === 'warn';
-            document.getElementById('pinDots').innerHTML = Array.from({ length: POS_PIN_LEN }, (_, i) => i).map(i => `<span class="pin-dot w-4 h-4 rounded-full ${i < pin.length
-                ? (err && !warn ? 'bg-rose-500' : 'bg-blue-600 filled') : ((err && !warn) || locked ? 'border-2 border-rose-300' : 'border-2 border-slate-300')}"></span>`).join('');
-            const msg = document.getElementById('pinMsg');
-            msg.innerHTML = locked ? `<i class="fas fa-lock mr-1.5"></i>វាយខុស ${MAX_TRIES} ដង · សូមរង់ចាំ ${locked} វិនាទី` : (err || '');
-            msg.className = `sm-td-sub mt-2 min-h-[22px] text-center ${locked || (err && !warn) ? 'text-rose-600 font-semibold' : warn ? 'text-amber-700 font-semibold' : 'text-slate-500'}`;
-            // គ្រាប់ចុចសាងម្តង (រក្សាការចុច និងការផ្តោត) · ធ្វើបច្ចុប្បន្នភាពតែស្ថានភាពបិទ
-            const keyBox = document.getElementById('pinKeys');
-            if (!keyBox.children.length) {
-                const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'];
-                keyBox.innerHTML = keys.map(k => `<button type="button" data-key="${k}" onclick="pinPress('${k}')"
-                    aria-label="${k === 'C' ? 'សម្អាត' : k === '⌫' ? 'លុបមួយខ្ទង់' : k}"
-                    class="pin-key h-16 rounded-xl border select-none disabled:opacity-40 ${k === 'C' || k === '⌫' ? 'border-transparent bg-slate-50 text-slate-500 sm-td-sub font-semibold' : 'border-slate-200 bg-white pin-digit text-slate-900 font-semibold sm-figure'}">${k === 'C' ? 'សម្អាត' : k === '⌫' ? '<i class="fas fa-delete-left text-lg"></i>' : k}</button>`).join('');
-            }
-            keyBox.querySelectorAll('button').forEach(b => { b.disabled = !!locked || pinBusy; });
-            if (locked) setTimeout(() => { if (!document.getElementById('pinMode').classList.contains('invisible')) renderPinPad(); }, 1000);
+        keyBox.querySelectorAll("button").forEach((b) => {
+          b.disabled = !!locked || pinBusy;
+        });
+        if (locked)
+          setTimeout(() => {
+            if (
+              !document
+                .getElementById("pinMode")
+                .classList.contains("invisible")
+            )
+              renderPinPad();
+          }, 1000);
+      }
+      function pinPress(k) {
+        if (lockedFor() || pinBusy) return;
+        const key = document.querySelector(`#pinKeys [data-key="${k}"]`);
+        if (key) {
+          key.classList.remove("pressed");
+          void key.offsetWidth;
+          key.classList.add("pressed");
         }
-        function pinPress(k) {
-            if (lockedFor() || pinBusy) return;
-            const key = document.querySelector(`#pinKeys [data-key="${k}"]`);
-            if (key) { key.classList.remove('pressed'); void key.offsetWidth; key.classList.add('pressed'); }
-            if (k === 'C') pin = '';
-            else if (k === '⌫') pin = pin.slice(0, -1);
-            else if (pin.length < POS_PIN_LEN) pin += k;
-            renderPinPad();
-            // ខ្ទង់ចុងក្រោយ៖ បង្ហាញចំណុចពេញមួយភ្លែត រួចផ្ទៀងផ្ទាត់
-            if (pin.length === POS_PIN_LEN) { pinBusy = true; setTimeout(() => { pinBusy = false; submitPin(); }, 140); }
+        if (k === "C") pin = "";
+        else if (k === "⌫") pin = pin.slice(0, -1);
+        else if (pin.length < POS_PIN_LEN) pin += k;
+        renderPinPad();
+        // ខ្ទង់ចុងក្រោយ៖ បង្ហាញចំណុចពេញមួយភ្លែត រួចផ្ទៀងផ្ទាត់
+        if (pin.length === POS_PIN_LEN) {
+          pinBusy = true;
+          setTimeout(() => {
+            pinBusy = false;
+            submitPin();
+          }, 140);
         }
-        function submitPin() {
-            if (pin.length !== POS_PIN_LEN || lockedFor() || !DEVICE) return;
-            if (shopBlocked(DEVICE.shopId)) { pin = ''; renderPinPad(`${escapeText(shopById(DEVICE.shopId).nameKh)} មិនអាចប្រើបានបណ្តោះអាសន្ន · សូមទាក់ទងម្ចាស់ហាង`); return; }
-            // ឧបករណ៍ស្គាល់ហាងរបស់ខ្លួន ដូច្នេះ PIN រកតែក្នុងចំណោមសមាជិកហាងនោះ
-            const who = verifyPinLogin(pin, DEVICE.shopId, DEVICE.branchId);
-            if (who) {
-                posWrite(GUARD_KEY, { fails: 0, lockedUntil: 0 });
-                // PIN ត្រូវ តែបញ្ជរកំពុងប្រើដោយអ្នកផ្សេង → មិនរាប់ជាការវាយខុស
-                const busy = tillBusyFor(who, DEVICE);
-                if (busy) { pin = ''; renderPinPad(busyText(busy), 'warn'); return; }
-                return finishLogin(who, DEVICE.shopId, 'pin');
-            }
-            const g = guard();
-            g.fails += 1;
-            if (g.fails >= MAX_TRIES) { g.fails = 0; g.lockedUntil = Date.now() + 60000; }
-            posWrite(GUARD_KEY, g);
-            const left = MAX_TRIES - g.fails;
-            const msg = g.lockedUntil > Date.now() ? '' : `លេខកូដមិនត្រឹមត្រូវ · នៅសល់ ${left} ដង`;
-            renderPinPad(msg);
-            const dots = document.getElementById('pinDots');
-            dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
-            pin = '';
-            pinBusy = true;
-            setTimeout(() => { pinBusy = false; renderPinPad(msg); }, 600);
+      }
+      function submitPin() {
+        if (pin.length !== POS_PIN_LEN || lockedFor() || !DEVICE) return;
+        if (shopBlocked(DEVICE.shopId)) {
+          pin = "";
+          renderPinPad(
+            `${escapeText(shopById(DEVICE.shopId).nameKh)} មិនអាចប្រើបានបណ្តោះអាសន្ន · សូមទាក់ទងម្ចាស់ហាង`,
+          );
+          return;
         }
-        let pickFor = null;
-        function afterPassword(p) {
-            const m = membershipsOf(p.id)[0];
-            if (shopBlocked(m.shopId)) { setBusy(false); showMsg(blockedMsg(m), 'warn'); return false; }
-            return finishLogin(p, m.shopId, 'password');
+        // ឧបករណ៍ស្គាល់ហាងរបស់ខ្លួន ដូច្នេះ PIN រកតែក្នុងចំណោមសមាជិកហាងនោះ
+        const who = verifyPinLogin(pin, DEVICE.shopId, DEVICE.branchId);
+        if (who) {
+          posWrite(GUARD_KEY, { fails: 0, lockedUntil: 0 });
+          // PIN ត្រូវ តែបញ្ជរកំពុងប្រើដោយអ្នកផ្សេង → មិនរាប់ជាការវាយខុស
+          const busy = tillBusyFor(who, DEVICE);
+          if (busy) {
+            pin = "";
+            renderPinPad(busyText(busy), "warn");
+            return;
+          }
+          return finishLogin(who, DEVICE.shopId, "pin");
         }
-        /* ពាក្យសម្ងាត់ត្រូវ តែមិនអាចចូលនៅទីនេះ (loginBlockReason) · ប្រាប់ពីអ្វីដែលត្រូវធ្វើ */
-        function blockText(why, p) {
-            if (why === 'shop') return `<i class="fas fa-store-slash mr-1.5"></i>គណនីនេះមិនអាចចូលនៅ ${escapeText(shopById(DEVICE.shopId).nameKh)} បានទេ · សូមចូលនៅហាងរបស់អ្នក`;
-            if (why === 'branch') return `<i class="fas fa-code-branch mr-1.5"></i>បញ្ជរនេះជារបស់${escapeText(branchName(DEVICE.branchId || 'BR-01'))} · សូមចូលនៅបញ្ជរនៃសាខារបស់អ្នក`;
-            return '<i class="fas fa-cash-register mr-1.5"></i>អ្នកគិតលុយចូលបានតែលើកុំព្យូទ័របញ្ជររបស់ហាង · សូមចូលនៅបញ្ជរ';
+        const g = guard();
+        g.fails += 1;
+        if (g.fails >= MAX_TRIES) {
+          g.fails = 0;
+          g.lockedUntil = Date.now() + 60000;
         }
+        posWrite(GUARD_KEY, g);
+        const left = MAX_TRIES - g.fails;
+        const msg =
+          g.lockedUntil > Date.now()
+            ? ""
+            : `លេខកូដមិនត្រឹមត្រូវ · នៅសល់ ${left} ដង`;
+        renderPinPad(msg);
+        const dots = document.getElementById("pinDots");
+        dots.classList.remove("shake");
+        void dots.offsetWidth;
+        dots.classList.add("shake");
+        pin = "";
+        pinBusy = true;
+        setTimeout(() => {
+          pinBusy = false;
+          renderPinPad(msg);
+        }, 600);
+      }
+      let pickFor = null;
+      function afterPassword(p) {
+        const m = membershipsOf(p.id)[0];
+        if (shopBlocked(m.shopId)) {
+          setBusy(false);
+          showMsg(blockedMsg(m), "warn");
+          return false;
+        }
+        return finishLogin(p, m.shopId, "password");
+      }
+      /* ពាក្យសម្ងាត់ត្រូវ តែមិនអាចចូលនៅទីនេះ (loginBlockReason) · ប្រាប់ពីអ្វីដែលត្រូវធ្វើ */
+      function blockText(why, p) {
+        if (why === "shop")
+          return `<i class="fas fa-store-slash mr-1.5"></i>គណនីនេះមិនអាចចូលនៅ ${escapeText(shopById(DEVICE.shopId).nameKh)} បានទេ · សូមចូលនៅហាងរបស់អ្នក`;
+        if (why === "branch")
+          return `<i class="fas fa-code-branch mr-1.5"></i>បញ្ជរនេះជារបស់${escapeText(branchName(DEVICE.branchId || "BR-01"))} · សូមចូលនៅបញ្ជរនៃសាខារបស់អ្នក`;
+        return '<i class="fas fa-cash-register mr-1.5"></i>អ្នកគិតលុយចូលបានតែលើកុំព្យូទ័របញ្ជររបស់ហាង · សូមចូលនៅបញ្ជរ';
+      }
 
-        /* បញ្ជរនេះមានថតប្រាក់របស់អ្នកផ្សេង → ប្រាប់បញ្ជរទំនេរក្នុងសាខា */
-        function busyText(sh) {
-            const free = freeTillsNear(DEVICE);
-            return `<i class="fas fa-cash-register mr-1.5"></i>${sh.register} កំពុងប្រើដោយ ${escapeText(personName(sh.cashierId))} · ${free.length
-                ? `សូមប្រើបញ្ជរទំនេរ ${free.join(' ឬ ')}` : 'គ្មានបញ្ជរទំនេរ · សូមរង់ចាំគេបិទវេន'}`;
-        }
+      /* បញ្ជរនេះមានថតប្រាក់របស់អ្នកផ្សេង → ប្រាប់បញ្ជរទំនេរក្នុងសាខា */
+      function busyText(sh) {
+        const free = freeTillsNear(DEVICE);
+        return `<i class="fas fa-cash-register mr-1.5"></i>${sh.register} កំពុងប្រើដោយ ${escapeText(personName(sh.cashierId))} · ${
+          free.length
+            ? `សូមប្រើបញ្ជរទំនេរ ${free.join(" ឬ ")}`
+            : "គ្មានបញ្ជរទំនេរ · សូមរង់ចាំគេបិទវេន"
+        }`;
+      }
 
-        /* ហាងផ្អាក ឬការជាវផុតកំណត់៖ ម្ចាស់ហាងទាក់ទង DIGITECHKH · បុគ្គលិកទាក់ទងម្ចាស់ហាង */
-        function blockedMsg(m) {
-            const sh = shopById(m.shopId);
-            const st = subscriptionStatus(shopSubscription(m.shopId));
-            const what = st === 'suspended' ? 'ត្រូវបានផ្អាក' : 'ការជាវបានផុតកំណត់';
-            return `<i class="fas fa-store-slash mr-1.5"></i>${escapeText(sh.nameKh)} ${what} · ${m.role === 'admin' ? 'សូមទាក់ទង DIGITECHKH ដើម្បីបន្តការជាវ' : 'សូមទាក់ទងម្ចាស់ហាង'}`;
-        }
-        /* ម្ចាស់ហាងប្តូរសាខា (index.html?branch=1)៖ សាខានៃហាងក្នុងវគ្គចូលប្រើ · ការលក់ថ្ងៃនេះតាមសាខា */
-        function showBranchPicker() {
-            const p = personById(SESSION.userId);
-            const today = isoDate(new Date());
-            const list = shopBranches();
-            document.getElementById('shopHello').textContent = `${shopById(SESSION.shopId).nameKh} · ${list.length} សាខា`;
-            document.querySelector('#shopMode h2').textContent = 'ជ្រើសសាខា';
-            document.getElementById('shopBackText').textContent = 'បោះបង់';
-            document.getElementById('shopList').innerHTML = list.map((b, i) => {
-                const sales = (posReadAt('pos_shift_sales', [], b.id) || []).filter(s => s.time && s.time.startsWith(today) && !isVoided(s));
-                const total = sales.reduce((n, s) => n + saleTotals(s.items, s.discountPercent).gross, 0);
-                return `<button type="button" onclick="pickBranch('${b.id}')" data-shop="${b.id}"
+      /* ហាងផ្អាក ឬការជាវផុតកំណត់៖ ម្ចាស់ហាងទាក់ទង DIGITECHKH · បុគ្គលិកទាក់ទងម្ចាស់ហាង */
+      function blockedMsg(m) {
+        const sh = shopById(m.shopId);
+        const st = subscriptionStatus(shopSubscription(m.shopId));
+        const what = st === "suspended" ? "ត្រូវបានផ្អាក" : "ការជាវបានផុតកំណត់";
+        return `<i class="fas fa-store-slash mr-1.5"></i>${escapeText(sh.nameKh)} ${what} · ${m.role === "admin" ? "សូមទាក់ទង DIGITECHKH ដើម្បីបន្តការជាវ" : "សូមទាក់ទងម្ចាស់ហាង"}`;
+      }
+      /* ម្ចាស់ហាងប្តូរសាខា (index.html?branch=1)៖ សាខានៃហាងក្នុងវគ្គចូលប្រើ · ការលក់ថ្ងៃនេះតាមសាខា */
+      function showBranchPicker() {
+        const p = personById(SESSION.userId);
+        const today = isoDate(new Date());
+        const list = shopBranches();
+        document.getElementById("shopHello").textContent =
+          `${shopById(SESSION.shopId).nameKh} · ${list.length} សាខា`;
+        document.querySelector("#shopMode h2").textContent = "ជ្រើសសាខា";
+        document.getElementById("shopBackText").textContent = "បោះបង់";
+        document.getElementById("shopList").innerHTML = list
+          .map((b, i) => {
+            const sales = (posReadAt("pos_shift_sales", [], b.id) || []).filter(
+              (s) => s.time && s.time.startsWith(today) && !isVoided(s),
+            );
+            const total = sales.reduce(
+              (n, s) => n + saleTotals(s.items, s.discountPercent).gross,
+              0,
+            );
+            return `<button type="button" onclick="pickBranch('${b.id}')" data-shop="${b.id}"
                     class="w-full text-left px-4 py-3 rounded-lg border border-slate-200 bg-white hover:border-slate-400 transition-colors flex items-center gap-3">
                     <span class="w-10 h-10 rounded-lg border border-slate-200 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas fa-code-branch"></i></span>
                     <span class="flex-1 min-w-0">
                         <span class="block sm-td font-semibold text-slate-900 truncate">${escapeText(b.name)}</span>
                         <span class="block sm-td-sub text-slate-500 truncate">ថ្ងៃនេះ <span class="sm-figure">${fmtUSD(total)}</span> · ${sales.length} វិក្កយបត្រ</span>
                     </span>
-                    ${b.id === SESSION.branchId ? '<span class="sm-td-sub text-slate-500 flex-shrink-0">កំពុងមើល</span>' : ''}
+                    ${b.id === SESSION.branchId ? '<span class="sm-td-sub text-slate-500 flex-shrink-0">កំពុងមើល</span>' : ""}
                     <span class="kbd flex-shrink-0">${i + 1}</span>
                 </button>`;
-            }).join('');
-            pickFor = p;
-            ['emailMode', 'pinMode'].forEach(id => { const el = document.getElementById(id); el.classList.add('invisible'); el.inert = true; });
-            const sm = document.getElementById('shopMode');
-            sm.classList.remove('invisible'); sm.inert = false;
-        }
-        function pickBranch(branchId) {
-            posSwitchBranch(branchId);
-            const target = SESSION ? roleHomeOf(SESSION.control ? 'control' : roleOf(SESSION.userId)) : 'index.html';
-            location.href = target;
-        }
-
-        function cancelShopPick() {
-            const target = SESSION ? roleHomeOf(SESSION.control ? 'control' : roleOf(SESSION.userId)) : 'index.html';
-            location.href = target;
-        }
-
-        document.addEventListener('keydown', e => {
-            if (!document.getElementById('shopMode').classList.contains('invisible')) {
-                const btns = [...document.querySelectorAll('#shopList [data-shop]')];
-                const n = Number(e.key);
-                if (n >= 1 && n <= btns.length && !btns[n - 1].disabled) btns[n - 1].click();
-                else if (e.key === 'Escape') cancelShopPick();
-                return;
-            }
-            if (document.getElementById('pinMode').classList.contains('invisible')) return;
-            if (/^[0-9]$/.test(e.key)) pinPress(e.key);
-            else if (e.key === 'Backspace') pinPress('⌫');
-            else if (e.key === 'Escape') showPinMode(false);
-            else if (e.key === 'Enter') e.preventDefault();
+          })
+          .join("");
+        pickFor = p;
+        ["emailMode", "pinMode"].forEach((id) => {
+          const el = document.getElementById(id);
+          el.classList.add("invisible");
+          el.inert = true;
         });
+        const sm = document.getElementById("shopMode");
+        sm.classList.remove("invisible");
+        sm.inert = false;
+      }
+      function pickBranch(branchId) {
+        posSwitchBranch(branchId);
+        const target = SESSION
+          ? roleHomeOf(SESSION.control ? "control" : roleOf(SESSION.userId))
+          : "index.html";
+        location.href = target;
+      }
 
-        function finishLogin(who, shopId, via) {
-            posLogin(who.id, shopId, via);
-            const sm = document.getElementById('shopMode');
-            sm.classList.add('invisible'); sm.inert = true;
-            const next = new URLSearchParams(location.search).get('next');
-            const role = roleOf(who.id);
-            const safeNext = next && /^(cashier|manager|admin|ops|control)\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(next);
-            const allowed = !!safeNext && roleCanAccessPath(role, next);
-            const target = allowed ? next : roleHomeOf(role);
-            const form = document.getElementById('loginForm');
-            [...form.children].forEach(el => el.remove());
-            document.getElementById('altLogin').classList.add('hidden');
-            const pmEl = document.getElementById('pinMode'), emEl = document.getElementById('emailMode');
-            pmEl.classList.add('invisible'); pmEl.inert = true;
-            emEl.classList.remove('invisible'); emEl.inert = false;
-            form.insertAdjacentHTML('beforeend', `<div class="pt-10 pb-6 flex flex-col items-center text-center fade-up">
-                ${avatarHtml(who.id, 'w-20 h-20 ring-1 ring-slate-200')}
+      function cancelShopPick() {
+        const target = SESSION
+          ? roleHomeOf(SESSION.control ? "control" : roleOf(SESSION.userId))
+          : "index.html";
+        location.href = target;
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (
+          !document.getElementById("shopMode").classList.contains("invisible")
+        ) {
+          const btns = [...document.querySelectorAll("#shopList [data-shop]")];
+          const n = Number(e.key);
+          if (n >= 1 && n <= btns.length && !btns[n - 1].disabled)
+            btns[n - 1].click();
+          else if (e.key === "Escape") cancelShopPick();
+          return;
+        }
+        if (document.getElementById("pinMode").classList.contains("invisible"))
+          return;
+        if (/^[0-9]$/.test(e.key)) pinPress(e.key);
+        else if (e.key === "Backspace") pinPress("⌫");
+        else if (e.key === "Escape") showPinMode(false);
+        else if (e.key === "Enter") e.preventDefault();
+      });
+
+      function finishLogin(who, shopId, via) {
+        posLogin(who.id, shopId, via);
+        const sm = document.getElementById("shopMode");
+        sm.classList.add("invisible");
+        sm.inert = true;
+        const next = new URLSearchParams(location.search).get("next");
+        const role = roleOf(who.id);
+        const safeNext =
+          next &&
+          /^(cashier|manager|admin|ops|control)\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(
+            next,
+          );
+        const allowed = !!safeNext && roleCanAccessPath(role, next);
+        const target = allowed ? next : roleHomeOf(role);
+        const form = document.getElementById("loginForm");
+        [...form.children].forEach((el) => el.remove());
+        document.getElementById("altLogin").classList.add("hidden");
+        const pmEl = document.getElementById("pinMode"),
+          emEl = document.getElementById("emailMode");
+        pmEl.classList.add("invisible");
+        pmEl.inert = true;
+        emEl.classList.remove("invisible");
+        emEl.inert = false;
+        form.insertAdjacentHTML(
+          "beforeend",
+          `<div class="pt-10 pb-6 flex flex-col items-center text-center fade-up">
+                ${avatarHtml(who.id, "w-20 h-20 ring-1 ring-slate-200")}
                 <span class="block mt-4 text-[22px] leading-tight font-semibold text-slate-900">សូមស្វាគមន៍ ${escapeText(who.name)}</span>
-                <span class="block sm-td-sub text-slate-500 mt-1">${ROLE_NAME[role]} · កំពុងបើក${destinationOf(who)}…</span></div>`);
-            setTimeout(() => { location.href = target; }, 550);
-            return false;
-        }
+                <span class="block sm-td-sub text-slate-500 mt-1">${ROLE_NAME[role]} · កំពុងបើក${destinationOf(who)}…</span></div>`,
+        );
+        setTimeout(() => {
+          location.href = target;
+        }, 550);
+        return false;
+      }
 
-        /* អ្នកគ្រប់គ្រងប្រព័ន្ធ (System Admin) → ផ្ទាំងគ្រប់គ្រងប្រព័ន្ធ control/* */
-        function finishControl(who) {
-            posLoginControl(who.id);
-            const next = new URLSearchParams(location.search).get('next');
-            const ok = next && /^control\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(next);
-            const form = document.getElementById('loginForm');
-            [...form.children].forEach(el => el.remove());
-            document.getElementById('altLogin').classList.add('hidden');
-            form.insertAdjacentHTML('beforeend', `<div class="pt-10 pb-6 flex flex-col items-center text-center fade-up">
-                ${avatarHtml(who.id, 'w-20 h-20 ring-1 ring-slate-200')}
+      /* អ្នកគ្រប់គ្រងប្រព័ន្ធ (System Admin) → ផ្ទាំងគ្រប់គ្រងប្រព័ន្ធ control/* */
+      function finishControl(who) {
+        posLoginControl(who.id);
+        const next = new URLSearchParams(location.search).get("next");
+        const ok =
+          next && /^control\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(next);
+        const form = document.getElementById("loginForm");
+        [...form.children].forEach((el) => el.remove());
+        document.getElementById("altLogin").classList.add("hidden");
+        form.insertAdjacentHTML(
+          "beforeend",
+          `<div class="pt-10 pb-6 flex flex-col items-center text-center fade-up">
+                ${avatarHtml(who.id, "w-20 h-20 ring-1 ring-slate-200")}
                 <span class="block mt-4 text-[22px] leading-tight font-semibold text-slate-900">សូមស្វាគមន៍ ${escapeText(who.name)}</span>
-                <span class="block sm-td-sub text-slate-500 mt-1">${ROLE_NAME.control} · កំពុងបើក${roleConfig('control').dest}…</span></div>`);
-            setTimeout(() => { location.href = ok ? next : roleHomeOf('control'); }, 550);
-            return false;
-        }
+                <span class="block sm-td-sub text-slate-500 mt-1">${ROLE_NAME.control} · កំពុងបើក${roleConfig("control").dest}…</span></div>`,
+        );
+        setTimeout(() => {
+          location.href = ok ? next : roleHomeOf("control");
+        }, 550);
+        return false;
+      }
 
-        /* ===== គណនីគំរូ ===== */
+      /* ===== គណនីគំរូ ===== */
 
-        function toggleDemo() {
-            const box = document.getElementById('demoBox');
-            box.classList.toggle('hidden');
-            document.getElementById('demoChevron').classList.toggle('rotate-180', !box.classList.contains('hidden'));
-        }
+      function toggleDemo() {
+        const box = document.getElementById("demoBox");
+        box.classList.toggle("hidden");
+        document
+          .getElementById("demoChevron")
+          .classList.toggle("rotate-180", !box.classList.contains("hidden"));
+      }
 
-        function fillDemo(id) {
-            const p = personById(id);
-            if (!p) return;
-            if (!document.getElementById('pinMode').classList.contains('invisible')) showPinMode(false);
-            document.getElementById('ident').value = usernameOf(p) || p.phone;
-            document.getElementById('pass').value = effectivePassword(id);
-            clearError('ident'); clearError('pass');
-            syncClear();
-            toggleDemo();
-            document.getElementById('loginBtn').focus();
-        }
+      function fillDemo(id) {
+        const p = personById(id);
+        if (!p) return;
+        if (!document.getElementById("pinMode").classList.contains("invisible"))
+          showPinMode(false);
+        document.getElementById("ident").value = usernameOf(p) || p.phone;
+        document.getElementById("pass").value = effectivePassword(id);
+        clearError("ident");
+        clearError("pass");
+        syncClear();
+        toggleDemo();
+        document.getElementById("loginBtn").focus();
+      }
 
-        /* គំរូ៖ ប្តូររវាង «កុំព្យូទ័របញ្ជរដែលបានចុះឈ្មោះ» និង «ឧបករណ៍ផ្ទាល់ខ្លួន» ដើម្បីសាកការចូលទាំងពីរ
+      /* គំរូ៖ ប្តូររវាង «កុំព្យូទ័របញ្ជរដែលបានចុះឈ្មោះ» និង «ឧបករណ៍ផ្ទាល់ខ្លួន» ដើម្បីសាកការចូលទាំងពីរ
            (ក្នុងផលិតផល ម្ចាស់ហាងធ្វើនៅ ការកំណត់ → ឧបករណ៍បញ្ជរ) */
-        /* ឧបករណ៍នេះជាបញ្ជររបស់ហាង សាខា និងបញ្ជរណា = ទំព័រចូលរបស់ហាងណា · គ្មាន = កុំព្យូទ័រផ្ទាល់ខ្លួន (អ្នកគិតលុយចូលមិនបាន)
+      /* ឧបករណ៍នេះជាបញ្ជររបស់ហាង សាខា និងបញ្ជរណា = ទំព័រចូលរបស់ហាងណា · គ្មាន = កុំព្យូទ័រផ្ទាល់ខ្លួន (អ្នកគិតលុយចូលមិនបាន)
            បញ្ជីបញ្ជរទាំងអស់នៃហាងគំរូ តាមសាខា (លេខបញ្ជររត់បន្តគ្នាទូទាំងហាង ដូច branchRegisters) */
-        function demoTills() {
-            const out = [];
-            ['SHOP-01', 'SHOP-02'].forEach(shopId => {
-                const owner = ALL_STAFF.find(p => p.role === 'admin' && (p.shopId || 'SHOP-01') === shopId) || { id: 'ADM-01' };
-                let n = 0;
-                shopBranches(shopId).forEach(b => {
-                    const regs = Array.from({ length: Math.max(1, Number(b.registers) || 1) }, () => `POS-${String(++n).padStart(2, '0')}`);
-                    out.push({ shopId, branch: b, by: owner.id, regs });
-                });
-            });
-            return out;
-        }
-        function renderDemoDevice() {
-            const d = thisDevice();
-            const box = document.getElementById('demoDevice');
-            box.className = 'mt-3 rounded-lg border border-slate-200 p-3 space-y-3';
-            const groups = demoTills();
-            box.innerHTML = `<p class="sm-td-sub font-semibold text-slate-500">របៀបឧបករណ៍</p>
-                <button type="button" onclick="demoSetDevice(-1)" class="w-full h-9 px-2.5 rounded-md border sm-td-sub inline-flex items-center gap-2 ${d ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-blue-600 bg-blue-50 text-blue-700 font-semibold'}">
-                    <i class="fas ${d ? 'fa-globe text-slate-400' : 'fa-check'} text-[12px]"></i>ចូលប្រើទូទៅ BMS (លំនាំដើម · គ្រប់តួនាទី)</button>
-                <p class="sm-td-sub text-slate-400 pt-1">ឬសាកល្បងជាម៉ាស៊ីនបញ្ជរ POS (បើក PIN)៖</p>` + groups.map((g, gi) => {
-                const multi = groups.filter(x => x.shopId === g.shopId).length > 1;
-                return `<div>
-                    <p class="sm-td-sub text-slate-600 mb-1.5 truncate">${escapeText(shopById(g.shopId).nameKh)}${multi ? ` · ${escapeText(g.branch.name)}` : ''}</p>
-                    <div class="flex flex-wrap gap-1.5">${g.regs.map(r => {
-                        const on = d && d.shopId === g.shopId && (d.branchId || 'BR-01') === g.branch.id && d.register === r;
-                        return `<button type="button" onclick="demoSetDevice(${gi}, '${r}')" class="h-8 px-2.5 rounded-md border sm-td-sub sm-figure inline-flex items-center gap-1.5 ${on ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
-                            <i class="fas ${on ? 'fa-check' : 'fa-cash-register'} text-[11px] ${on ? '' : 'text-slate-400'}"></i>${r}</button>`;
-                    }).join('')}</div>
+      function demoTills() {
+        const out = [];
+        ["SHOP-01", "SHOP-02"].forEach((shopId) => {
+          const owner = ALL_STAFF.find(
+            (p) => p.role === "admin" && (p.shopId || "SHOP-01") === shopId,
+          ) || { id: "ADM-01" };
+          let n = 0;
+          shopBranches(shopId).forEach((b) => {
+            const regs = Array.from(
+              { length: Math.max(1, Number(b.registers) || 1) },
+              () => `POS-${String(++n).padStart(2, "0")}`,
+            );
+            out.push({ shopId, branch: b, by: owner.id, regs });
+          });
+        });
+        return out;
+      }
+      function renderDemoDevice() {
+        const d = thisDevice();
+        const box = document.getElementById("demoDevice");
+        box.className = "mt-3 rounded-lg border border-slate-200 p-3 space-y-3";
+        const groups = demoTills();
+        box.innerHTML =
+          `<p class="sm-td-sub font-semibold text-slate-500">របៀបឧបករណ៍</p>
+                <button type="button" onclick="demoSetDevice(-1)" class="w-full h-9 px-2.5 rounded-md border sm-td-sub inline-flex items-center gap-2 ${d ? "border-slate-200 text-slate-600 hover:bg-slate-50" : "border-blue-600 bg-blue-50 text-blue-700 font-semibold"}">
+                    <i class="fas ${d ? "fa-globe text-slate-400" : "fa-check"} text-[12px]"></i>ចូលប្រើទូទៅ BMS (លំនាំដើម · គ្រប់តួនាទី)</button>
+                <p class="sm-td-sub text-slate-400 pt-1">ឬសាកល្បងជាម៉ាស៊ីនបញ្ជរ POS (បើក PIN)៖</p>` +
+          groups
+            .map((g, gi) => {
+              const multi =
+                groups.filter((x) => x.shopId === g.shopId).length > 1;
+              return `<div>
+                    <p class="sm-td-sub text-slate-600 mb-1.5 truncate">${escapeText(shopById(g.shopId).nameKh)}${multi ? ` · ${escapeText(g.branch.name)}` : ""}</p>
+                    <div class="flex flex-wrap gap-1.5">${g.regs
+                      .map((r) => {
+                        const on =
+                          d &&
+                          d.shopId === g.shopId &&
+                          (d.branchId || "BR-01") === g.branch.id &&
+                          d.register === r;
+                        return `<button type="button" onclick="demoSetDevice(${gi}, '${r}')" class="h-8 px-2.5 rounded-md border sm-td-sub sm-figure inline-flex items-center gap-1.5 ${on ? "border-blue-600 bg-blue-50 text-blue-700 font-semibold" : "border-slate-200 text-slate-600 hover:bg-slate-50"}">
+                            <i class="fas ${on ? "fa-check" : "fa-cash-register"} text-[11px] ${on ? "" : "text-slate-400"}"></i>${r}</button>`;
+                      })
+                      .join("")}</div>
                 </div>`;
-            }).join('');
-        }
-        function demoSetDevice(gi, register) {
-            const g = demoTills()[gi];
-            const d = thisDevice();
-            if (d) removeDevice(d.id);
-            if (g) registerThisDevice(g.shopId, register, g.by, g.branch.id);
-            else posWrite('pos_device', null);
-            posLogout();
-            location.href = 'index.html';
-        }
+            })
+            .join("");
+      }
+      function demoSetDevice(gi, register) {
+        const g = demoTills()[gi];
+        const d = thisDevice();
+        if (d) removeDevice(d.id);
+        if (g) registerThisDevice(g.shopId, register, g.by, g.branch.id);
+        else posWrite("pos_device", null);
+        posLogout();
+        location.href = "index.html";
+      }
 
-        async function resetDemo() {
-            const ok = await showCustomConfirm({
-                title: 'កំណត់ទិន្នន័យគំរូឡើងវិញ',
-                message: 'វេន ការលក់ សំណើ ចលនាសាច់ប្រាក់ ការកំណត់ និងការចូលប្រើទាំងអស់នៅលើកម្មវិធីរុករកនេះ នឹងត្រូវលុប ហើយបង្កើតឡើងវិញ។',
-                confirmText: 'កំណត់ឡើងវិញ',
-                danger: true
-            });
-            if (!ok) return;
-            resetDemoData();
-            location.reload();
-        }
+      async function resetDemo() {
+        const ok = await showCustomConfirm({
+          title: "កំណត់ទិន្នន័យគំរូឡើងវិញ",
+          message:
+            "វេន ការលក់ សំណើ ចលនាសាច់ប្រាក់ ការកំណត់ និងការចូលប្រើទាំងអស់នៅលើកម្មវិធីរុករកនេះ នឹងត្រូវលុប ហើយបង្កើតឡើងវិញ។",
+          confirmText: "កំណត់ឡើងវិញ",
+          danger: true,
+        });
+        if (!ok) return;
+        resetDemoData();
+        location.reload();
+      }
 
-        function tick() {
-            const now = new Date();
-            const tpl = templateAt(now);
-            const h = now.getHours();
-            document.getElementById('greeting').textContent = h >= 5 && h < 12 ? 'អរុណសួស្តី' : h < 17 && h >= 12 ? 'ទិវាសួស្តី' : 'សាយណ្ហសួស្តី';
-            document.getElementById('todayLine').innerHTML = DEVICE
-                ? (tpl ? `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>ឥឡូវ${tpl.name} ${tpl.start}–${tpl.end}` : '<i class="far fa-clock text-slate-400"></i>ក្រៅម៉ោងវេន')
-                : '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)';
-            document.getElementById('clock').textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
-            document.getElementById('dateLine').textContent = fmtKhDate(now);
-        }
+      function tick() {
+        const now = new Date();
+        const tpl = templateAt(now);
+        const h = now.getHours();
+        document.getElementById("greeting").textContent =
+          h >= 5 && h < 12
+            ? "អរុណសួស្តី"
+            : h < 17 && h >= 12
+              ? "ទិវាសួស្តី"
+              : "សាយណ្ហសួស្តី";
+        document.getElementById("todayLine").innerHTML = DEVICE
+          ? tpl
+            ? `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>ឥឡូវ${tpl.name} ${tpl.start}–${tpl.end}`
+            : '<i class="far fa-clock text-slate-400"></i>ក្រៅម៉ោងវេន'
+          : '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)';
+        document.getElementById("clock").textContent =
+          `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+        document.getElementById("dateLine").textContent = fmtKhDate(now);
+      }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            if (typeof initDarkMode === 'function') initDarkMode();
-            document.getElementById('branchLabel').textContent = MERCHANT.branch + (DEVICE ? ` · ${DEVICE.register}` : '');
-            // របៀបចូលប្រើទូទៅ BMS៖ មិនចងជាប់នឹងហាង ឬបញ្ជរណាមួយទេ
-            if (!DEVICE) {
-                document.getElementById('branchLabel').parentElement.textContent = 'ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) · ចូលប្រើតាមតួនាទី';
-            }
-            document.getElementById('pinAlt').classList.toggle('hidden', !DEVICE);
-            document.getElementById('noDeviceNote').classList.toggle('hidden', !!DEVICE);
-            if (DEVICE) {
-                const openHere = liveShifts().find(x => x.status === 'open' && x.register === DEVICE.register);
-                const chip = document.getElementById('deviceChip');
-                chip.innerHTML = `<i class="fas fa-cash-register ${openHere ? 'text-amber-600' : 'text-slate-400'}"></i><span class="truncate">${shopBranches().length > 1 && !openHere ? `${escapeText(branchName(DEVICE.branchId || 'BR-01'))} · ` : ''}បញ្ជរ ${DEVICE.register}${openHere ? ` · កំពុងប្រើដោយ ${escapeText(personName(openHere.cashierId))}` : ''}</span>`;
-                if (openHere) chip.classList.replace('bg-slate-100', 'bg-amber-50');
-                if (openHere) chip.classList.replace('text-slate-600', 'text-amber-800');
-            }
-            renderDemoDevice();
-            tick();
-            setInterval(tick, 10000);
-            // សាកល្បងរហ័សតាមតួនាទីទាំង 6 (Owner · System Admin · Manager · Cashier POS · Kitchen · Delivery)
-            const QUICK_IDS = ['ADM-01', 'SA-01', 'MGR-01', 'CAS-01', 'KIT-01', 'DEL-01'];
-            const quickHtml = `<div class="pb-3 mb-1">
+      document.addEventListener("DOMContentLoaded", () => {
+        if (typeof initDarkMode === "function") initDarkMode();
+        document.getElementById("branchLabel").textContent =
+          MERCHANT.branch + (DEVICE ? ` · ${DEVICE.register}` : "");
+        // របៀបចូលប្រើទូទៅ BMS៖ មិនចងជាប់នឹងហាង ឬបញ្ជរណាមួយទេ
+        if (!DEVICE) {
+          document.getElementById("branchLabel").parentElement.textContent =
+            "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) · ចូលប្រើតាមតួនាទី";
+        }
+        document.getElementById("pinAlt").classList.toggle("hidden", !DEVICE);
+        document
+          .getElementById("noDeviceNote")
+          .classList.toggle("hidden", !!DEVICE);
+        if (DEVICE) {
+          const openHere = liveShifts().find(
+            (x) => x.status === "open" && x.register === DEVICE.register,
+          );
+          const chip = document.getElementById("deviceChip");
+          chip.innerHTML = `<i class="fas fa-cash-register ${openHere ? "text-amber-600" : "text-slate-400"}"></i><span class="truncate">${shopBranches().length > 1 && !openHere ? `${escapeText(branchName(DEVICE.branchId || "BR-01"))} · ` : ""}បញ្ជរ ${DEVICE.register}${openHere ? ` · កំពុងប្រើដោយ ${escapeText(personName(openHere.cashierId))}` : ""}</span>`;
+          if (openHere) chip.classList.replace("bg-slate-100", "bg-amber-50");
+          if (openHere)
+            chip.classList.replace("text-slate-600", "text-amber-800");
+        }
+        renderDemoDevice();
+        tick();
+        setInterval(tick, 10000);
+        // សាកល្បងរហ័សតាមតួនាទីទាំង 9 (Owner · System Admin · Manager · Cashier POS · Sales · Purchaser · Finance · Kitchen · Delivery)
+        const QUICK_IDS = [
+          "ADM-01",
+          "SA-01",
+          "MGR-01",
+          "CAS-01",
+          "SLS-01",
+          "PUR-01",
+          "FIN-01",
+          "KIT-01",
+          "DEL-01",
+        ];
+        const quickHtml = `<div class="pb-3 mb-1">
                 <p class="pb-2 px-1 sm-td-sub font-semibold text-emerald-700">សាកល្បងរហ័សតាមតួនាទី</p>
-                <div class="grid grid-cols-2 gap-1.5">${QUICK_IDS.map(id => {
-                    const p = personById(id);
-                    if (!p) return '';
-                    const r = roleOf(id);
-                    const cfg = roleConfig(r);
-                    return `<button type="button" onclick="fillDemo('${id}')" class="text-left px-2.5 py-2 rounded-lg border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-colors">
+                <div class="grid grid-cols-2 gap-1.5">${QUICK_IDS.map((id) => {
+                  const p = personById(id);
+                  if (!p) return "";
+                  const r = roleOf(id);
+                  const cfg = roleConfig(r);
+                  return `<button type="button" onclick="fillDemo('${id}')" class="text-left px-2.5 py-2 rounded-lg border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-colors">
                         <span class="flex items-center gap-1.5 sm-td-sub font-semibold text-slate-800"><i class="fas ${cfg.icon} text-[11px] text-emerald-600"></i>${cfg.label}</span>
                         <span class="block text-[11.5px] text-slate-500 truncate mt-0.5">${usernameOf(p)} → ${cfg.dest}</span>
                     </button>`;
-                }).join('')}</div>
+                }).join("")}</div>
             </div>`;
-            // គណនីគំរូទាំងអស់ តាមហាង និងតួនាទី (ROLE_REGISTRY.order)
-            const branchOf = p => roleConfig(p.role).allBranches ? 'BR-01' : (p.branchId || 'BR-01');
-            const people = ALL_STAFF.filter(p => p.active)
-                .sort((a, b) => SHOPS.findIndex(s => s.id === (a.shopId || 'SHOP-01')) - SHOPS.findIndex(s => s.id === (b.shopId || 'SHOP-01'))
-                    || branchOf(a).localeCompare(branchOf(b)) || roleConfig(a.role).order - roleConfig(b.role).order || a.id.localeCompare(b.id));
-            let lastGroup = null;
-            document.getElementById('demoAccounts').innerHTML = quickHtml + CONTROL_ACCOUNTS.concat(people).map(p => {
-                const isCtl = isControlId(p.id);
-                const role = isCtl ? 'control' : roleOf(p.id);
-                const shopId = isCtl ? 'CONTROL' : (p.shopId || 'SHOP-01');
-                const group = shopId === 'CONTROL' ? shopId : `${shopId}|${branchOf(p)}`;
-                const branches = shopId === 'CONTROL' ? [] : shopBranches(shopId);
-                const br = branches.length > 1 ? ` · ${escapeText((branches.find(b => b.id === branchOf(p)) || {}).name || '')}` : '';
-                const head = group !== lastGroup ? `<p class="pt-3 pb-1 px-1 sm-td-sub font-semibold text-slate-500">${shopId === 'CONTROL' ? 'អ្នកគ្រប់គ្រងប្រព័ន្ធ (System Admin)' : escapeText((shopById(shopId) || {}).nameKh || shopId) + br}</p>` : '';
-                lastGroup = group;
-                const why = isCtl ? (DEVICE ? 'control' : '') : loginBlockReason(p, DEVICE) || (tillBusyFor(p, DEVICE) ? 'busy' : '');
-                const whyText = { shop: 'ហាងផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ', branch: 'សាខាផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ', busy: 'បញ្ជរនេះកំពុងប្រើ · ប្រើបញ្ជរទំនេរ', control: 'ប្តូរទៅរបៀប BMS ទូទៅជាមុន' }[why];
-                return head + `<button type="button" onclick="fillDemo('${p.id}')" class="w-full text-left py-2 px-1 flex items-center gap-2.5 hover:bg-slate-50 rounded transition-colors ${why ? 'opacity-60' : ''}">
-                    ${avatarHtml(p.id, 'w-7 h-7')}
+        // គណនីគំរូទាំងអស់ តាមហាង និងតួនាទី (ROLE_REGISTRY.order)
+        const branchOf = (p) =>
+          roleConfig(p.role).allBranches ? "BR-01" : p.branchId || "BR-01";
+        const people = ALL_STAFF.filter((p) => p.active).sort(
+          (a, b) =>
+            SHOPS.findIndex((s) => s.id === (a.shopId || "SHOP-01")) -
+              SHOPS.findIndex((s) => s.id === (b.shopId || "SHOP-01")) ||
+            branchOf(a).localeCompare(branchOf(b)) ||
+            roleConfig(a.role).order - roleConfig(b.role).order ||
+            a.id.localeCompare(b.id),
+        );
+        let lastGroup = null;
+        document.getElementById("demoAccounts").innerHTML =
+          quickHtml +
+          CONTROL_ACCOUNTS.concat(people)
+            .map((p) => {
+              const isCtl = isControlId(p.id);
+              const role = isCtl ? "control" : roleOf(p.id);
+              const shopId = isCtl ? "CONTROL" : p.shopId || "SHOP-01";
+              const group =
+                shopId === "CONTROL" ? shopId : `${shopId}|${branchOf(p)}`;
+              const branches = shopId === "CONTROL" ? [] : shopBranches(shopId);
+              const br =
+                branches.length > 1
+                  ? ` · ${escapeText((branches.find((b) => b.id === branchOf(p)) || {}).name || "")}`
+                  : "";
+              const head =
+                group !== lastGroup
+                  ? `<p class="pt-3 pb-1 px-1 sm-td-sub font-semibold text-slate-500">${shopId === "CONTROL" ? "អ្នកគ្រប់គ្រងប្រព័ន្ធ (System Admin)" : escapeText((shopById(shopId) || {}).nameKh || shopId) + br}</p>`
+                  : "";
+              lastGroup = group;
+              const why = isCtl
+                ? DEVICE
+                  ? "control"
+                  : ""
+                : loginBlockReason(p, DEVICE) ||
+                  (tillBusyFor(p, DEVICE) ? "busy" : "");
+              const whyText = {
+                shop: "ហាងផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ",
+                branch: "សាខាផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ",
+                busy: "បញ្ជរនេះកំពុងប្រើ · ប្រើបញ្ជរទំនេរ",
+                control: "ប្តូរទៅរបៀប BMS ទូទៅជាមុន",
+              }[why];
+              return (
+                head +
+                `<button type="button" onclick="fillDemo('${p.id}')" class="w-full text-left py-2 px-1 flex items-center gap-2.5 hover:bg-slate-50 rounded transition-colors ${why ? "opacity-60" : ""}">
+                    ${avatarHtml(p.id, "w-7 h-7")}
                     <span class="flex-1 min-w-0"><span class="flex items-center gap-1.5 sm-td-sub font-semibold text-slate-800"><span class="truncate">${escapeText(p.name)}</span><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-medium flex-shrink-0">${ROLE_NAME[role]}</span></span>
                     <span class="block sm-td-sub text-slate-500 truncate">${whyText ? `<i class="fas fa-ban mr-1"></i>${whyText}` : `${usernameOf(p)} → ${roleConfig(role).dest}`}</span></span>
                     <span class="text-right flex-shrink-0">
                         <span class="block sm-figure sm-td-sub text-slate-900 font-semibold">${effectivePassword(p.id)}</span>
-                        <span class="block sm-figure sm-td-sub text-slate-500">${isCtl ? 'BMS Admin' : `PIN ${effectivePin(p.id)}`}</span>
+                        <span class="block sm-figure sm-td-sub text-slate-500">${isCtl ? "BMS Admin" : `PIN ${effectivePin(p.id)}`}</span>
                     </span>
-                </button>`;
-            }).join('');
-            const last = (() => { try { return localStorage.getItem('pos_last_login') || ''; } catch (err) { return ''; } })();
-            document.getElementById('ident').value = last;
-            syncClear();
-            renderPinPad();   // គូរផ្ទាំង PIN ជាមុន ដើម្បីឱ្យកម្ពស់បណ្ណថេរ
-            document.getElementById('footYear').textContent = new Date().getFullYear();
-            renderLock();
-            // ប្តូរសាខា (index.html?branch=1) · ក្រៅពីនោះ ទម្រង់ពាក្យសម្ងាត់ជានិច្ច (បញ្ជរមានប៊ូតុង PIN នៅខាងក្រោម)
-            // ចូលរួច (ពាក្យសម្ងាត់ ឬ PIN) → ផ្ទាំងកម្មវិធី ជ្រើសកម្មវិធីតាមតួនាទី
-            const params = new URLSearchParams(location.search);
-            if (params.get('branch') && SESSION && shopBranches().length > 1) showBranchPicker();
-            // ប្រអប់អាចត្រូវបានជំនួសរួច (ចូលលឿនមុនផ្ទាំងចាប់ផ្តើមបាត់)
-            else setTimeout(() => { const f = document.getElementById(last ? 'pass' : 'ident'); if (f) f.focus({ preventScroll: true }); }, 1300);
-        });
-
-        /* ផ្ទាំងចាប់ផ្តើម៖ បញ្ជរ = ឡូហ្គោ ឈ្មោះហាង សាខា និងលេខបញ្ជរ · ឧបករណ៍ផ្សេង = សញ្ញាប្រព័ន្ធ
-           លើកដំបូងក្នុងផ្ទាំងកម្មវិធីរុករក 1.1 វិនាទី · បន្ទាប់មក (ចេញ ចូលម្តងទៀត ផ្ទុកឡើងវិញ) ខ្លី ដើម្បីកុំឱ្យរង់ចាំ */
-        (function () {
-            const splash = document.getElementById('splash');
-            const shop = DEVICE ? shopById(DEVICE.shopId) : null;
-            const logo = shop ? shopLogoSrc(shop, '.') : GENERIC_LOGO;
-            document.getElementById('splashLogo').src = logo;
-            document.getElementById('topLogo').src = logo;
-            document.getElementById('topName').textContent = shop ? shop.nameKh : 'ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)';
-            // ឡូហ្គោអក្សរ ឬសញ្ញាប្រព័ន្ធមានផ្ទៃរបស់វារួចហើយ · ឡូហ្គោរូបភាពដាក់លើផ្ទាំងស
-            document.getElementById('splashTile').classList.toggle('plain', logo.startsWith('data:image/svg'));
-            document.getElementById('splashName').textContent = shop ? shop.nameKh : 'ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)';
-            document.getElementById('splashSub').textContent = shop
-                ? `${shopBranches(DEVICE.shopId).length > 1 ? branchName(DEVICE.branchId || 'BR-01') : (shop.branch || '')} · បញ្ជរ ${DEVICE.register}`
-                : 'POS · ផ្ទះបាយ · ដឹកជញ្ជូន · ស្តុក និងរបាយការណ៍ ក្នុងប្រព័ន្ធតែមួយ';
-            document.getElementById('splashBrand').classList.add('ready');
-            let seen = false;
-            try { seen = sessionStorage.getItem('pos_splash') === '1'; sessionStorage.setItem('pos_splash', '1'); } catch (e) { /* បង្ហាញពេញ */ }
-            const started = Date.now();
-            const hide = () => setTimeout(() => {
-                splash.classList.add('splash-out');
-                setTimeout(() => splash.remove(), 400);
-            }, Math.max(0, (seen ? 300 : 1100) - (Date.now() - started)));
-            if (document.readyState === 'complete') hide();
-            else window.addEventListener('load', hide);
+                </button>`
+              );
+            })
+            .join("");
+        const last = (() => {
+          try {
+            return localStorage.getItem("pos_last_login") || "";
+          } catch (err) {
+            return "";
+          }
         })();
+        document.getElementById("ident").value = last;
+        syncClear();
+        renderPinPad(); // គូរផ្ទាំង PIN ជាមុន ដើម្បីឱ្យកម្ពស់បណ្ណថេរ
+        document.getElementById("footYear").textContent =
+          new Date().getFullYear();
+        renderLock();
+        // ប្តូរសាខា (index.html?branch=1) · ក្រៅពីនោះ ទម្រង់ពាក្យសម្ងាត់ជានិច្ច (បញ្ជរមានប៊ូតុង PIN នៅខាងក្រោម)
+        // ចូលរួច (ពាក្យសម្ងាត់ ឬ PIN) → ផ្ទាំងកម្មវិធី ជ្រើសកម្មវិធីតាមតួនាទី
+        const params = new URLSearchParams(location.search);
+        if (params.get("branch") && SESSION && shopBranches().length > 1)
+          showBranchPicker();
+        // ប្រអប់អាចត្រូវបានជំនួសរួច (ចូលលឿនមុនផ្ទាំងចាប់ផ្តើមបាត់)
+        else
+          setTimeout(() => {
+            const f = document.getElementById(last ? "pass" : "ident");
+            if (f) f.focus({ preventScroll: true });
+          }, 1300);
+      });
+
+      /* ផ្ទាំងចាប់ផ្តើម៖ បញ្ជរ = ឡូហ្គោ ឈ្មោះហាង សាខា និងលេខបញ្ជរ · ឧបករណ៍ផ្សេង = សញ្ញាប្រព័ន្ធ
+           លើកដំបូងក្នុងផ្ទាំងកម្មវិធីរុករក 1.1 វិនាទី · បន្ទាប់មក (ចេញ ចូលម្តងទៀត ផ្ទុកឡើងវិញ) ខ្លី ដើម្បីកុំឱ្យរង់ចាំ */
+      (function () {
+        const splash = document.getElementById("splash");
+        const shop = DEVICE ? shopById(DEVICE.shopId) : null;
+        const logo = shop ? shopLogoSrc(shop, ".") : GENERIC_LOGO;
+        document.getElementById("splashLogo").src = logo;
+        document.getElementById("topLogo").src = logo;
+        document.getElementById("topName").textContent = shop
+          ? shop.nameKh
+          : "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)";
+        // ឡូហ្គោអក្សរ ឬសញ្ញាប្រព័ន្ធមានផ្ទៃរបស់វារួចហើយ · ឡូហ្គោរូបភាពដាក់លើផ្ទាំងស
+        document
+          .getElementById("splashTile")
+          .classList.toggle("plain", logo.startsWith("data:image/svg"));
+        document.getElementById("splashName").textContent = shop
+          ? shop.nameKh
+          : "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)";
+        document.getElementById("splashSub").textContent = shop
+          ? `${shopBranches(DEVICE.shopId).length > 1 ? branchName(DEVICE.branchId || "BR-01") : shop.branch || ""} · បញ្ជរ ${DEVICE.register}`
+          : "POS · ផ្ទះបាយ · ដឹកជញ្ជូន · ស្តុក និងរបាយការណ៍ ក្នុងប្រព័ន្ធតែមួយ";
+        document.getElementById("splashBrand").classList.add("ready");
+        let seen = false;
+        try {
+          seen = sessionStorage.getItem("pos_splash") === "1";
+          sessionStorage.setItem("pos_splash", "1");
+        } catch (e) {
+          /* បង្ហាញពេញ */
+        }
+        const started = Date.now();
+        const hide = () =>
+          setTimeout(
+            () => {
+              splash.classList.add("splash-out");
+              setTimeout(() => splash.remove(), 400);
+            },
+            Math.max(0, (seen ? 300 : 1100) - (Date.now() - started)),
+          );
+        if (document.readyState === "complete") hide();
+        else window.addEventListener("load", hide);
+      })();
     </script>
-</body>
+  </body>
 </html>

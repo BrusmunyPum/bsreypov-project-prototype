@@ -44,10 +44,10 @@
                 <div class="flex flex-wrap items-center justify-end gap-3">
                     <div class="flex flex-wrap items-center gap-2.5 max-sm:w-full stock-actions">
                         <!-- ទទួលទំនិញ = ប៊ូតុងតែមួយ៖ សួរថាមកពីការបញ្ជាទិញណា ឬគ្មាន (openReceiveChooser) -->
-                        <button type="button" onclick="location.href='print-labels.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-tags text-slate-400"></i> ស្លាក</button>
-                        <button type="button" onclick="location.href='create-adjustment.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-sliders text-slate-400"></i> កែតម្រូវ</button>
-                        <button type="button" onclick="location.href='../purchase/create-order.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-cart-arrow-down text-slate-400"></i> បញ្ជាទិញ</button>
-                        <button type="button" onclick="openReceiveChooser('../..')" class="sm-value h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-truck-ramp-box"></i> ទទួលទំនិញ</button>
+                        <button id="btnLabels" type="button" onclick="location.href='print-labels.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-tags text-slate-400"></i> ស្លាក</button>
+                        <button id="btnAdjust" type="button" onclick="location.href='create-adjustment.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-sliders text-slate-400"></i> កែតម្រូវ</button>
+                        <button id="btnPo" type="button" onclick="location.href='../purchase/create-order.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-cart-arrow-down text-slate-400"></i> បញ្ជាទិញ</button>
+                        <button id="btnReceive" type="button" onclick="openReceiveChooser('../..')" class="sm-value h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-truck-ramp-box"></i> ទទួលទំនិញ</button>
                     </div>
                 </div>
 
@@ -452,6 +452,12 @@
         window.onStoreChanged = renderAll;
 
         document.addEventListener('DOMContentLoaded', () => {
+            if (typeof opsCan === 'function') {
+                document.getElementById('btnLabels').classList.toggle('hidden', !opsCan('stock.receive'));
+                document.getElementById('btnAdjust').classList.toggle('hidden', !opsCan('stock.adjust'));
+                document.getElementById('btnPo').classList.toggle('hidden', !opsCan('po.create'));
+                document.getElementById('btnReceive').classList.toggle('hidden', !opsCan('stock.receive'));
+            }
             // តំណពីផ្ទាំងគ្រប់គ្រង (?tab=) មានអាទិភាពលើតម្រងដែលបានចងចាំ
             const saved = q.get('tab') ? {} : (loadListState('stock') || {});
             if (STOCK_TABS.includes(saved.tab)) tab = saved.tab;
