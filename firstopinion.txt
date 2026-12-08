@@ -1,0 +1,37 @@
+At here we do the planning and Prototype only
+
+Mian Requirement:
+1.Can control full stock, invoice (sale, phurchases)
+2.Payment Record and Tracking (use payway or normal khqr bank)
+3.POS (flexible with my client company) with automation stock movement too when it process
+4.Delivery 
+5.Report
+6. telegram bot + telegram mini app
+7.Your recommendation (no accounting or finance in here)
+
+Business Flow:
+1. POS: Customer can order at shop or online -> cashier -> confirm + payment -> kitchen + done -> delivery -> done or refund (For restaurant)
+2. For For mart or shop : Customer can order at shop or online -> cashier -> confirm + payment -> customer or delivery -> done or refund
+
+3.For business Retail or online selling: Customer can order online -> cashier or sale -> confirm + payment -> delivery -> done or refund
+
+at here i am not sure when to use POS and no POS just invoice normall system please thinking about this to me too
+the flow is my thinking only if you thin it not good or enough please add it more
+
+the user problem before:
+1. the product sale or phuechases but stock not tracking
+2. Have many place or warehour and more business type that hard to manage and control
+3. User over 200 and more role
+4. the system is also big too that complexity for make or build
+
+user want:
+1. the restaurant : the stock in input by manager and close the result one day we input what we current have and calculate auto matic about stock (do it for everyday).
+stock, result perday selling and for example 1 food type need how many incredient when it sale it auto cut off stock too. 
+
+2. marth and retail shop should normally tracking stocking not seriouse like to resturent
+
+
+here is some of user told and need to build one system for solving this problem and i only suggest with webapp only no mobile app and use with telegram mini app.
+
+i want to tell you more at here just i collect from my user and my thining you can suggest to me and recommendation too
+don't forget thinking about the security too because user want this system working online

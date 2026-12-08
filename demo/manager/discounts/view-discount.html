@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ការបញ្ចុះតម្លៃទំនិញ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+        .form-card { background: #ffffff; }
+        html.dark .form-card { background: #171717; border-color: #292929 !important; }
+        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
+        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
+        .f-input.is-error { border-color: #fb7185; }
+        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
+        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    </style>
+<body id="managerPortal" data-role-root="../.." data-active="discounts" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="ការបញ្ចុះតម្លៃទំនិញ" data-subtitle="" data-back="discounts.html"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+            <div id="page" class="w-full grid gap-5 xl:grid-cols-3"></div>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        /* មើលការបញ្ចុះតម្លៃទំនិញ៖ ព័ត៌មាន លទ្ធផល ស្លាក (មើលមុន និងបោះពុម្ព) · បញ្ចប់ · ម្ចាស់ហាងអនុម័ត ឬបដិសេធ */
+        const ID = new URLSearchParams(location.search).get('id');
+
+        function row(k, v) {
+            return `<div class="flex justify-between gap-4 py-2.5 border-b border-slate-100 last:border-0"><span class="sm-td text-slate-500">${k}</span><span class="sm-td text-slate-800 text-right">${v}</span></div>`;
+        }
+        function card(title, sub, body, extra) {
+            return `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3"><div><h3 class="sm-card-title text-slate-800">${title}</h3>${sub ? `<p class="sm-card-sub text-slate-500">${sub}</p>` : ''}</div>${extra || ''}</div>
+                <div class="px-5 py-3">${body}</div></section>`;
+        }
+        function btn(label, icon, act, tone) {
+            const cls = tone === 'primary' ? 'bg-blue-600 hover:bg-blue-700 text-white' : tone === 'danger' ? 'bg-white border border-rose-200 text-rose-600 hover:bg-rose-50' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
+            return `<button type="button" onclick="${act}" class="w-full h-12 rounded-xl ${cls} sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas ${icon}"></i> ${label}</button>`;
+        }
+
+        function doPrint() {
+            const md = getMarkdown(ID);
+            printStickers(md);
+            logPosEvent('markdown_printed', { actorId: ME_MANAGER, sku: md.sku, note: `${md.code} · ${md.qty} ស្លាក`, ref: md.id });
+            showToast(`កំពុងបោះពុម្ព ${md.qty} ស្លាក · បិទស្លាកលើទំនិញនីមួយៗ`, 'info');
+        }
+
+        async function askEnd() {
+            const md = getMarkdown(ID);
+            const reason = await showReasonPrompt({ title: 'បញ្ចប់ការបញ្ចុះតម្លៃ', message: `${markdownTitle(md)} · បញ្ជរនឹងលក់តាមតម្លៃធម្មតាភ្លាម${md.kind === 'sticker' ? ' ហើយស្លាកដែលនៅសល់មិនអាចស្កេនបានទៀត · សូមដកស្លាកចេញពីទំនិញ' : ''}`,
+                reasons: ['លក់អស់ហើយ', 'ផ្លាស់ប្តូរតម្លៃ', 'កំណត់ខុស'], confirmText: 'បញ្ចប់', danger: true });
+            if (!reason) return;
+            endMarkdown(ID, ME_MANAGER, reason);
+            showToast('បានបញ្ចប់ការបញ្ចុះតម្លៃ · បញ្ជរលក់តម្លៃធម្មតាវិញ');
+            render();
+        }
+
+        async function decide(approve) {
+            const md = getMarkdown(ID);
+            let note = '';
+            if (!approve) {
+                note = await showReasonPrompt({ title: 'មិនអនុម័តការបញ្ចុះតម្លៃ', message: markdownTitle(md), reasons: ['បញ្ចុះច្រើនពេក', 'ទាបជាងថ្លៃដើម', 'លក់តម្លៃធម្មតាបាន'], confirmText: 'មិនអនុម័ត', danger: true });
+                if (!note) return;
+            } else if (!(await showCustomConfirm({ title: 'អនុម័តការបញ្ចុះតម្លៃ', message: `${markdownTitle(md)} (បញ្ចុះ ${markdownPct(md, markdownListPrice(md))}%) · បញ្ជរនឹងប្រើភ្លាម`, confirmText: 'អនុម័ត' }))) return;
+            decideMarkdown(ID, approve, ME_MANAGER, note);
+            showToast(approve ? 'បានអនុម័ត · បញ្ជរប្រើតម្លៃនេះហើយ' : 'បានបដិសេធ · អ្នកគ្រប់គ្រងនឹងឃើញមូលហេតុ');
+            render();
+        }
+
+        function render() {
+            const md = getMarkdown(ID);
+            if (!md) { location.replace('discounts.html'); return; }
+            markRecordViewed(md.id);
+            const p = getProduct(md.sku) || { name: md.sku, unit: '' };
+            const list = markdownListPrice(md);
+            const sales = mgrAllSales();
+            const used = usedStickerCodes(sales);
+            const state = markdownState(md, null, used);
+            const st = markdownStats(md, sales);
+            const usedN = md.kind === 'sticker' ? stickersUsed(md, used) : 0;
+            const over = ['ended', 'expired'].includes(state) && md.kind === 'sticker' && usedN < md.qty;
+            setPortalTitle(p.name);
+
+            const info = [
+                row('ស្ថានភាព', markdownChip(state)),
+                row('ប្រភេទ', `${MARKDOWN_KIND[md.kind]}${md.kind === 'sticker' ? ` · <span class="sm-figure">${md.code}</span>` : ''}`),
+                row('តម្លៃ', `<span class="sm-figure"><span class="line-through text-slate-400">${fmtUSD(list)}</span> → <span class="font-semibold">${fmtUSD(markdownPrice(md, list))}</span> · បញ្ចុះ ${markdownPct(md, list)}%</span>`),
+                row('រយៈពេល', `<span class="sm-figure">${markdownPeriod(md)}</span>`),
+                row('មូលហេតុ', escapeText(md.reason || '—') + (md.note ? `<span class="block sm-td-sub text-slate-500">${escapeText(md.note)}</span>` : '')),
+                row('កំណត់ដោយ', `${personName(md.by)} <span class="block sm-td-sub text-slate-400 sm-figure">${fmtDate(md.at)} ${fmtTime(md.at)}</span>`),
+                md.decidedBy ? row(md.status === 'rejected' ? 'មិនអនុម័តដោយ' : 'អនុម័តដោយ', `${personName(md.decidedBy)}${md.decisionNote ? `<span class="block sm-td-sub ${md.status === 'rejected' ? 'text-rose-600' : 'text-slate-500'}">${escapeText(md.decisionNote)}</span>` : ''}`) : '',
+                md.endedBy ? row('បញ្ចប់ដោយ', `${personName(md.endedBy)} <span class="block sm-td-sub text-slate-400 sm-figure">${fmtDate(md.endedAt)} ${fmtTime(md.endedAt)} · ${escapeText(md.endReason || '')}</span>`) : ''
+            ].join('');
+
+            const results = [
+                md.kind === 'sticker' ? row('ស្លាកលក់បាន', `<span class="sm-figure">${usedN} / ${md.qty}</span>`) : '',
+                row('ឯកតាលក់បាន', `<span class="sm-figure">${st.units} ${p.unit}</span>`),
+                row('ចំណូល', `<span class="sm-figure">${fmtUSD(st.revenue)}</span>`),
+                row('ទឹកប្រាក់បញ្ចុះ', `<span class="sm-figure">${fmtUSD(st.given)}</span>`)
+            ].join('') + (over ? `<p class="sm-td-sub text-amber-700 font-semibold py-2.5"><i class="fas fa-triangle-exclamation mr-1"></i>ស្លាក ${md.qty - usedN} មិនបានលក់ · ពិនិត្យទំនិញនៅលើធ្នើ ហើយកត់ត្រាខូចខាត ប្រសិនបើផុតកំណត់</p>` : '');
+
+            const live = ['live', 'scheduled'].includes(state);
+            const owner = isAdminId(ME_MANAGER);
+            const actions = [
+                md.kind === 'sticker' && live ? btn(`បោះពុម្ព ${md.qty} ស្លាក`, 'fa-print', 'doPrint()', 'primary') : '',
+                state === 'pending' && owner ? btn('អនុម័ត', 'fa-check', 'decide(true)', 'primary') + btn('មិនអនុម័ត', 'fa-xmark', 'decide(false)', 'danger') : '',
+                state === 'pending' && !owner ? '<p class="sm-td-sub text-amber-700"><i class="fas fa-hourglass-half mr-1.5"></i>រង់ចាំម្ចាស់ហាងអនុម័ត · បញ្ជរនៅលក់តម្លៃធម្មតា</p>' : '',
+                live || (state === 'pending' && !owner) ? btn(state === 'pending' ? 'ដកការស្នើវិញ' : 'បញ្ចប់ការបញ្ចុះតម្លៃ', 'fa-circle-stop', 'askEnd()', 'danger') : ''
+            ].filter(Boolean).join('');
+
+            const preview = md.kind === 'sticker'
+                ? card('ស្លាក', 'បោះពុម្ពលើក្រដាសវិក្កយបត្រ 80mm · កាត់តាមបន្ទាត់ចំណុច · មួយស្លាកស្កេនបានតែម្តង',
+                    `<div class="max-w-[300px] mx-auto border border-slate-200 rounded-lg overflow-hidden" style="background:#ffffff;color:#171717;">${stickerSheetHtml(md, 1, Math.min(2, md.qty))}</div>
+                     ${md.qty > 2 ? `<p class="sm-td-sub text-slate-400 text-center mt-2">… និង ${md.qty - 2} ស្លាកទៀត</p>` : ''}`)
+                : card('នៅបញ្ជរ', '', `<p class="sm-td text-slate-600 py-2">គ្រប់ <span class="font-semibold">${escapeText(p.name)}</span> ដែលស្កេន ឬចុច លក់តម្លៃ <span class="sm-figure font-semibold">${fmtUSD(markdownPrice(md, list))}</span> ពីថ្ងៃ <span class="sm-figure">${fmtDate(md.from)}</span> ដល់ <span class="sm-figure">${fmtDate(md.to)}</span> · អ្នកគិតលុយមិនចាំបាច់ធ្វើអ្វីទេ</p>`);
+
+            document.getElementById('page').innerHTML = `
+                <div class="xl:col-span-2 space-y-5 min-w-0">${card('ព័ត៌មាន', '', info)}${preview}</div>
+                <div class="space-y-5 min-w-0">
+                    ${actions ? `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm px-5 py-4 space-y-2.5">${actions}</section>` : ''}
+                    ${card('លទ្ធផល', 'ពីការលក់ក្នុងសាខានេះ', results)}
+                </div>`;
+        }
+
+        window.onStoreChanged = render;
+        document.addEventListener('DOMContentLoaded', () => {
+            render();
+            if (location.hash === '#print') {
+                history.replaceState(null, '', location.pathname + location.search);
+                const md = getMarkdown(ID);
+                if (md && md.kind === 'sticker') showToast(`បានបង្កើតស្លាក ${md.qty} · ចុច «បោះពុម្ព» ហើយបិទស្លាកលើទំនិញ`, 'success');
+            }
+        });
+    </script>
+</body>
+</html>

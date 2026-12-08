@@ -1,0 +1,2364 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ផ្ទាំងគិតលុយលក់រាយ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&family=Nunito+Sans:wght@400;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* ===== ប្លង់ប្រភេទ ក — ផ្ទាំងប៉ះសម្រាប់ឈរលក់ =====
+           ផ្ទាំងនេះមិនប្រើរបារចំហៀង ឬក្បាលទំព័ររួមទេ។ វាគ្រប់គ្រងអេក្រង់ទាំងមូល
+           ហើយផ្ទាំងឆ្វេង និងស្តាំរំកិលដោយឡែកពីគ្នា។ */
+        .pos-shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+        .pos-body { display: flex; flex: 1; overflow: hidden; }
+        .pos-left { display: flex; flex-direction: column; overflow: hidden; flex: 1; min-width: 0; background: #292929; }
+        .pos-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .pos-right { display: flex; flex-direction: column; overflow: hidden; background: #171717; }
+
+        /* គោលដៅប៉ះអប្បបរមា 48 ភិចសែល (ឯកសាររចនាលេខ 01 ច្បាប់លេខ 3) */
+        .pos-shell button, .pos-shell a.pos-tap, .pos-shell input { min-height: 48px; }
+        .pos-tap-sm { min-width: 48px; min-height: 48px; }
+        /* របារខាងលើ៖ ចំនួនជាស្លាកប្រផេះ · F4 ជាអក្សរតូច */
+        .pos-nav-count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center;
+                         font-size: 12.5px !important; font-weight: 700; background: rgba(255, 255, 255, .12); color: #f4f4f4; font-variant-numeric: tabular-nums; }
+        .pos-nav-sep { width: 1px; flex-shrink: 0; background: rgba(255, 255, 255, .22); }
+        html:not(.dark) .pos-nav-sep { background: #d4d4d4; }
+        .pos-nav-count.is-warn { background: #f59e0b; color: #1f1300; }
+        html:not(.dark) .pos-nav-count { background: #e7e7e7; color: #404040; }
+        html:not(.dark) .pos-nav-count.is-warn { background: #f59e0b; color: #1f1300; }
+        html.dark .pos-nav button[aria-label="ការជូនដំណឹង"] { background-color: transparent !important; color: #d4d4d4 !important; }
+        html.dark .pos-nav button[aria-label="ការជូនដំណឹង"]:hover { background-color: rgba(255, 255, 255, .1) !important; color: #fff !important; }
+        html.dark #moreMenu button.text-rose-600, html.dark #moreMenu button.text-rose-600 * { color: #fb7185 !important; }
+        /* កន្លែងសារជូនដំណឹងដែលទទេ មិនត្រូវទុកចន្លោះ (gap) ពីលើប្រអប់ស្កេនទេ */
+        #handoverAlertBanner:empty, #precloseBlockerBanner:empty, #drawerBanner:empty { display: none; }
+
+        .pos-pills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+        .pos-pills::-webkit-scrollbar { display: none; }
+        .pos-pills.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+                            mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+        .pos-pills.fade-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent);
+                            mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); }
+        .pos-pills.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+                                   mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+
+        /* ក្រឡាទំនិញ (ផែនការកែលម្អ C11) — រូបភាព 4:3 ជំនួសការេ ដូច្នេះអេក្រង់ 900px
+           បង្ហាញបាន 3 ជួរ ជំនួសឱ្យ 2 ជួរ ហើយក្រឡាតូចជាងបន្តិចដើម្បីបានជួរឈរច្រើន */
+        .pos-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); }
+        @media (min-width: 768px) { .pos-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } }
+        .pos-thumb { aspect-ratio: 4 / 3; }
+
+        .pos-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+                    overflow: hidden; min-height: 3.1em; min-height: 2lh; }
+
+        @keyframes posFlash { 0% { transform: scale(1); } 45% { transform: scale(0.96); box-shadow: 0 0 0 3px #059669; } 100% { transform: scale(1); } }
+        .pos-flash { animation: posFlash .32s ease; }
+
+        /* ស្លាកគ្រាប់ចុចផ្លូវកាត់ — បង្ហាញតែលើឧបករណ៍មានក្តារចុច និងកណ្តុរ (មិនបង្ហាញលើអេក្រង់ប៉ះសុទ្ធ) */
+        .pos-kbd { display: none; font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 3px 5px; border-radius: 4px;
+                   border: 1px solid currentColor; opacity: .55; letter-spacing: 0; }
+        @media (hover: hover) and (pointer: fine) { .pos-kbd { display: inline-block; } }
+
+        /* ===== ទម្រង់ភ្លឺ (លំនាំដើម) =====
+           ផ្ទាំងនេះសរសេរជាពណ៌ងងឹត។ ពេល <html> មិនមានថ្នាក់ dark ស្រទាប់នេះបកពណ៌ទៅផ្ទៃភ្លឺ
+           ដូច្នេះប៊ូតុងព្រះច័ន្ទនៅតែប្តូរទៅទម្រង់ងងឹតបានដដែល។ ប៊ូតុងពណ៌ពេញរក្សាអក្សរពណ៌ស។ */
+        html:not(.dark) .pos-shell { background: #f4f4f4 !important; color: #171717 !important; }
+        html:not(.dark) .pos-shell > header { background: #ffffff !important; border-color: #e7e7e7 !important; }
+        html:not(.dark) .pos-left { background: #f4f4f4; }
+        html:not(.dark) .pos-right { background: #ffffff; }
+        html:not(.dark) .pos-shell .bg-\[\#171717\],
+        html:not(.dark) .pos-shell .bg-\[\#292929\],
+        html:not(.dark) .pos-shell .bg-\[\#121212\],
+        html:not(.dark) .pos-shell .bg-white\/5 { background-color: #ffffff !important; }
+        html:not(.dark) .pos-shell .bg-\[\#303030\],
+        html:not(.dark) .pos-shell .bg-\[\#404040\],
+        html:not(.dark) .pos-shell .bg-white\/10,
+        html:not(.dark) .pos-shell .bg-white\/\[0\.07\],
+        html:not(.dark) .pos-shell .bg-white\/\[0\.03\] { background-color: #f4f4f4 !important; }
+        html:not(.dark) .pos-shell .focus\:bg-\[\#303030\]:focus { background-color: #ffffff !important; }
+        html:not(.dark) .pos-shell .hover\:bg-white\/10:hover,
+        html:not(.dark) .pos-shell .hover\:bg-white\/15:hover { background-color: #f4f4f4 !important; }
+        html:not(.dark) .pos-shell .hover\:bg-white\/20:hover { background-color: #e7e7e7 !important; }
+        html:not(.dark) .pos-shell :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-\[\#171717\]) { border-color: #e7e7e7 !important; }
+        html:not(.dark) .pos-shell .hover\:border-white\/25:hover { border-color: #d4d4d4 !important; }
+        html:not(.dark) .pos-shell .divide-white\/5 > * + * { border-color: #f4f4f4 !important; }
+        html:not(.dark) .pos-shell :is(.text-white, .text-slate-100) { color: #171717 !important; }
+        html:not(.dark) .pos-shell .hover\:text-white:hover { color: #171717 !important; }
+        html:not(.dark) .pos-shell .text-slate-200 { color: #292929 !important; }
+        html:not(.dark) .pos-shell .text-slate-300 { color: #545454 !important; }
+        html:not(.dark) .pos-shell .text-slate-400 { color: #737373 !important; }
+        html:not(.dark) .pos-shell :is(.text-blue-200, .text-blue-300) { color: #065f46 !important; }
+        html:not(.dark) .pos-shell .text-blue-400 { color: #047857 !important; }
+        html:not(.dark) .pos-shell :is(.text-emerald-100, .text-emerald-200, .text-emerald-300, .text-emerald-400) { color: #047857 !important; }
+        html:not(.dark) .pos-shell :is(.text-amber-100, .text-amber-200, .text-amber-300) { color: #b45309 !important; }
+        html:not(.dark) .pos-shell .hover\:text-amber-200:hover { color: #b45309 !important; }
+        html:not(.dark) .pos-shell :is(.text-rose-200, .text-rose-300) { color: #be123c !important; }
+        html:not(.dark) .pos-shell :is(.hover\:text-rose-200, .hover\:text-rose-300):hover { color: #be123c !important; }
+        html:not(.dark) .pos-shell .pos-total { color: #171717; }
+        /* ផ្ទៃភ្លឺ៖ ក្រឡាទំនិញពណ៌ស រូបភាពលើផ្ទៃប្រផេះស្រាល តម្លៃពណ៌ខ្មៅដិត ស្រមោលស្រាលពេលដាក់កណ្តុរ */
+        html:not(.dark) .pos-shell .pos-card { box-shadow: 0 1px 2px rgba(23, 23, 23, .04); }
+        html:not(.dark) .pos-shell .pos-card:not(:disabled):hover { box-shadow: 0 4px 12px rgba(23, 23, 23, .08); }
+        html:not(.dark) .pos-shell .pos-card .pos-thumb,
+        html:not(.dark) .pos-shell .pos-quick-thumb { background-color: #fafafa !important; }
+        html:not(.dark) .pos-shell .pos-price { color: #171717 !important; font-weight: 700; }
+        html:not(.dark) .pos-shell #categoryPills button:not(.bg-blue-600) { background-color: #ffffff; color: #545454 !important; }
+        html:not(.dark) .pos-shell #categoryPills button:not(.bg-blue-600):hover { border-color: #d4d4d4 !important; color: #171717 !important; }
+        html:not(.dark) .pos-shell #paymentPanel button:disabled { background-color: #e7e7e7 !important; color: #a2a2a2 !important; }
+        /* ប៊ូតុង និងស្លាកពណ៌ពេញ៖ អក្សរពណ៌សដដែល */
+        html:not(.dark) body.pos-shell :is([class~="bg-blue-500"], [class~="bg-blue-600"], [class~="bg-blue-700"], [class~="bg-emerald-500"], [class~="bg-emerald-600"], [class~="bg-rose-500"], [class~="bg-rose-600"], [class~="bg-amber-500"], [class~="bg-[#e11d2a]"]),
+        html:not(.dark) body.pos-shell :is([class~="bg-blue-500"], [class~="bg-blue-600"], [class~="bg-blue-700"], [class~="bg-emerald-500"], [class~="bg-emerald-600"], [class~="bg-rose-500"], [class~="bg-rose-600"], [class~="bg-amber-500"], [class~="bg-[#e11d2a]"]) :is(.text-white, .text-slate-100, .text-blue-100, .text-emerald-100) { color: #ffffff !important; }
+
+        @media (min-width: 1024px) { .pos-right { width: 400px; flex-shrink: 0; } }
+        @media (min-width: 1536px) { .pos-right { width: 440px; } }
+        @media (max-width: 1023px) {
+            .pos-right { position: fixed; inset: 0 0 0 auto; width: 100%; max-width: 420px; z-index: 40;
+                         transform: translateX(100%); transition: transform .3s ease; }
+            .pos-right.is-open { transform: translateX(0); }
+        }
+
+        .pos-total { font-size: 34px; font-weight: 800; line-height: 1.1; color: #fafafa; font-variant-numeric: tabular-nums; }
+
+        .pos-num::-webkit-outer-spin-button, .pos-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .pos-num { -moz-appearance: textfield; }
+
+        /* កាត KHQR តាមស្តង់ដារបាគង (ធនាគារជាតិ)៖ សមាមាត្រ 20:29 · ក្បាលក្រហម #E1232E មានជ្រុងកាត់ខាងស្តាំក្រោម
+           ឈ្មោះអ្នកទទួល · ទឹកប្រាក់ + រូបិយប័ណ្ណ · បន្ទាត់ចុចៗ · កូដ QR មានសញ្ញារូបិយប័ណ្ណកណ្តាល · ទំហំទាំងអស់គិតតាមទទឹងកាត (cqw) */
+        .khqr-wrap { container-type: inline-size; }
+        .khqr-card { aspect-ratio: 20 / 29; display: flex; flex-direction: column; background: #fff;
+                     border-radius: 6.5cqw; overflow: hidden; box-shadow: 0 0 18px rgba(0, 0, 0, .12); color: #000; text-align: left;
+                     font-family: 'Nunito Sans', Arial, sans-serif; }
+        .khqr-head { position: relative; flex: 0 0 auto; height: 17.4cqw; background: #e1232e; display: flex; align-items: center; justify-content: center; }
+        .khqr-head span { color: #fff; font: 800 7.2cqw/1 'Nunito Sans', Arial, sans-serif; letter-spacing: .04em; }
+        .khqr-head::after { content: ''; position: absolute; right: 0; bottom: -1px; width: 8.6cqw; height: 8.6cqw; background: #fff;
+                            clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+        .khqr-info { padding: 6.4cqw 10cqw 5.2cqw; }
+        .khqr-merchant { font-size: 4.6cqw; line-height: 1.3; color: #000; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .khqr-amount { font-size: 8.6cqw; line-height: 1.25; font-weight: 800; color: #000; margin-top: 1cqw; font-family: 'Nunito Sans', Arial, sans-serif; }
+        .khqr-cur { font-size: 4.6cqw; font-weight: 400; color: #000; margin-left: 1cqw; }
+        .khqr-cut { border-top: .6cqw dashed rgba(0, 0, 0, .45); }
+        .khqr-qr { position: relative; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 7cqw 10cqw 9cqw; }
+        .khqr-qr > div:first-child { width: 100%; aspect-ratio: 1; }
+        .khqr-qr img, .khqr-qr canvas { width: 100% !important; height: auto !important; }
+        .khqr-mark { position: absolute; left: 50%; top: calc(50% - 1cqw); transform: translate(-50%, -50%); width: 13cqw; height: 13cqw;
+                     border-radius: 9999px; background: #000; color: #fff; border: 1.4cqw solid #fff; display: flex;
+                     align-items: center; justify-content: center; font: 800 6cqw/1 'Nunito Sans', Arial, sans-serif; }
+        .khqr-stage { background: #121212; }
+        html:not(.dark) .khqr-stage { background: #fafafa; }
+        html:not(.dark) #khqrOverlay { background: #e7e7e7 !important; }
+        .khqr-kbd { font: 600 11px/1 ui-monospace, monospace; padding: 3px 6px; border-radius: 6px; border: 1px solid currentColor; opacity: .7; }
+
+        @page {
+            size: 80mm 160mm;
+            margin: 0;
+        }
+
+        @media print {
+            @page {
+                size: 80mm 160mm;
+                margin: 0;
+            }
+
+            html, body {
+                width: 80mm !important;
+                min-width: 80mm !important;
+                max-width: 80mm !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                color: #171717 !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            body * {
+                visibility: hidden !important;
+            }
+
+            header,
+            aside,
+            nav,
+            main,
+            .pos-shell > header,
+            .pos-shell > .pos-body,
+            .no-print {
+                display: none !important;
+            }
+
+            #printArea,
+            #printArea * {
+                visibility: visible !important;
+            }
+
+            #printArea {
+                display: block !important;
+                position: static !important;
+                width: 80mm !important;
+                max-width: 80mm !important;
+                margin: 0 auto !important;
+                padding: 2mm 2mm 4mm 2mm !important;
+                box-sizing: border-box !important;
+                overflow: visible !important;
+            }
+
+            #printArea > div {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 auto !important;
+            }
+        }
+    </style>
+</head>
+<body id="posPortal" data-role-root="../.." data-active="pos" class="pos-shell bg-[#171717] font-sans text-[16px] text-slate-100">
+
+    <!-- ===== របារខាងលើ ===== -->
+    <header class="pos-nav h-14 flex-shrink-0 bg-[#171717] border-b border-white/10 flex items-center gap-3 px-3 md:px-4">
+
+        <!-- ហាង និងបញ្ជរ -->
+        <div class="flex items-center gap-2.5 min-w-0 flex-shrink-0">
+            <img src="../../shared/assets/logo-mark-transparent.png" alt="" class="shop-logo w-8 h-8 object-contain flex-shrink-0">
+            <div class="min-w-0 hidden sm:!block">
+                <p class="sm-value text-white leading-tight font-semibold">ផ្ទាំងគិតលុយ</p>
+                <p id="registerLabel" class="sm-td-sub text-slate-400 leading-tight whitespace-nowrap"></p>
+            </div>
+        </div>
+
+        <!-- ស្ថានភាពវេន និងម៉ោង៖ អក្សរធម្មតា ពណ៌តែពេលជិតដល់ ឬហួសម៉ោង -->
+        <div class="flex-1 min-w-0 flex items-center justify-center gap-4">
+            <span id="shiftChipWrap" class="hidden md:!inline-flex items-center gap-2 min-w-0">
+                <i id="shiftChipIcon" class="fas fa-clock text-slate-400 text-xs"></i>
+                <span id="shiftChip" class="sm-badge text-slate-300 whitespace-nowrap truncate"></span>
+            </span>
+            <span class="pos-nav-sep hidden md:!block h-5"></span>
+            <span id="liveClock" class="hidden sm:!inline sm-value text-white font-semibold sm-figure"></span>
+        </div>
+
+        <!-- សកម្មភាពពេលលក់ -->
+        <nav class="flex items-center gap-1 flex-shrink-0" aria-label="សកម្មភាពបញ្ជរ">
+            <span id="appsBtnHost" class="contents"></span>
+            <div class="relative">
+                <button id="heldBtn" onclick="toggleRowActionMenu(event, 'heldMenu')" type="button" aria-label="ការលក់ព្យួរ"
+                    class="pos-nav-btn pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center gap-2 transition">
+                    <i class="fas fa-pause text-sm"></i>
+                    <span class="sm-badge hidden lg:!inline">ព្យួរ</span>
+                    <span id="heldCount" class="hidden pos-nav-count">0</span>
+                </button>
+                <div id="heldMenu" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 p-2 text-left"></div>
+            </div>
+
+            <a href="../receipts/receipts.html" aria-label="វិក្កយបត្រក្នុងវេន"
+               class="pos-nav-btn pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center gap-2 transition">
+                <i class="fas fa-receipt text-sm"></i>
+                <span class="sm-badge hidden lg:!inline">វិក្កយបត្រ</span>
+                <span id="receiptCount" class="pos-nav-count">0</span>
+            </a>
+
+            <!-- ចាក់សោរពេលសម្រាក — មិនបិទវេន មិនរាប់ប្រាក់ (ផែនការកែលម្អ C22) -->
+            <button onclick="lockTerminal()" type="button" aria-label="ចាក់សោរបញ្ជរ"
+                class="pos-nav-btn pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center gap-2 transition">
+                <i class="fas fa-lock text-sm"></i>
+                <span class="sm-badge hidden lg:!inline">ចាក់សោរ</span>
+            </button>
+
+            <span class="pos-nav-sep h-7 mx-2"></span>
+
+            <div class="relative">
+                <button onclick="toggleRowActionMenu(event, 'portalNotifMenu')" type="button" aria-label="ការជូនដំណឹង"
+                    class="pos-tap-sm rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center transition">
+                    <iconify-icon icon="mdi:bell-outline" class="text-xl"></iconify-icon>
+                    <span id="portalNotifDot" class="hidden sm-figure" aria-hidden="true"></span>
+                </button>
+                <div id="portalNotifMenu" role="dialog" aria-label="ការជូនដំណឹង" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 text-left z-50 overflow-hidden"></div>
+            </div>
+
+            <!-- គណនី និងម៉ឺនុយបញ្ជរ -->
+            <div class="relative">
+                <button onclick="toggleRowActionMenu(event, 'moreMenu')" type="button" aria-label="គណនី និងម៉ឺនុយបញ្ជរ"
+                    class="pos-tap flex items-center gap-2 pl-1.5 pr-2.5 rounded-lg hover:bg-white/10 transition">
+                    <span id="meInitials" class="inline-flex"></span>
+                    <span id="meName" class="sm-badge text-slate-200 hidden xl:!inline whitespace-nowrap"></span>
+                    <i class="fas fa-chevron-down text-[10px] text-slate-400"></i>
+                </button>
+                <div id="moreMenu" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 text-left min-w-[260px]">
+                    <div class="px-3 pt-2 pb-2.5 mb-1 border-b border-slate-100">
+                        <p id="menuName" class="sm-value text-slate-800 font-semibold"></p>
+                        <p id="menuShift" class="sm-td-sub text-slate-500"></p>
+                    </div>
+                    <button id="cfdToggle" onclick="closeAllFloatingDropdowns(); toggleCustomerDisplay()" type="button" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 transition text-left">
+                        <i id="cfdToggleIcon" class="fas fa-desktop w-4 text-center text-sm text-slate-400"></i><span id="cfdToggleLabel">បើកអេក្រង់អតិថិជន</span>
+                    </button>
+                    <button onclick="closeAllFloatingDropdowns(); openDropDialog()" type="button" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 transition text-left">
+                        <i class="fas fa-vault w-4 text-center text-sm text-slate-400"></i><span>ផ្ទេរប្រាក់ចូលទូដែក</span>
+                    </button>
+                    <button id="fsBtn" onclick="closeAllFloatingDropdowns(); togglePosFullscreen()" type="button" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 transition text-left">
+                        <i id="fsIcon" class="fas fa-expand w-4 text-center text-sm text-slate-400"></i><span id="fsLabel">ពេញអេក្រង់</span>
+                    </button>
+                    <button onclick="closeAllFloatingDropdowns(); toggleDarkMode()" type="button" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 transition text-left">
+                        <span class="w-4 flex justify-center text-slate-400"><iconify-icon id="darkModeIcon" icon="mdi:weather-night" class="text-base"></iconify-icon></span><span>ប្តូរទម្រង់ភ្លឺ ឬងងឹត</span>
+                    </button>
+                    <div class="h-px bg-slate-100 my-1"></div>
+                    <a href="../shift/close-shift.html" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 transition text-left">
+                        <i class="fas fa-flag-checkered w-4 text-center text-sm text-slate-400"></i><span>បិទវេន និងរាប់ប្រាក់</span>
+                    </a>
+                    <a id="switchToManager" href="../../manager/dashboard/dashboard.html" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 transition text-left">
+                        <i class="fas fa-user-shield w-4 text-center text-sm text-slate-400"></i><span>ប្តូរទៅតួនាទីអ្នកគ្រប់គ្រង</span>
+                    </a>
+                    <div class="h-px bg-slate-100 my-1"></div>
+                    <button onclick="closeAllFloatingDropdowns(); handleLogout()" type="button" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-rose-600 hover:bg-rose-50 transition text-left">
+                        <i class="fas fa-right-from-bracket w-4 text-center text-sm"></i><span>ចាកចេញ</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="pos-body">
+
+        <!-- ===== ផ្ទាំងឆ្វេង — ជ្រើសរើសទំនិញ ===== -->
+        <div class="pos-left">
+            <div class="px-3 md:px-4 pt-3 pb-2.5 flex flex-col gap-2.5 flex-shrink-0">
+                <div id="handoverAlertBanner"></div>
+                <div id="precloseBlockerBanner"></div>
+                <div id="drawerBanner"></div>
+                <div class="relative w-full">
+                    <i class="fas fa-barcode absolute left-4 top-1/2 -translate-y-1/2 text-blue-400 text-lg"></i>
+                    <input id="barcodeInput" type="text" autocomplete="off" autofocus
+                           onkeydown="if(event.key==='Enter'){event.preventDefault();scanBarcode();}"
+                           oninput="debouncedSearch()"
+                           placeholder="ស្កេនបាកូដ ឬវាយឈ្មោះទំនិញ..."
+                           class="sm-td w-full h-14 pl-12 pr-14 rounded-xl bg-[#292929] border-2 border-white/10 text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-[#303030] transition">
+                    <kbd class="pos-kbd absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">F2</kbd>
+                </div>
+                <div id="lastAdded" class="hidden"></div>
+                <div id="categoryPills" class="pos-pills w-full min-w-0" onscroll="updatePillFade()"></div>
+            </div>
+
+            <div class="pos-scroll px-3 md:px-4 pb-24 lg:pb-4">
+                <!-- ទំនិញញឹកញាប់ — ទំនិញគ្មានបាកូដ (នំប៉័ង នំខេក) ងាយរកបំផុត -->
+                <div id="quickKeys" class="mb-3"></div>
+                <div id="productGrid" class="pos-grid"></div>
+                <div id="gridMore" class="hidden mt-3 p-3 rounded-lg border border-white/10 text-center">
+                    <p id="gridMoreText" class="sm-td-sub text-slate-300"></p>
+                </div>
+                <div id="productEmpty" class="hidden py-16 text-center">
+                    <i class="fas fa-magnifying-glass text-[32px] text-slate-500 mb-3"></i>
+                    <h3 class="sm-card-title text-slate-200">រកមិនឃើញទំនិញទេ</h3>
+                    <p class="sm-card-sub text-slate-400 mt-1">សូមពិនិត្យបាកូដ ឬជ្រើសរើសប្រភេទផ្សេង។</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="cartBackdrop" onclick="closeCartPanel()" class="hidden lg:hidden fixed inset-0 bg-black/60 z-30"></div>
+
+        <!-- ===== ផ្ទាំងស្តាំ — កន្ត្រក និងការទូទាត់ ===== -->
+        <div id="cartPanel" class="pos-right border-l border-white/10">
+
+            <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 flex-shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <button id="cartBackBtn" onclick="exitCheckout()" type="button" aria-label="ត្រឡប់ទៅកន្ត្រកទំនិញ" style="display:none"
+                            class="pos-tap-sm rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 inline-flex items-center justify-center transition flex-shrink-0">
+                        <i class="fas fa-arrow-left text-sm"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <p id="cartTitle" class="sm-card-title text-white">កន្ត្រកទំនិញ</p>
+                        <p id="cartMeta" class="sm-td-sub text-slate-400"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button id="cartHoldBtn" onclick="holdSale()" type="button" aria-label="ព្យួរការលក់"
+                            class="pos-tap-sm px-3 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white inline-flex items-center justify-center gap-1.5 transition">
+                        <i class="fas fa-pause text-sm"></i><span class="sm-badge">ព្យួរ</span><kbd class="pos-kbd">F4</kbd>
+                    </button>
+                    <button id="cartClearBtn" onclick="askClearCart()" type="button" aria-label="សម្អាតកន្ត្រក"
+                            class="pos-tap-sm rounded-lg hover:bg-white/10 text-slate-400 hover:text-rose-300 inline-flex items-center justify-center transition">
+                        <i class="fas fa-trash-can text-sm"></i>
+                    </button>
+                    <button onclick="closeCartPanel()" type="button" aria-label="បិទផ្ទាំងកន្ត្រក"
+                            class="lg:hidden pos-tap-sm rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 inline-flex items-center justify-center transition">
+                        <i class="fas fa-xmark text-base"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="cartLines" class="pos-scroll divide-y divide-white/5"></div>
+
+            <div class="flex-shrink-0 border-t-2 border-blue-600 bg-[#292929]">
+                <div id="saleOptions" class="px-4 pt-3 space-y-2"></div>
+                <div id="cartTotals" class="px-4 py-3 space-y-1.5"></div>
+                <div id="paymentPanel" class="px-4 pb-4 space-y-3"></div>
+            </div>
+        </div>
+
+        <button id="cartFab" onclick="openCartPanel()" type="button"
+                class="lg:hidden fixed bottom-5 right-5 z-20 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xl transition inline-flex items-center gap-3">
+            <span class="relative">
+                <i class="fas fa-cart-shopping text-lg"></i>
+                <span id="fabCount" class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white sm-badge font-bold flex items-center justify-center">0</span>
+            </span>
+            <span id="fabTotal" class="sm-value text-white sm-figure">$0.00</span>
+        </button>
+    </div>
+
+    <!-- ===== ផ្ទាំងទូទាត់តាមកូដស្កេនបាគង (ផែនការកែលម្អ C10) =====
+         នៅលើផ្ទាំងគិតលុយផ្ទាល់ ដូច្នេះអ្នកគិតលុយមិនចាកចេញពីបរិបទលក់ឡើយ -->
+    <div id="khqrOverlay" class="hidden fixed inset-0 z-50 bg-[#121212] overflow-y-auto">
+        <div class="min-h-full flex items-center justify-center p-4 sm:p-8">
+            <div class="w-full min-w-0 max-w-[880px] rounded-2xl border border-white/10 bg-[#171717] shadow-2xl grid grid-cols-1 md:grid-cols-[400px_1fr] overflow-hidden">
+                <!-- ផ្នែកអតិថិជន៖ កាត KHQR តាមទម្រង់បាគង -->
+                <div class="khqr-stage min-w-0 flex items-center justify-center p-6 sm:p-8 border-b md:border-b-0 md:border-r border-white/10">
+                    <div class="khqr-wrap w-full max-w-[300px]">
+                        <div class="khqr-card">
+                            <div class="khqr-head"><span>KHQR</span></div>
+                            <div class="khqr-info">
+                                <p id="khqrMerchantName" class="khqr-merchant"></p>
+                                <p class="khqr-amount"><span id="khqrCardAmount"></span><span class="khqr-cur">USD</span></p>
+                            </div>
+                            <div class="khqr-cut"></div>
+                            <div class="khqr-qr">
+                                <div id="khqrBox"></div>
+                                <span class="khqr-mark" aria-hidden="true">$</span>
+                                <div id="khqrExpiredMask" class="hidden absolute inset-0 bg-white/95 flex flex-col items-center justify-center text-center p-6">
+                                    <i class="fas fa-clock-rotate-left text-3xl text-rose-500 mb-2"></i>
+                                    <p class="sm-value text-rose-700">កូដផុតសុពលភាព</p>
+                                </div>
+                            </div>
+                        </div>
+                        <p id="khqrCaption" class="sm-td-sub text-slate-400 text-center mt-4"></p>
+                    </div>
+                </div>
+
+                <!-- ផ្នែកអ្នកគិតលុយ -->
+                <div class="p-6 sm:p-8 flex flex-col min-w-0">
+                    <div>
+                        <p class="sm-card-title text-white">ទូទាត់តាមកូដស្កេន</p>
+                        <p id="khqrReceipt" class="sm-td-sub text-slate-400 sm-figure mt-0.5"></p>
+                    </div>
+
+                    <p class="sm-td-sub text-slate-400 mt-5">ទឹកប្រាក់ត្រូវទទួល</p>
+                    <p id="khqrAmount" class="text-[44px] leading-tight font-bold text-white sm-figure"></p>
+                    <p id="khqrAmountKHR" class="sm-value text-slate-400 sm-figure"></p>
+                    <div id="khqrSplit"></div>
+                    <div id="khqrBank" class="mt-5"></div>
+
+                    <div class="mt-6">
+                        <div class="flex items-center justify-between sm-td-sub text-slate-400 mb-1.5">
+                            <span>កូដផុតក្នុង</span><span id="khqrTimer" class="sm-figure font-semibold text-white"></span>
+                        </div>
+                        <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                            <div id="khqrBar" class="h-full rounded-full bg-blue-500 transition-all duration-1000"></div>
+                        </div>
+                    </div>
+
+                    <div id="khqrStatus" class="mt-5"></div>
+
+                    <div class="mt-auto pt-6 space-y-2.5">
+                        <button id="khqrMainBtn" onclick="khqrMainAction()" type="button"
+                            class="sm-value w-full h-14 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition inline-flex items-center justify-center gap-2"></button>
+                        <button onclick="cancelKhqr()" type="button"
+                            class="sm-value w-full h-12 px-4 rounded-xl border border-white/15 hover:bg-white/10 text-slate-200 font-semibold transition inline-flex items-center justify-center gap-2">
+                            បោះបង់ <kbd class="khqr-kbd">Esc</kbd>
+                        </button>
+                        <p class="sm-td-sub text-slate-500 pt-1 flex gap-2">
+                            <i class="fas fa-circle-info mt-1"></i>
+                            <span id="khqrHint">ចុច «បានទទួលប្រាក់» ពេលឃើញការជូនដំណឹងបាគងលើទូរស័ព្ទហាង</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ===== ផ្ទាំងជោគជ័យ ===== -->
+    <div id="successOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" class="w-full max-w-sm rounded-xl bg-[#171717] border border-white/10 shadow-2xl p-6 text-center">
+            <i class="fas fa-circle-check text-[44px] text-emerald-400"></i>
+            <p class="sm-card-title text-white text-[20px] mt-3">ទូទាត់ជោគជ័យ</p>
+            <p id="successAmount" class="pos-total mt-2"></p>
+            <div id="successChange" class="mt-3"></div>
+            <p id="successReceipt" class="sm-td-sub text-slate-400 mt-2 sm-figure"></p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-6">
+                <button onclick="printLastReceipt()" type="button"
+                        class="sm-value px-4 rounded-lg border border-white/15 hover:bg-white/10 text-white font-semibold transition inline-flex items-center justify-center gap-2">
+                    <i class="fas fa-print"></i> បោះពុម្ពបង្កាន់ដៃ
+                </button>
+                <button onclick="dismissSuccess()" type="button"
+                        class="sm-value px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition inline-flex items-center justify-center gap-2">
+                    <i class="fas fa-forward"></i> បន្តលក់
+                </button>
+            </div>
+            <p id="successTimer" class="sm-td-sub text-slate-500 mt-3"></p>
+        </div>
+    </div>
+
+    <!-- ===== បញ្ជរចាក់សោរពេលសម្រាក ===== -->
+    <div id="lockOverlay" class="hidden fixed inset-0 z-[60] bg-[#171717] flex items-center justify-center p-6">
+        <div class="w-full max-w-md text-center">
+            <i class="fas fa-user-lock text-[40px] text-slate-400"></i>
+            <p class="sm-card-title text-white text-[20px] mt-4">បញ្ជរត្រូវបានចាក់សោរ</p>
+            <p id="lockDetail" class="sm-card-sub text-slate-400 mt-2"></p>
+            <div class="mt-5 p-4 rounded-lg border border-white/10 text-left">
+                <p class="sm-td-sub text-slate-300">
+                    វេននៅបើកដដែល ហើយថតប្រាក់មិនត្រូវបានរាប់ទេ។ មានតែអ្នកគិតលុយដែលបើកវេននេះទេ ដែលអាចដោះសោរបាន។
+                    អ្នកគិតលុយផ្សេងត្រូវបើកវេន និងថតប្រាក់ផ្ទាល់ខ្លួន។
+                </p>
+            </div>
+            <button onclick="unlockTerminal()" type="button"
+                class="mt-5 w-full sm-value px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition inline-flex items-center justify-center gap-2">
+                <i class="fas fa-unlock"></i> ដោះសោរដោយលេខសម្ងាត់
+            </button>
+        </div>
+    </div>
+
+    <!-- ===== បញ្ជរមានវេនរបស់អ្នកផ្សេង ===== -->
+    <div id="foreignOverlay" class="hidden fixed inset-0 z-[61] bg-[#171717] flex items-center justify-center p-6">
+        <div class="w-full max-w-md text-center">
+            <i class="fas fa-user-slash text-[40px] text-amber-400"></i>
+            <p class="sm-card-title text-white text-[20px] mt-4">បញ្ជរនេះមានវេនរបស់អ្នកផ្សេង</p>
+            <p id="foreignDetail" class="sm-card-sub text-slate-400 mt-2"></p>
+            <div class="mt-5 p-4 rounded-lg border border-white/10 text-left">
+                <p class="sm-td-sub text-slate-300">មួយថតប្រាក់ មួយអ្នកទទួលខុសត្រូវ។ អ្នកគិតលុយម្នាក់នោះត្រូវបិទវេនជាមុនសិន ទើបលោកអ្នកអាចបើកវេនផ្ទាល់ខ្លួនបាន។</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-5">
+                <a id="foreignManagerLink" href="../../manager/dashboard/dashboard.html" class="pos-tap sm-value px-4 rounded-lg border border-white/15 hover:bg-white/10 text-white font-semibold transition inline-flex items-center justify-center gap-2">
+                    <i class="fas fa-user-shield"></i> អ្នកគ្រប់គ្រង
+                </a>
+                <button onclick="posLogout(); location.href='../../index.html'" type="button" class="sm-value px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition inline-flex items-center justify-center gap-2">
+                    <i class="fas fa-right-from-bracket"></i> ចាកចេញ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ផ្ទេរប្រាក់ចូលទូដែក (ផែនការកែលម្អ C13) ===== -->
+    <div id="dropModal" data-modal="closeDropDialog" onclick="closeDropDialog()" class="hidden fixed inset-0 z-[55] bg-slate-950/60 backdrop-blur-[2px] items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-xl bg-[#171717] border border-white/10 p-5 sm:p-6" onclick="event.stopPropagation()">
+            <div>
+                <div>
+                    <p class="sm-card-title text-white">ផ្ទេរប្រាក់ចូលទូដែក</p>
+                    <p class="sm-td-sub text-slate-400 mt-0.5">រាប់ប្រាក់ដែលដកចេញពីថត ដាក់ក្នុងស្រោមសំបុត្រ ហើយកត់ចំនួននៅទីនេះ</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mt-5">
+                <label class="block">
+                    <span class="sm-td-sub text-slate-400">ដុល្លារ</span>
+                    <input id="dropUSD" type="number" inputmode="decimal" min="0" step="1" placeholder="0"
+                        class="pos-num sm-value sm-figure w-full h-12 mt-1 px-3 rounded-lg bg-[#292929] border border-white/10 text-white text-right focus:outline-none focus:border-blue-500">
+                </label>
+                <label class="block">
+                    <span class="sm-td-sub text-slate-400">រៀល</span>
+                    <input id="dropKHR" type="number" inputmode="numeric" min="0" step="1000" placeholder="0"
+                        class="pos-num sm-value sm-figure w-full h-12 mt-1 px-3 rounded-lg bg-[#292929] border border-white/10 text-white text-right focus:outline-none focus:border-blue-500">
+                </label>
+            </div>
+            <p id="dropErr" class="hidden sm-td-sub text-rose-400 mt-2">សូមបញ្ចូលចំនួនប្រាក់ដែលផ្ទេរ</p>
+            <div class="space-y-2.5 mt-5">
+                <button onclick="submitDrop(true)" type="button"
+                    class="w-full sm-value h-12 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition inline-flex items-center justify-center gap-2">
+                    <i class="fas fa-user-shield"></i> អ្នកគ្រប់គ្រងទទួលនៅទីនេះ
+                </button>
+                <button onclick="submitDrop(false)" type="button"
+                    class="w-full sm-value h-12 px-4 rounded-lg border border-white/15 hover:bg-white/5 text-white font-semibold transition inline-flex items-center justify-center gap-2">
+                    <i class="fas fa-paper-plane"></i> កត់ត្រា ហើយរង់ចាំអ្នកគ្រប់គ្រងទទួល
+                </button>
+                <button onclick="closeDropDialog()" type="button" class="w-full sm-value h-11 px-4 rounded-lg text-slate-400 hover:text-white transition">បោះបង់</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="printArea" class="hidden"></div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        let cart = [];
+        let activeCategory = 'all';
+        let pay = { usdCash: 0, khrCash: 0, khqr: 0 };
+        /* អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · តម្លៃបញ្ចុះមកពីអ្នកគ្រប់គ្រង (តាមថ្ងៃ ឬស្លាក) ហើយអនុវត្តដោយខ្លួនឯង */
+        let customerId = '';
+        /* null = តាមលំនាំដើម (មានដុល្លារ → ចម្រុះ · រៀលសុទ្ធ → រៀលទាំងអស់) */
+        let changeMode = null;
+        /*
+         * ដំណាក់កាលពីរ៖ false = កំពុងបន្ថែមទំនិញ, true = កំពុងទទួលប្រាក់
+         * ពីមុន ប្រអប់ទូទាត់ទាំងអស់បង្ហាញជាប់ជានិច្ច ហើយយកកម្ពស់ ~560 ភិចសែល
+         */
+        let checkout = false;
+        let lastSale = null;
+        let searchTimer = null;
+        let successTimer = null;
+        let khqrTimer = null;
+
+        function SH() {
+            return currentShift();
+        }
+
+        function persistCart() {
+            saveCart({ items: cart, customerId });
+        }
+
+        /* ===== អេក្រង់អតិថិជន (CFD) — បោះផ្សាយតែអ្វីដែលអតិថិជនគួរឃើញ ===== */
+        let cfdThanks = null;
+
+        function syncCfd() {
+            const rate = fxRate();
+            const base = { rate, register: MY_REGISTER, shiftOpen: !!SH() && !terminalLock() };
+            if (!base.shiftOpen) return publishCfd({ ...base, stage: 'idle' });
+            if (cfdThanks) return publishCfd({ ...base, stage: 'thanks', thanks: cfdThanks });
+            const pending = loadPendingPayment();
+            const items = cart.map(l => ({ sku: l.sku, qty: l.qty, price: linePrice(l), listPrice: lineListPrice(l), pct: lineDiscountPct(l), sticker: isStickerLine(l) }));
+            const t = saleTotals(cart);
+            const totals = { list: t.list, discountPercent: 0, discount: t.discount, vat: t.vat, gross: t.gross, qty: t.qty };
+            if (pending) {
+                return publishCfd({ ...base, stage: 'khqr', items, totals,
+                    khqr: { payload: pending.payload, amount: pending.pay.khqr, bank: pending.pay.bank, createdAt: pending.createdAt, expiresAt: pending.expiresAt } });
+            }
+            if (!cart.length) return publishCfd({ ...base, stage: 'idle' });
+            const paid = paidTotal(pay, rate);
+            return publishCfd({ ...base, stage: checkout ? 'pay' : 'sell', items, totals,
+                pay: { usd: pay.usdCash, khr: pay.khrCash, khqr: pay.khqr, bank: pay.khqr > 0.005 ? currentPayBank() : '', paid } });
+        }
+
+        /* ជីពចរ៖ អេក្រង់អតិថិជនត្រឡប់ទៅទំព័រដើមវិញ បើផ្ទាំងគិតលុយបិទ (មិនមានការធ្វើបច្ចុប្បន្នភាព 30 វិនាទី) */
+        setInterval(() => { if (document.getElementById('cartLines')) syncCfd(); }, 10000);
+
+        /* បើកផ្ទាំងភ្លាមៗ (ត្រូវការការចុចរបស់អ្នកប្រើ) ហើយបើមានអេក្រង់ទីពីរ → ផ្លាស់ទីនិងពង្រីកឱ្យពេញអេក្រង់នោះ
+           ត្រូវការសិទ្ធិ «គ្រប់គ្រងបង្អួច» ម្តងគត់ · កម្មវិធីរុករកដែលមិនគាំទ្រ → បើកជាផ្ទាំងធម្មតា */
+        async function openCustomerDisplay() {
+            const w = window.open('../display/customer-display.html', 'pos_cfd_window', 'popup=yes,width=1280,height=800');
+            if (!w) return showToast('កម្មវិធីរុករកបានរារាំងផ្ទាំងថ្មី សូមអនុញ្ញាតផ្ទាំងលោតឡើង', 'warning');
+            syncCfd();
+            try { localStorage.setItem(CFD_ALIVE_KEY, String(Date.now())); } catch (e) { /* មិនអាចសរសេរ */ }
+            renderCfdToggle();
+            try {
+                if (!window.getScreenDetails) return;
+                const d = await window.getScreenDetails();
+                const other = d.screens.find(sc => sc !== d.currentScreen);
+                if (!other) return;
+                w.moveTo(other.availLeft, other.availTop);
+                w.resizeTo(other.availWidth, other.availHeight);
+            } catch (e) { /* មិនមានសិទ្ធិ — នៅទីតាំងលំនាំដើម */ }
+        }
+
+        /* បិទអេក្រង់អតិថិជន៖ ផ្ញើបញ្ជាទៅផ្ទាំងនោះ (ដំណើរការទោះផ្ទុកទំព័រឡើងវិញក៏ដោយ) */
+        function toggleCustomerDisplay() {
+            if (cfdIsOpen()) closeCustomerDisplay(); else openCustomerDisplay();
+        }
+
+        function renderCfdToggle() {
+            const on = cfdIsOpen();
+            const l = document.getElementById('cfdToggleLabel'), i = document.getElementById('cfdToggleIcon');
+            if (l) l.textContent = on ? 'បិទអេក្រង់អតិថិជន' : 'បើកអេក្រង់អតិថិជន';
+            if (i) i.className = `fas ${on ? 'fa-power-off' : 'fa-desktop'} w-4 text-center text-sm text-slate-400`;
+        }
+        setInterval(renderCfdToggle, 1500);
+        window.addEventListener('storage', ev => { if (ev.key === CFD_ALIVE_KEY) renderCfdToggle(); });
+
+        function closeCustomerDisplay() {
+            try { localStorage.setItem(CFD_CMD_KEY, JSON.stringify({ cmd: 'close', at: Date.now() })); } catch (e) { /* មិនអាចផ្ញើ */ }
+            try { localStorage.setItem(CFD_ALIVE_KEY, '0'); } catch (e) { /* មិនអាចសរសេរ */ }
+            renderCfdToggle();
+            showToast('បានបិទអេក្រង់អតិថិជន', 'info');
+        }
+
+        /* ===== នាឡិការស់ និងវេន ===== */
+
+        function tickClock() {
+            const now = new Date();
+            const el = document.getElementById('liveClock');
+            if (el) el.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+        }
+
+        function nextShiftForCashier(cashierId, currentTemplateCode) {
+            const templates = shiftTemplates();
+            const currIdx = templates.findIndex(t => t.code === currentTemplateCode);
+            for (let i = 0; i < templates.length; i++) {
+                const t = templates[i];
+                if (currIdx >= 0 && i <= currIdx) continue;
+                const roster = rosterFor(templateDateFor(t, new Date()), t.code);
+                const a = roster.find(x => x.cashierId === cashierId);
+                if (a) {
+                    return { template: t, register: a.pin ? a.register : '', from: a.from, until: a.until };
+                }
+            }
+            return null;
+        }
+
+        function nextAssigneeForRegister(register, currentTemplateCode) {
+            const templates = shiftTemplates();
+            const currIdx = templates.findIndex(t => t.code === currentTemplateCode);
+            for (let i = 0; i < templates.length; i++) {
+                const t = templates[i];
+                if (currIdx >= 0 && i <= currIdx) continue;
+                const roster = rosterFor(templateDateFor(t, new Date()), t.code);
+                // អ្នកដែលភ្ជាប់បញ្ជរនេះ បើគ្មាន អ្នកដំបូងក្នុងវេនបន្ទាប់ (អ្នកគិតលុយជ្រើសបញ្ជរពេលបើកវេន)
+                const a = roster.find(x => x.pin && x.register === register) || roster[0];
+                if (a) {
+                    return a;
+                }
+            }
+            return null;
+        }
+
+        let handoverDismissed = false;
+        function checkShiftHandover() {
+            if (handoverDismissed) return;
+            const sh = SH();
+            const host = document.getElementById('handoverAlertBanner');
+            if (!host || !sh) return;
+            const now = new Date();
+            const endDate = shiftEndDate(sh);
+            const passed = now > endDate;
+            const next = nextShiftForCashier(sh.cashierId, sh.templateCode);
+            if (passed && next) {
+                host.innerHTML = `
+                    <div class="p-3 pl-4 rounded-lg bg-[#171717] border border-amber-400/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <i class="fas fa-clock text-amber-400 mt-1"></i>
+                            <div class="min-w-0">
+                                <p class="sm-td font-semibold text-white">វេន${sh.templateName}ដល់ម៉ោងបិទ ${sh.end}</p>
+                                <p class="sm-td-sub text-slate-400 mt-0.5">វេនបន្ទាប់របស់អ្នក៖ ${next.template.name} ម៉ោង ${next.from || next.template.start}–${next.until || next.template.end}${next.register ? ` · ${next.register}` : ''}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 flex-shrink-0">
+                            <button type="button" onclick="dismissHandoverNotice()" class="sm-td-sub h-11 px-3.5 rounded-lg border border-white/15 hover:bg-white/10 text-slate-200 font-medium transition">
+                                បន្តលក់លើវេននេះ
+                            </button>
+                            <button type="button" onclick="location.href='../shift/close-shift.html?next=${next.template.code}'" class="sm-td-sub h-11 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5 transition">
+                                <i class="fas fa-lock"></i> បិទវេន ហើយបន្តវេន${next.template.name}
+                            </button>
+                        </div>
+                    </div>`;
+            } else {
+                host.innerHTML = '';
+            }
+        }
+
+        function dismissHandoverNotice() {
+            handoverDismissed = true;
+            const host = document.getElementById('handoverAlertBanner');
+            if (host) host.innerHTML = '';
+            showToast('លោកអ្នកកំពុងបន្តលក់លើវេនដែលផុតម៉ោងកំណត់', 'warning');
+        }
+
+        function renderPrecloseBlockerBanner() {
+            const sh = SH();
+            const host = document.getElementById('precloseBlockerBanner');
+            if (!host || !sh) return;
+            const now = new Date();
+            const endDate = shiftEndDate(sh);
+            const msToEnd = endDate - now;
+            if (msToEnd > 15 * 60000) {
+                host.innerHTML = '';
+                return;
+            }
+            const held = heldOfShift(sh.id).length;
+            const drops = movementsOfShift(sh.id).filter(m => m.type === 'drop' && m.status === 'pending').length;
+            if (!held && !drops) {
+                host.innerHTML = '';
+                return;
+            }
+            const parts = [];
+            if (held) parts.push(`${held} ការលក់ព្យួរ`);
+            if (drops) parts.push(`${drops} ការផ្ទេររង់ចាំបញ្ជាក់`);
+            const remainText = msToEnd > 0 ? `នៅសល់ ${fmtDuration(msToEnd)}` : 'ហួសម៉ោងវេន';
+            host.innerHTML = `
+                <div class="flex items-center justify-between gap-3 p-2 pl-4 rounded-lg bg-[#171717] border border-amber-400/60">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <i class="fas fa-triangle-exclamation text-amber-400"></i>
+                        <span class="sm-td text-slate-100 truncate">${remainText} · មាន ${parts.join(' / ')} · ដោះស្រាយមុនបិទវេន</span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        ${held ? `<button onclick="toggleRowActionMenu(event, 'heldMenu')" type="button" class="sm-td-sub px-3.5 rounded-lg border border-white/15 hover:bg-white/10 text-slate-100 font-semibold transition">មើលការលក់ព្យួរ</button>` : ''}
+                        ${drops ? `<button onclick="openDropDialog()" type="button" class="sm-td-sub px-3.5 rounded-lg border border-white/15 hover:bg-white/10 text-slate-100 font-semibold transition">ពិនិត្យទូដែក</button>` : ''}
+                    </div>
+                </div>`;
+        }
+
+        /* បន្ទះវេន៖ គំរូវេន · ម៉ោងបិទ · ពណ៌លឿងពេលហួសម៉ោង ក្រហមពេលលើស 12 ម៉ោង (ផែនការកែលម្អ C22) */
+        function renderShiftChip() {
+            const sh = SH();
+            const wrap = document.getElementById('shiftChipWrap');
+            const chip = document.getElementById('shiftChip');
+            const icon = document.getElementById('shiftChipIcon');
+            if (!sh) return;
+            const now = new Date();
+            const endDate = shiftEndDate(sh);
+            const over = now - endDate;
+            const msToEnd = endDate - now;
+            const opened = now - new Date(sh.openedAt);
+            let tone = 'text-slate-300';
+            let iconCls = 'fas fa-clock text-slate-400 text-xs';
+            let text = `បិទម៉ោង ${sh.end}<span class="hidden xl:!inline"> · បើកបាន ${fmtDuration(opened)}</span>`;
+
+            const next = nextShiftForCashier(sh.cashierId, sh.templateCode);
+            const nextOnReg = nextAssigneeForRegister(sh.register, sh.templateCode);
+
+            if (opened > 12 * 3600000) {
+                tone = 'text-rose-300 font-semibold';
+                iconCls = 'fas fa-triangle-exclamation text-rose-300 text-xs';
+                text = `${sh.templateName} · បើកលើស 12 ម៉ោង · សូមបិទវេន`;
+            } else if (over > 0) {
+                tone = 'text-amber-300 font-semibold';
+                iconCls = 'fas fa-clock text-amber-300 text-xs';
+                if (next) {
+                    text = `${sh.templateName} · ហួសម៉ោងវេន · បន្ត${next.template.name}`;
+                } else {
+                    text = `${sh.templateName} · ហួសម៉ោងវេន ${fmtDuration(over)}`;
+                }
+            } else if (msToEnd <= 30 * 60000) {
+                tone = 'text-amber-300 font-semibold';
+                iconCls = 'fas fa-clock text-amber-300 text-xs';
+                if (next) {
+                    text = `បិទម៉ោង ${sh.end} · បន្ត${next.template.name}`;
+                } else if (nextOnReg && nextOnReg.cashierId !== sh.cashierId) {
+                    text = `បិទម៉ោង ${sh.end} · បន្ទាប់៖ ${personName(nextOnReg.cashierId)}`;
+                } else {
+                    text = `បិទម៉ោង ${sh.end} (នៅសល់ ${fmtDuration(msToEnd)})`;
+                }
+            }
+            icon.className = iconCls;
+            chip.className = `sm-badge whitespace-nowrap truncate ${tone}`;
+            chip.innerHTML = text;
+            const rc = shiftSales().filter(s => !isVoided(s)).length;
+            const rcEl = document.getElementById('receiptCount');
+            rcEl.textContent = rc;
+            rcEl.classList.toggle('hidden', !rc);
+            document.getElementById('registerLabel').textContent = `${sh.register} · ${sh.templateName}`;
+            document.getElementById('menuShift').textContent = `${sh.register} · ${sh.templateName} ${sh.start}–${sh.end}`;
+
+            renderPrecloseBlockerBanner();
+        }
+
+        /* ===== ពេញអេក្រង់ ===== */
+
+        function fullscreenSupported() {
+            const el = document.documentElement;
+            return !!(el.requestFullscreen || el.webkitRequestFullscreen);
+        }
+
+        function isFullscreen() {
+            return !!(document.fullscreenElement || document.webkitFullscreenElement);
+        }
+
+        function togglePosFullscreen() {
+            const el = document.documentElement;
+            if (isFullscreen()) {
+                (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            } else {
+                const req = el.requestFullscreen || el.webkitRequestFullscreen;
+                const r = req.call(el);
+                if (r && r.catch) r.catch(() => showToast('កម្មវិធីរុករកមិនអនុញ្ញាតឱ្យពេញអេក្រង់ទេ', 'warning'));
+            }
+        }
+
+        function syncFullscreenIcon() {
+            const icon = document.getElementById('fsIcon');
+            const label = document.getElementById('fsLabel');
+            if (!icon || !label) return;
+            const on = isFullscreen();
+            icon.className = 'fas w-4 text-center text-sm text-slate-400 ' + (on ? 'fa-compress' : 'fa-expand');
+            label.textContent = on ? 'ចាកចេញពីពេញអេក្រង់' : 'ពេញអេក្រង់';
+        }
+
+        /* ===== ផ្ទាំងកន្ត្រកនៅអេក្រង់តូច ===== */
+
+        function openCartPanel() {
+            document.getElementById('cartPanel').classList.add('is-open');
+            document.getElementById('cartBackdrop').classList.remove('hidden');
+        }
+
+        function closeCartPanel() {
+            document.getElementById('cartPanel').classList.remove('is-open');
+            document.getElementById('cartBackdrop').classList.add('hidden');
+        }
+
+        /* ===== ផ្ទាំងព្រមានសាច់ប្រាក់ក្នុងថតលើសកំណត់ =====
+           មិនបង្ហាញចំនួនទេ — ការរាប់បិទវេនត្រូវតែបិទភ្នែក (C1) */
+
+        function renderDrawerBanner() {
+            const sh = SH();
+            const host = document.getElementById('drawerBanner');
+            if (!sh) { host.innerHTML = ''; return; }
+            const s = shiftSummary(sh);
+            const st = posSettings();
+            const over = s.expectedUSD > st.drawerLimitUSD || s.expectedKHR > st.drawerLimitKHR;
+            host.innerHTML = over ? `
+                <div class="flex items-center gap-3 p-2 pl-4 rounded-lg bg-[#171717] border border-amber-400/60">
+                    <i class="fas fa-vault text-amber-400"></i>
+                    <p class="sm-td text-slate-100 flex-1 min-w-0">សាច់ប្រាក់ក្នុងថតលើសកំណត់ · សូមផ្ទេរប្រាក់ខ្លះចូលទូដែក</p>
+                    <button onclick="openDropDialog()" type="button" class="sm-td-sub px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition flex-shrink-0">ផ្ទេរចូលទូដែក</button>
+                </div>` : '';
+        }
+
+        /* ===== ប្រភេទ ទំនិញញឹកញាប់ និងក្រឡាទំនិញ ===== */
+
+        function renderCategories() {
+            document.getElementById('categoryPills').innerHTML = saleCategories().map(c => {
+                const active = c.id === activeCategory;
+                return `<button onclick="pickCategory('${c.id}')" type="button"
+                    class="sm-badge px-3.5 rounded-xl inline-flex items-center gap-2 whitespace-nowrap flex-shrink-0 border transition ${active
+                        ? 'bg-blue-600 border-blue-600 text-white font-semibold'
+                        : 'bg-transparent border-white/10 text-slate-400 hover:text-slate-200 hover:border-white/25 font-medium'}">
+                    <i class="fas ${c.icon} text-xs ${active ? '' : 'opacity-60'}"></i> ${c.label}
+                </button>`;
+            }).join('');
+            updatePillFade();
+        }
+
+        function updatePillFade() {
+            const el = document.getElementById('categoryPills');
+            if (!el) return;
+            const more = el.scrollWidth - el.clientWidth > 2;
+            el.classList.toggle('fade-l', more && el.scrollLeft > 2);
+            el.classList.toggle('fade-r', more && el.scrollLeft < el.scrollWidth - el.clientWidth - 2);
+        }
+
+        function pickCategory(id) {
+            activeCategory = id;
+            renderCategories();
+            renderProducts();
+        }
+
+        function debouncedSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(renderProducts, 200);
+        }
+
+        /* ស្តុកក្នុងប្រព័ន្ធក្រោយដកចំនួនក្នុងកន្ត្រក — ប្រើសម្រាប់ស្លាក «ជិតអស់ · អស់» ប៉ុណ្ណោះ
+           អ្នកគិតលុយមិនឃើញចំនួនស្តុកឡើយ */
+        function leftAfterCart(sku, levels) {
+            const inCart = cart.filter(l => l.sku === sku).reduce((n, l) => n + l.qty, 0);
+            return ((levels || onHandLevels())[sku] || 0) - inCart;
+        }
+
+        function cardStatus(p, levels) {
+            return stockStatusOf(p, leftAfterCart(p.sku, levels));
+        }
+
+        /* បិទការលក់តែពេលម្ចាស់ហាងមិនអនុញ្ញាតឱ្យលក់លើសស្តុកក្នុងប្រព័ន្ធ */
+        function stockBlocked(sku, extra, levels) {
+            return !allowNegativeStock() && leftAfterCart(sku, levels) < (extra || 1);
+        }
+
+        /* ទំនិញញឹកញាប់ (អ្នកគ្រប់គ្រងកំណត់) — បង្ហាញតែពេលមិនកំពុងស្វែងរក ឬត្រងប្រភេទ */
+        function renderQuickKeys(q) {
+            const host = document.getElementById('quickKeys');
+            const keys = (posSettings().quickKeys || []).map(getProduct).filter(p => p && p.active !== false);
+            if (q || activeCategory !== 'all' || !keys.length) { host.innerHTML = ''; return; }
+            const levels = onHandLevels();
+            host.innerHTML = `
+                <p class="sm-td-sub text-slate-400 mb-1.5 flex items-center gap-1.5"><i class="fas fa-bolt text-slate-500 text-[11px]"></i> ទំនិញញឹកញាប់</p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
+                    ${keys.map(p => {
+                        const out = stockBlocked(p.sku, 1, levels);
+                        return `<button onclick="addToCart('${p.sku}')" type="button" ${out ? 'disabled' : ''}
+                            class="flex items-center gap-2 p-1.5 pr-2.5 rounded-xl border text-left transition ${out
+                                ? 'border-white/5 opacity-40 cursor-not-allowed' : 'pos-quick border-white/10 bg-white/5 hover:border-blue-500'}">
+                            <span class="pos-quick-thumb w-10 h-10 rounded-lg bg-[#171717] p-0.5 flex items-center justify-center overflow-hidden flex-shrink-0">${productImgHtml(p, 'text-sm')}</span>
+                            <span class="min-w-0">
+                                <span class="sm-td-sub text-slate-100 block truncate">${p.name}</span>
+                                <span class="pos-price sm-td-sub text-blue-300 sm-figure block">${fmtUSD(p.price)}</span>
+                            </span>
+                        </button>`;
+                    }).join('')}
+                </div>`;
+        }
+
+        const GRID_LIMIT = 60;
+
+        function renderProducts() {
+            const q = (document.getElementById('barcodeInput').value || '').trim().toLowerCase();
+            renderQuickKeys(q);
+            const matches = sellableProducts()
+                .filter(p => activeCategory === 'all' || p.category === activeCategory)
+                .filter(p => !q || p.name.toLowerCase().includes(q) || p.barcode.includes(q));
+            // ប្រភេទរង៖ កាតមួយក្នុងមួយក្រុម (លើកលែងពេលស្កេន ឬវាយបាកូដត្រឹមប្រភេទរងមួយ)
+            const seen = new Set();
+            const cards = matches.filter(p => {
+                if (!p.group || (q && p.barcode === q)) return true;
+                if (seen.has(p.group)) return false;
+                seen.add(p.group);
+                return true;
+            });
+            const rows = cards.slice(0, GRID_LIMIT);
+
+            const grid = document.getElementById('productGrid');
+            const empty = document.getElementById('productEmpty');
+            const more = document.getElementById('gridMore');
+
+            if (cards.length > GRID_LIMIT) {
+                more.classList.remove('hidden');
+                document.getElementById('gridMoreText').textContent =
+                    `បង្ហាញ ${GRID_LIMIT} ក្នុងចំណោម ${cards.length} មុខ · សូមវាយឈ្មោះទំនិញ ឬជ្រើសរើសប្រភេទ ដើម្បីរកបានលឿនជាង`;
+            } else {
+                more.classList.add('hidden');
+            }
+
+            if (!rows.length) {
+                grid.innerHTML = '';
+                // ហាងថ្មីគ្មានទំនិញសោះ ≠ ស្វែងរកមិនឃើញ៖ ប្រាប់អ្នកគិតលុយថាអ្នកណាជាអ្នកដោះស្រាយ
+                const none = !sellableProducts().length;
+                empty.innerHTML = none
+                    ? `<i class="fas fa-box-open text-[32px] text-slate-500 mb-3"></i>
+                       <h3 class="sm-card-title text-slate-200">ហាងមិនទាន់មានទំនិញសម្រាប់លក់</h3>
+                       <p class="sm-card-sub text-slate-400 mt-1">សូមឱ្យម្ចាស់ហាងបន្ថែមទំនិញនៅទំព័រ «ទំនិញ និងតម្លៃ» · ទំនិញថ្មីលេចនៅទីនេះភ្លាម</p>`
+                    : `<i class="fas fa-magnifying-glass text-[32px] text-slate-500 mb-3"></i>
+                       <h3 class="sm-card-title text-slate-200">រកមិនឃើញទំនិញទេ</h3>
+                       <p class="sm-card-sub text-slate-400 mt-1">សូមពិនិត្យបាកូដ ឬជ្រើសរើសប្រភេទផ្សេង។</p>`;
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            const levels = onHandLevels();
+            const mds = loadMarkdowns();
+            grid.innerHTML = rows.map(p => {
+                const group = p.group && !(q && p.barcode === q) ? variantsOf(p.group) : null;
+                if (group) return groupCard(p, group, levels);
+                const status = cardStatus(p, levels);
+                const out = stockBlocked(p.sku, 1, levels);
+                const inCart = cart.filter(l => l.sku === p.sku).reduce((n, l) => n + l.qty, 0);
+                const md = dateMarkdownFor(p.sku, null, mds);
+                const sale = md ? markdownPrice(md, p.price) : null;
+                const stockChip = status === 'out'
+                    ? '<span class="sm-badge px-2 py-0.5 rounded-lg bg-rose-500 text-white font-bold">អស់</span>'
+                    : status === 'low'
+                        ? '<span class="sm-badge px-2 py-0.5 rounded-lg bg-amber-400 text-amber-950 font-bold">ជិតអស់</span>'
+                        : '';
+                const cartChip = inCart
+                    ? `<span class="absolute top-1.5 left-1.5 min-w-[22px] h-[22px] px-1 rounded-lg bg-blue-500 text-white sm-badge font-bold inline-flex items-center justify-center">${inCart}</span>`
+                    : '';
+
+                return `
+                <button id="card-${p.sku}" onclick="addToCart('${p.sku}')" type="button" ${out ? 'disabled' : ''}
+                    class="pos-card rounded-xl border overflow-hidden text-left flex flex-col transition ${out
+                        ? 'bg-[#292929] border-white/5 opacity-45 cursor-not-allowed'
+                        : inCart
+                            ? 'bg-[#292929] border-blue-500/60 hover:border-blue-400'
+                            : 'bg-[#292929] border-white/10 hover:border-blue-500 active:border-blue-400'}">
+                    <div class="pos-thumb relative w-full bg-[#171717] p-2 flex items-center justify-center overflow-hidden">
+                        ${productImgHtml(p, 'text-4xl')}
+                        ${cartChip}
+                        ${stockChip ? `<span class="absolute top-1.5 right-1.5">${stockChip}</span>` : ''}
+                    </div>
+                    <div class="px-2.5 py-2 flex flex-col gap-0.5 flex-1 border-t border-white/5">
+                        <p class="pos-name sm-td text-slate-100 leading-snug">${p.name}</p>
+                        ${md
+                            ? `<span class="pos-price sm-value text-blue-300 sm-figure">${fmtUSD(sale)} <span class="sm-td-sub text-slate-500 line-through">${fmtUSD(p.price)}</span></span>`
+                            : `<span class="pos-price sm-value text-blue-300 sm-figure">${fmtUSD(p.price)}</span>`}
+                    </div>
+                </button>`;
+            }).join('');
+        }
+
+        /* កាតក្រុមប្រភេទរង៖ ឈ្មោះក្រុម តម្លៃចាប់ពី · អស់ពេលគ្រប់ប្រភេទរងអស់ · ចុច → ជ្រើសប្រភេទរង */
+        function groupCard(p, list, levels) {
+            const prices = list.map(v => v.price);
+            const lo = Math.min(...prices), hi = Math.max(...prices);
+            const out = list.every(v => stockBlocked(v.sku, 1, levels));
+            const statuses = list.map(v => cardStatus(v, levels));
+            const status = statuses.every(x => x === 'out') ? 'out' : statuses.some(x => x === 'out' || x === 'low') ? 'low' : 'ok';
+            const inCart = cart.filter(l => list.some(v => v.sku === l.sku)).reduce((n, l) => n + l.qty, 0);
+            const stockChip = status === 'out'
+                ? '<span class="sm-badge px-2 py-0.5 rounded-lg bg-rose-500 text-white font-bold">អស់</span>'
+                : status === 'low' ? '<span class="sm-badge px-2 py-0.5 rounded-lg bg-amber-400 text-amber-950 font-bold">ជិតអស់</span>' : '';
+            return `
+                <button id="card-${p.group}" onclick="pickVariant('${p.group}')" type="button" ${out ? 'disabled' : ''}
+                    class="pos-card rounded-xl border overflow-hidden text-left flex flex-col transition ${out
+                        ? 'bg-[#292929] border-white/5 opacity-45 cursor-not-allowed'
+                        : inCart ? 'bg-[#292929] border-blue-500/60 hover:border-blue-400' : 'bg-[#292929] border-white/10 hover:border-blue-500 active:border-blue-400'}">
+                    <div class="pos-thumb relative w-full bg-[#171717] p-2 flex items-center justify-center overflow-hidden">
+                        ${productImgHtml(p, 'text-4xl')}
+                        ${inCart ? `<span class="absolute top-1.5 left-1.5 min-w-[22px] h-[22px] px-1 rounded-lg bg-blue-500 text-white sm-badge font-bold inline-flex items-center justify-center">${inCart}</span>` : ''}
+                        ${stockChip ? `<span class="absolute top-1.5 right-1.5">${stockChip}</span>` : ''}
+                        <span class="absolute bottom-1.5 right-1.5 sm-badge px-2 py-0.5 rounded-lg bg-black/60 text-slate-100">${list.length} ប្រភេទ</span>
+                    </div>
+                    <div class="px-2.5 py-2 flex flex-col gap-0.5 flex-1 border-t border-white/5">
+                        <p class="pos-name sm-td text-slate-100 leading-snug">${escapeText(p.groupName || p.name)}</p>
+                        <span class="pos-price sm-value text-blue-300 sm-figure">${lo === hi ? fmtUSD(lo) : `${fmtUSD(lo)} – ${fmtUSD(hi)}`}</span>
+                    </div>
+                </button>`;
+        }
+
+        async function pickVariant(group) {
+            if (!requireOpenShift()) return;
+            const list = variantsOf(group);
+            const levels = onHandLevels();
+            const sku = await showOptionDialog({
+                title: list[0].groupName || list[0].name,
+                dark: document.documentElement.classList.contains('dark'),
+                options: list.map(v => {
+                    const st = cardStatus(v, levels);
+                    const inCart = (cart.find(l => l.sku === v.sku) || {}).qty || 0;
+                    return { value: v.sku, icon: stockBlocked(v.sku, 1, levels) ? 'fa-ban' : 'fa-tag', label: `${v.variant || v.name} · ${fmtUSD(v.price)}`,
+                        desc: [st === 'out' ? 'អស់' : st === 'low' ? 'ជិតអស់' : '', inCart ? `ក្នុងកន្ត្រក ${inCart}` : ''].filter(Boolean).join(' · ') };
+                })
+            });
+            if (sku) addToCart(sku);
+            else document.getElementById('barcodeInput').focus();
+        }
+
+        /* បញ្ជាក់ការស្កេនភ្លាមៗ — អ្នកគិតលុយមិនចាំបាច់ងាកមើលកន្ត្រកដើម្បីដឹងថាស្កេនចូលឬអត់ */
+        let lastAddedTimer = null;
+        function showLastAdded(p, qty) {
+            const el = document.getElementById('lastAdded');
+            el.className = 'flex items-center gap-3 px-3 py-2 rounded-lg bg-[#171717] border border-white/10';
+            el.innerHTML = `
+                <span class="w-9 h-9 rounded-md bg-white/5 p-0.5 flex items-center justify-center overflow-hidden flex-shrink-0">${productImgHtml(p, 'text-sm')}</span>
+                <span class="sm-td text-slate-100 flex-1 min-w-0 truncate"><i class="fas fa-circle-check text-emerald-400 mr-1.5"></i>${p.name}</span>
+                <span class="sm-td-sub text-slate-300 sm-figure flex-shrink-0">× ${qty} · ${fmtUSD(p.price * qty)}</span>`;
+            clearTimeout(lastAddedTimer);
+            lastAddedTimer = setTimeout(() => { el.className = 'hidden'; }, 4000);
+        }
+
+        function flashCard(sku) {
+            const p = getProduct(sku);
+            const el = document.getElementById('card-' + sku) || (p && p.group && document.getElementById('card-' + p.group));
+            if (!el) return;
+            el.classList.remove('pos-flash');
+            void el.offsetWidth;
+            el.classList.add('pos-flash');
+        }
+
+        function scanBarcode() {
+            const input = document.getElementById('barcodeInput');
+            const code = input.value.trim();
+            if (!code) return;
+            if (STICKER_RE.test(code.toUpperCase())) {
+                if (addSticker(code)) {
+                    input.value = '';
+                    renderProducts();
+                }
+                input.focus();
+                return;
+            }
+            const product = findByBarcode(code);
+            if (!product) {
+                showToast(`រកមិនឃើញទំនិញសម្រាប់ «${escapeText(code)}»`, 'error');
+                input.select();
+                return;
+            }
+            if (addToCart(product.sku)) {
+                input.value = '';
+                renderProducts();
+            }
+            input.focus();
+        }
+
+        /* ===== កន្ត្រក =====
+           ជួរធម្មតា = មួយជួរក្នុងមួយទំនិញ (key = sku) · ទំនិញមានស្លាកបញ្ចុះតម្លៃ = ជួរដាច់ដោយឡែក (codes = ស្លាកដែលបានស្កេន) */
+
+        function isStickerLine(l) {
+            return !!(l.codes && l.codes.length);
+        }
+
+        function lineKey(l) {
+            return isStickerLine(l) ? `${l.sku}~${l.mdId}` : l.sku;
+        }
+
+        function findLine(key) {
+            return cart.find(l => lineKey(l) === key);
+        }
+
+        /* តម្លៃក្នុងកន្ត្រកតាមការបញ្ចុះតម្លៃបច្ចុប្បន្ន (អ្នកគ្រប់គ្រងអាចបញ្ចប់ ឬអនុម័តពេលកំពុងលក់) */
+        function repriceCart() {
+            const mds = loadMarkdowns();
+            cart.forEach(l => priceLine(l, null, mds));
+        }
+
+        /* ស្លាកដែលនៅក្នុងកន្ត្រក ឬការលក់ព្យួរ ក៏ចាត់ទុកថាបានប្រើ (កុំឱ្យស្កេនស្លាកតែមួយពីរដង) */
+        function stickersTaken() {
+            const used = usedStickerCodes();
+            cart.forEach(l => (l.codes || []).forEach(c => used.add(c)));
+            const sh = SH();
+            (sh ? heldOfShift(sh.id) : []).forEach(h => h.items.forEach(l => (l.codes || []).forEach(c => used.add(c))));
+            return used;
+        }
+
+        function addSticker(code) {
+            if (!requireOpenShift()) return false;
+            const inCart = cart.some(l => (l.codes || []).includes(String(code).trim().toUpperCase()));
+            const hit = inCart ? { err: 'ស្លាកនេះនៅក្នុងកន្ត្រករួចហើយ · ស្លាកនីមួយៗស្កេនបានតែម្តង' } : findSticker(code, stickersTaken());
+            if (!hit || hit.err) {
+                if (navigator.vibrate) navigator.vibrate(120);
+                showToast(hit ? hit.err : `រកមិនឃើញស្លាក «${escapeText(code)}»`, 'error');
+                document.getElementById('barcodeInput').select();
+                return false;
+            }
+            const p = getProduct(hit.md.sku);
+            if (stockBlocked(p.sku)) {
+                showToast(`${p.name} អស់ស្តុកហើយ មិនអាចបន្ថែមបានទេ`, 'error');
+                return false;
+            }
+            let line = cart.find(l => isStickerLine(l) && l.mdId === hit.md.id);
+            if (line) {
+                line.qty += 1;
+                line.codes.push(hit.code);
+            } else {
+                line = { sku: p.sku, qty: 1, mdId: hit.md.id, codes: [hit.code] };
+                cart.push(line);
+            }
+            checkout = false;
+            persistCart();
+            flashCard(p.sku);
+            showLastAdded(p, line.qty);
+            renderCart();
+            renderProducts();
+            document.getElementById('barcodeInput').focus();
+            return true;
+        }
+
+        function addToCart(sku) {
+            if (!requireOpenShift()) return false;
+            const p = getProduct(sku);
+            if (stockBlocked(sku)) {
+                if (navigator.vibrate) navigator.vibrate(120);
+                showToast(`${p.name} អស់ស្តុកហើយ មិនអាចបន្ថែមបានទេ`, 'error');
+                return false;
+            }
+            if (leftAfterCart(sku) <= 0) {
+                showToast(`ប្រព័ន្ធបង្ហាញថា ${p.name} អស់ស្តុក · នៅតែលក់បាន ហើយអ្នកគ្រប់គ្រងនឹងទទួលដំណឹង`, 'warning');
+            }
+            const line = findLine(sku);
+            if (line) line.qty += 1; else cart.push({ sku, qty: 1 });
+            checkout = false;
+            persistCart();
+            flashCard(sku);
+            showLastAdded(p, (findLine(sku) || {}).qty || 1);
+            renderCart();
+            renderProducts();
+            document.getElementById('barcodeInput').focus();
+            return true;
+        }
+
+        function changeQty(key, delta) {
+            const line = findLine(key);
+            if (!line) return;
+            const sku = line.sku;
+            if (delta > 0 && isStickerLine(line)) {
+                return showToast('ទំនិញមានស្លាកបញ្ចុះតម្លៃ៖ សូមស្កេនស្លាកលើទំនិញនីមួយៗ', 'info');
+            }
+            if (delta > 0 && stockBlocked(sku)) {
+                showToast(`${getProduct(sku).name} អស់ស្តុកហើយ`, 'error');
+                return;
+            }
+            line.qty += delta;
+            if (isStickerLine(line) && delta < 0) line.codes = line.codes.slice(0, line.qty);
+            if (line.qty <= 0) {
+                cart = cart.filter(l => l !== line);
+                // ការដកទំនិញចេញមុនទូទាត់ត្រូវបានអនុញ្ញាត ប៉ុន្តែកត់ត្រាសម្រាប់អ្នកគ្រប់គ្រង (C9)
+                logPosEvent('line_removed', { amount: getProduct(sku).price, note: getProduct(sku).name });
+            }
+            persistCart();
+            renderCart();
+            renderProducts();
+        }
+
+        /* ចុចលើចំនួន → ផ្ទាំងលេខ (ឧ. ប៊ិច 12 ដើម ចុចម្តង មិនមែន + 11 ដង) */
+        async function editQty(key) {
+            const line = findLine(key);
+            if (!line) return;
+            const sku = line.sku;
+            if (isStickerLine(line)) return showToast('ទំនិញមានស្លាកបញ្ចុះតម្លៃ៖ ស្កេនស្លាកម្តងមួយ ឬចុច − ដើម្បីដកចេញ', 'info');
+            const p = getProduct(sku);
+            const n = await showNumberPad({ title: p.name, subtitle: `${fmtUSD(p.price)} · ${p.unit}`, value: line.qty, min: 0, max: 999, unit: p.unit, dark: document.documentElement.classList.contains('dark') });
+            if (n == null || n === line.qty) return;
+            if (n > line.qty && stockBlocked(sku, n - line.qty)) {
+                showToast(`ស្តុក ${p.name} ក្នុងប្រព័ន្ធមិនគ្រប់ចំនួននេះទេ`, 'error');
+                return;
+            }
+            if (n === 0) {
+                cart = cart.filter(l => l !== line);
+                logPosEvent('line_removed', { amount: p.price * line.qty, note: p.name });
+            } else {
+                line.qty = n;
+            }
+            persistCart();
+            renderCart();
+            renderProducts();
+        }
+
+        async function askClearCart() {
+            if (!cart.length) return;
+            const ok = await showCustomConfirm({
+                title: 'សម្អាតកន្ត្រកទំនិញ',
+                message: 'តើលោកអ្នកពិតជាចង់ដកមុខទំនិញទាំងអស់ចេញពីកន្ត្រកមែនទេ? សកម្មភាពនេះត្រូវបានកត់ត្រា។',
+                confirmText: 'សម្អាតកន្ត្រក',
+                cancelText: 'បោះបង់',
+                danger: true
+            });
+            if (!ok) return;
+            logPosEvent('cart_cleared', { amount: saleTotals(cart).gross, note: `${cart.length} មុខ` });
+            resetSale();
+            showToast('បានសម្អាតកន្ត្រកទំនិញ', 'info');
+        }
+
+        function resetSale() {
+            checkout = false;
+            cart = [];
+            pay = { usdCash: 0, khrCash: 0, khqr: 0 };
+            customerId = '';
+            changeMode = null;
+            tenderMode = 'usd';
+            entry = '';
+            clearCart();
+            renderCart();
+            renderProducts();
+        }
+
+        /* ===== ការលក់ព្យួរ (ផែនការកែលម្អ C4) ===== */
+
+        function renderHeld() {
+            const sh = SH();
+            const held = sh ? heldOfShift(sh.id) : [];
+            const limit = posSettings().holdLimit;
+            const count = document.getElementById('heldCount');
+            count.textContent = held.length;
+            count.classList.toggle('hidden', !held.length);
+            count.classList.toggle('is-warn', held.length >= limit);
+            document.getElementById('heldMenu').innerHTML = `
+                <div class="px-3 pt-1.5 pb-2 mb-1 border-b border-slate-100 flex items-center justify-between">
+                    <p class="sm-td-sub font-semibold text-slate-500">ការលក់ព្យួរក្នុងវេននេះ</p>
+                    <span class="sm-td-sub text-slate-400 sm-figure">${held.length} / ${limit}</span>
+                </div>
+                ${held.length ? held.map(h => {
+                    const t = saleTotals(h.items, h.discountPercent);
+                    return `<div class="px-3 py-2.5 rounded-lg hover:bg-slate-50 flex items-center gap-3">
+                        <div class="min-w-0 flex-1">
+                            <p class="sm-value text-slate-700">${h.label} · <span class="sm-figure">${fmtUSD(t.gross)}</span></p>
+                            <p class="sm-td-sub text-slate-400">${fmtTime(h.at)} · ${h.items.length} មុខ · ${t.qty} ឯកតា</p>
+                        </div>
+                        <button onclick="resumeHeld('${h.id}')" type="button" class="sm-badge !min-h-[40px] px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">បន្ត</button>
+                        <button onclick="discardHeld('${h.id}')" type="button" aria-label="បោះបង់" class="!min-h-[40px] w-10 rounded-lg border border-slate-200 hover:bg-rose-50 text-slate-500 hover:text-rose-600"><i class="fas fa-trash-can text-xs"></i></button>
+                    </div>`;
+                }).join('') : '<p class="px-3 py-6 text-center sm-td-sub text-slate-400">មិនមានការលក់ព្យួរទេ</p>'}`;
+        }
+
+        function holdSale() {
+            if (!cart.length || !requireOpenShift()) return;
+            const sh = SH();
+            const held = heldOfShift(sh.id);
+            const limit = posSettings().holdLimit;
+            if (held.length >= limit) {
+                return showToast(`ព្យួរបានអតិបរមា ${limit} ការលក់ក្នុងមួយវេន · សូមបន្ត ឬបោះបង់ការលក់ព្យួរចាស់ជាមុន`, 'warning');
+            }
+            const used = held.map(h => Number(h.label.replace('#', ''))).filter(Boolean);
+            let n = 1;
+            while (used.includes(n)) n += 1;
+            const t = saleTotals(cart);
+            saveHeld({
+                id: newId('HOLD'), shiftId: sh.id, label: `#${n}`, at: isoLocal(new Date()),
+                items: cart.map(l => ({ ...l })), customerId
+            });
+            logPosEvent('hold', { amount: t.gross, note: `#${n}` });
+            resetSale();
+            renderHeld();
+            closeCartPanel();
+            showToast(`បានព្យួរការលក់ #${n} (${fmtUSD(t.gross)}) · អាចបន្តពីប៊ូតុង «ព្យួរ» លើរបារខាងលើ`, 'info');
+        }
+
+        function resumeHeld(id) {
+            closeAllFloatingDropdowns();
+            const sh = SH();
+            const h = sh && heldOfShift(sh.id).find(x => x.id === id);
+            if (!h) return;
+            if (cart.length) return showToast('សូមព្យួរ ឬបញ្ចប់ការលក់បច្ចុប្បន្នជាមុនសិន', 'warning');
+            cart = h.items.map(l => ({ ...l }));
+            customerId = h.customerId || '';
+            removeHeld(id);
+            persistCart();
+            renderHeld();
+            renderCart();
+            renderProducts();
+            openCartPanel();
+            showToast(`បានបន្តការលក់ ${h.label}`, 'success');
+        }
+
+        async function discardHeld(id) {
+            closeAllFloatingDropdowns();
+            const sh = SH();
+            const h = sh && heldOfShift(sh.id).find(x => x.id === id);
+            if (!h) return;
+            const reason = await showReasonPicker({
+                title: `បោះបង់ការលក់ព្យួរ ${h.label}`,
+                message: 'ការបោះបង់ត្រូវបានកត់ត្រា និងបង្ហាញក្នុងរបាយការណ៍របស់អ្នកគ្រប់គ្រង',
+                reasons: posSettings().reasons.holdDiscard,
+                confirmText: 'បោះបង់ការលក់',
+                danger: true,
+                dark: document.documentElement.classList.contains('dark')
+            });
+            if (!reason) return;
+            removeHeld(id);
+            logPosEvent('hold_discarded', { amount: saleTotals(h.items, h.discountPercent).gross, reason, note: h.label });
+            renderHeld();
+            showToast(`បានបោះបង់ការលក់ព្យួរ ${h.label}`, 'info');
+        }
+
+        function renderCart() {
+            const lines = document.getElementById('cartLines');
+            repriceCart();
+            const t = saleTotals(cart);
+            if (!cart.length) checkout = false;
+            if (cart.length) cfdThanks = null;
+            syncCfd();
+
+            document.getElementById('cartMeta').textContent = cart.length
+                ? `${cart.length} មុខទំនិញ · ${t.qty} ឯកតា`
+                : 'មិនទាន់មានទំនិញក្នុងកន្ត្រក';
+            document.getElementById('fabCount').textContent = t.qty;
+            document.getElementById('fabTotal').textContent = fmtUSD(t.gross);
+
+            document.getElementById('cartTitle').textContent = checkout ? 'ការទូទាត់' : 'កន្ត្រកទំនិញ';
+            document.getElementById('cartBackBtn').style.display = checkout ? '' : 'none';
+            document.getElementById('cartClearBtn').style.display = checkout || !cart.length ? 'none' : '';
+            document.getElementById('cartHoldBtn').style.display = checkout || !cart.length ? 'none' : '';
+
+            if (checkout) {
+                renderCheckout(t);
+                return;
+            }
+
+            if (!cart.length) {
+                const sh = SH();
+                const sales = shiftSales().filter(s => !isVoided(s));
+                const held = sh ? heldOfShift(sh.id).length : 0;
+                const stat = (label, value) => `
+                    <div class="px-3 py-2.5 rounded-lg border border-white/10">
+                        <p class="sm-td-sub text-slate-500">${label}</p>
+                        <p class="sm-value text-slate-300 sm-figure mt-0.5">${value}</p>
+                    </div>`;
+                // មិនបង្ហាញទឹកប្រាក់សាច់ប្រាក់សរុបទេ — ការរាប់បិទវេនត្រូវតែបិទភ្នែក (C1)
+                lines.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center px-5 py-8 text-center">
+                        <i class="fas fa-barcode text-[36px] text-slate-500 mb-3"></i>
+                        <p class="sm-card-title text-slate-200">ត្រៀមរួចរាល់</p>
+                        <p class="sm-card-sub text-slate-400 mt-1">ស្កេនបាកូដ ឬចុចលើក្រឡាទំនិញ<br>ដើម្បីចាប់ផ្តើមការលក់</p>
+                        <div class="w-full grid grid-cols-2 gap-2 mt-6 text-left">
+                            ${stat('លក់រួចក្នុងវេននេះ', `${sales.length} វិក្កយបត្រ`)}
+                            ${stat('ការលក់ព្យួរ', `${held} ការលក់`)}
+                        </div>
+                    </div>`;
+            } else {
+                lines.innerHTML = cart.map(l => {
+                    const p = getProduct(l.sku);
+                    const last = l.qty === 1;
+                    const key = lineKey(l);
+                    const sticker = isStickerLine(l);
+                    const off = lineListPrice(l) - linePrice(l) > 0.005;
+                    const pct = off ? lineDiscountPct(l) : 0;
+                    const priceText = off
+                        ? `<span class="line-through text-slate-500">${fmtUSD(lineListPrice(l))}</span> ${fmtUSD(linePrice(l))} · ${p.unit}`
+                        : `${fmtUSD(p.price)} · ${p.unit}`;
+                    const tag = off
+                        ? `<p class="sm-td-sub text-slate-300 mt-0.5 truncate"><i class="fas fa-tag mr-1 text-[11px]"></i>${sticker ? `ស្លាកបញ្ចុះតម្លៃ ${l.codes.length}` : 'បញ្ចុះតម្លៃ'} −${pct}%</p>`
+                        : '';
+                    return `
+                        <div class="px-3 py-2.5 flex gap-3">
+                            <div class="w-11 h-11 mt-0.5 rounded-lg bg-[#171717] border border-white/10 p-1 flex items-center justify-center overflow-hidden flex-shrink-0">
+                                ${productImgHtml(p, 'text-sm')}
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-start justify-between gap-3">
+                                    <p class="sm-td text-slate-100 leading-snug line-clamp-2">${p.name}</p>
+                                    <p class="sm-value text-white sm-figure flex-shrink-0">${fmtUSD(lineTotal(l))}</p>
+                                </div>
+                                ${tag}
+                                <div class="flex items-center justify-between gap-2 mt-1">
+                                    <p class="sm-td-sub text-slate-400 sm-figure truncate">${priceText}</p>
+                                    <div class="flex items-center gap-1 flex-shrink-0">
+                                        <button onclick="changeQty('${key}', -1)" type="button" aria-label="${last ? 'ដកចេញពីកន្ត្រក' : 'បន្ថយចំនួន'}"
+                                            class="pos-tap-sm rounded-lg border border-white/15 inline-flex items-center justify-center transition ${last
+                                                ? 'text-slate-400 hover:text-rose-300 hover:bg-white/10'
+                                                : 'text-slate-200 hover:bg-white/10'}">
+                                            <i class="fas ${last ? 'fa-trash-can' : 'fa-minus'} text-xs"></i>
+                                        </button>
+                                        <button onclick="editQty('${key}')" type="button" aria-label="កំណត់ចំនួន"
+                                            class="pos-tap-sm min-w-[48px] px-1 rounded-lg hover:bg-white/10 border border-white/15 sm-value text-white sm-figure">${l.qty}</button>
+                                        <button onclick="changeQty('${key}', 1)" type="button" aria-label="បន្ថែមចំនួន"
+                                            class="pos-tap-sm rounded-lg border border-white/15 inline-flex items-center justify-center transition ${sticker ? 'opacity-30 cursor-not-allowed text-slate-200' : 'text-slate-200 hover:bg-white/10'}">
+                                            <i class="fas fa-plus text-xs"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+
+            renderSaleOptions();
+            renderTotals(t);
+            renderChargeButton(t);
+        }
+
+        /* ===== ប្តូររវាងដំណាក់កាល ===== */
+
+        function enterCheckout() {
+            if (!cart.length || !requireOpenShift()) return;
+            checkout = true;
+            tenderMode = 'usd';
+            entry = '';
+            pay = { usdCash: 0, khrCash: 0, khqr: 0 };
+            renderCart();
+            document.getElementById('barcodeInput').blur();
+            document.getElementById('cartLines').scrollTop = 0;
+        }
+
+        function exitCheckout() {
+            checkout = false;
+            renderCart();
+        }
+
+        function renderChargeButton() {
+            const ready = cart.length > 0;
+            document.getElementById('paymentPanel').innerHTML = `
+                <button onclick="enterCheckout()" type="button" ${ready ? '' : 'disabled'}
+                    class="sm-card-title w-full !min-h-[64px] px-5 rounded-xl font-bold transition inline-flex items-center justify-between gap-3 ${ready
+                        ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                        : 'bg-white/5 text-slate-600 cursor-not-allowed'}">
+                    <span class="inline-flex items-center gap-2.5"><i class="fas fa-cash-register"></i> គិតលុយ</span>
+                    <span class="inline-flex items-center gap-3"><kbd class="pos-kbd">F8</kbd><i class="fas fa-arrow-right"></i></span>
+                </button>`;
+        }
+
+        /* ===== អតិថិជនឥណទាន ===== */
+
+        function renderSaleOptions() {
+            const c = getCreditCustomer(customerId);
+            if (!cart.length) {
+                document.getElementById('saleOptions').innerHTML = '';
+                return;
+            }
+            document.getElementById('saleOptions').innerHTML = `
+                <div>
+                    <div>
+                        <label class="sm-td-sub text-slate-400 block mb-1">អតិថិជន</label>
+                        <button onclick="toggleRowActionMenu(event, 'customerMenu')" type="button"
+                            class="w-full px-3 rounded-lg bg-[#171717] border border-white/10 hover:border-blue-600 text-left inline-flex items-center justify-between gap-2 transition">
+                            <span class="sm-td ${c ? 'text-slate-100' : 'text-slate-400'} truncate">${c ? c.name : 'អតិថិជនដើរចូល'}</span>
+                            <i class="fas fa-chevron-down text-[10px] text-slate-500 flex-shrink-0"></i>
+                        </button>
+                        <div id="customerMenu" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 p-2 text-left">
+                            <p class="px-3 pt-1.5 pb-2 mb-1 border-b border-slate-100 sm-td-sub font-semibold text-slate-500">អតិថិជនដែលមានគណនីឥណទាន</p>
+                            <button onclick="pickCustomer('')" type="button" class="sm-row-menu-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 transition text-left">
+                                <span>អតិថិជនដើរចូល</span>
+                                ${!customerId ? '<i class="fas fa-check text-[11px] text-blue-600"></i>' : ''}
+                            </button>
+                            ${CREDIT_CUSTOMERS.map(x => `
+                                <button onclick="pickCustomer('${x.id}')" type="button" class="sm-row-menu-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 transition text-left">
+                                    <span class="min-w-0">
+                                        <span class="block truncate">${x.name}</span>
+                                        <span class="block sm-td-sub text-slate-400 sm-figure">${x.phone} · ពិដាន ${fmtUSD(x.creditLimit)}${x.vattin ? ' · ចុះបញ្ជីអាករ' : ''}</span>
+                                    </span>
+                                    ${customerId === x.id ? '<i class="fas fa-check text-[11px] text-blue-600 flex-shrink-0"></i>' : ''}
+                                </button>`).join('')}
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function pickCustomer(id) {
+            customerId = id;
+            closeAllFloatingDropdowns();
+            persistCart();
+            renderCart();
+        }
+
+        /* ===== សង្ខេបហិរញ្ញវត្ថុ (ដំណាក់កាលកន្ត្រក) ===== */
+
+        function renderTotals(t) {
+            const empty = !cart.length;
+            const rate = fxRate();
+            const discountRow = !empty && t.discount > 0.005
+                ? `<div class="flex items-baseline justify-between gap-3">
+                       <span class="sm-td-sub text-slate-400">តម្លៃដើម <span class="sm-figure">${fmtUSD(t.list)}</span></span>
+                       <span class="sm-td text-slate-300 sm-figure">អតិថិជនសន្សំបាន − ${fmtUSD(t.discount)}</span>
+                   </div>`
+                : '';
+            document.getElementById('cartTotals').innerHTML = discountRow + `
+                <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="sm-card-title ${empty ? 'text-slate-500' : 'text-white'}">សរុបត្រូវបង់</p>
+                        <p class="sm-td-sub text-slate-500">រួមទាំងអាករលើតម្លៃបន្ថែម 10%</p>
+                    </div>
+                    <div class="text-right leading-none">
+                        <span class="pos-total block ${empty ? 'opacity-40' : ''}">${fmtUSD(t.gross)}</span>
+                        <span class="sm-td-sub text-slate-400 sm-figure block mt-1">${fmtKHR(toKHR(t.gross, rate))}</span>
+                    </div>
+                </div>`;
+        }
+
+        /* ===== ដំណាក់កាលទូទាត់ ===== */
+
+        function cashSuggestions(due) {
+            const out = [];
+            const add = v => {
+                v = Math.round(v * 100) / 100;
+                if (v > due + 0.005 && !out.some(x => Math.abs(x - v) < 0.005)) out.push(v);
+            };
+            add(Math.ceil(due));
+            add(Math.ceil(due / 5) * 5);
+            add(Math.ceil(due / 10) * 10);
+            [20, 50, 100].forEach(add);
+            return out.sort((x, y) => x - y).slice(0, 4);
+        }
+
+        function rielSuggestions(due) {
+            const k = toKHR(due, fxRate());
+            const out = [];
+            const add = v => { if (v >= k && !out.includes(v)) out.push(v); };
+            add(Math.ceil(k / 1000) * 1000);
+            add(Math.ceil(k / 5000) * 5000);
+            add(Math.ceil(k / 10000) * 10000);
+            [50000, 100000, 200000].forEach(add);
+            return out.sort((x, y) => x - y).slice(0, 4);
+        }
+
+        function currentChange() {
+            const rate = fxRate();
+            const due = saleTotals(cart).gross;
+            return splitChange(paidTotal(pay, rate) - due, rate, changeMode || defaultChangeMode(pay));
+        }
+
+        function setChangeMode(mode) {
+            changeMode = mode;
+            renderCart();
+        }
+
+        /* ===== ដំណាក់កាលទូទាត់ (រចនាថ្មី) =====
+           ផ្ទាំងទូទាត់តាមស្តង់ដារ POS៖ ផ្ទាំងរើសវិធីទូទាត់ · ប្រអប់ទឹកប្រាក់ធំ · ក្រដាសប្រាក់រហ័ស · ផ្ទាំងលេខ
+           ក្តារចុចពិតក៏ប្រើបាន៖ លេខ = វាយទឹកប្រាក់ · Backspace = លុប · Enter = បញ្ចប់ការទូទាត់ */
+
+        let tenderMode = 'usd';   // usd | khr | khqr | split
+        let entry = '';           // អក្សរលេខដែលកំពុងវាយលើផ្ទាំងលេខ
+        /* ធនាគារទទួលប្រាក់តាមកូដស្កេន — នៅដដែលពីការលក់មួយទៅមួយ (លំនាំដើម = ធនាគារទីមួយក្នុងការកំណត់) */
+        let payBank = '';
+
+        const TENDERS = [
+            { id: 'usd', label: 'ដុល្លារ', icon: 'fa-money-bill-wave' },
+            { id: 'khr', label: 'រៀល', icon: 'fa-money-bill-1' },
+            { id: 'khqr', label: 'ធនាគារ', icon: 'fa-qrcode' },
+            { id: 'split', label: 'ចម្រុះ', icon: 'fa-layer-group' }
+        ];
+
+        /* ធនាគារដែលកំពុងជ្រើស បើវានៅបើកក្នុងការកំណត់ ឬធនាគារទីមួយ · '' = ហាងមិនទទួលកូដស្កេន */
+        function currentPayBank() {
+            const banks = activePayBanks();
+            if (!banks.some(b => b.id === payBank)) payBank = banks.length ? banks[0].id : '';
+            return payBank;
+        }
+
+        function setPayBank(id) {
+            payBank = id;
+            renderCart();
+        }
+
+        /* ការទូទាត់ដែលភ្ជាប់ធនាគារ (តែពេលមានទឹកប្រាក់តាមកូដស្កេន) */
+        function payWithBank(p) {
+            const out = { usdCash: p.usdCash, khrCash: p.khrCash, khqr: p.khqr };
+            if (out.khqr > 0.005) out.bank = currentPayBank();
+            return out;
+        }
+
+        function bankPicker() {
+            const banks = activePayBanks();
+            const cur = currentPayBank();
+            if (banks.length < 2) return banks.length ? `<p class="sm-td-sub text-slate-400">ទទួលចូលគណនី <span class="font-semibold text-slate-200">${bankName(cur)}</span> · ${escapeText(banks[0].account)}</p>` : '';
+            return `<div>
+                <p class="sm-td-sub text-slate-400 mb-1.5">ទទួលចូលគណនី</p>
+                <div class="grid grid-cols-2 gap-1.5">${banks.map(b => `
+                    <button onclick="setPayBank('${b.id}')" type="button" aria-pressed="${b.id === cur}"
+                        class="!min-h-[52px] rounded-lg border bg-[#171717] px-3 flex items-center gap-2.5 text-left transition ${b.id === cur
+                            ? 'border-blue-500 ring-1 ring-blue-500' : 'border-white/10 hover:border-blue-600'}">
+                        ${bankMark(b.id, 'w-9 h-9', 'bg-white/5 border-white/10 text-slate-200')}
+                        <span class="min-w-0"><span class="sm-td font-semibold text-white block truncate">${bankName(b.id)}</span>
+                            <span class="sm-td-sub text-slate-400 block truncate">${escapeText(b.account)}</span></span>
+                    </button>`).join('')}</div>
+            </div>`;
+        }
+
+        function setTender(id) {
+            tenderMode = id;
+            entry = '';
+            changeMode = null;
+            const due = saleTotals(cart).gross;
+            pay = id === 'khqr' ? { usdCash: 0, khrCash: 0, khqr: due } : { usdCash: 0, khrCash: 0, khqr: 0 };
+            renderCart();
+        }
+
+        function applyEntry() {
+            const v = parseFloat(entry) || 0;
+            if (tenderMode === 'usd') pay = { usdCash: v, khrCash: 0, khqr: 0 };
+            else if (tenderMode === 'khr') pay = { usdCash: 0, khrCash: Math.round(v), khqr: 0 };
+            changeMode = null;
+        }
+
+        function keypad(k) {
+            if (!checkout || (tenderMode !== 'usd' && tenderMode !== 'khr')) return;
+            if (k === 'back') entry = entry.slice(0, -1);
+            else if (k === 'clear') entry = '';
+            else if (k === '.') { if (tenderMode === 'usd' && !entry.includes('.')) entry = (entry || '0') + '.'; }
+            else {
+                const next = entry + k;
+                const dec = next.split('.')[1];
+                if (dec && dec.length > 2) return;
+                if (next.replace('.', '').length > 9) return;
+                entry = next.replace(/^0+(?=\d)/, '');
+            }
+            applyEntry();
+            renderCart();
+        }
+
+        function pickAmount(v) {
+            entry = String(v);
+            applyEntry();
+            renderCart();
+        }
+
+        function renderCheckout(t) {
+            // ម្ចាស់ហាងបិទធនាគារទាំងអស់ពេលកំពុងទូទាត់ → ត្រឡប់ទៅដុល្លារ ហើយលុបទឹកប្រាក់តាមកូដស្កេនចេញ
+            if (!activePayBanks().length && (tenderMode === 'khqr' || pay.khqr > 0)) {
+                if (tenderMode === 'khqr') { tenderMode = 'usd'; entry = ''; pay = { usdCash: 0, khrCash: 0, khqr: 0 }; }
+                else pay.khqr = 0;
+            }
+            const rate = fxRate();
+            const due = t.gross;
+            const paid = paidTotal(pay, rate);
+            const remaining = due - paid;
+            const change = paid - due;
+            const canFinish = remaining <= 0.005 && paid > 0.005;
+
+            const tenders = activePayBanks().length ? TENDERS : TENDERS.filter(x => x.id !== 'khqr');
+            const tabs = tenders.map(x => `
+                <button onclick="setTender('${x.id}')" type="button"
+                    class="!min-h-[50px] h-[50px] rounded-lg border flex flex-col items-center justify-center gap-0.5 transition ${tenderMode === x.id
+                        ? 'bg-blue-600 border-blue-500 text-white'
+                        : 'bg-[#171717] border-white/10 text-slate-300 hover:border-blue-600'}">
+                    <i class="fas ${x.icon} text-sm"></i><span class="sm-td-sub font-semibold">${x.label}</span>
+                </button>`).join('');
+
+            const chip = (onclick, label, on) => `
+                <button onclick="${onclick}" type="button"
+                    class="sm-badge !min-h-[40px] h-10 px-3 rounded-lg border font-semibold sm-figure transition ${on
+                        ? 'border-blue-500 text-blue-300 ring-1 ring-blue-500'
+                        : 'border-white/15 text-slate-100 hover:border-blue-500'}">${label}</button>`;
+
+            let body = '';
+            if (tenderMode === 'usd' || tenderMode === 'khr') {
+                const usd = tenderMode === 'usd';
+                const amount = usd ? pay.usdCash : pay.khrCash;
+                const bills = usd
+                    ? [chip(`pickAmount(${due.toFixed(2)})`, `គត់ ${fmtUSD(due)}`, Math.abs(amount - due) < 0.005)]
+                        .concat(cashSuggestions(due).map(v => chip(`pickAmount(${v})`, '$' + (Number.isInteger(v) ? v : v.toFixed(2)), Math.abs(amount - v) < 0.005)))
+                    : rielSuggestions(due).map(v => chip(`pickAmount(${v})`, fmtKHR(v), Math.abs(amount - v) < 0.5));
+                const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', usd ? '.' : '000', '0', 'back'];
+                body = `
+                    <div class="rounded-lg bg-[#171717] border ${amount > 0 ? 'border-blue-500/60' : 'border-white/10'} px-4 py-2 flex items-center justify-between gap-3">
+                        <span class="sm-td-sub text-slate-400">ទទួលបាន${usd ? 'ជាដុល្លារ' : 'ជារៀល'}</span>
+                        <span class="text-[28px] font-bold leading-none sm-figure ${amount > 0 ? 'text-white' : 'text-slate-600'}">${usd
+                            ? '$' + (entry || (amount ? amount.toFixed(2) : '0.00'))
+                            : (Number(entry || amount || 0).toLocaleString('en-US') + ' ៛')}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">${bills.join('')}</div>
+                    <div class="grid grid-cols-3 gap-1">
+                        ${keys.map(k => `<button onclick="keypad('${k}')" type="button"
+                            class="!min-h-[46px] h-[46px] rounded-lg ${k === 'back' ? 'bg-white/5 text-slate-300' : 'bg-white/[0.07] text-white'} hover:bg-white/15 active:scale-95 text-[20px] font-semibold transition">
+                            ${k === 'back' ? '<i class="fas fa-delete-left text-base"></i>' : k}</button>`).join('')}
+                    </div>`;
+            } else if (tenderMode === 'khqr') {
+                body = `
+                    <div class="rounded-lg bg-[#171717] border border-white/10 px-4 py-3 flex items-center gap-3">
+                        <i class="fas fa-qrcode text-xl text-slate-400"></i>
+                        <div class="min-w-0">
+                            <p class="sm-td font-semibold text-white">បង់ពេញចំនួនតាមកូដស្កេន KHQR</p>
+                            <p class="sm-td-sub text-slate-400">អតិថិជនស្កេនពីកម្មវិធីធនាគារណាក៏បាន</p>
+                        </div>
+                    </div>
+                    ${bankPicker()}`;
+            } else {
+                const tender = (key, label, icon, step, placeholder) => `
+                    <label class="flex items-center gap-3 rounded-lg bg-[#171717] border ${pay[key] > 0.005 ? 'border-blue-600' : 'border-white/10'} px-3">
+                        <i class="fas ${icon} text-slate-400 w-4"></i>
+                        <span class="sm-td-sub text-slate-300 w-14">${label}</span>
+                        <input type="number" inputmode="decimal" min="0" step="${step}" value="${pay[key] || ''}" placeholder="${placeholder}"
+                            onchange="setPay('${key}', this.value)"
+                            class="pos-num sm-value flex-1 min-w-0 bg-transparent text-white text-right focus:outline-none">
+                    </label>`;
+                body = `
+                    <p class="sm-td-sub text-slate-400">បង់ច្រើនវិធីក្នុងវិក្កយបត្រតែមួយ · ឧ. ដុល្លារ + រៀល ឬសាច់ប្រាក់ + ធនាគារ</p>
+                    <div class="space-y-2">
+                        ${tender('usdCash', 'ដុល្លារ', 'fa-money-bill-wave', '0.01', '0.00')}
+                        ${tender('khrCash', 'រៀល', 'fa-money-bill-1', '100', '0')}
+                        ${activePayBanks().length ? tender('khqr', 'ធនាគារ', 'fa-qrcode', '0.01', '0.00') : ''}
+                    </div>
+                    ${pay.khqr > 0.005 ? bankPicker() : ''}
+                    ${remaining > 0.005 && paid > 0.005 && activePayBanks().length ? `<button onclick="fillRemainder()" type="button" class="sm-badge w-full !min-h-[44px] rounded-lg border border-white/15 hover:border-blue-500 text-slate-200">
+                        បំពេញនៅខ្វះ ${fmtUSD(remaining)} តាម ${bankName(currentPayBank())}</button>` : ''}`;
+            }
+
+            document.getElementById('cartLines').innerHTML = `
+                <div class="p-3 space-y-2.5">
+                    <div class="rounded-lg bg-[#171717] border border-white/10 px-4 py-2.5 flex items-end justify-between gap-3">
+                        <div>
+                            <p class="sm-td-sub text-slate-400">ទឹកប្រាក់ត្រូវទូទាត់</p>
+                            <p class="pos-total mt-0.5">${fmtUSD(due)}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="sm-value text-slate-200 sm-figure">${fmtKHR(toKHR(due, rate))}</p>
+                            <p class="sm-td-sub text-slate-500 sm-figure">${t.discount > 0.005 ? `សន្សំបាន ${fmtUSD(t.discount)} · ` : ''}អាករ ${fmtUSD(t.vat)} · 1$ = ${rate.toLocaleString('en-US')} ៛</p>
+                        </div>
+                    </div>
+                    <div class="grid ${tenders.length === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-1.5">${tabs}</div>
+                    ${body}
+                </div>`;
+
+            document.getElementById('saleOptions').innerHTML = '';
+
+            const state = paid < 0.005 ? 'idle' : remaining > 0.005 ? 'short' : 'ok';
+            const ch = currentChange();
+            let inner;
+            if (state === 'ok' && change > 0.005) {
+                const modeBtn = (m, label) => `<button onclick="setChangeMode('${m}')" type="button"
+                    class="!min-h-[32px] sm-td-sub px-2 rounded-md border whitespace-nowrap transition ${ch.mode === m
+                        ? 'border-blue-500 text-blue-300 font-semibold' : 'border-white/15 text-slate-300 hover:bg-white/10'}">${label}</button>`;
+                inner = `
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="sm-label text-slate-300 whitespace-nowrap">ប្រាក់អាប់</p>
+                            <div class="flex items-center gap-1 mt-1.5">${modeBtn('mixed', 'ដុល្លារ + រៀល')}${modeBtn('riel', 'រៀលសុទ្ធ')}</div>
+                        </div>
+                        <div class="text-right min-w-0">
+                            <span class="text-[24px] font-bold leading-none text-white sm-figure block whitespace-nowrap">${fmtChange(ch)}</span>
+                            <span class="sm-td-sub text-slate-400 sm-figure block mt-1">ស្មើ ${fmtUSD(change)}${Math.abs(ch.roundingKHR) >= 1 ? ` · បង្គត់ ${fmtSigned(ch.roundingKHR, fmtKHR, 0.5)}` : ''}</span>
+                        </div>
+                    </div>`;
+            } else {
+                const box = { idle: ['text-slate-400', 'text-slate-300', 'នៅត្រូវទទួល'], short: ['text-amber-300', 'text-white', 'នៅខ្វះ'], ok: ['text-slate-300', 'text-white', 'ទូទាត់គត់'] }[state];
+                const amt = state === 'idle' ? due : Math.max(remaining, 0);
+                inner = `
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="sm-label ${box[0]}">${box[2]}</p>
+                            ${paid > 0.005 ? `<p class="sm-td-sub text-slate-400 sm-figure">បានទទួល ${fmtUSD(paid)}</p>` : '<p class="sm-td-sub text-slate-500">វាយ ឬចុចក្រដាសប្រាក់ដែលអតិថិជនឱ្យ</p>'}
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[26px] font-bold leading-none ${box[1]} sm-figure block">${state === 'ok' ? fmtUSD(0) : fmtUSD(amt)}</span>
+                            ${amt > 0.005 && state !== 'ok' ? `<span class="sm-td-sub text-slate-400 sm-figure block mt-1">${fmtKHR(Math.ceil(toKHR(amt, rate) / 100) * 100)}</span>` : ''}
+                        </div>
+                    </div>`;
+            }
+            const skin = state === 'short' ? 'border-amber-400/60' : 'border-white/10';
+            document.getElementById('cartTotals').innerHTML = `<div class="p-3 rounded-lg bg-[#171717] border ${skin}">${inner}</div>`;
+
+            document.getElementById('paymentPanel').innerHTML = `
+                <button onclick="finishSale()" type="button" ${canFinish ? '' : 'disabled'}
+                    class="sm-card-title w-full !min-h-[64px] rounded-xl font-bold transition inline-flex items-center justify-center gap-2 ${canFinish
+                        ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                        : 'bg-[#404040] text-slate-500 cursor-not-allowed'}">
+                    <i class="fas ${canFinish && pay.khqr > 0.005 ? 'fa-qrcode' : 'fa-circle-check'}"></i> ${canFinish && pay.khqr > 0.005 ? `បង្ហាញកូដស្កេន ${bankName(currentPayBank())}` : 'បញ្ចប់ការទូទាត់'}
+                    <kbd class="pos-kbd ml-1">Enter</kbd>
+                </button>`;
+        }
+
+        function fillRemainder() {
+            const due = saleTotals(cart).gross;
+            const rate = fxRate();
+            const rest = due - (pay.usdCash + toUSD(pay.khrCash, rate));
+            pay.khqr = Math.max(Math.round(rest * 100) / 100, 0);
+            renderCart();
+        }
+
+        function setPay(key, value) {
+            pay[key] = Math.max(parseFloat(value) || 0, 0);
+            changeMode = null;
+            renderCart();
+        }
+
+        /* ផ្លូវកាត់ចាស់ (រក្សាទុកសម្រាប់ការធ្វើតេស្ត និងប៊ូតុងផ្សេង) */
+        function quickPay(mode) {
+            if (!cart.length) return showToast('កន្ត្រកទំនិញនៅទទេ', 'warning');
+            const due = saleTotals(cart).gross;
+            if (mode === 'khqr') { setTender('khqr'); return; }
+            tenderMode = 'usd';
+            entry = String(mode === 'exact' ? due.toFixed(2) : Number(mode));
+            applyEntry();
+            renderCart();
+        }
+
+        function quickPayRiel(amount) {
+            if (!cart.length) return showToast('កន្ត្រកទំនិញនៅទទេ', 'warning');
+            tenderMode = 'khr';
+            entry = String(amount);
+            applyEntry();
+            renderCart();
+        }
+
+        /* ===== បញ្ចប់ការលក់ ===== */
+
+        function printReceipt(sale, reprint) {
+            if (typeof printThermalReceipt === 'function') {
+                printThermalReceipt(sale, { reprint: reprint === true });
+            } else {
+                document.getElementById('printArea').innerHTML = receiptHtml(sale, { reprint: reprint === true });
+                window.print();
+            }
+        }
+
+        function printLastReceipt() {
+            if (lastSale) printReceipt(lastSale);
+        }
+
+        function showSuccess(sale) {
+            const t = saleTotals(sale.items, sale.discountPercent);
+            const ch = saleChange(sale);
+            document.getElementById('successAmount').textContent = fmtUSD(t.gross);
+            document.getElementById('successChange').innerHTML = (ch.usd > 0.005 || ch.khr >= 1)
+                ? `<p class="sm-td-sub text-slate-400">ប្រាក់អាប់ឱ្យអតិថិជន</p>
+                   <p class="text-[30px] font-bold text-white sm-figure leading-tight">${fmtChange(ch)}</p>`
+                : '<p class="sm-card-sub text-slate-400">ទូទាត់គត់ · គ្មានប្រាក់អាប់</p>';
+            document.getElementById('successReceipt').textContent = sale.id;
+            document.getElementById('successOverlay').classList.remove('hidden');
+            cfdThanks = { id: sale.id, total: t.gross, change: { usd: ch.usd, khr: ch.khr }, rate: sale.fxRate, at: Date.now() };
+            syncCfd();
+
+            let left = 4;
+            const timerEl = document.getElementById('successTimer');
+            timerEl.textContent = `បន្តលក់ដោយស្វ័យប្រវត្តិក្នុង ${left} វិនាទី`;
+            clearInterval(successTimer);
+            successTimer = setInterval(() => {
+                left -= 1;
+                if (left <= 0) return dismissSuccess();
+                timerEl.textContent = `បន្តលក់ដោយស្វ័យប្រវត្តិក្នុង ${left} វិនាទី`;
+            }, 1000);
+        }
+
+        function dismissSuccess() {
+            clearInterval(successTimer);
+            document.getElementById('successOverlay').classList.add('hidden');
+            document.getElementById('barcodeInput').focus();
+        }
+
+        /* អេក្រង់អតិថិជនបង្ហាញ «អរគុណ» បន្តរហូតដល់ទំនិញបន្ទាប់ ឬ 8 វិនាទី */
+        setInterval(() => { if (cfdThanks && Date.now() - cfdThanks.at > 8000) { cfdThanks = null; syncCfd(); } }, 1000);
+
+        /* ការលក់កត់ត្រាអ្នកគិតលុយ បញ្ជរ វេន និងអត្រាប្តូរប្រាក់ (C7) */
+        function buildSale(snap, payNow, id) {
+            const rate = fxRate();
+            const due = saleTotals(snap.items).gross;
+            const sh = SH();
+            return {
+                id: id || nextReceiptNumber(MY_REGISTER),
+                time: isoLocal(new Date()),
+                shiftId: sh.id,
+                cashierId: ME_CASHIER,
+                register: MY_REGISTER,
+                fxRate: rate,
+                items: snap.items.map(l => ({ ...l, price: linePrice(l) })), // រក្សាតម្លៃពេលលក់
+                pay: { ...payNow },
+                discountPercent: 0,
+                customerId: snap.customerId,
+                change: splitChange(paidTotal(payNow, rate) - due, rate, snap.changeMode || defaultChangeMode(payNow)),
+                status: 'completed'
+            };
+        }
+
+        function completeSale(sale) {
+            // លក់លើសស្តុកក្នុងប្រព័ន្ធ → កត់ត្រាសម្រាប់ទំព័រករណីមិនប្រក្រតីរបស់អ្នកគ្រប់គ្រង
+            const levels = onHandLevels();
+            const short = sale.items.filter(l => (levels[l.sku] || 0) < l.qty);
+            saveSale(sale);
+            // តុ ការកម្មង់អនឡាញ និងសំបុត្រផ្ទះបាយ (ops-data.js)
+            if (typeof opsAfterSale === 'function') opsAfterSale(sale);
+            short.forEach(l => logPosEvent('stock_mismatch', { saleId: sale.id, amount: linePrice(l) * l.qty,
+                note: `${getProduct(l.sku).name} × ${l.qty}`, sku: l.sku }));
+            lastSale = sale;
+            resetSale();
+            closeCartPanel();
+            renderShiftChip();
+            renderDrawerBanner();
+            updatePortalBadges();
+            refreshPortalNotifications();
+            showSuccess(sale);
+        }
+
+        function snapshot() {
+            repriceCart();
+            return { items: cart.map(l => ({ ...l })), customerId, changeMode };
+        }
+
+        function finishSale() {
+            if (!requireOpenShift()) return;
+            const t = saleTotals(cart);
+            const paid = paidTotal(pay, fxRate());
+            if (!cart.length || paid < t.gross - 0.005) return;
+            if (pay.khqr > 0.005) {
+                if (!currentPayBank()) return showToast('ហាងមិនទាន់កំណត់ធនាគារទទួលប្រាក់ · សូមស្នើម្ចាស់ហាង', 'warning');
+                openKhqr(snapshot(), payWithBank(pay));
+                return;
+            }
+            completeSale(buildSale(snapshot(), payWithBank(pay)));
+        }
+
+        /* ===== ផ្ទាំងបាគងក្នុងផ្ទាំងគិតលុយ (C10) =====
+           ការទូទាត់ដែលរង់ចាំត្រូវរក្សាទុក (ពេលបង្កើត ពេលផុតកំណត់ សញ្ញាសម្គាល់កូដ)
+           ដូច្នេះការផ្ទុកទំព័រឡើងវិញ នៅតែបង្ហាញកូដដដែល (ស្រាវជ្រាវ §8) */
+
+        function openKhqr(snap, payNow) {
+            const seconds = Number(posSettings().khqrSeconds) || 300;
+            const now = Date.now();
+            const receiptId = nextReceiptNumber(MY_REGISTER);
+            const pending = { receiptId, snap, pay: payNow, createdAt: now, expiresAt: now + seconds * 1000 };
+            pending.payload = buildKhqrPayload(receiptId, payNow.khqr, pending.createdAt, pending.expiresAt, payNow.bank);
+            pending.qrHash = simpleHash(pending.payload);
+            savePendingPayment(pending);
+            showKhqr(pending);
+        }
+
+        function showKhqr(pending) {
+            const rate = fxRate();
+            document.getElementById('khqrOverlay').classList.remove('hidden');
+            document.getElementById('khqrAmount').textContent = fmtUSD(pending.pay.khqr);
+            document.getElementById('khqrAmountKHR').textContent = fmtKHR(toKHR(pending.pay.khqr, rate));
+            document.getElementById('khqrCardAmount').textContent = pending.pay.khqr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('khqrReceipt').textContent = `វិក្កយបត្រ ${pending.receiptId}`;
+            const bank = bankName(pending.pay.bank);
+            const account = payBankAccount(pending.pay.bank);
+            document.getElementById('khqrMerchantName').textContent = MERCHANT.name;
+            document.getElementById('khqrCaption').textContent = `ប្រាក់ចូលគណនី ${bank} · ស្កេនបានពីកម្មវិធីធនាគារទាំងអស់`;
+            document.getElementById('khqrHint').textContent = `ចុច «បានទទួលប្រាក់» ពេលឃើញការជូនដំណឹងពី ${bank} លើទូរស័ព្ទហាង`;
+            const others = activePayBanks().filter(b => b.id !== pending.pay.bank);
+            document.getElementById('khqrBank').innerHTML = `
+                <p class="sm-td-sub text-slate-400 mb-1.5">ប្រាក់ចូលគណនី</p>
+                <div class="rounded-xl border border-white/10 px-3 py-2.5 flex items-center gap-3">
+                    ${bankMark(pending.pay.bank, 'w-10 h-10', 'bg-white/5 border-white/10 text-slate-200')}
+                    <span class="min-w-0 flex-1"><span class="sm-value text-white block truncate">${bank}</span>
+                        <span class="sm-td-sub text-slate-400 block truncate">${escapeText(account)}</span></span>
+                </div>
+                ${others.length ? `<div class="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span class="sm-td-sub text-slate-500 mr-1">ប្តូរទៅ</span>
+                    ${others.map(b => `<button onclick="switchKhqrBank('${b.id}')" type="button"
+                        class="sm-badge !min-h-[36px] h-9 pl-1.5 pr-3 rounded-lg border border-white/15 text-slate-200 font-semibold hover:border-blue-500 transition inline-flex items-center gap-2">${bankMark(b.id, 'w-6 h-6', 'bg-white/5 border-white/10 text-slate-200')}${bankName(b.id)}</button>`).join('')}
+                </div>` : ''}`;
+            const cash = pending.pay.usdCash + toUSD(pending.pay.khrCash, rate);
+            document.getElementById('khqrSplit').innerHTML = cash > 0.005
+                ? `<p class="sm-td-sub text-slate-400 mt-2">សាច់ប្រាក់បានទទួលរួច <span class="sm-figure text-slate-200 font-semibold">${fmtUSD(cash)}</span></p>` : '';
+            const box = document.getElementById('khqrBox');
+            box.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(box, { text: pending.payload, width: 512, height: 512, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+            } else {
+                box.innerHTML = '<div class="aspect-square flex items-center justify-center text-slate-400"><i class="fas fa-qrcode text-7xl"></i></div>';
+            }
+            clearInterval(khqrTimer);
+            tickKhqr();
+            khqrTimer = setInterval(tickKhqr, 1000);
+            syncCfd();
+        }
+
+        function tickKhqr() {
+            const pending = loadPendingPayment();
+            if (!pending) return;
+            const total = pending.expiresAt - pending.createdAt;
+            const left = Math.max(pending.expiresAt - Date.now(), 0);
+            const secs = Math.ceil(left / 1000);
+            const expired = left <= 0;
+            const bar = document.getElementById('khqrBar');
+            bar.style.width = `${(left / total) * 100}%`;
+            bar.className = `h-full rounded-full transition-all duration-1000 ${secs <= 15 ? 'bg-rose-500' : secs <= 60 ? 'bg-amber-400' : 'bg-blue-500'}`;
+            document.getElementById('khqrTimer').textContent = `${Math.floor(secs / 60)}:${pad2(secs % 60)}`;
+            document.getElementById('khqrExpiredMask').classList.toggle('hidden', !expired);
+            document.getElementById('khqrStatus').innerHTML = expired
+                ? `<div class="flex items-center gap-2.5 px-4 py-3 rounded-xl border border-rose-500/60">
+                       <i class="fas fa-clock-rotate-left text-rose-400"></i><span class="sm-td text-rose-300">កូដផុតសុពលភាព · សូមបង្កើតកូដថ្មីឱ្យអតិថិជនស្កេន</span></div>`
+                : `<div class="flex items-center gap-2.5 px-4 py-3 rounded-xl border border-white/10">
+                       <span class="relative flex w-2.5 h-2.5"><span class="absolute inset-0 rounded-full bg-blue-500 animate-ping opacity-60"></span><span class="relative w-2.5 h-2.5 rounded-full bg-blue-500"></span></span>
+                       <span class="sm-td text-slate-200">កំពុងរង់ចាំអតិថិជនស្កេន និងទូទាត់</span></div>`;
+            document.getElementById('khqrMainBtn').innerHTML = expired
+                ? '<i class="fas fa-rotate-right"></i> បង្កើតកូដថ្មី <kbd class="khqr-kbd">Enter</kbd>'
+                : '<i class="fas fa-circle-check"></i> បានទទួលប្រាក់ <kbd class="khqr-kbd">Enter</kbd>';
+            if (expired) clearInterval(khqrTimer);
+        }
+
+        /* អតិថិជនចង់បង់ចូលគណនីផ្សេង → បង្កើតកូដថ្មីសម្រាប់ធនាគារនោះ (លេខវិក្កយបត្រដដែល) */
+        function switchKhqrBank(id) {
+            const pending = loadPendingPayment();
+            if (!pending) return;
+            payBank = id;
+            const seconds = Number(posSettings().khqrSeconds) || 300;
+            const now = Date.now();
+            Object.assign(pending, { pay: { ...pending.pay, bank: id }, createdAt: now, expiresAt: now + seconds * 1000 });
+            pending.payload = buildKhqrPayload(pending.receiptId, pending.pay.khqr, pending.createdAt, pending.expiresAt, id);
+            pending.qrHash = simpleHash(pending.payload);
+            savePendingPayment(pending);
+            showKhqr(pending);
+            showToast(`បានបង្កើតកូដថ្មីចូលគណនី ${bankName(id)}`, 'info');
+        }
+
+        function khqrMainAction() {
+            const pending = loadPendingPayment();
+            if (!pending) return;
+            if (Date.now() >= pending.expiresAt) {
+                clearPendingPayment();
+                openKhqr(pending.snap, pending.pay);
+                showToast('បានបង្កើតកូដស្កេនថ្មី', 'info');
+                return;
+            }
+            clearInterval(khqrTimer);
+            clearPendingPayment();
+            document.getElementById('khqrOverlay').classList.add('hidden');
+            const sale = buildSale(pending.snap, pending.pay, pending.receiptId);
+            sale.khqrRef = pending.qrHash;
+            completeSale(sale);
+        }
+
+        async function cancelKhqr() {
+            const ok = await showCustomConfirm({
+                title: 'បោះបង់ការទូទាត់តាមកូដស្កេន',
+                message: 'កន្ត្រកទំនិញនៅរក្សាទុកដដែល ហើយលោកអ្នកអាចជ្រើសរើសវិធីទូទាត់ផ្សេង។',
+                confirmText: 'បោះបង់ការទូទាត់',
+                cancelText: 'បន្តរង់ចាំ',
+                danger: true
+            });
+            if (!ok) return;
+            clearInterval(khqrTimer);
+            clearPendingPayment();
+            document.getElementById('khqrOverlay').classList.add('hidden');
+            syncCfd();
+            showToast('បានបោះបង់ការទូទាត់តាមកូដស្កេន', 'warning');
+        }
+
+        /* ===== ផ្ទេរប្រាក់ចូលទូដែក (C13) ===== */
+
+        function openDropDialog() {
+            if (!requireOpenShift()) return;
+            const m = document.getElementById('dropModal');
+            document.getElementById('dropUSD').value = '';
+            document.getElementById('dropKHR').value = '';
+            document.getElementById('dropErr').classList.add('hidden');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            document.getElementById('dropUSD').focus();
+        }
+
+        function closeDropDialog() {
+            const m = document.getElementById('dropModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        async function submitDrop(managerHere) {
+            const usd = Math.max(parseFloat(document.getElementById('dropUSD').value) || 0, 0);
+            const khr = Math.max(parseInt(document.getElementById('dropKHR').value, 10) || 0, 0);
+            if (!(usd + khr)) {
+                document.getElementById('dropErr').classList.remove('hidden');
+                return;
+            }
+            const sh = SH();
+            const now = isoLocal(new Date());
+            const rec = {
+                id: newId('MV'), type: 'drop', register: sh.register, shiftId: sh.id, usd, khr,
+                reason: '', ref: '', createdBy: ME_CASHIER, createdAt: now, status: 'pending'
+            };
+            if (managerHere) {
+                closeDropDialog();
+                const ok = await showManagerOverride({
+                    title: 'ទទួលប្រាក់ផ្ទេរចូលទូដែក',
+                    lines: [['ដុល្លារ', fmtUSD(usd)], ['រៀល', fmtKHR(khr)], ['ពីបញ្ជរ', `${sh.register} · ${personName(ME_CASHIER)}`]],
+                    reason: 'រាប់ ហើយទទួលប្រាក់ត្រឹមត្រូវ',
+                    excludeIds: [ME_CASHIER],
+                    confirmText: 'បានទទួលប្រាក់',
+                    dark: document.documentElement.classList.contains('dark')
+                });
+                if (!ok) return;
+                Object.assign(rec, { status: 'confirmed', confirmedBy: ok.approverId, confirmedAt: now, receivedUSD: usd, receivedKHR: khr });
+            } else {
+                closeDropDialog();
+            }
+            saveMovement(rec);
+            logPosEvent('drop', { amount: usd + toUSD(khr), approverId: rec.confirmedBy || '', note: `${fmtUSD(usd)} · ${fmtKHR(khr)}` });
+            renderDrawerBanner();
+            refreshPortalNotifications();
+            showToast(managerHere ? 'បានផ្ទេរ និងអ្នកគ្រប់គ្រងបានទទួលប្រាក់រួចរាល់' : 'បានកត់ត្រាការផ្ទេរ · រង់ចាំអ្នកគ្រប់គ្រងទទួល', 'success');
+        }
+
+        /* ===== វេន និងសោរបញ្ជរ ===== */
+
+        /* គ្មានវេនបើក = នាំទៅទំព័របើកវេន ជំនួសផ្ទាំងជាប់សោរ (C3) */
+        function showForeign() {
+            const f = foreignShift();
+            // វេនរបស់ខ្ញុំនៅបញ្ជរផ្សេង៖ ប្រាប់ទៅកន្លែងត្រឹមត្រូវ
+            const mine = liveShifts().find(x => x.status === 'open' && x.cashierId === ME_CASHIER && x.register !== f.register);
+            document.getElementById('foreignDetail').textContent =
+                `${f.register} · ${f.templateName} · បើកដោយ ${personName(f.cashierId)} ម៉ោង ${fmtTime(f.openedAt)}${mine ? ` · វេនរបស់អ្នកនៅ ${mine.register}` : ''}`;
+            document.getElementById('foreignManagerLink').style.display = isManagerId(ME_CASHIER) ? '' : 'none';
+            document.getElementById('foreignOverlay').classList.remove('hidden');
+        }
+
+        function requireOpenShift() {
+            if (foreignShift()) { showForeign(); return false; }
+            if (SH()) {
+                if (terminalLock()) { showLockOverlay(); return false; }
+                return true;
+            }
+            location.replace('../shift/open-shift.html');
+            return false;
+        }
+
+        function showLockOverlay() {
+            const lock = terminalLock();
+            const sh = SH();
+            document.getElementById('lockDetail').textContent = lock
+                ? `${personName(sh.cashierId)} បានចាក់សោរម៉ោង ${fmtTime(lock.at)} · ${sh.templateName} · ${sh.register}`
+                : '';
+            document.getElementById('lockOverlay').classList.remove('hidden');
+        }
+
+        function lockTerminal() {
+            if (!SH()) return requireOpenShift();
+            closeAllFloatingDropdowns();
+            setTerminalLock(true);
+            logPosEvent('terminal_locked');
+            showLockOverlay();
+            syncCfd();
+        }
+
+        async function unlockTerminal() {
+            const sh = SH();
+            if (!sh) return requireOpenShift();
+            const ok = await showPinConfirm({
+                title: 'ដោះសោរបញ្ជរ',
+                message: 'វាយលេខសម្ងាត់របស់អ្នកគិតលុយដែលបើកវេននេះ',
+                userId: sh.cashierId,
+                confirmText: 'ដោះសោរ',
+                dark: document.documentElement.classList.contains('dark')
+            });
+            if (!ok) return;
+            setTerminalLock(false);
+            logPosEvent('terminal_unlocked');
+            syncCfd();
+            document.getElementById('lockOverlay').classList.add('hidden');
+            document.getElementById('barcodeInput').focus();
+        }
+
+        /* ផ្ទាំងផ្សេង (អ្នកគ្រប់គ្រង) កែទិន្នន័យ → ធ្វើបច្ចុប្បន្នភាពព័ត៌មានដែលពាក់ព័ន្ធ */
+        window.onStoreChanged = () => {
+            if (!SH()) return requireOpenShift();
+            renderShiftChip();
+            renderHeld();
+            renderDrawerBanner();
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const me = personById(ME_CASHIER);
+            document.getElementById('switchToManager').style.display = isManagerId(ME_CASHIER) ? '' : 'none';
+            if (foreignShift()) {
+                document.getElementById('meInitials').innerHTML = avatarHtml(me.id, 'w-9 h-9');
+                showForeign();
+                return;
+            }
+            if (!SH()) {
+                location.replace('../shift/open-shift.html');
+                return;
+            }
+            document.getElementById('meInitials').innerHTML = avatarHtml(me.id, 'w-9 h-9');
+            document.getElementById('meName').textContent = me.name;
+            document.getElementById('menuName').textContent = me.name;
+
+            const saved = loadCart();
+            cart = saved.items || [];
+            customerId = saved.customerId || '';
+
+            renderShiftChip();
+            renderHeld();
+            renderDrawerBanner();
+            checkShiftHandover();
+            renderCategories();
+            renderProducts();
+            renderCart();
+            refreshPortalNotifications();
+
+            tickClock();
+            setInterval(tickClock, 1000);
+            setInterval(renderShiftChip, 30000);
+            setInterval(checkShiftHandover, 30000);
+            window.addEventListener('resize', updatePillFade);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(updatePillFade);
+            window.addEventListener('load', updatePillFade);
+
+            /* ផ្លូវកាត់ក្តារចុច (ស្រេចចិត្ត — អេក្រង់ប៉ះនៅតែជាចម្បង)៖ F2 ស្វែងរក · F4 ព្យួរ · F8 គិតលុយ
+               ពេលទូទាត់៖ លេខ = ផ្ទាំងលេខ · Backspace = លុប · Enter = បញ្ចប់ · Esc = ត្រឡប់ទៅកន្ត្រក */
+            document.addEventListener('keydown', e => {
+                const modal = document.querySelector('#posOverrideModal[style*="flex"], #posPinModal[style*="flex"], #posNumberPadModal[style*="flex"], #posReasonPickerModal[style*="flex"], #bmsCustomConfirmModal.flex');
+                if (modal || !document.getElementById('lockOverlay').classList.contains('hidden')) return;
+                if (!document.getElementById('khqrOverlay').classList.contains('hidden')) {
+                    if (e.key === 'Enter') { e.preventDefault(); khqrMainAction(); }
+                    else if (e.key === 'Escape') { e.preventDefault(); cancelKhqr(); }
+                    return;
+                }
+                const typing = document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) && document.activeElement.id !== 'barcodeInput';
+                if (e.key === 'F2') { e.preventDefault(); exitCheckout(); document.getElementById('barcodeInput').focus(); return; }
+                if (e.key === 'F4') { e.preventDefault(); holdSale(); return; }
+                if (e.key === 'F8') { e.preventDefault(); checkout ? finishSale() : enterCheckout(); return; }
+                if (!checkout || typing) return;
+                if (e.key === 'Escape' && !document.querySelector('[data-floating-active="true"]')) { exitCheckout(); return; }
+                if (tenderMode === 'usd' || tenderMode === 'khr') {
+                    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); keypad(e.key); return; }
+                    if (e.key === '.') { e.preventDefault(); keypad('.'); return; }
+                    if (e.key === 'Backspace') { e.preventDefault(); keypad('back'); return; }
+                }
+                if (e.key === 'Enter') { e.preventDefault(); finishSale(); }
+            });
+
+            if (!fullscreenSupported()) {
+                const btn = document.getElementById('fsBtn');
+                if (btn) btn.style.display = 'none';
+            } else {
+                syncFullscreenIcon();
+                document.addEventListener('fullscreenchange', syncFullscreenIcon);
+                document.addEventListener('webkitfullscreenchange', syncFullscreenIcon);
+            }
+
+            // ការទូទាត់បាគងដែលកំពុងរង់ចាំ (ផ្ទុកទំព័រឡើងវិញពេលអតិថិជនកំពុងស្កេន)
+            const pending = loadPendingPayment();
+            if (pending && pending.snap) showKhqr(pending);
+
+            if (terminalLock()) showLockOverlay();
+            else document.getElementById('barcodeInput').focus();
+
+            /* ពេលផ្ទាំងសន្ទនាបិទ ឬចុចលើផ្ទៃទទេ ការផ្តោតត្រឡប់ទៅប្រអប់ស្កេនវិញ
+               ដូច្នេះម៉ាស៊ីនស្កេនបាកូដមិនវាយចូលកន្លែងខុស (មិនប៉ះពាល់ពេលកំពុងទូទាត់ ឬចាក់សោរ) */
+            const refocusScan = () => setTimeout(() => {
+                const el = document.activeElement;
+                if (el && el !== document.body) return;
+                if (checkout || !document.getElementById('lockOverlay').classList.contains('hidden')) return;
+                if (document.querySelector('#posOverrideModal[style*="flex"], #posPinModal[style*="flex"], #posNumberPadModal[style*="flex"], #posReasonPickerModal[style*="flex"], #bmsCustomConfirmModal.flex, [data-floating-active="true"]')) return;
+                document.getElementById('barcodeInput').focus({ preventScroll: true });
+            }, 120);
+            document.addEventListener('focusout', refocusScan);
+            document.addEventListener('click', refocusScan);
+            // ផ្ទាំងសន្ទនាដែលត្រូវដកចេញពីទំព័រមិនបញ្ចេញព្រឹត្តិការណ៍ focusout ទេ ដូច្នេះពិនិត្យស្រាលៗរៀងរាល់វិនាទី
+            setInterval(refocusScan, 1000);
+        });
+    </script>
+</body>
+</html>

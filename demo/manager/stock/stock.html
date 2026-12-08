@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ស្តុកទំនិញ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* ទូរស័ព្ទ: ប៊ូតុងពីរនៅជួរលើ ប៊ូតុងចម្បងពេញទទឹងនៅក្រោម */
+        @media (max-width: 639px) {
+            main div.stock-actions.stock-actions { display: grid !important; grid-template-columns: 1fr 1fr 1fr; width: 100%; }
+            .stock-actions > * { justify-content: center; padding-left: .75rem !important; padding-right: .75rem !important; }
+            .stock-actions > *:last-child { grid-column: span 3; }
+        }
+    </style>
+</head>
+<body id="managerPortal" data-role-root="../.." data-active="stock" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="ស្តុកទំនិញ"
+             data-subtitle="ការងារត្រូវធ្វើ និងចំនួនទំនិញក្នុងស្តុក"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+            <div class="w-full space-y-5">
+                <div class="flex flex-wrap items-center justify-end gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5 max-sm:w-full stock-actions">
+                        <!-- ទទួលទំនិញ = ប៊ូតុងតែមួយ៖ សួរថាមកពីការបញ្ជាទិញណា ឬគ្មាន (openReceiveChooser) -->
+                        <button type="button" onclick="location.href='print-labels.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-tags text-slate-400"></i> ស្លាក</button>
+                        <button type="button" onclick="location.href='create-adjustment.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-sliders text-slate-400"></i> កែតម្រូវ</button>
+                        <button type="button" onclick="location.href='../purchase/create-order.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-cart-arrow-down text-slate-400"></i> បញ្ជាទិញ</button>
+                        <button type="button" onclick="openReceiveChooser('../..')" class="sm-value h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-truck-ramp-box"></i> ទទួលទំនិញ</button>
+                    </div>
+                </div>
+
+                <div id="untrackedBanner" class="hidden"></div>
+
+                <div id="expiryCard" class="hidden"></div>
+
+                <section id="todoCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden"></section>
+
+                <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div id="statusTabs" class="flex flex-wrap items-center gap-2 max-md:flex-nowrap max-md:overflow-x-auto"></div>
+                    <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+                        <div class="relative flex-1 sm:w-48">
+                            <i class="fas fa-filter absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <div class="relative">
+                                <button id="catFilterBtn" type="button" onclick="toggleRowActionMenu(event, 'catDropdown')" class="w-full h-10 pl-9 pr-8 text-left rounded-xl bg-slate-50 border border-slate-200 sm-td text-slate-700 flex items-center justify-between">
+                                    <span id="catFilterLabel" class="truncate">ប្រភេទទាំងអស់</span>
+                                    <i class="fas fa-chevron-down text-[10px] text-slate-400"></i>
+                                </button>
+                                <div id="catDropdown" class="hidden absolute top-full mt-1.5 left-0 w-48 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50"></div>
+                            </div>
+                        </div>
+                        <div class="relative flex-1 sm:w-64">
+                            <i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input id="searchInput" type="text" oninput="searchTerm=this.value.trim().toLowerCase(); renderList()" placeholder="ស្វែងរកឈ្មោះ ឬបាកូដ..." class="w-full h-10 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 sm-td focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div id="tabNote" class="hidden"></div>
+                    <div class="hidden md:!block">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-slate-500 border-b border-slate-100">
+                                <tr>
+                                    <th class="sm-th py-2.5 px-4">ទំនិញ</th>
+                                    <th class="sm-th py-2.5 px-4 text-right">ក្នុងស្តុក</th>
+                                    <th class="sm-th py-2.5 px-4 text-right">គ្រាន់លក់</th>
+                                    <th class="sm-th py-2.5 px-4 text-center">ស្ថានភាព</th>
+                                    <th class="sm-th py-2.5 px-4 text-right">ត្រូវទិញ</th>
+                                    <th class="sm-th py-2.5 px-4 text-center w-16">សកម្មភាព</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rows" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                        </table>
+                    </div>
+                    <div id="cards" class="md:hidden divide-y divide-slate-100"></div>
+                    <div id="empty" class="hidden"></div>
+                    <div id="pager" data-pager="stock"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        const q = new URLSearchParams(location.search);
+        const STOCK_TABS = ['all', 'low', 'out', 'reorder', 'slow'];
+        let tab = STOCK_TABS.includes(q.get('tab')) ? q.get('tab') : 'all';
+        let selectedCategory = 'all';
+        let searchTerm = '';
+        let listReady = false; // រក្សាទុកតម្រងបន្ទាប់ពីស្តារឡើងវិញរួចប៉ុណ្ណោះ
+
+        /* សាខាដែលមិនទាន់កត់ត្រាស្តុកសោះ៖ មិនបង្ហាញ «អស់» លើគ្រប់ទំនិញទេ (ដូចបញ្ជរ) តែប្រាប់ពីរបៀបចាប់ផ្តើម */
+        const NOT_TRACKED = { label: 'មិនទាន់កត់ត្រា', cls: 'bg-slate-50 text-slate-500 border-slate-200' };
+        const statusOf = (p, levels) => stockTracked() ? stockStatusOf(p, levels[p.sku] || 0) : 'none';
+        const statusMeta = s => STOCK_STATUS[s] || NOT_TRACKED;
+
+        /* ទំនិញជិតផុតកំណត់ ឬហួសរួច (តាមកាលបរិច្ឆេទពេលទទួលស្តុក) → កាត់ចេញជា «ផុតកំណត់» */
+        function renderExpiry() {
+            const host = document.getElementById('expiryCard');
+            const lots = expiringLots();
+            host.classList.toggle('hidden', !lots.length);
+            if (!lots.length) return;
+            const sug = new Set(markdownSuggestions().map(x => x.sku));
+            const covered = new Set(lots.filter(x => x.daysLeft >= 0 && !sug.has(x.sku)).map(x => x.sku));
+            const when = d => d < 0 ? `ផុតកំណត់ ${-d} ថ្ងៃហើយ` : d === 0 ? 'ផុតកំណត់ថ្ងៃនេះ' : `នៅសល់ ${d} ថ្ងៃ`;
+            host.innerHTML = `<section id="expiry" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-3">
+                    <i class="fas fa-calendar-xmark text-amber-500"></i>
+                    <div class="min-w-0"><h3 class="sm-card-title text-slate-800">ជិតផុតកំណត់</h3>
+                    <p class="sm-card-sub text-slate-500">ក្នុង ${EXPIRY_WARN_DAYS} ថ្ងៃខាងមុខ · ដាក់លក់មុនគេ ឬដកចេញពីធ្នើពេលហួស</p></div>
+                </div>
+                <div class="divide-y divide-slate-100">${lots.map(x => {
+                    const p = getProduct(x.sku) || { name: x.sku, unit: '' };
+                    return `<div class="px-5 py-3 flex flex-wrap items-center gap-3">
+                        <span class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(p)}</span>
+                        <span class="flex-1 min-w-0"><span class="block sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</span>
+                            <span class="block sm-td-sub sm-figure ${x.daysLeft < 0 ? 'text-rose-600 font-semibold' : 'text-amber-700'}">${x.qty} ${p.unit} · ${fmtDate(x.expiry)} · ${when(x.daysLeft)}</span></span>
+                        ${x.daysLeft < 0 ? `<button type="button" onclick="markRecordViewed('${x.sku}'); location.href='create-adjustment.html?sku=${x.sku}&reason=expired&qty=${x.qty}'" class="sm-badge h-10 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold">កាត់ចេញពីស្តុក</button>`
+                            : covered.has(x.sku) ? `<button type="button" onclick="location.href='../discounts/discounts.html?tab=live'" class="sm-badge h-10 px-4 rounded-xl text-slate-500 hover:bg-slate-50"><i class="fas fa-tag mr-1.5 text-slate-400"></i>មានការបញ្ចុះតម្លៃហើយ</button>`
+                            : `<button type="button" onclick="location.href='${createDiscountHref('../..', x)}'" class="sm-badge h-10 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold"><i class="fas fa-tag mr-1.5 text-slate-400"></i>បញ្ចុះតម្លៃ</button>`}
+                    </div>`;
+                }).join('')}</div>
+            </section>`;
+        }
+
+        function renderUntrackedBanner() {
+            const host = document.getElementById('untrackedBanner');
+            const tracked = stockTracked();
+            host.classList.toggle('hidden', tracked);
+            if (tracked) return;
+            host.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                    <i class="fas fa-boxes-stacked text-slate-400 mt-1"></i>
+                    <div class="min-w-0">
+                        <h4 class="sm-card-title text-slate-800">${shopBranches().length > 1 ? branchName(ACTIVE_BRANCH_ID) : 'ហាងនេះ'} មិនទាន់មានចំនួនស្តុក</h4>
+                        <p class="sm-td-sub text-slate-500 mt-0.5">ទទួលស្តុកដែលមកដល់ ឬរាប់ស្តុកលើធ្នើ ដើម្បីចាប់ផ្តើមតាមដាន · ការជូនដំណឹងជិតអស់ចាប់ផ្តើមបន្ទាប់ពីនោះ</p>
+                    </div>
+                </div>
+                <a href="../stock-count/create-count.html" class="sm-badge h-10 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 transition"><i class="fas fa-clipboard-check text-slate-400"></i> រាប់ស្តុក</a>
+            </div>`;
+        }
+
+        /* ការងារត្រូវធ្វើ៖ មួយបន្ទាត់ក្នុងមួយការងារ ប៊ូតុងមួយ · គ្មានការងារ = ប្រាប់ថាល្អ */
+        function renderTodo() {
+            const host = document.getElementById('todoCard');
+            if (!stockTracked()) { host.classList.add('hidden'); return; }
+            host.classList.remove('hidden');
+            const items = stockTodo('../..');
+            const toneIcon = { rose: 'text-rose-600', amber: 'text-amber-500', slate: 'text-slate-400' };
+            const head = `<div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+                <h3 class="sm-card-title text-slate-800">ត្រូវធ្វើ</h3>
+                <span class="sm-td-sub text-slate-400">${items.length ? `${items.length} ការងារ` : ''}</span></div>`;
+            if (!items.length) {
+                host.innerHTML = head + `<div class="px-5 py-4 flex items-center gap-3">
+                    <i class="fas fa-circle-check text-slate-400"></i>
+                    <span class="sm-td text-slate-600">គ្មានអ្វីត្រូវធ្វើ · ស្តុកគ្រប់គ្រាន់ គ្មានទំនិញរង់ចាំទទួល</span></div>`;
+                return;
+            }
+            host.innerHTML = head + `<div class="divide-y divide-slate-100">${items.map(t => {
+                const go = t.action ? t.action : `location.href='${t.href}'`;
+                return `<div class="px-5 py-3 flex items-center gap-3.5">
+                    <span class="w-9 flex-shrink-0 text-center"><i class="fas ${t.icon} ${toneIcon[t.tone]}"></i></span>
+                    <span class="flex-1 min-w-0">
+                        <span class="block sm-td font-semibold text-slate-800">${escapeText(t.title)}</span>
+                        <span class="block sm-td-sub ${t.tone === 'rose' ? 'text-rose-600' : 'text-slate-500'} truncate">${escapeText(t.note)}</span>
+                    </span>
+                    <button type="button" onclick="${go}" class="sm-badge h-10 px-4 rounded-xl ${t === items[0] ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'border border-slate-200 hover:bg-slate-50 text-slate-700'} font-semibold whitespace-nowrap flex-shrink-0">${t.cta}</button>
+                </div>`;
+            }).join('')}</div>`;
+        }
+
+
+        function renderTabs() {
+            const levels = onHandLevels();
+            const prods = stockItems();
+            let low = 0;
+            let out = 0;
+            prods.forEach(p => {
+                const st = statusOf(p, levels);
+                if (st === 'low') low++;
+                if (st === 'out') out++;
+            });
+            const reorder = mgrReorderProducts(levels).length;
+            const slow = slowMovingProducts(levels).length;
+
+            const tabs = [
+                { id: 'all', label: 'ទាំងអស់', n: prods.length },
+                { id: 'low', label: 'ជិតអស់', n: low },
+                { id: 'out', label: 'អស់ស្តុក', n: out },
+                { id: 'reorder', label: 'ត្រូវបញ្ជាទិញ', n: reorder },
+                { id: 'slow', label: 'លក់យឺត', n: slow }
+            ];
+
+            document.getElementById('statusTabs').innerHTML = tabs.map(t => `
+                <button onclick="tab='${t.id}'; renderTabs(); renderList()" type="button" class="sm-badge px-3.5 py-2 rounded-xl transition ${tab === t.id
+                    ? 'bg-blue-600 text-white font-semibold shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 font-medium'} whitespace-nowrap flex-shrink-0">${t.label}${t.n === undefined ? '' : `<span class="ml-1 text-[12px] sm-figure ${tab === t.id ? 'text-blue-100' : 'text-slate-400'}">${t.n}</span>`}</button>
+            `).join('');
+        }
+
+        function renderCategories() {
+            const drop = document.getElementById('catDropdown');
+            drop.innerHTML = CATEGORIES.map(c => `
+                <button type="button" onclick="selectCategory('${c.id}')" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg sm-td text-left hover:bg-slate-50 transition ${selectedCategory === c.id ? 'bg-blue-50 font-semibold text-blue-700' : 'text-slate-700'}">
+                    <i class="fas ${c.icon} w-4 text-center text-slate-400"></i>
+                    <span>${c.label}</span>
+                </button>
+            `).join('');
+        }
+
+        function selectCategory(id) {
+            selectedCategory = id;
+            const c = CATEGORIES.find(x => x.id === id);
+            document.getElementById('catFilterLabel').textContent = c ? c.label : 'ប្រភេទទាំងអស់';
+            closeAllFloatingDropdowns();
+            renderList();
+        }
+
+        /* អ្វីដែលត្រូវមើលមុនគេនៅលើគេ៖ អស់ → ជិតអស់ → ស្តុកគ្រាន់តិចថ្ងៃជាងគេ → ឈ្មោះ */
+        const STATUS_RANK = { out: 0, low: 1, ok: 2, none: 2 };
+        function sortByUrgency(list, levels) {
+            const days = {};
+            list.forEach(p => { const d = daysOfStock(p, levels); days[p.sku] = d == null ? Infinity : d; });
+            return list.slice().sort((a, b) => STATUS_RANK[statusOf(a, levels)] - STATUS_RANK[statusOf(b, levels)]
+                || days[a.sku] - days[b.sku] || a.name.localeCompare(b.name, 'km'));
+        }
+
+        function renderTabNote() {
+            const host = document.getElementById('tabNote');
+            host.classList.toggle('hidden', tab !== 'slow');
+            if (tab !== 'slow') return;
+            host.innerHTML = `<div class="px-5 py-3 border-b border-slate-100 flex items-start gap-3 sm-td-sub text-slate-500">
+                <i class="fas fa-circle-info text-slate-400 mt-1"></i>
+                <span>ទំនិញដែលមានក្នុងស្តុក តែមិនបានលក់សោះក្នុង ${VELOCITY_DAYS} ថ្ងៃចុងក្រោយ · កុំបញ្ជាទិញបន្ថែម ដាក់នៅកន្លែងងាយមើលឃើញ ឬប្រាប់ម្ចាស់ហាងឱ្យបញ្ចុះតម្លៃ</span></div>`;
+        }
+
+        function renderList() {
+            if (listReady) saveListState('stock', { tab, cat: selectedCategory, q: document.getElementById('searchInput').value });
+            renderTabNote();
+            const levels = onHandLevels();
+            let list = stockItems();
+
+            if (selectedCategory !== 'all') {
+                list = list.filter(p => p.category === selectedCategory);
+            }
+
+            if (searchTerm) {
+                list = list.filter(p => p.name.toLowerCase().includes(searchTerm) || p.sku.includes(searchTerm) || (p.barcode && p.barcode.includes(searchTerm)));
+            }
+
+            if (tab === 'low') {
+                list = list.filter(p => statusOf(p, levels) === 'low');
+            } else if (tab === 'out') {
+                list = list.filter(p => statusOf(p, levels) === 'out');
+            } else if (tab === 'reorder') {
+                // ជិតអស់ ឬអស់ ហើយមិនទាន់បញ្ជាទិញ (ទំនិញដែលកំពុងដឹកមក នៅក្នុងផ្ទាំងជិតអស់ · អស់ស្តុក)
+                const need = new Set(mgrReorderProducts(levels).map(p => p.sku));
+                list = list.filter(p => need.has(p.sku));
+            } else if (tab === 'slow') {
+                const slow = new Set(slowMovingProducts(levels).map(p => p.sku));
+                list = list.filter(p => slow.has(p.sku));
+            }
+            // លក់យឺត៖ ស្តុកច្រើនជាងគេនៅលើ (ប្រាក់ជាប់ច្រើនជាងគេ) · ផ្សេងទៀត៖ បន្ទាន់មុន
+            list = tab === 'slow' ? list.sort((a, b) => (levels[b.sku] || 0) * b.price - (levels[a.sku] || 0) * a.price) : sortByUrgency(list, levels);
+
+            const empty = document.getElementById('empty');
+            if (!list.length) {
+                document.getElementById('pager').innerHTML = '';
+                document.getElementById('rows').innerHTML = '';
+                document.getElementById('cards').innerHTML = '';
+                empty.classList.remove('hidden');
+                // ផ្ទាំងទទេ ដោយគ្មានតម្រង = ដំណឹងល្អ មិនមែនកំហុសស្វែងរកទេ
+                if (selectedCategory === 'all' && !searchTerm && tab !== 'all') {
+                    const good = {
+                        low: ['គ្មានទំនិញជិតអស់', 'ទំនិញទាំងអស់មានលើសកម្រិតអប្បបរមា'],
+                        out: ['គ្មានទំនិញអស់ស្តុក', 'ទំនិញទាំងអស់មានក្នុងស្តុក'],
+                        reorder: ['គ្មានទំនិញត្រូវបញ្ជាទិញ', 'ទំនិញជិតអស់ទាំងអស់ មានការបញ្ជាទិញកំពុងដឹកមករួចហើយ ឬស្តុកនៅគ្រប់គ្រាន់'],
+                        slow: ['គ្មានទំនិញលក់យឺត', `ទំនិញទាំងអស់បានលក់ចេញក្នុង ${VELOCITY_DAYS} ថ្ងៃចុងក្រោយ`]
+                    }[tab];
+                    empty.innerHTML = emptyState('fa-circle-check', good[0], good[1]);
+                    return;
+                }
+                empty.innerHTML = emptyState('fa-boxes-stacked', 'រកមិនឃើញមុខទំនិញ', 'សូមសាកល្បងជម្រះតម្រង ឬស្វែងរកពាក្យផ្សេង',
+                    `<button onclick="tab='all'; selectedCategory='all'; searchTerm=''; document.getElementById('searchInput').value=''; selectCategory('all'); renderTabs(); renderList()" type="button" class="sm-badge mt-4 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">ជម្រះតម្រងទាំងអស់</button>`);
+                return;
+            }
+
+            empty.classList.add('hidden');
+            const pg = pagerSlice('stock', list, { render: 'renderList', sig: [tab, selectedCategory, searchTerm].join('|') });
+            document.getElementById('pager').innerHTML = pg.html;
+            list = pg.rows;
+
+            const catLabel = catId => (CATEGORIES.find(c => c.id === catId) || {}).label || catId;
+            const onOrder = onOrderBySku();
+            const orderHref = sku => { const sp = supplierOfSku(sku); return `../purchase/create-order.html?sku=${sku}${sp ? `&supplier=${sp.id}` : ''}`; };
+            const slowSet = new Set(slowMovingProducts(levels).map(p => p.sku));
+            const needSet = new Set(stockTracked() ? stockItems().filter(p => needsOrder(p, levels)).map(p => p.sku) : []);
+
+            // ក្នុងស្តុក៖ ចំនួន + កេស + អប្បបរមា
+            const qtyCell = (p, qty, status) => {
+                const sub = [packText(p, qty), `អប្បបរមា ${p.minStock || 5}`].filter(Boolean).join(' · ');
+                return `<span class="block sm-figure font-bold ${status === 'out' ? 'text-rose-600' : status === 'low' ? 'text-amber-600' : 'text-slate-800'}">${qty} ${p.unit || ''}</span>
+                    <span class="block text-xs text-slate-400 font-normal mt-0.5">${sub}</span>`;
+            };
+            // គ្រាន់លក់៖ ប៉ាន់ស្មានតាមល្បឿនលក់ · ក្រហមពេលនឹងអស់មុនទំនិញថ្មីមកដល់
+            const daysCell = (p, qty, status) => {
+                if (!stockTracked()) return '<span class="text-slate-400">—</span>';
+                if (status === 'out') return '<span class="text-rose-600 font-semibold">អស់ហើយ</span>';
+                const d = daysOfStock(p, levels);
+                if (d == null) return slowSet.has(p.sku) ? `<span class="text-slate-500">មិនបានលក់ ${VELOCITY_DAYS} ថ្ងៃ</span>` : '<span class="text-slate-400">—</span>';
+                const sup = supplierOfSku(p.sku);
+                const lead = Number(sup && sup.leadDays) || 1;
+                const late = runsOutBeforeDelivery(p, levels) && !onOrder[p.sku];
+                const label = d < 1 ? 'ក្រោម 1 ថ្ងៃ' : d > 60 ? 'ច្រើនជាង 60 ថ្ងៃ' : `~${d} ថ្ងៃ`;
+                return `<span class="${late ? 'text-rose-600 font-semibold' : 'text-slate-700'}">${label}</span>${late ? `<span class="block text-xs text-rose-600 font-normal mt-0.5">អស់មុនទំនិញមកដល់ (${lead} ថ្ងៃ)</span>` : ''}`;
+            };
+            // ត្រូវទិញ: បានបញ្ជាទិញហើយ → ថ្ងៃមកដល់ · មិនទាន់ → ចំនួនណែនាំជាកេស (តំណទៅបញ្ជាទិញ)
+            const reorderCell = (p, needReorder) => {
+                const o = onOrder[p.sku];
+                if (o) return `<a onclick="markRecordViewed('${p.sku}')" href="../purchase/view-order.html?id=${o.poId}" class="text-slate-600 hover:text-blue-700 hover:underline">បានបញ្ជាទិញ ${orderQtyText(p, o.qty)}</a><span class="block text-xs text-slate-400 font-normal">មកដល់ ${fmtDate(o.expectedOn).slice(0, 5)}</span>`;
+                if (!needReorder) return '<span class="text-slate-400">—</span>';
+                const sg = suggestOrderQty(p, levels, onOrder);
+                const cases = orderQtyText(p, sg.qty);
+                const pieces = cases.startsWith(`${sg.qty} `) ? '' : `${sg.qty} ${p.unit} · `;
+                return `<a onclick="markRecordViewed('${p.sku}')" href="${orderHref(p.sku)}" class="font-semibold text-blue-700 hover:underline">ទិញ ${cases}</a><span class="block text-xs text-slate-400 font-normal">${pieces}${suggestNote(sg, p.unit)}</span>`;
+            };
+            const badge = status => status === 'low' || status === 'out'
+                ? `<span class="sm-badge px-2.5 py-0.5 rounded-full border text-xs font-medium ${statusMeta(status).cls}">${statusMeta(status).label}</span>`
+                : status === 'none' ? `<span class="text-xs text-slate-400">${NOT_TRACKED.label}</span>` : '';
+
+            document.getElementById('rows').innerHTML = list.map(p => {
+                const qty = levels[p.sku] || 0;
+                const status = statusOf(p, levels);
+                const menuId = `stockRowMenu-${p.sku}`;
+                const needReorder = needSet.has(p.sku);
+
+                return `
+                <tr data-row-id="${p.sku}" class="hover:bg-slate-50 transition">
+                    <td class="py-2.5 px-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0 inline-flex items-center justify-center p-0.5 shadow-sm">
+                                ${productImgHtml(p)}
+                            </span>
+                            <div class="min-w-0">
+                                <p class="font-medium text-slate-800 leading-snug truncate">${escapeText(p.name)}</p>
+                                <p class="text-xs text-slate-400 mt-0.5">${catLabel(p.category)} · ${p.barcode || p.sku}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-2.5 px-4 text-right sm-td">${qtyCell(p, qty, status)}</td>
+                    <td class="py-2.5 px-4 text-right sm-td sm-figure">${daysCell(p, qty, status)}</td>
+                    <td class="py-2.5 px-4 text-center">${badge(status)}</td>
+                    <td class="py-2.5 px-4 text-right sm-td sm-figure">${reorderCell(p, needReorder)}</td>
+                    <td class="py-2.5 px-4 text-center relative">
+                        <button onclick="toggleRowActionMenu(event, '${menuId}')" type="button" aria-label="សកម្មភាព" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center mx-auto transition">
+                            <i class="fas fa-ellipsis-vertical text-sm"></i>
+                        </button>
+                        <div id="${menuId}" class="hidden absolute right-4 top-10 w-44 bg-white rounded-2xl shadow-2xl border border-slate-200 p-1.5 text-left z-50">
+                            <button onclick="markRecordViewed('${p.sku}'); location.href='../stock-history/stock-history.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
+                                <i class="fas fa-history text-slate-400 text-xs w-4"></i>ប្រវត្តិស្តុក
+                            </button>
+                            <button onclick="markRecordViewed('${p.sku}'); location.href='create-adjustment.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
+                                <i class="fas fa-sliders text-slate-400 text-xs w-4"></i>កែតម្រូវស្តុក
+                            </button>
+                            <button onclick="markRecordViewed('${p.sku}'); location.href='create-stock-in.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
+                                <i class="fas fa-truck-ramp-box text-slate-400 text-xs w-4"></i>ទទួលទំនិញ
+                            </button>
+                            <button onclick="markRecordViewed('${p.sku}'); location.href='${orderHref(p.sku)}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
+                                <i class="fas fa-cart-shopping text-slate-400 text-xs w-4"></i>បញ្ជាទិញ
+                            </button>
+                            ${p.ingredient ? '' : `<button onclick="markRecordViewed('${p.sku}'); location.href='../discounts/create-discount.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
+                                <i class="fas fa-percent text-slate-400 text-xs w-4"></i>បញ្ចុះតម្លៃ
+                            </button>`}
+                            ${p.ingredient ? '' : `<button onclick="markRecordViewed('${p.sku}'); location.href='print-labels.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
+                                <i class="fas fa-tags text-slate-400 text-xs w-4"></i>បោះពុម្ពស្លាក
+                            </button>`}
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('cards').innerHTML = list.map(p => {
+                const qty = levels[p.sku] || 0;
+                const status = statusOf(p, levels);
+                const needReorder = needSet.has(p.sku);
+
+                return `
+                <div data-row-id="${p.sku}" class="p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0 inline-flex items-center justify-center p-0.5 shadow-sm">
+                                ${productImgHtml(p)}
+                            </span>
+                            <div class="min-w-0">
+                                <p class="font-medium text-slate-800 leading-snug">${escapeText(p.name)}</p>
+                                <p class="text-xs text-slate-400 mt-0.5">${catLabel(p.category)} · ${p.barcode || p.sku}</p>
+                            </div>
+                        </div>
+                        ${badge(status)}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-xl p-2.5">
+                        <div><p class="text-xs text-slate-400">ក្នុងស្តុក</p><div class="sm-td mt-0.5">${qtyCell(p, qty, status)}</div></div>
+                        <div><p class="text-xs text-slate-400">គ្រាន់លក់</p><div class="sm-td sm-figure mt-0.5">${daysCell(p, qty, status)}</div></div>
+                    </div>
+                    ${onOrder[p.sku] || needReorder ? `<div class="sm-td">${reorderCell(p, needReorder)}</div>` : ''}
+                    <div class="flex items-center justify-end gap-2 pt-1">
+                        <button type="button" onclick="markRecordViewed('${p.sku}'); location.href='../stock-history/stock-history.html?sku=${p.sku}'" class="sm-badge h-10 px-3.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">ប្រវត្តិ</button>
+                        <button type="button" onclick="markRecordViewed('${p.sku}'); location.href='create-adjustment.html?sku=${p.sku}'" class="sm-badge h-10 px-3.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">កែតម្រូវ</button>
+                        <button type="button" onclick="markRecordViewed('${p.sku}'); location.href='create-stock-in.html?sku=${p.sku}'" class="sm-badge h-10 px-3.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold">ទទួលទំនិញ</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderAll() {
+            renderUntrackedBanner();
+            renderTodo();
+            renderExpiry();
+            renderTabs();
+            renderCategories();
+            renderList();
+            updatePortalBadges();
+            refreshPortalNotifications();
+        }
+
+        window.onStoreChanged = renderAll;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // តំណពីផ្ទាំងគ្រប់គ្រង (?tab=) មានអាទិភាពលើតម្រងដែលបានចងចាំ
+            const saved = q.get('tab') ? {} : (loadListState('stock') || {});
+            if (STOCK_TABS.includes(saved.tab)) tab = saved.tab;
+            if (saved.q) { document.getElementById('searchInput').value = saved.q; searchTerm = saved.q.trim().toLowerCase(); }
+            if (saved.cat && CATEGORIES.some(c => c.id === saved.cat)) selectedCategory = saved.cat;
+            listReady = true;
+            renderAll();
+            if (selectedCategory !== 'all') selectCategory(selectedCategory);
+            flashViewedRow();
+        });
+    </script>
+</body>
+</html>

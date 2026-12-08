@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        .print-only { display: none !important; }
+
+        @media print {
+            /* 1. Page Standard: A4 Landscape for financial ledger table */
+            @page {
+                size: A4 landscape;
+                margin: 8mm 10mm 8mm 10mm;
+            }
+
+            /* 2. Global Print Reset */
+            html, body {
+                width: 100% !important;
+                height: auto !important;
+                background: #ffffff !important;
+                color: #171717 !important;
+                overflow: visible !important;
+                font-size: 11px !important;
+                line-height: 1.35 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            #sidebarHost,
+            #headerHost,
+            nav,
+            aside,
+            header,
+            .no-print,
+            button {
+                display: none !important;
+                visibility: hidden !important;
+            }
+
+            main {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                background: transparent !important;
+            }
+
+            main > div.w-full {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+
+            /* 3. Official Print Header & Summary Strip */
+            .print-only {
+                display: block !important;
+            }
+
+            /* 4. Table Print Layout & Anti-Clipping */
+            .print-table-container {
+                border: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                width: 100% !important;
+            }
+
+            .print-overflow-visible {
+                overflow: visible !important;
+                width: 100% !important;
+            }
+
+            table.print-table {
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+                table-layout: auto !important;
+                border-collapse: collapse !important;
+                border: 1px solid #a2a2a2 !important;
+            }
+
+            table.print-table thead {
+                display: table-header-group !important;
+            }
+
+            table.print-table tbody tr,
+            table.print-table tfoot tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            table.print-table th,
+            table.print-table td {
+                font-size: 10.5px !important;
+                padding: 5px 6px !important;
+                border: 1px solid #d4d4d4 !important;
+                color: #292929 !important;
+            }
+
+            table.print-table th {
+                background-color: #f4f4f4 !important;
+                font-weight: 600 !important;
+                color: #404040 !important;
+            }
+
+            table.print-table tfoot {
+                background-color: #fafafa !important;
+                border-top: 2px solid #737373 !important;
+                font-weight: 600 !important;
+            }
+
+            table.print-table .sm-badge {
+                border: 1px solid #d4d4d4 !important;
+                background: #fafafa !important;
+                padding: 1px 4px !important;
+                font-size: 9.5px !important;
+                border-radius: 4px !important;
+            }
+
+            /* 5. Print Signature Block */
+            .print-signatures {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                margin-top: 14px !important;
+                padding-top: 8px !important;
+            }
+
+            /* 6. Payslip Individual Print Mode */
+            body.printing-payslip {
+                font-size: 13px !important;
+            }
+            body.printing-payslip main {
+                display: none !important;
+            }
+            body.printing-payslip #payslipModalBackdrop {
+                display: block !important;
+                position: static !important;
+                background: transparent !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            body.printing-payslip #payslipModalContent {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            body:not(.printing-payslip) #payslipModalBackdrop,
+            body:not(.printing-payslip) #timesheetModalBackdrop {
+                display: none !important;
+            }
+
+            /* 7. Timesheet Individual Print Mode */
+            body.printing-timesheet {
+                font-size: 12px !important;
+            }
+            body.printing-timesheet main {
+                display: none !important;
+            }
+            body.printing-timesheet #timesheetModalBackdrop {
+                display: block !important;
+                position: static !important;
+                background: transparent !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            body.printing-timesheet #timesheetModalContent {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            body.printing-timesheet #timesheetModalContent .max-h-\[380px\] {
+                max-height: none !important;
+                overflow: visible !important;
+            }
+        }
+    </style>
+</head>
+<body id="adminPortal" data-role-root="../.." data-active="payroll" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍"
+             data-subtitle="ម៉ោងធ្វើការពិតរបស់អ្នកគិតលុយ ម៉ោងបន្ថែម ម៉ោងយប់ និងការបើកប្រាក់ខែ"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+
+            <!-- ក្បាលឯកសារផ្លូវការសម្រាប់បោះពុម្ព (Print-Only Document Header) -->
+            <div id="payrollPrintHeader" class="print-only mb-3 pb-2.5 border-b-2 border-slate-800">
+                <div class="flex items-start justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <img src="../../shared/assets/logo-mark-transparent.png" alt="" class="shop-logo w-full h-full object-contain" onerror="this.remove()">
+                        </div>
+                        <div>
+                            <h1 class="shop-name text-base font-bold text-slate-900 leading-tight"></h1>
+                            <p class="text-[11px] text-slate-600">ប្រព័ន្ធគ្រប់គ្រងការលក់ និងអាជីវកម្មលក់រាយ · សាខាកណ្តាល</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide">តារាងបើកប្រាក់បៀវត្សរ៍បុគ្គលិក</h2>
+                        <p class="text-[11px] text-slate-700 mt-0.5 font-medium">ចន្លោះកាលបរិច្ឆេទ៖ <span id="printPeriodRange" class="font-bold text-slate-900 sm-figure"></span></p>
+                        <p class="text-[10px] text-slate-500 mt-0.5 sm-figure">កាលបរិច្ឆេទទាញរបាយការណ៍៖ <span id="printGeneratedAt"></span> · អ្នកអនុម័ត៖ <span class="font-medium text-slate-700">ហេង ចាន់ថា (ម្ចាស់ហាង)</span></p>
+                    </div>
+                </div>
+
+                <!-- របារសង្ខេបប្រតិបត្តិសម្រាប់បោះពុម្ព (Compact Executive Summary Strip) -->
+                <div class="grid grid-cols-4 gap-2.5 mt-2.5 pt-2 border-t border-slate-200 text-xs">
+                    <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <span class="text-[10px] text-slate-500 block">បុគ្គលិកសរុប</span>
+                        <span id="printSumStaff" class="text-xs font-bold text-slate-800 sm-figure block mt-0.5">0 នាក់</span>
+                    </div>
+                    <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <span class="text-[10px] text-slate-500 block">ម៉ោងការងារសរុប</span>
+                        <span id="printSumHours" class="text-xs font-bold text-slate-800 sm-figure block mt-0.5">0 ម៉ោង</span>
+                    </div>
+                    <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <span class="text-[10px] text-slate-500 block">ស្ថានភាពបើកប្រាក់</span>
+                        <span id="printSumStatus" class="text-xs font-bold text-slate-800 sm-figure block mt-0.5">—</span>
+                    </div>
+                    <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-300">
+                        <span class="text-[10px] text-emerald-800 font-semibold block">ចំណាយប្រាក់ខែជាក់ស្តែងសរុប</span>
+                        <span id="printSumNet" class="text-sm font-bold text-emerald-800 sm-figure block mt-0.5">$0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full space-y-5">
+                <!-- របារឧបករណ៍ និងតម្រង -->
+                <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+                    <div id="viewTabs" class="flex flex-wrap gap-1"></div>
+                    <div class="flex items-center gap-2">
+                        <div id="dateRange" class="flex items-center"></div>
+                        <button onclick="disburseAll()" type="button" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm">
+                            <i class="fas fa-check-double"></i> បើកប្រាក់ខែទាំងអស់
+                        </button>
+                        <button onclick="printTable()" type="button" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2">
+                            <i class="fas fa-print"></i> បោះពុម្ពតារាង
+                        </button>
+                    </div>
+                </div>
+
+                <!-- កាតសង្ខេបស្ថិតិ KPI (សម្រាប់តែបង្ហាញលើអេក្រង់ មិនបោះពុម្ពឡើយ) -->
+                <div id="kpiRow" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up no-print"></div>
+
+                <!-- តារាងសង្ខេបប្រាក់បៀវត្សរ៍ -->
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden print-table-container">
+                    <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex flex-wrap items-start justify-between gap-3 no-print">
+                        <div>
+                            <p id="tableTitle" class="sm-card-title text-slate-800">តារាងសង្ខេបម៉ោងធ្វើការ និងប្រាក់បៀវត្សរ៍</p>
+                            <p id="tableSub" class="sm-card-sub text-slate-500"></p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="sm-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-xs">
+                                <i class="fas fa-scale-balanced"></i> ស្តង់ដារច្បាប់ការងារ 48 ម៉ោង/សប្តាហ៍
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto print-overflow-visible">
+                        <table class="w-full min-w-[1040px] print-table">
+                            <thead>
+                                <tr class="border-b border-slate-100 bg-slate-50/60">
+                                    <th class="sm-th py-2.5 px-2 text-center text-slate-500 w-9">ល.រ</th>
+                                    <th class="sm-th py-2.5 px-3 text-left text-slate-500">បុគ្គលិក</th>
+                                    <th class="sm-th py-2.5 px-2 text-right text-slate-500">ម៉ោងពិត</th>
+                                    <th class="sm-th py-2.5 px-2 text-left text-slate-500">បែងចែកម៉ោង</th>
+                                    <th class="sm-th py-2.5 px-2 text-left text-slate-500">វត្តមាន</th>
+                                    <th class="sm-th py-2.5 px-2 text-right text-slate-500">ប្រាក់ខែគោល</th>
+                                    <th class="sm-th py-2.5 px-2 text-right text-slate-500">ប្រាក់បន្ថែម</th>
+                                    <th class="sm-th py-2.5 px-2 text-right text-slate-500">កាត់កង</th>
+                                    <th class="sm-th py-2.5 px-2 text-right text-slate-700">ត្រូវបើក</th>
+                                    <th class="sm-th py-2.5 px-2 text-center text-slate-500">ស្ថានភាព</th>
+                                    <th class="sm-th py-2.5 px-3 text-right text-slate-500 no-print w-14"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+                            <tfoot id="foot" class="border-t-2 border-slate-200 bg-slate-50/80 font-semibold text-slate-800"></tfoot>
+                        </table>
+                    </div>
+                    <div id="empty" class="hidden p-8 text-center"></div>
+                </section>
+
+                <!-- ផ្នែកចុះហត្ថលេខាផ្លូវការ 3 ភាគីសម្រាប់បោះពុម្ព (Print-Only 3-Party Signature Block) -->
+                <div id="payrollPrintSignatures" class="print-only print-signatures mt-6 pt-4 border-t-2 border-slate-300">
+                    <div class="grid grid-cols-3 gap-6 text-center text-xs text-slate-800">
+                        <div class="space-y-12">
+                            <p class="font-semibold text-slate-900">អ្នករៀបចំតារាង</p>
+                            <div>
+                                <p class="border-t border-slate-400 pt-1 text-[11px] text-slate-500">ហត្ថលេខា និងកាលបរិច្ឆេទ</p>
+                            </div>
+                        </div>
+                        <div class="space-y-12">
+                            <p class="font-semibold text-slate-900">អ្នកត្រួតពិនិត្យ (អ្នកគ្រប់គ្រង)</p>
+                            <div>
+                                <p class="border-t border-slate-400 pt-1 text-slate-800 font-medium">សុខ វណ្ណា</p>
+                                <p class="text-[10px] text-slate-400">កាលបរិច្ឆេទ៖ ..... / ..... / 2026</p>
+                            </div>
+                        </div>
+                        <div class="space-y-12">
+                            <p class="font-semibold text-slate-900">អ្នកអនុម័ត (ម្ចាស់អាជីវកម្ម)</p>
+                            <div>
+                                <p class="border-t border-slate-400 pt-1 text-slate-800 font-medium">ហេង ចាន់ថា</p>
+                                <p class="text-[10px] text-slate-400">កាលបរិច្ឆេទ៖ ..... / ..... / 2026</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-5 pt-2 border-t border-slate-200 flex justify-between items-center text-[10px] text-slate-400">
+                        <span>បោះពុម្ពពីប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម · អភិវឌ្ឍដោយ DIGITECHKH</span>
+                        <span>ទំព័រ 1 នៃ 1</span>
+                    </div>
+                </div>
+
+                <p class="sm-td-sub text-slate-500 px-1 no-print">
+                    <i class="fas fa-circle-info mr-1 text-slate-400"></i>ម៉ោងពិតយកពីពេលបើក និងបិទថតប្រាក់ · ម៉ោងបន្ថែម (លើស 8 ម៉ោង/ថ្ងៃ ឬ 48 ម៉ោង/សប្តាហ៍) គុណ 150% · ម៉ោងយប់ 22:00–05:00 គុណ 130% · ម៉ោងបន្ថែមពេលយប់ និងថ្ងៃឈប់សម្រាកគុណ 200% · អវត្តមានកាត់ប្រាក់ខែមួយថ្ងៃ (÷ 26) · ខ្វះសាច់ប្រាក់ថតមិនកាត់ដោយស្វ័យប្រវត្តិទេ · អ្នកគ្រប់គ្រងទទួលប្រាក់ខែថេរ
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <!-- ផ្ទាំង Modal បង្ហាញប័ណ្ណបើកប្រាក់បៀវត្សរ៍ (Payslip) -->
+    <div id="payslipModalBackdrop" data-modal="closePayslipModal" onclick="closePayslipModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div id="payslipModalContent" class="bg-white w-full max-w-2xl rounded-xl shadow-2xl border border-slate-200 overflow-hidden my-auto" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
+            <!-- ក្បាល Modal -->
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between no-print">
+                <div class="flex items-center gap-2 text-slate-800 font-semibold">
+                    <i class="fas fa-file-invoice-dollar text-slate-400"></i>
+                    <span>ប័ណ្ណបើកប្រាក់បៀវត្សរ៍ផ្លូវការ</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="printCurrentPayslip()" type="button" class="sm-badge h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium inline-flex items-center gap-1.5">
+                        <i class="fas fa-print text-xs"></i> បោះពុម្ពប័ណ្ណ
+                    </button>
+                    <button onclick="closePayslipModal()" type="button" aria-label="បិទ" class="w-9 h-9 rounded-lg hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center">
+                        <i class="fas fa-xmark text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- តួប័ណ្ណបើកប្រាក់ខែ (Printable A4 Component) -->
+            <div id="payslipBody" class="p-6 sm:p-8 space-y-6"></div>
+        </div>
+    </div>
+
+    <!-- ផ្ទាំង Modal បង្ហាញម៉ោងការងារលម្អិត (Timesheet Detail) -->
+    <div id="timesheetModalBackdrop" data-modal="closeTimesheetModal" onclick="closeTimesheetModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div id="timesheetModalContent" class="bg-white w-full max-w-5xl rounded-xl shadow-2xl border border-slate-200 overflow-hidden my-auto" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
+            <!-- ក្បាល Modal -->
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between no-print">
+                <div class="flex items-center gap-3">
+                    <div id="timesheetAvatar"></div>
+                    <div>
+                        <p id="timesheetStaffName" class="font-semibold text-slate-800 text-base"></p>
+                        <p id="timesheetStaffSub" class="sm-td-sub text-slate-500"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="printCurrentTimesheet()" type="button" class="sm-badge h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium inline-flex items-center gap-1.5">
+                        <i class="fas fa-print text-xs"></i> បោះពុម្ព
+                    </button>
+                    <button onclick="closeTimesheetModal()" type="button" aria-label="បិទ" class="w-9 h-9 rounded-lg hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center">
+                        <i class="fas fa-xmark text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- តារាងវេនធ្វើការ -->
+            <div class="p-6 space-y-4">
+                <div id="timesheetPills" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center"></div>
+                <div class="max-h-[440px] overflow-auto border border-slate-200 rounded-2xl">
+                    <table class="w-full text-sm">
+                        <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500 text-xs">
+                            <tr>
+                                <th class="py-2.5 px-4 text-left">ថ្ងៃ</th>
+                                <th class="py-2.5 px-3 text-left">វេន</th>
+                                <th class="py-2.5 px-3 text-left">តាមកាលវិភាគ</th>
+                                <th class="py-2.5 px-3 text-left">ម៉ោងពិត</th>
+                                <th class="py-2.5 px-3 text-right">ម៉ោង</th>
+                                <th class="py-2.5 px-3 text-left">បែងចែក</th>
+                                <th class="py-2.5 px-3 text-right">សាច់ប្រាក់ថត</th>
+                                <th class="py-2.5 px-4 text-left">កំណត់សម្គាល់</th>
+                            </tr>
+                        </thead>
+                        <tbody id="timesheetRows" class="divide-y divide-slate-100 font-medium text-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/admin-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        const TABS = [
+            { id: 'all', label: 'ទាំងអស់' },
+            { id: 'cashier', label: 'អ្នកគិតលុយ' },
+            { id: 'manager', label: 'អ្នកគ្រប់គ្រង' },
+            { id: 'pending', label: 'រង់ចាំបើក' },
+            { id: 'disbursed', label: 'បានបើករួច' }
+        ];
+        let currentTab = 'all';
+        let currentPayrollData = null;
+        let selectedStaffPayroll = null;
+
+        function avatarOf(p, cls) {
+            return `<span class="${cls || 'w-9 h-9'} rounded-full overflow-hidden inline-flex items-center justify-center flex-shrink-0 bg-slate-200 text-slate-600 font-semibold text-[11px] relative">${p.initials}<img src="${avatarSrc(p.id)}" alt="${p.name}" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()"></span>`;
+        }
+
+        function renderTabs(summary) {
+            const counts = {
+                all: summary.staffCount,
+                cashier: currentPayrollData.staffPayrolls.filter(p => p.role === 'cashier').length,
+                manager: currentPayrollData.staffPayrolls.filter(p => p.role === 'manager').length,
+                pending: summary.pendingCount,
+                disbursed: summary.disbursedCount
+            };
+            document.getElementById('viewTabs').innerHTML = TABS.map(t => `
+                <button type="button" onclick="currentTab='${t.id}'; renderList()"
+                    class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-2 ${currentTab === t.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">
+                    ${t.label}
+                    <span class="text-[12px] sm-figure ${currentTab === t.id ? 'text-blue-100' : 'text-slate-400'}">${counts[t.id] || 0}</span>
+                </button>
+            `).join('');
+        }
+
+        function renderKPIs(summary) {
+            document.getElementById('kpiRow').innerHTML =
+                kpiCard('ប្រាក់ខែត្រូវបើកសរុប', fmtUSD(summary.totalNet), `សរុប ${fmtUSD(summary.totalGross)} · កាត់ ${fmtUSD(summary.totalDeductions)}`, 'text-emerald-700')
+                + kpiCard('ម៉ោងធ្វើការពិត', `${summary.totalHours} ម៉ោង`, `បន្ថែម ${summary.totalOT} ម៉ោង · យប់ ${summary.totalNight} ម៉ោង`)
+                + kpiCard('អវត្តមាន', `${summary.absentDays} ថ្ងៃ`, `មកយឺត ${summary.lateCount} ដង`, summary.absentDays ? 'text-rose-600' : '')
+                + kpiCard('បានបើកប្រាក់ខែ', `${summary.disbursedCount} / ${summary.staffCount} នាក់`, summary.pendingCount ? `នៅសល់ ${summary.pendingCount} នាក់រង់ចាំបើក` : 'បានបើកគ្រប់គ្នា', summary.pendingCount ? 'text-amber-700' : '');
+        }
+
+        function filterList() {
+            if (!currentPayrollData) return [];
+            return currentPayrollData.staffPayrolls.filter(p => {
+                if (currentTab === 'cashier') return p.role === 'cashier';
+                if (currentTab === 'manager') return p.role === 'manager';
+                if (currentTab === 'pending') return p.status === 'pending';
+                if (currentTab === 'disbursed') return p.status === 'disbursed';
+                return true;
+            });
+        }
+
+        const TONE_CHIP = {
+            slate: 'bg-slate-100 text-slate-700 border-slate-200',
+            amber: 'bg-amber-50 text-amber-700 border-amber-200',
+            // ស្ថានភាពធម្មតា ឬរួចរាល់ (បានបើក ថ្ងៃឈប់ វត្តមានល្អ) នៅពណ៌ slate · amber/rose សម្រាប់ករណីលើកលែងប៉ុណ្ណោះ
+            indigo: 'bg-slate-100 text-slate-700 border-slate-200',
+            emerald: 'bg-slate-100 text-slate-700 border-slate-200',
+            rose: 'bg-rose-50 text-rose-700 border-rose-200'
+        };
+        const chip = (label, tone) => `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md border text-[12px] font-medium whitespace-nowrap ${TONE_CHIP[tone] || TONE_CHIP.slate}">${label}</span>`;
+        const usd = n => fmtUSD(n);
+
+        function premiumOf(item) {
+            return +(item.otPay + item.nightPay + item.dayOffPay + item.foodAllowance + item.attendanceBonus).toFixed(2);
+        }
+
+        function rowMenu(item) {
+            const id = item.staff.id;
+            const mi = (icon, label, fn) => `<button type="button" onclick="${fn}('${id}')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 text-left sm-td text-slate-700"><i class="fas ${icon} w-4 text-slate-400"></i>${label}</button>`;
+            return `<button onclick="toggleRowActionMenu(event, 'pm-${id}')" type="button" aria-label="សកម្មភាព" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center"><i class="fas fa-ellipsis-vertical text-sm"></i></button>
+                <div id="pm-${id}" class="hidden bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 text-left min-w-[220px]">
+                    ${item.tracked ? mi('fa-calendar-days', 'ម៉ោងធ្វើការលម្អិត', 'openTimesheet') : ''}
+                    ${mi('fa-file-invoice', 'ប័ណ្ណបើកប្រាក់ខែ', 'openPayslip')}
+                    ${item.status === 'pending' ? `<div class="h-px bg-slate-100 my-1"></div>${mi('fa-check', 'បើកប្រាក់ខែ', 'disburseSingle')}` : ''}
+                </div>`;
+        }
+
+        function renderList() {
+            const list = filterList();
+            const empty = document.getElementById('empty');
+            const tbody = document.getElementById('rows');
+            const tfoot = document.getElementById('foot');
+
+            if (!list.length) {
+                tbody.innerHTML = '';
+                tfoot.innerHTML = '';
+                empty.classList.remove('hidden');
+                empty.innerHTML = emptyState('fa-money-bill-wave', 'គ្មានទិន្នន័យប្រាក់បៀវត្សរ៍', 'សូមជ្រើសរើសចន្លោះកាលបរិច្ឆេទ ឬប្រភេទបុគ្គលិកផ្សេង');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            tbody.innerHTML = list.map((item, idx) => {
+                const s = item.staff;
+                const statusChip = item.status === 'disbursed' ? chip('បានបើករួច', 'emerald') : chip('រង់ចាំបើក', 'amber');
+                const breakdown = item.tracked
+                    ? [chip(`ធម្មតា ${item.regularHours}`, 'slate'),
+                        item.otHours ? chip(`បន្ថែម ${item.otHours}`, 'amber') : '',
+                        item.nightHours ? chip(`យប់ ${item.nightHours}`, 'slate') : '',
+                        item.dayOffHours ? chip(`ថ្ងៃឈប់ ${item.dayOffHours}`, 'emerald') : ''].join(' ')
+                    : '<span class="sm-td-sub text-slate-400">ប្រាក់ខែថេរ · មិនគិតម៉ោង</span>';
+                const attendance = !item.tracked ? '<span class="sm-td-sub text-slate-400">—</span>'
+                    : (item.absentDays || item.lateCount || item.earlyCount)
+                        ? [item.absentDays ? chip(`អវត្តមាន ${item.absentDays} ថ្ងៃ`, 'rose') : '',
+                            item.lateCount ? chip(`យឺត ${item.lateCount} ដង`, 'amber') : '',
+                            item.earlyCount ? chip(`ចេញមុន ${item.earlyCount} ដង`, 'amber') : ''].join(' ')
+                        : chip('ទៀងទាត់', 'slate');
+                const premium = premiumOf(item);
+                return `
+                    <tr class="hover:bg-slate-50/60 transition align-top">
+                        <td class="py-2.5 px-2 text-center sm-figure text-slate-400 font-medium text-xs">${idx + 1}</td>
+                        <td class="py-2.5 px-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="no-print flex-shrink-0">${avatarOf(s, 'w-9 h-9')}</div>
+                                <div class="min-w-0">
+                                    <p class="font-medium text-slate-800 truncate">${s.name}</p>
+                                    <p class="sm-td-sub text-slate-400">${ROLE_NAME[item.role]}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-2 text-right whitespace-nowrap">
+                            ${item.tracked
+                                ? `<span class="sm-figure font-semibold text-slate-800">${item.realHours} ម៉ោង</span>
+                                   <span class="block sm-td-sub text-slate-400">${item.shiftsWorked} វេន${item.live ? ' · <span class="text-emerald-600">កំពុងធ្វើ</span>' : ''}</span>`
+                                : '<span class="text-slate-400">—</span>'}
+                        </td>
+                        <td class="py-2.5 px-2"><div class="flex flex-wrap gap-1 max-w-[220px]">${breakdown}</div></td>
+                        <td class="py-2.5 px-2"><div class="flex flex-wrap gap-1 max-w-[180px]">${attendance}</div></td>
+                        <td class="py-2.5 px-2 text-right whitespace-nowrap">
+                            <span class="sm-figure font-medium text-slate-700">${usd(item.regularPay)}</span>
+                            <span class="block sm-td-sub text-slate-400 sm-figure">${item.share < 1 ? `ពី ${usd(item.baseSalaryUSD)}` : `${usd(item.hourlyRateUSD)}/ម៉ោង`}</span>
+                        </td>
+                        <td class="py-2.5 px-2 text-right whitespace-nowrap">
+                            <span class="sm-figure font-medium ${premium ? 'text-slate-700' : 'text-slate-400'}">+${usd(premium)}</span>
+                            ${item.bonusLost ? '<span class="block sm-td-sub text-amber-600">គ្មានរង្វាន់វត្តមាន</span>' : ''}
+                        </td>
+                        <td class="py-2.5 px-2 text-right whitespace-nowrap">
+                            <span class="sm-figure font-medium ${item.deductionsUSD ? 'text-rose-600' : 'text-slate-400'}">${item.deductionsUSD ? '-' : ''}${usd(item.deductionsUSD)}</span>
+                            ${item.cashShortage ? `<span class="block sm-td-sub text-amber-600">ខ្វះថត ${usd(item.cashShortage)} · មិនកាត់</span>` : ''}
+                        </td>
+                        <td class="py-2.5 px-2 text-right whitespace-nowrap">
+                            <span class="sm-figure font-bold text-slate-800">${usd(item.disbursement ? item.disbursement.netUSD : item.netUSD)}</span>
+                            ${item.disbursement && Math.abs(item.disbursement.netUSD - item.netUSD) >= 0.01 ? `<span class="block sm-td-sub text-amber-600">គណនាថ្មី ${usd(item.netUSD)}</span>` : ''}
+                        </td>
+                        <td class="py-2.5 px-2 text-center whitespace-nowrap">${statusChip}</td>
+                        <td class="py-2.5 px-3 text-right no-print">${rowMenu(item)}</td>
+                    </tr>`;
+            }).join('');
+
+            const sum = k => list.reduce((n, p) => n + p[k], 0);
+            const sumPremium = list.reduce((n, p) => n + premiumOf(p), 0);
+            tfoot.innerHTML = `
+                <tr>
+                    <td class="py-2.5 px-2"></td>
+                    <td class="py-2.5 px-3 text-slate-800 font-semibold">សរុប ${list.length} នាក់</td>
+                    <td class="py-2.5 px-2 text-right sm-figure font-semibold whitespace-nowrap">${Math.round(sum('realHours') * 10) / 10} ម៉ោង</td>
+                    <td class="py-2.5 px-2 sm-td-sub text-slate-500 whitespace-nowrap">បន្ថែម ${Math.round(sum('otHours') * 10) / 10} · យប់ ${Math.round(sum('nightHours') * 10) / 10}</td>
+                    <td class="py-2.5 px-2 sm-td-sub text-slate-500 whitespace-nowrap">អវត្តមាន ${sum('absentDays')} · យឺត ${sum('lateCount')}</td>
+                    <td class="py-2.5 px-2 text-right sm-figure font-semibold">${usd(sum('regularPay'))}</td>
+                    <td class="py-2.5 px-2 text-right sm-figure font-semibold text-slate-700">+${usd(sumPremium)}</td>
+                    <td class="py-2.5 px-2 text-right sm-figure font-semibold ${sum('deductionsUSD') ? 'text-rose-600' : 'text-slate-400'}">${sum('deductionsUSD') ? '-' : ''}${usd(sum('deductionsUSD'))}</td>
+                    <td class="py-2.5 px-2 text-right sm-figure text-slate-800 font-bold">${usd(sum('netUSD'))}</td>
+                    <td colspan="2" class="py-2.5 px-2"></td>
+                </tr>`;
+        }
+
+        function updatePrintHeader(summary) {
+            const periodEl = document.getElementById('printPeriodRange');
+            const genEl = document.getElementById('printGeneratedAt');
+            const staffEl = document.getElementById('printSumStaff');
+            const hoursEl = document.getElementById('printSumHours');
+            const statusEl = document.getElementById('printSumStatus');
+            const netEl = document.getElementById('printSumNet');
+
+            if (periodEl) periodEl.textContent = summary.periodLabel;
+            if (genEl) genEl.textContent = `${fmtDate(isoDate(new Date()))} ${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}`;
+            if (staffEl) staffEl.textContent = `${summary.staffCount} នាក់`;
+            if (hoursEl) hoursEl.textContent = `${summary.totalHours.toLocaleString()} ម៉ោង (បន្ថែម ${summary.totalOT} ម៉ោង · យប់ ${summary.totalNight} ម៉ោង)`;
+            if (statusEl) statusEl.textContent = summary.pendingCount > 0 ? `បានបើក ${summary.disbursedCount} / ${summary.staffCount} នាក់ (នៅសល់ ${summary.pendingCount})` : `បានបើក ${summary.disbursedCount} / ${summary.staffCount} នាក់ (100%)`;
+            if (netEl) netEl.textContent = `$${summary.totalNet.toFixed(2)}`;
+        }
+
+        function renderAll() {
+            const range = typeof getSelectedRange === 'function' ? getSelectedRange() : null;
+            currentPayrollData = calculateStaffPayroll(range);
+
+            const sm = currentPayrollData.summary;
+            const toDate = sm.periodKey.slice(11) > isoDate(new Date()) ? ` · ម៉ោងគិតដល់ថ្ងៃនេះ ${fmtDate(isoDate(new Date()))}` : '';
+            document.getElementById('tableSub').textContent = sm.fullMonth
+                ? `${sm.periodLabel} · ខែពេញ${toDate}`
+                : `${sm.periodLabel} · ${sm.days} ថ្ងៃ · ប្រាក់ខែគោល និងឧបត្ថម្ភគិតតាមថ្ងៃ (${sm.days}/${sm.monthDays})`;
+
+            updatePrintHeader(currentPayrollData.summary);
+            renderKPIs(currentPayrollData.summary);
+            renderTabs(currentPayrollData.summary);
+            renderList();
+        }
+
+        function printTable() {
+            document.body.classList.remove('printing-payslip');
+            document.body.classList.remove('printing-timesheet');
+            window.print();
+        }
+
+        function printCurrentPayslip() {
+            document.body.classList.remove('printing-timesheet');
+            document.body.classList.add('printing-payslip');
+            window.print();
+        }
+
+        function printCurrentTimesheet() {
+            document.body.classList.remove('printing-payslip');
+            document.body.classList.add('printing-timesheet');
+            window.print();
+        }
+
+        window.addEventListener('afterprint', () => {
+            document.body.classList.remove('printing-payslip');
+            document.body.classList.remove('printing-timesheet');
+        });
+
+        /* ===== សកម្មភាពបើកប្រាក់បៀវត្សរ៍ ===== */
+
+        async function disburseSingle(staffId) {
+            const item = currentPayrollData.staffPayrolls.find(p => p.staff.id === staffId);
+            if (!item) return;
+
+            const ok = await showCustomConfirm({
+                title: `បើកប្រាក់បៀវត្សរ៍ ${item.staff.name}`,
+                message: `ទឹកប្រាក់ត្រូវបើកជាក់ស្តែង៖ <strong class="text-slate-800 sm-figure text-xl">$${item.netUSD.toFixed(2)}</strong><br>តាមរយៈ៖ ${item.banking.bankName} (${item.banking.accountNumber})`,
+                confirmText: 'បញ្ជាក់ការបើក',
+                type: 'success'
+            });
+            if (!ok) return;
+
+            recordPayrollDisbursement({
+                staffId: item.staff.id,
+                staffName: item.staff.name,
+                role: item.staff.role,
+                periodKey: currentPayrollData.summary.periodKey,
+                periodLabel: currentPayrollData.summary.periodLabel,
+                baseSalaryUSD: item.baseSalaryUSD,
+                grossUSD: item.grossUSD,
+                deductionsUSD: item.deductionsUSD,
+                netUSD: item.netUSD,
+                method: `${item.banking.bankName} (ផ្ទេរ)`
+            });
+
+            showToast(`បានបើកប្រាក់បៀវត្សរ៍ជូន ${item.staff.name} រួចរាល់`, 'success');
+            renderAll();
+        }
+
+        async function disburseAll() {
+            const pendingList = currentPayrollData.staffPayrolls.filter(p => p.status === 'pending');
+            if (!pendingList.length) {
+                showToast('បុគ្គលិកទាំងអស់បានបើកប្រាក់បៀវត្សរ៍រួចរាល់ហើយ', 'info');
+                return;
+            }
+
+            const totalAmount = pendingList.reduce((sum, p) => sum + p.netUSD, 0);
+            const ok = await showCustomConfirm({
+                title: `បើកប្រាក់បៀវត្សរ៍ទាំងអស់ (${pendingList.length} នាក់)`,
+                message: `ទឹកប្រាក់សរុបត្រូវបើក៖ <strong class="text-slate-800 sm-figure text-xl">$${totalAmount.toFixed(2)}</strong><br>សម្រាប់ចន្លោះកាលបរិច្ឆេទ ${currentPayrollData.summary.periodLabel}`,
+                confirmText: 'អនុម័ត និងបើកទាំងអស់',
+                type: 'success'
+            });
+            if (!ok) return;
+
+            disburseAllPendingPayroll(currentPayrollData.staffPayrolls, currentPayrollData.summary.periodKey, currentPayrollData.summary.periodLabel);
+            showToast(`បានបើកប្រាក់បៀវត្សរ៍ជូនបុគ្គលិកទាំង ${pendingList.length} នាក់រួចរាល់`, 'success');
+            renderAll();
+        }
+
+        /* ===== ប័ណ្ណបើកប្រាក់បៀវត្សរ៍ (Payslip Modal & Print) ===== */
+
+        const payLine = (label, value) => `<div class="flex justify-between gap-3"><span>${label}</span><span class="font-medium text-slate-800 sm-figure whitespace-nowrap">${value}</span></div>`;
+
+        function openPayslip(staffId) {
+            const item = currentPayrollData.staffPayrolls.find(p => p.staff.id === staffId);
+            if (!item) return;
+            selectedStaffPayroll = item;
+
+            const s = item.staff;
+            const khrRate = typeof currentRate === 'function' ? currentRate() : 4100;
+            const netKHR = Math.round(item.netUSD * khrRate / 100) * 100;
+
+            const modal = document.getElementById('payslipModalBackdrop');
+            const body = document.getElementById('payslipBody');
+
+            body.innerHTML = `
+                <!-- ក្បាលប័ណ្ណផ្លូវការ -->
+                <div class="border-b border-slate-200 pb-5">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden flex-shrink-0">
+                                <img src="../../shared/assets/logo-mark-transparent.png" alt="" class="shop-logo w-full h-full object-contain" onerror="this.remove()">
+                            </div>
+                            <div>
+                                <h1 class="shop-name text-xl font-bold text-slate-800"></h1>
+                                <p class="text-xs text-slate-500">ប្រព័ន្ធគ្រប់គ្រងការលក់ និងអាជីវកម្មលក់រាយ</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="inline-block px-3 py-1 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">ប័ណ្ណបើកប្រាក់បៀវត្សរ៍</span>
+                            <p class="sm-td-sub text-slate-400 mt-1 sm-figure">កាលបរិច្ឆេទចេញ៖ ${fmtDate(isoDate(new Date()))}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ព័ត៌មានបុគ្គលិក និងវេនការងារ -->
+                <div class="grid grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 text-sm">
+                    <div>
+                        <p class="sm-td-sub text-slate-400">ឈ្មោះបុគ្គលិក</p>
+                        <p class="font-semibold text-slate-800 text-base mt-0.5">${s.name} <span class="text-xs text-slate-500 font-normal sm-figure">(${item.employeeCode || s.id})</span></p>
+                        <p class="sm-td-sub text-slate-500 mt-1">តួនាទី៖ <strong class="text-slate-700">${ROLE_NAME[item.role]}</strong>${item.phone ? ` · <span class="sm-figure text-slate-500">ទូរស័ព្ទ៖ ${item.phone}</span>` : ''}</p>
+                    </div>
+                    <div>
+                        <p class="sm-td-sub text-slate-400">ព័ត៌មានទូទាត់ប្រាក់</p>
+                        <p class="font-semibold text-slate-800 mt-0.5">${item.banking.bankName}</p>
+                        <p class="sm-td-sub text-slate-600 sm-figure mt-0.5">គណនី៖ ${item.banking.accountNumber} (${item.banking.accountName || s.name})</p>
+                        <p class="sm-td-sub text-slate-400 mt-0.5 sm-figure">ចន្លោះ៖ ${currentPayrollData.summary.periodLabel}${item.tracked ? ` · ម៉ោងពិត ${item.realHours} ម៉ោង ${item.shiftsWorked} វេន` : ''}</p>
+                    </div>
+                </div>
+
+                <!-- តារាងបែងចែកចំណូល និងការកាត់កង (2 ជួរឈរ) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <!-- ជួរខាងឆ្វេង៖ ចំណូល -->
+                    <div class="rounded-2xl border border-slate-200 p-4 space-y-3">
+                        <p class="font-semibold text-slate-800 text-sm border-b border-slate-100 pb-2 flex items-center justify-between">
+                            <span>ប្រាក់ចំណូល និងប្រាក់ខែ</span>
+                            <span class="text-xs text-slate-400">ចំនួន</span>
+                        </p>
+                        <div class="space-y-2 text-sm text-slate-600">
+                            ${payLine(item.share < 1 ? `ប្រាក់ខែគោល (${currentPayrollData.summary.days}/${currentPayrollData.summary.monthDays} ថ្ងៃ)` : 'ប្រាក់ខែគោល', usd(item.regularPay))}
+                            ${item.tracked ? payLine(`ម៉ោងបន្ថែម ${item.otHours} ម៉ោង`, '+' + usd(item.otPay)) : ''}
+                            ${item.tracked ? payLine(`ម៉ោងយប់ ${item.nightHours} ម៉ោង`, '+' + usd(item.nightPay)) : ''}
+                            ${item.tracked && item.dayOffHours ? payLine(`ធ្វើការថ្ងៃឈប់ ${item.dayOffHours} ម៉ោង`, '+' + usd(item.dayOffPay)) : ''}
+                            ${payLine('ឧបត្ថម្ភថ្លៃអាហារ', '+' + usd(item.foodAllowance))}
+                            ${payLine(item.bonusLost ? 'រង្វាន់វត្តមាន (មិនទទួល)' : 'រង្វាន់វត្តមាន', '+' + usd(item.attendanceBonus))}
+                        </div>
+                        <div class="border-t border-slate-200/80 pt-2 flex justify-between font-semibold text-slate-800 text-sm">
+                            <span>ប្រាក់ចំណូលសរុប</span>
+                            <span class="text-slate-800 sm-figure">$${item.grossUSD.toFixed(2)}</span>
+                        </div>
+                    </div>
+
+                    <!-- ជួរខាងស្តាំ៖ ការកាត់កង -->
+                    <div class="rounded-2xl border border-slate-200 p-4 space-y-3">
+                        <p class="font-semibold text-slate-800 text-sm border-b border-slate-100 pb-2 flex items-center justify-between">
+                            <span>ការកាត់កងប្រាក់បៀវត្សរ៍</span>
+                            <span class="text-xs text-slate-400">ចំនួន</span>
+                        </p>
+                        <div class="space-y-2 text-sm text-slate-600">
+                            ${payLine(`អវត្តមាន ${item.absentDays} ថ្ងៃ`, (item.absencePay ? '-' : '') + usd(item.absencePay))}
+                            ${payLine('ភាគទាន ប.ស.ស', '$0.00')}
+                            ${payLine('ពន្ធលើប្រាក់បៀវត្សរ៍', '$0.00')}
+                            ${item.cashShortage ? `<p class="text-[12px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">ខ្វះសាច់ប្រាក់ថត ${usd(item.cashShortage)} · មិនកាត់ រង់ចាំម្ចាស់ហាងសម្រេច</p>` : ''}
+                        </div>
+                        <div class="border-t border-slate-200/80 pt-2 flex justify-between font-semibold text-slate-800 text-sm">
+                            <span>ការកាត់កងសរុប</span>
+                            <span class="${item.deductionsUSD ? 'text-rose-600' : 'text-slate-500'} sm-figure">${item.deductionsUSD ? '-' : ''}${usd(item.deductionsUSD)}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ប្រអប់ប្រាក់បៀវត្សរ៍ជាក់ស្តែង (Net Pay Highlight) -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-700 font-semibold">ប្រាក់ខែត្រូវទទួល</p>
+                        <p class="text-xs text-slate-500 mt-0.5">${item.status === 'disbursed' ? 'បានផ្ទេរ' : 'ត្រូវផ្ទេរ'}តាម ${item.banking.bankName || 'សាច់ប្រាក់'}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-2xl font-bold text-slate-800 sm-figure">$${item.netUSD.toFixed(2)}</p>
+                        <p class="text-xs text-slate-500 font-medium sm-figure">≈ ${netKHR.toLocaleString()} ៛</p>
+                    </div>
+                </div>
+
+                <!-- ហត្ថលេខាត្រួតពិនិត្យ 3 ផ្នែក -->
+                <div class="grid grid-cols-3 gap-4 pt-6 border-t border-slate-200 text-center text-xs text-slate-500">
+                    <div class="space-y-12">
+                        <p class="font-medium text-slate-700">អ្នករៀបចំ</p>
+                        <p class="border-t border-slate-300 pt-1">ហត្ថលេខា និងកាលបរិច្ឆេទ</p>
+                    </div>
+                    <div class="space-y-12">
+                        <p class="font-medium text-slate-700">អ្នកអនុម័ត (ម្ចាស់ហាង)</p>
+                        <p class="border-t border-slate-300 pt-1">ហេង ចាន់ថា</p>
+                    </div>
+                    <div class="space-y-12">
+                        <p class="font-medium text-slate-700">អ្នកទទួលប្រាក់ (បុគ្គលិក)</p>
+                        <p class="border-t border-slate-300 pt-1">${s.name}</p>
+                    </div>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+        }
+
+        function closePayslipModal() {
+            document.getElementById('payslipModalBackdrop').classList.add('hidden');
+        }
+
+        function openTimesheet(staffId) {
+            const item = currentPayrollData.staffPayrolls.find(p => p.staff.id === staffId);
+            if (!item) return;
+            const range = typeof getSelectedRange === 'function' ? getSelectedRange() : null;
+            const shifts = typeof getStaffTimesheet === 'function' ? getStaffTimesheet(staffId, range) : [];
+
+            const modal = document.getElementById('timesheetModalBackdrop');
+            document.getElementById('timesheetAvatar').innerHTML = avatarOf(item.staff, 'w-10 h-10');
+            document.getElementById('timesheetStaffName').textContent = `${item.staff.name} · ${item.employeeCode}`;
+            document.getElementById('timesheetStaffSub').textContent = `${ROLE_NAME[item.role]} · ចន្លោះកាលបរិច្ឆេទ ${currentPayrollData.summary.periodLabel}`;
+
+            const pill = (label, value, tone) => `<div class="p-2.5 rounded-xl border ${TONE_CHIP[tone] || TONE_CHIP.slate}"><p class="text-[12px] opacity-80">${label}</p><p class="font-semibold sm-figure text-base">${value}</p></div>`;
+            document.getElementById('timesheetPills').innerHTML =
+                pill('ម៉ោងពិត', `${item.realHours} ម៉ោង`, 'slate')
+                + pill('វេនបានធ្វើ', `${item.shiftsWorked} វេន`, 'slate')
+                + pill('ម៉ោងបន្ថែម', `${item.otHours} ម៉ោង`, item.otHours ? 'amber' : 'slate')
+                + pill('ម៉ោងយប់', `${item.nightHours} ម៉ោង`, 'slate')
+                + pill('វត្តមាន', item.absentDays ? `អវត្តមាន ${item.absentDays}` : `យឺត ${item.lateCount}`, item.absentDays ? 'rose' : item.lateCount ? 'amber' : 'emerald');
+
+            document.getElementById('timesheetRows').innerHTML = shifts.length ? shifts.map(r => `
+                <tr class="hover:bg-slate-50 transition align-top">
+                    <td class="py-2.5 px-4 whitespace-nowrap">
+                        <span class="sm-figure text-slate-800 font-semibold">${fmtDate(r.date)}</span>
+                        <span class="block text-[12px] text-slate-400">${r.dayName}</span>
+                    </td>
+                    <td class="py-2.5 px-3 whitespace-nowrap">${r.templateName}<span class="block text-[12px] text-slate-400 sm-figure">${r.register}</span></td>
+                    <td class="py-2.5 px-3 sm-figure text-slate-500 whitespace-nowrap">${r.plan}</td>
+                    <td class="py-2.5 px-3 sm-figure text-slate-800 whitespace-nowrap">${r.actual}</td>
+                    <td class="py-2.5 px-3 text-right sm-figure font-semibold ${r.hours ? 'text-slate-800' : 'text-slate-300'} whitespace-nowrap">${r.hours} ម៉ោង</td>
+                    <td class="py-2.5 px-3"><div class="flex flex-wrap gap-1">${r.parts.map(x => chip(x.label, x.tone)).join('')}</div></td>
+                    <td class="py-2.5 px-3 text-right sm-figure whitespace-nowrap ${r.variance < 0 ? 'text-rose-600 font-semibold' : 'text-slate-400'}">${r.variance < 0 ? `-$${Math.abs(r.variance).toFixed(2)}` : r.variance > 0 ? `+$${r.variance.toFixed(2)}` : '—'}</td>
+                    <td class="py-2.5 px-4"><div class="flex flex-wrap gap-1">${r.flags.map(x => chip(x.label, x.tone)).join('') || '<span class="text-slate-300">—</span>'}</div></td>
+                </tr>`).join('')
+                : '<tr><td colspan="8" class="py-8 text-center text-slate-400">គ្មានវេនក្នុងចន្លោះនេះ</td></tr>';
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeTimesheetModal() {
+            document.getElementById('timesheetModalBackdrop').classList.add('hidden');
+        }
+
+        window.onDateRangeApplied = renderAll;
+        window.onThemeChanged = renderAll;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDateRangePicker('dateRange');
+            selectPreset('ខែនេះ');
+            renderAll();
+        });
+    </script>
+</body>
+</html>

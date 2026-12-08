@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - បោះពុម្ពស្លាក</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        .lbl { box-sizing: border-box; background: #fff; color: #000; border: 1px dashed #d4d4d4; border-radius: 6px; overflow: hidden;
+               display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; font-family: 'Kantumruy Pro', sans-serif; }
+        .lbl-roll { width: 50mm; height: 30mm; padding: 1.5mm 2mm; }
+        .lbl-a4 { width: 63.5mm; height: 33.9mm; padding: 2mm 3mm; }
+        .lbl-roll .shop { display: none; }
+        .lbl .nm { font-size: 8.5pt; font-weight: 600; line-height: 1.15; max-height: 2.3em; overflow: hidden; width: 100%; }
+        .lbl .pr { font-size: 11.5pt; font-weight: 700; line-height: 1.1; }
+        .lbl .pr small { font-size: 7.5pt; font-weight: 500; margin-left: 4px; }
+        .lbl .shop { font-size: 6.5pt; color: #545454; line-height: 1; }
+        .lbl svg { max-width: 100%; height: auto; flex-shrink: 0; }
+        .lbl .nm { flex-shrink: 1; }
+        #sheet.roll { display: flex; flex-wrap: wrap; gap: 8px; }
+        #sheet.a4 { display: grid; grid-template-columns: repeat(3, 63.5mm); gap: 0 2.5mm; }
+        @media print {
+            @page { margin: 0; }
+            body * { visibility: hidden !important; }
+            #sheet, #sheet * { visibility: visible !important; }
+            #sheet { position: absolute; left: 0; top: 0; background: #fff; }
+            #sheet.a4 { padding: 13mm 7mm; }
+            #sheet.roll { display: block; }
+            #sheet.roll .lbl { page-break-after: always; }
+            .lbl { border: none; border-radius: 0; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+</head>
+<body id="managerPortal" data-role-root="../.." data-active="stock" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="បោះពុម្ពស្លាក"
+             data-subtitle="ស្លាកបាកូដ និងតម្លៃ សម្រាប់បិទលើទំនិញ ឬធ្នើ"
+             data-back="stock.html"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+            <div class="w-full grid gap-5 xl:grid-cols-3">
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden xl:col-span-1">
+                    <div class="px-5 py-4 border-b border-slate-100">
+                        <h3 class="sm-card-title text-slate-800">ទំនិញ</h3>
+                        <p class="sm-card-sub text-slate-500">ស្វែងរក ហើយកំណត់ចំនួនស្លាក</p>
+                    </div>
+                    <div class="p-4 border-b border-slate-100">
+                        <div class="relative">
+                            <i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input id="search" type="text" oninput="renderResults()" placeholder="ស្វែងរកឈ្មោះ ឬបាកូដ..." class="w-full h-11 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 sm-td focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div id="results" class="mt-2 space-y-1"></div>
+                    </div>
+                    <div id="picked" class="divide-y divide-slate-100"></div>
+                </section>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden xl:col-span-2">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div><h3 class="sm-card-title text-slate-800">មើលមុន</h3><p id="sheetNote" class="sm-card-sub text-slate-500"></p></div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div id="sizePick" class="flex gap-1.5"></div>
+                            <button id="printBtn" type="button" onclick="window.print()" class="sm-badge h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-500 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-print"></i> បោះពុម្ព</button>
+                        </div>
+                    </div>
+                    <div class="p-5 bg-slate-50 overflow-x-auto"><div id="sheet" class="roll"></div><div id="sheetEmpty"></div></div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        /* ស្លាកបាកូដ៖ ក្រដាសរមូរ 50×30 មម (ម៉ាស៊ីនបោះពុម្ពស្លាក) ឬ A4 មួយសន្លឹក 24 ស្លាក (3 × 8)
+           ?sku= ឬ ?skus=a,b · ?stockin=<លេខវិក្កយបត្រ> = ចំនួនស្លាកស្មើចំនួនដែលទើបទទួល · បាកូដ EAN-13 ពេលត្រឹមត្រូវ ក្រៅពីនោះ CODE128 */
+        const q = new URLSearchParams(location.search);
+        const SIZES = [{ id: 'roll', label: 'រមូរ 50×30', note: 'មួយស្លាកក្នុងមួយទំព័រ · ម៉ាស៊ីនបោះពុម្ពស្លាក' }, { id: 'a4', label: 'A4 · 24 ស្លាក', note: 'ក្រដាសស្លាក A4 (3 × 8)' }];
+        let size = (() => { try { return localStorage.getItem('pos_label_size') || 'roll'; } catch (e) { return 'roll'; } })();
+        let picked = [];   // [{ sku, copies }]
+
+        const sellable = () => sellableProducts().filter(p => !isRecipe(p));
+
+        function addSku(sku, copies) {
+            const p = getProduct(sku);
+            if (!p || p.ingredient) return;
+            const x = picked.find(l => l.sku === sku);
+            if (x) x.copies += copies || 1; else picked.push({ sku, copies: copies || 1 });
+        }
+
+        function renderResults() {
+            const term = document.getElementById('search').value.trim().toLowerCase();
+            const host = document.getElementById('results');
+            if (!term) { host.innerHTML = ''; return; }
+            const found = sellable().filter(p => p.name.toLowerCase().includes(term) || (p.barcode || p.sku).includes(term)).slice(0, 6);
+            host.innerHTML = found.length ? found.map(p => `<button type="button" onclick="addSku('${p.sku}'); document.getElementById('search').value=''; renderAll()" class="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-slate-50 text-left">
+                <span class="w-9 h-9 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(p)}</span>
+                <span class="flex-1 min-w-0"><span class="block sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</span><span class="block sm-td-sub text-slate-400 sm-figure">${p.barcode || p.sku} · ${fmtUSD(p.price)}</span></span>
+                <i class="fas fa-plus text-slate-400 text-xs"></i></button>`).join('') : '<p class="sm-td-sub text-slate-500 px-2.5 py-2">រកមិនឃើញ</p>';
+        }
+
+        function setCopies(i, v) { picked[i].copies = Math.max(1, Math.min(200, parseInt(v, 10) || 1)); renderSheet(); }
+
+        function renderPicked() {
+            const host = document.getElementById('picked');
+            host.innerHTML = picked.length ? picked.map((l, i) => {
+                const p = getProduct(l.sku);
+                return `<div class="px-5 py-3 flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(p)}</span>
+                    <span class="flex-1 min-w-0"><span class="block sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</span><span class="block sm-td-sub text-slate-400 sm-figure">${fmtUSD(p.price)}</span></span>
+                    <input type="text" inputmode="numeric" value="${l.copies}" oninput="setCopies(${i}, this.value)" aria-label="ចំនួនស្លាក" class="w-16 h-10 px-2 rounded-xl bg-white border border-slate-200 text-right sm-value font-semibold text-slate-800 focus:outline-none focus:border-blue-500 sm-figure">
+                    <button type="button" onclick="picked.splice(${i}, 1); renderAll()" aria-label="ដកចេញ" class="w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center"><i class="fas fa-xmark"></i></button>
+                </div>`;
+            }).join('') : `<div class="px-5 py-6">${emptyState('fa-tags', 'មិនទាន់ជ្រើសទំនិញ', 'ស្វែងរកខាងលើ ដើម្បីបន្ថែមទំនិញ')}</div>`;
+        }
+
+        function ean13Ok(code) {
+            if (!/^\d{13}$/.test(code)) return false;
+            const d = code.split('').map(Number);
+            const sum = d.slice(0, 12).reduce((n, x, i) => n + x * (i % 2 ? 3 : 1), 0);
+            return (10 - sum % 10) % 10 === d[12];
+        }
+
+        function renderSizes() {
+            document.getElementById('sizePick').innerHTML = SIZES.map(s => `<button type="button" onclick="size='${s.id}'; try { localStorage.setItem('pos_label_size', size); } catch (e) { } renderAll()"
+                class="sm-badge h-10 px-3.5 rounded-xl border transition ${size === s.id ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${s.label}</button>`).join('');
+        }
+
+        function renderSheet() {
+            const sheet = document.getElementById('sheet');
+            const total = picked.reduce((n, l) => n + l.copies, 0);
+            sheet.className = size;
+            document.getElementById('printBtn').disabled = !total;
+            document.getElementById('sheetNote').textContent = total ? `${total} ស្លាក · ${SIZES.find(s => s.id === size).note}${size === 'a4' ? ` · ${Math.ceil(total / 24)} សន្លឹក` : ''}` : 'ជ្រើសទំនិញជាមុន';
+            document.getElementById('sheetEmpty').innerHTML = total ? '' : emptyState('fa-tags', 'គ្មានស្លាកត្រូវបោះពុម្ព', 'បន្ថែមទំនិញពីបញ្ជីខាងឆ្វេង');
+            const rate = fxRate();
+            const shop = MERCHANT.nameKh || '';
+            const html = [];
+            picked.forEach(l => {
+                const p = getProduct(l.sku);
+                const riel = Math.round(p.price * rate / 100) * 100;
+                for (let i = 0; i < l.copies; i++) html.push(`<div class="lbl lbl-${size}">
+                    <div class="shop">${escapeText(shop)}</div>
+                    <div class="nm">${escapeText(p.name)}</div>
+                    <div class="pr">${fmtUSD(p.price)}<small>${fmtKHR(riel)}</small></div>
+                    <svg data-code="${p.barcode || p.sku}"></svg></div>`);
+            });
+            sheet.innerHTML = html.join('');
+            sheet.querySelectorAll('svg[data-code]').forEach(el => {
+                const code = el.dataset.code;
+                try {
+                    JsBarcode(el, code, { format: ean13Ok(code) ? 'EAN13' : 'CODE128', height: 28, width: 1.3, fontSize: 11, margin: 0, textMargin: 0 });
+                } catch (e) {
+                    el.outerHTML = `<div class="sm-figure" style="font-size:9pt">${escapeText(code)}</div>`;
+                }
+            });
+        }
+
+        function renderAll() { renderSizes(); renderPicked(); renderSheet(); }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            (q.get('skus') || q.get('sku') || '').split(',').filter(Boolean).forEach(s => addSku(s, Number(q.get('copies')) || 1));
+            const inv = q.get('stockin');
+            if (inv) storedStockMoves().filter(m => m.type === 'stock_in' && m.ref === inv && m.qty > 0).forEach(m => addSku(m.sku, m.qty));
+            renderAll();
+            if (!picked.length) document.getElementById('search').focus();
+        });
+    </script>
+</body>
+</html>

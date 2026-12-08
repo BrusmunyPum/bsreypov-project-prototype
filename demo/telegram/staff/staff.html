@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - សារបូត Telegram</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { colors: { blue: { 50: '#ecfdf5', 500: '#059669', 600: '#047857', 700: '#065f46' } }, fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] } } } }
+    </script>
+    <style>
+        html, body { height: 100%; }
+        body { font-family: 'Kantumruy Pro', sans-serif; background: #d9dee5; color: #1f2937; }
+        .phone { background: #ffffff; }
+        .tg-head { background: #2b87c8; }
+        .tg-main { background: #2b87c8; }
+        .tg-main:hover { background: #2478b3; }
+        .chat-bg { background: #cdd9c3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='20' r='1.2' fill='%23b3c4a6'/%3E%3C/svg%3E"); }
+        .f-input { width: 100%; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; }
+        .f-input:focus { outline: none; border-color: #2b87c8; box-shadow: 0 0 0 3px rgba(43, 135, 200, .15); }
+        .f-input.is-error { border-color: #fb7185; }
+        .f-err { display: block; min-height: 18px; margin-top: 3px; font-size: 13px; color: #e11d48; }
+        ::-webkit-scrollbar { width: 0; }
+
+    </style>
+</head>
+<body class="flex items-stretch justify-center sm:py-6">
+
+    <div class="flex flex-col w-full sm:max-w-[460px]">
+    <div class="phone flex-1 flex flex-col w-full sm:rounded-[28px] sm:shadow-2xl overflow-hidden min-h-0">
+        <header class="tg-head text-white px-4 h-14 flex items-center gap-3 flex-shrink-0">
+            <a id="back" href="../../index.html" class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center" aria-label="ត្រឡប់ក្រោយ"><i class="fas fa-arrow-left"></i></a>
+            <span class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center"><i class="fas fa-robot"></i></span>
+            <div class="min-w-0 flex-1"><p id="bot" class="text-[15px] font-semibold leading-tight truncate"></p><p id="who" class="text-[12px] text-white/75 truncate"></p></div>
+        </header>
+        <div id="aud" class="flex gap-1.5 overflow-x-auto px-3 py-2 bg-white border-b border-slate-200 flex-shrink-0"></div>
+        <div id="chat" class="chat-bg flex-1 overflow-y-auto min-h-0 px-3 py-3 space-y-2"></div>
+    </div>
+    <p class="text-center text-[12px] text-slate-500 px-6 py-2 hidden sm:block">គំរូបង្ហាញ · ប្រព័ន្ធពិតរត់ក្នុង Telegram ផ្ទាល់ (Mini App និងបូត) · ទិន្នន័យទៅប្រព័ន្ធតែមួយ</p>
+    </div>
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script>
+
+        /* សារពីបូតទៅបុគ្គលិក៖ ការកម្មង់ថ្មី (ចុចទទួលពី Telegram បាន) ស្តុកជិតអស់ សង្ខេបប្រចាំថ្ងៃ ប្រាក់ពីអ្នកដឹកខុស ...
+           ប្រព័ន្ធពិត៖ Telegram Bot API · ប៊ូតុងក្នុងសារ (inline keyboard) · អនុម័តសំណើត្រូវវាយ PIN ក្នុង mini app */
+        let aud = new URLSearchParams(location.search).get('to') || 'branch';
+        function setAud(a) { aud = a; history.replaceState(null, '', `?to=${a}`); render(true); }
+        async function act(kind, id) {
+            const o = opsOnlineById(id);
+            if (!o) return;
+            if (kind === 'accept') { opsAcceptOnline(id); showToast(`បានទទួល ${opsOnlineNo(o)} ពី Telegram`); }
+            else {
+                const reason = await showReasonPrompt({ title: `បដិសេធ ${opsOnlineNo(o)}`, reasons: ['ទំនិញអស់', 'ហួសតំបន់ដឹក', 'ហាងជិតបិទ'], danger: true, confirmText: 'បដិសេធ' });
+                if (!reason) return;
+                opsRejectOnline(id, reason);
+                showToast(`បានបដិសេធ ${opsOnlineNo(o)}`, 'warning');
+            }
+            render(true);
+        }
+        function buttons(m) {
+            const b = (label, onclick) => `<button type="button" onclick="${onclick}" class="flex-1 h-9 rounded-lg bg-white/90 hover:bg-white text-sky-700 text-[13px] font-semibold shadow-sm">${label}</button>`;
+            if (m.kind === 'order_new' && m.ref) {
+                const o = opsOnlineById(m.ref);
+                if (!o) return '';
+                if (o.status === 'pending') return `<div class="flex gap-1.5 mt-1">${b('✅ ទទួល', `act('accept', '${o.id}')`)}${b('❌ បដិសេធ', `act('reject', '${o.id}')`)}${b('មើល', `location.href='../../ops/online/view-order.html?id=${o.id}'`)}</div>`;
+                return `<p class="text-[12px] text-slate-600 mt-1 px-1">→ ${ONLINE_STATUS[o.status].label}${o.timeline[1] && o.timeline[1].by ? ' · ' + opsPersonName(o.timeline[1].by) : ''}</p>`;
+            }
+            if (m.kind === 'approval') return `<div class="flex gap-1.5 mt-1">${b('បើកមើល និងអនុម័ត', "location.href='../../manager/approvals/approvals.html'")}</div>`;
+            return '';
+        }
+        function render(scroll) {
+            const cfg = opsTgConfig();
+            document.getElementById('bot').textContent = cfg.bot;
+            document.getElementById('who').textContent = `${MERCHANT.nameKh} · ${TG_AUDIENCE[aud] || ''}`;
+            const log = opsTgLog();
+            document.getElementById('aud').innerHTML = Object.entries(TG_AUDIENCE).filter(([k]) => k !== 'supplier').map(([k, label]) => {
+                const n = log.filter(m => m.to === k).length;
+                return `<button type="button" onclick="setAud('${k}')" class="h-8 px-3 rounded-full text-[13px] whitespace-nowrap ${aud === k ? 'bg-sky-600 text-white font-semibold' : 'bg-slate-100 text-slate-600'}">${label} <span class="opacity-70 tabular-nums">${n}</span></button>`;
+            }).join('');
+            const msgs = log.filter(m => m.to === aud).slice(0, 60).reverse();
+            let day = '';
+            const chat = document.getElementById('chat');
+            const atBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
+            chat.innerHTML = msgs.map(m => {
+                const d = m.at.slice(0, 10);
+                const sep = d !== day ? `<div class="text-center py-1"><span class="inline-block px-3 py-0.5 rounded-full bg-black/20 text-white text-[12px]">${fmtKhDate(d)}</span></div>` : '';
+                day = d;
+                return `${sep}<div class="max-w-[85%]"><div class="bg-white rounded-2xl rounded-tl-md px-3 py-2 shadow-sm"><p class="text-[14px] leading-relaxed whitespace-pre-line">${escapeText(m.text)}</p>
+                    <p class="text-right text-[11px] text-slate-400 tabular-nums">${fmtTime(m.at)}${m.branchId && typeof branchName === 'function' ? ' · ' + branchName(m.branchId) : ''}</p></div>${buttons(m)}</div>`;
+            }).join('') || '<p class="text-center text-[13px] text-slate-600 py-10">មិនទាន់មានសារ</p>';
+            if (scroll || atBottom) chat.scrollTop = chat.scrollHeight;
+            if (typeof SESSION !== 'undefined' && SESSION && typeof APP_HOME !== 'undefined') document.getElementById('back').href = `../../${APP_HOME}`;
+        }
+        window.addEventListener('storage', () => render());
+        setInterval(() => render(), 4000);
+        document.addEventListener('DOMContentLoaded', () => render(true));
+    </script>
+</body>
+</html>

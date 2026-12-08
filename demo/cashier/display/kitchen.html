@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - អេក្រង់ផ្ទះបាយ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { colors: { blue: { 500: '#059669', 600: '#047857', 700: '#065f46' } }, fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] } } } }
+    </script>
+    <style>
+        html, body { height: 100%; }
+        body { background: #0f0f0f; color: #e7e7e7; font-family: 'Kantumruy Pro', sans-serif; }
+        ::-webkit-scrollbar { display: none; }
+        .col { background: #171717; border: 1px solid #262626; }
+        .ticket { background: #1f1f1f; border: 1px solid #333; }
+        .ticket.late { border-color: #d97706; }
+        .ticket.very-late { border-color: #e11d48; }
+    </style>
+</head>
+<body data-role-root="../.." class="flex flex-col">
+    <header class="h-[64px] px-5 flex items-center gap-4 border-b border-[#262626] flex-shrink-0">
+        <a id="backLink" href="../../index.html" class="w-10 h-10 rounded-xl border border-[#333] text-slate-300 hover:bg-[#262626] flex items-center justify-center" aria-label="ផ្ទាំងកម្មវិធី" title="ផ្ទាំងកម្មវិធី"><i class="fas fa-table-cells text-[15px]"></i></a>
+        <div class="min-w-0"><p class="text-[17px] font-semibold text-white leading-tight">អេក្រង់ផ្ទះបាយ</p><p id="shopLine" class="text-[13px] text-neutral-400 truncate"></p></div>
+        <div id="stations" class="flex gap-1.5 ml-4"></div>
+        <div class="ml-auto flex items-center gap-5">
+            <span id="counts" class="text-[14px] text-neutral-400"></span>
+            <span id="clock" class="text-[22px] font-semibold text-white tabular-nums"></span>
+        </div>
+    </header>
+    <main class="flex-1 min-h-0 grid grid-cols-3 gap-3 p-3">
+        <section class="col rounded-2xl flex flex-col min-h-0"><h2 class="px-4 py-3 text-[15px] font-semibold text-neutral-300 border-b border-[#262626]">ថ្មី <span id="nNew" class="text-neutral-500"></span></h2><div id="colNew" class="flex-1 overflow-y-auto p-3 space-y-3"></div></section>
+        <section class="col rounded-2xl flex flex-col min-h-0"><h2 class="px-4 py-3 text-[15px] font-semibold text-neutral-300 border-b border-[#262626]">កំពុងធ្វើ <span id="nCooking" class="text-neutral-500"></span></h2><div id="colCooking" class="flex-1 overflow-y-auto p-3 space-y-3"></div></section>
+        <section class="col rounded-2xl flex flex-col min-h-0"><h2 class="px-4 py-3 text-[15px] font-semibold text-neutral-300 border-b border-[#262626]">រួចរាល់ · រង់ចាំយក <span id="nReady" class="text-neutral-500"></span></h2><div id="colReady" class="flex-1 overflow-y-auto p-3 space-y-3"></div></section>
+    </main>
+    <footer class="px-5 py-2 text-[12.5px] text-neutral-500 border-t border-[#262626] flex-shrink-0">ចុចប៊ូតុងដើម្បីប្តូរស្ថានភាព · ម្ហូបលើស 10 នាទី = លឿង · លើស 20 នាទី = ក្រហម · ប្រព័ន្ធពិត៖ ធ្វើបច្ចុប្បន្នភាពភ្លាមៗតាម WebSocket</footer>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script>
+        /* អេក្រង់ផ្ទះបាយ (KDS)៖ សំបុត្រពីតុ បញ្ជរ និងការកម្មង់អនឡាញ · តាមស្ថានីយ (ផ្ទះបាយ · បារភេសជ្ជៈ)
+           ការលក់នៅបញ្ជរ (បង់មុន) ការបញ្ជូនពីតុ និងការទទួលការកម្មង់អនឡាញ បង្កើតសំបុត្រដោយស្វ័យប្រវត្ត */
+        let station = new URLSearchParams(location.search).get('station') || '';
+        const SRC_ICON = { table: 'fa-chair', counter: 'fa-cash-register', online: 'fa-paper-plane' };
+
+        function card(t) {
+            const mins = opsMinutesSince(t.at);
+            const late = t.status !== 'ready' && mins >= 20 ? 'very-late' : t.status !== 'ready' && mins >= 10 ? 'late' : '';
+            const st = TICKET_STATUS[t.status];
+            return `<div class="ticket ${late} rounded-xl overflow-hidden">
+                <div class="px-3.5 py-2.5 flex items-center gap-2 border-b border-[#333]">
+                    <span class="text-[18px] font-bold text-white tabular-nums">#${t.no}</span>
+                    <span class="text-[14px] text-neutral-300 truncate"><i class="fas ${SRC_ICON[t.source.type] || 'fa-receipt'} mr-1 text-neutral-500"></i>${opsEsc(t.source.label)}</span>
+                    <span class="ml-auto text-[13px] tabular-nums ${late === 'very-late' ? 'text-rose-400 font-semibold' : late ? 'text-amber-400 font-semibold' : 'text-neutral-400'}">${mins} នាទី</span>
+                </div>
+                ${!station ? `<p class="px-3.5 pt-2 text-[12px] text-neutral-500"><i class="fas ${KITCHEN_STATIONS[t.station].icon} mr-1"></i>${KITCHEN_STATIONS[t.station].label}</p>` : ''}
+                <div class="px-3.5 py-2 space-y-1.5">${t.items.map(l => { const p = getProduct(l.sku) || { name: l.sku }; return `<div class="${l.cancelled ? 'line-through text-neutral-600' : ''}">
+                    <p class="text-[16px] ${l.cancelled ? '' : 'text-white'}"><span class="font-bold tabular-nums">${l.qty}×</span> ${opsEsc(p.name)}</p>
+                    ${l.note ? `<p class="text-[13.5px] ${l.cancelled ? '' : 'text-amber-300'}">${opsEsc(l.note)}</p>` : ''}</div>`; }).join('')}</div>
+                <div class="px-3 pb-3 flex gap-2">
+                    ${st.next ? `<button type="button" onclick="bump('${t.id}')" class="flex-1 h-11 rounded-lg ${t.status === 'cooking' ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-[#2a2a2a] hover:bg-[#333] text-white'} font-semibold text-[15px]">${st.action}</button>` : ''}
+                    ${t.status !== 'new' ? `<button type="button" onclick="recall('${t.id}')" class="w-11 h-11 rounded-lg bg-[#2a2a2a] hover:bg-[#333] text-neutral-400" aria-label="ត្រឡប់ក្រោយ"><i class="fas fa-rotate-left"></i></button>` : ''}
+                </div></div>`;
+        }
+        function render() {
+            const q = opsKitchenQueue(station);
+            const by = s => q.filter(t => t.status === s);
+            [['new', 'colNew', 'nNew'], ['cooking', 'colCooking', 'nCooking'], ['ready', 'colReady', 'nReady']].forEach(([s, col, n]) => {
+                const list = by(s);
+                document.getElementById(col).innerHTML = list.map(card).join('') || '<p class="text-center text-neutral-600 text-[14px] py-10">គ្មាន</p>';
+                document.getElementById(n).textContent = list.length ? `· ${list.length}` : '';
+            });
+            const all = opsKitchenQueue();
+            document.getElementById('stations').innerHTML = [['', 'ទាំងអស់']].concat(Object.entries(KITCHEN_STATIONS).map(([k, v]) => [k, v.label])).map(([k, label]) => {
+                const n = all.filter(t => !k || t.station === k).length;
+                return `<button type="button" onclick="station='${k}'; render()" class="h-10 px-4 rounded-xl text-[14px] font-semibold ${station === k ? 'bg-white text-black' : 'bg-[#1f1f1f] text-neutral-300 hover:bg-[#2a2a2a]'}">${label} <span class="${station === k ? 'text-neutral-500' : 'text-neutral-500'}">${n}</span></button>`;
+            }).join('');
+            const late = opsKitchenLateCount();
+            document.getElementById('counts').innerHTML = late ? `<span class="text-amber-400 font-semibold">យឺត ${late}</span>` : 'ទាន់ពេលទាំងអស់';
+        }
+        function bump(id) { opsBumpTicket(id); render(); }
+        function recall(id) { opsRecallTicket(id); render(); }
+        function tick() { const d = new Date(); document.getElementById('clock').textContent = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
+        window.addEventListener('storage', render);
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!SESSION) { location.replace(`../../index.html?next=${encodeURIComponent('cashier/display/kitchen.html')}`); return; }
+            document.getElementById('shopLine').textContent = `${MERCHANT.nameKh} · ${typeof branchName === 'function' ? branchName(ACTIVE_BRANCH_ID) : ''}`;
+            const role = roleOf(SESSION.userId);
+            document.getElementById('backLink').href = `../../${APP_HOME}`;
+            if (!opsBranchCfg().kitchen) document.querySelector('main').innerHTML = '<p class="col-span-3 text-center text-neutral-400 py-20">សាខានេះមិនប្រើអេក្រង់ផ្ទះបាយ · ម្ចាស់ហាងបើកនៅ «ប្រភេទអាជីវកម្ម និងទីតាំង»</p>';
+            else { render(); setInterval(render, 15000); }
+            tick(); setInterval(tick, 10000);
+        });
+    </script>
+</body>
+</html>

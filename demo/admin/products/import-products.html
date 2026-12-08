@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - នាំចូលទំនិញ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+        .form-card { background: #ffffff; }
+        html.dark .form-card { background: #171717; border-color: #292929 !important; }
+        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
+        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
+        .f-input.is-error { border-color: #fb7185; }
+        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
+        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    </style>
+</head>
+<body id="adminPortal" data-role-root="../.." data-active="products" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="នាំចូលទំនិញ"
+             data-subtitle="បញ្ចូលទំនិញច្រើនមុខក្នុងពេលតែមួយ ពីឯកសារ Excel ឬ Google Sheets" data-back="products.html"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+            <div class="w-full grid gap-5 xl:grid-cols-3">
+                <div class="xl:col-span-2 space-y-5">
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">1. ទាញយកគំរូ</h3><p class="sm-card-sub text-slate-500">បំពេញមួយជួរក្នុងមួយទំនិញ · ជួរទីមួយជាចំណងជើង</p></div>
+                        <div class="px-5 py-4 flex flex-wrap items-center gap-3">
+                            <button type="button" onclick="downloadTemplate()" class="sm-badge h-11 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold inline-flex items-center gap-2"><i class="fas fa-file-arrow-down text-slate-400"></i> ទាញយកឯកសារគំរូ</button>
+                            <p class="sm-td-sub text-slate-500">ជួរឈរ៖ <span id="colList"></span></p>
+                        </div>
+                    </section>
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">2. ជ្រើសឯកសារ ឬបិទភ្ជាប់</h3><p class="sm-card-sub text-slate-500">ឯកសារ CSV · ឬចម្លងជួរពី Excel ហើយបិទភ្ជាប់ខាងក្រោម</p></div>
+                        <div class="px-5 py-4 space-y-3">
+                            <label class="flex items-center justify-center gap-2 h-12 rounded-xl border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50 cursor-pointer sm-td font-semibold">
+                                <i class="fas fa-file-csv text-slate-400"></i> <span id="fileLabel">ជ្រើសឯកសារ CSV</span>
+                                <input id="file" type="file" accept=".csv,.txt,text/csv" class="hidden" onchange="readFile(this.files[0])">
+                            </label>
+                            <textarea id="paste" rows="5" oninput="parseText(this.value)" placeholder="បិទភ្ជាប់ជួរពី Excel នៅទីនេះ..." class="w-full px-3.5 py-3 rounded-xl border border-slate-300 bg-white sm-td focus:outline-none focus:border-blue-500"></textarea>
+                        </div>
+                    </section>
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2"><div><h3 class="sm-card-title text-slate-800">3. ពិនិត្យ</h3><p class="sm-card-sub text-slate-500">ជួរខុសមិនត្រូវបានបញ្ចូលទេ · កែក្នុងឯកសារ ហើយជ្រើសម្តងទៀត</p></div><span id="rowCount" class="sm-td-sub text-slate-500"></span></div>
+                        <div id="preview"></div>
+                    </section>
+                </div>
+                <div class="space-y-5">
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">សង្ខេប</h3></div>
+                        <div id="summary" class="px-5 py-4 space-y-2.5"></div>
+                    </section>
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm px-5 py-4">
+                        <button id="importBtn" type="button" onclick="doImport()" disabled class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-500 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-file-import"></i> <span id="importLabel">នាំចូល</span></button>
+                        <p id="importNote" class="sm-td-sub text-slate-500 mt-2 text-center"></p>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/admin-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        /* នាំចូលទំនិញពី CSV ឬការបិទភ្ជាប់ពី Excel (ផ្ទាំងបំបែកដោយ tab) — ទំព័រពេញ (.ai/ui-rules §2)
+           ទំនិញថ្មីរក្សាក្នុង pos_products ដូចទំព័របន្ថែមទំនិញ · ថ្លៃដើម setCost · ស្តុកដំបូង = ការរាប់នៃសាខាដែលកំពុងប្រើ */
+        const COLS = [
+            { key: 'name', label: 'ឈ្មោះ', need: true, eg: 'ទឹកសុទ្ធ 500 មីលីលីត្រ' },
+            { key: 'category', label: 'ប្រភេទ', need: true, eg: '' },
+            { key: 'unit', label: 'ឯកតា', need: true, eg: 'ដប' },
+            { key: 'price', label: 'តម្លៃលក់', need: true, eg: '0.50' },
+            { key: 'cost', label: 'ថ្លៃដើម', eg: '0.30' },
+            { key: 'qty', label: 'ស្តុក', eg: '48' },
+            { key: 'barcode', label: 'បាកូដ', eg: '' },
+            { key: 'packUnit', label: 'កេស', eg: 'កេស' },
+            { key: 'packQty', label: 'ចំនួនក្នុងកេស', eg: '24' }
+        ];
+        const SALE_CATS = CATEGORIES.filter(c => c.id !== 'all');
+        let rows = [];
+
+        function csvLine(cells) { return cells.map(c => /[",\n]/.test(c) ? `"${String(c).replace(/"/g, '""')}"` : c).join(','); }
+
+        // BOM ឱ្យ Excel អានអក្សរខ្មែរត្រឹមត្រូវ
+        function downloadTemplate() {
+            const cat = (SALE_CATS.find(c => c.id !== 'ingredient') || { label: '' }).label;
+            const text = '﻿' + [COLS.map(c => c.label), COLS.map(c => c.key === 'category' ? cat : c.eg)].map(csvLine).join('\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+            a.download = 'ទំនិញ.csv';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }
+
+        /* CSV ឬ tab · គាំទ្រ "..." ដែលមានក្បៀស ឬបន្ទាត់ថ្មី */
+        function parseDelimited(text) {
+            text = text.replace(/^﻿/, '');
+            const first = text.split('\n')[0] || '';
+            const sep = first.includes('\t') ? '\t' : ',';
+            const out = [];
+            let row = [], cell = '', quoted = false;
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (quoted) {
+                    if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+                    else if (ch === '"') quoted = false;
+                    else cell += ch;
+                } else if (ch === '"' && cell === '') quoted = true;
+                else if (ch === sep) { row.push(cell); cell = ''; }
+                else if (ch === '\n' || ch === '\r') {
+                    if (ch === '\r' && text[i + 1] === '\n') i++;
+                    row.push(cell); cell = '';
+                    if (row.some(c => c.trim())) out.push(row);
+                    row = [];
+                } else cell += ch;
+            }
+            row.push(cell);
+            if (row.some(c => c.trim())) out.push(row);
+            return out.map(r => r.map(c => c.trim()));
+        }
+
+        function readFile(f) {
+            if (!f) return;
+            document.getElementById('fileLabel').textContent = f.name;
+            const rd = new FileReader();
+            rd.onload = () => { document.getElementById('paste').value = ''; parseText(String(rd.result)); };
+            rd.readAsText(f, 'utf-8');
+        }
+
+        const num = v => { const n = Number(String(v || '').replace(/[$,\s៛]/g, '')); return String(v || '').trim() === '' ? null : isFinite(n) ? n : NaN; };
+        const findCat = v => { const t = String(v || '').trim().toLowerCase(); return SALE_CATS.concat([INGREDIENT_CATEGORY]).find(c => c.label.toLowerCase() === t || c.id === t); };
+
+        function nextCode(used) {
+            let n = Math.max(1000, ...PRODUCTS.concat([...used].map(sku => ({ sku }))).filter(p => /^8801\d{3}$/.test(p.sku)).map(p => Number(p.sku.slice(3))));
+            let code;
+            do { code = `880${++n}`; } while (used.has(code) || PRODUCTS.some(p => p.sku === code));
+            return code;
+        }
+
+        function parseText(text) {
+            const table = parseDelimited(text || '');
+            if (!table.length) { rows = []; renderAll(); return; }
+            // ជួរចំណងជើង៖ ផ្គូផ្គងតាមឈ្មោះជួរឈរ · គ្មានចំណងជើង = តាមលំដាប់គំរូ
+            const head = table[0].map(h => h.toLowerCase());
+            const hasHead = COLS.some(c => head.includes(c.label.toLowerCase()));
+            const idx = {};
+            COLS.forEach((c, i) => { const at = head.indexOf(c.label.toLowerCase()); idx[c.key] = hasHead ? at : i; });
+            const body = hasHead ? table.slice(1) : table;
+            const usedCodes = new Set();
+            const usedNames = new Set();
+            rows = body.map((r, i) => {
+                const get = k => idx[k] >= 0 ? (r[idx[k]] || '') : '';
+                const cat = findCat(get('category'));
+                const ingredient = cat && cat.id === 'ingredient';
+                const x = { line: i + (hasHead ? 2 : 1), name: get('name'), catLabel: get('category'), cat: cat ? cat.id : '', unit: get('unit'),
+                    priceRaw: get('price'), costRaw: get('cost'), qtyRaw: get('qty'), price: ingredient ? 0 : num(get('price')), cost: num(get('cost')), qty: num(get('qty')), barcode: get('barcode').replace(/\s/g, ''),
+                    packUnit: get('packUnit'), packQty: num(get('packQty')), ingredient, errors: [] };
+                const e = x.errors;
+                if (x.name.length < 2) e.push('គ្មានឈ្មោះ');
+                else if (PRODUCTS.some(p => p.name === x.name) || usedNames.has(x.name)) e.push('មានឈ្មោះនេះរួចហើយ');
+                if (!cat) e.push(x.catLabel ? `រកមិនឃើញប្រភេទ «${x.catLabel}»` : 'គ្មានប្រភេទ');
+                if (!x.unit) e.push('គ្មានឯកតា');
+                if (!ingredient && !(x.price > 0)) e.push('តម្លៃលក់មិនត្រឹមត្រូវ');
+                if (x.cost != null && !(x.cost >= 0)) e.push('ថ្លៃដើមមិនត្រឹមត្រូវ');
+                if (x.qty != null && !(Number.isInteger(x.qty) && x.qty >= 0)) e.push('ស្តុកត្រូវជាលេខគត់');
+                if (x.packQty != null && !(Number.isInteger(x.packQty) && x.packQty > 1)) e.push('ចំនួនក្នុងកេសត្រូវ 2 ឡើងទៅ');
+                if (x.barcode && !/^\d{6,14}$/.test(x.barcode)) e.push('បាកូដត្រូវជាលេខ 6 ដល់ 14 ខ្ទង់');
+                else if (x.barcode && (PRODUCTS.some(p => p.sku === x.barcode || p.barcode === x.barcode) || usedCodes.has(x.barcode))) e.push('បាកូដនេះមានរួចហើយ');
+                if (!e.length) { x.code = x.barcode || nextCode(usedCodes); usedCodes.add(x.code); usedNames.add(x.name); }
+                return x;
+            });
+            renderAll();
+        }
+
+        function renderPreview() {
+            const host = document.getElementById('preview');
+            const bad = rows.filter(r => r.errors.length).length;
+            document.getElementById('rowCount').textContent = rows.length ? `${rows.length} ជួរ${bad ? ` · ខុស ${bad}` : ''}` : '';
+            if (!rows.length) { host.innerHTML = `<div class="px-5 py-8">${emptyState('fa-table', 'មិនទាន់មានទិន្នន័យ', 'ជ្រើសឯកសារ ឬបិទភ្ជាប់ជួរពី Excel')}</div>`; return; }
+            const cell = v => v == null || v === '' ? '<span class="text-slate-400">—</span>' : escapeText(String(v));
+            host.innerHTML = `<div class="overflow-x-auto"><table class="w-full min-w-[720px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
+                <th class="sm-th py-2.5 px-4 text-left text-slate-500 w-12">ជួរ</th>
+                <th class="sm-th py-2.5 px-3 text-left text-slate-500">ទំនិញ</th>
+                <th class="sm-th py-2.5 px-3 text-right text-slate-500">តម្លៃលក់</th>
+                <th class="sm-th py-2.5 px-3 text-right text-slate-500">ថ្លៃដើម</th>
+                <th class="sm-th py-2.5 px-3 text-right text-slate-500">ស្តុក</th>
+                <th class="sm-th py-2.5 px-4 text-left text-slate-500">បាកូដ</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">${rows.map(r => `<tr class="${r.errors.length ? 'bg-rose-50/40' : ''}">
+                    <td class="py-2.5 px-4 sm-td sm-figure text-slate-400">${r.line}</td>
+                    <td class="py-2.5 px-3"><span class="block sm-td font-medium text-slate-800">${cell(r.name)}</span>
+                        <span class="block sm-td-sub ${r.errors.length ? 'text-rose-600' : 'text-slate-400'}">${r.errors.length ? r.errors.join(' · ') : `${escapeText(categoryLabel(r.cat) !== '—' ? categoryLabel(r.cat) : INGREDIENT_CATEGORY.label)} · ${escapeText(r.unit)}${r.packQty > 1 ? ` · 1 ${escapeText(r.packUnit || 'កេស')} = ${r.packQty}` : ''}`}</span></td>
+                    <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-700">${r.ingredient ? '<span class="text-slate-400">មិនលក់</span>' : r.price > 0 ? fmtUSD(r.price) : cell(r.priceRaw)}</td>
+                    <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${r.cost >= 0 && r.cost != null ? `$${Number(r.cost.toFixed(4))}` : cell(r.costRaw)}</td>
+                    <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${cell(r.qtyRaw)}</td>
+                    <td class="py-2.5 px-4 sm-td sm-figure text-slate-500">${r.code ? (r.barcode ? r.code : `${r.code} <span class="sm-td-sub text-slate-400">ថ្មី</span>`) : cell(r.barcode)}</td>
+                </tr>`).join('')}</tbody></table></div>`;
+        }
+
+        function renderSummary() {
+            const ok = rows.filter(r => !r.errors.length);
+            const bad = rows.length - ok.length;
+            const row = (k, v, tone) => `<div class="flex items-center justify-between gap-3"><span class="sm-td text-slate-500">${k}</span><span class="sm-td sm-figure font-semibold ${tone || 'text-slate-800'}">${v}</span></div>`;
+            document.getElementById('summary').innerHTML = row('ត្រូវបញ្ចូល', `${ok.length} មុខ`)
+                + row('ជួរខុស', `${bad}`, bad ? 'text-rose-600' : '')
+                + row('ស្តុកដំបូង', `${ok.filter(r => r.qty > 0).length} មុខ`)
+                + (shopBranches().length > 1 ? `<p class="sm-td-sub text-slate-500">ស្តុកសម្រាប់ ${escapeText(MERCHANT.branch || '')} · សាខាផ្សេងចាប់ផ្តើមពី 0</p>` : '');
+            const btn = document.getElementById('importBtn');
+            btn.disabled = !ok.length;
+            document.getElementById('importLabel').textContent = ok.length ? `នាំចូល ${ok.length} មុខ` : 'នាំចូល';
+            document.getElementById('importNote').textContent = !rows.length ? 'ជ្រើសឯកសារជាមុន' : !ok.length ? 'គ្មានជួរត្រឹមត្រូវ · កែជួរខុសក្នុងឯកសារ' : bad ? `ជួរខុស ${bad} នឹងរំលង` : '';
+        }
+
+        function renderAll() { renderPreview(); renderSummary(); }
+
+        function doImport() {
+            const ok = rows.filter(r => !r.errors.length);
+            if (!ok.length) return;
+            const at = isoLocal(new Date());
+            const products = ok.map(r => Object.assign({ sku: r.code, barcode: r.code, name: r.name, category: r.cat, price: r.price, unit: r.unit, opening: 0,
+                icon: r.ingredient ? 'fa-flask' : (CATEGORIES.find(c => c.id === r.cat) || {}).icon || 'fa-box', tone: 'slate', addedAt: at },
+                r.ingredient ? { ingredient: true } : {}, r.packQty > 1 ? { packUnit: r.packUnit || 'កេស', packQty: r.packQty } : {}));
+            posWrite(PRODUCTS_KEY, (posRead(PRODUCTS_KEY, []) || []).concat(products));
+            ok.forEach(r => { if (r.cost != null) setCost(r.code, r.cost, `នាំចូលទំនិញ ${r.name} · ថ្លៃដើម $${Number(r.cost.toFixed(4))}`); });
+            saveStockMoves(ok.filter(r => r.qty > 0).map(r => stockMove({ type: 'count', sku: r.code, qty: r.qty, note: 'ស្តុកដំបូងពេលនាំចូលទំនិញ' })));
+            adminLog('catalog', `នាំចូលទំនិញ ${ok.length} មុខពីឯកសារ`);
+            flashToast(`បាននាំចូល ${ok.length} មុខ · អ្នកគិតលុយលក់បានភ្លាម`);
+            location.href = 'products.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('colList').innerHTML = COLS.map(c => c.need ? `<b class="font-semibold text-slate-700">${c.label}</b>` : c.label).join(' · ');
+            renderAll();
+        });
+    </script>
+</body>
+</html>

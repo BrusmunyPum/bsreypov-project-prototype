@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ទំនិញ និងតម្លៃ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+</head>
+<body id="adminPortal" data-role-root="../.." data-active="products" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="ទំនិញ និងតម្លៃ"
+             data-subtitle="តម្លៃលក់ ថ្លៃដើម និងអត្រាចំណេញក្នុងមួយទំនិញ"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+
+            <div class="w-full space-y-5">
+                <div id="kpiRow" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up"></div>
+                <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                    <div id="catTabs" class="flex flex-wrap gap-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:w-full"></div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <label class="relative flex-1 sm:w-[240px]">
+                        <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input id="search" oninput="renderList()" type="text" placeholder="ស្វែងរកឈ្មោះ ឬលេខកូដ"
+                            class="sm-td w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none">
+                    </label>
+                    <button onclick="location.href='import-products.html'" type="button" aria-label="នាំចូល" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-file-import text-slate-400"></i><span class="max-md:hidden">នាំចូល</span></button>
+                    <button onclick="location.href='create-product.html'" type="button" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> បន្ថែមទំនិញ</button>
+                    </div>
+                </div>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="max-md:hidden overflow-x-auto"><table class="w-full">
+                        <thead><tr class="border-b border-slate-100 bg-slate-50/60">
+                            <th class="sm-th py-2.5 px-5 text-left text-slate-500">ទំនិញ</th>
+                            <th class="sm-th py-2.5 px-3 text-right text-slate-500">តម្លៃលក់</th>
+                            <th class="sm-th py-2.5 px-3 text-right text-slate-500">ថ្លៃដើមមធ្យម</th>
+                            <th class="sm-th py-2.5 px-3 text-right text-slate-500">ចំណេញ/ឯកតា</th>
+                            <th class="sm-th py-2.5 px-3 text-left text-slate-500 w-[14%]">អត្រាចំណេញ</th>
+                            <th class="sm-th py-2.5 px-3 text-right text-slate-500">ក្នុងស្តុក</th>
+                            <th class="sm-th py-2.5 px-3 text-right text-slate-500">អប្បបរមា</th>
+                            <th class="sm-th py-2.5 px-3 text-right text-slate-500">ស្នើទិញ</th>
+                            <th class="sm-th py-2.5 px-3 text-right text-slate-500">លក់ 14 ថ្ងៃ</th>
+                            <th class="sm-th py-2.5 px-5 w-16"></th>
+                        </tr></thead>
+                        <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+                    </table></div>
+                    <div id="cards" class="md:hidden divide-y divide-slate-100"></div>
+                    <div id="empty" class="hidden"></div>
+                    <div id="pager" data-pager="products"></div>
+                </section>
+                <p class="sm-td-sub text-slate-500 px-1"><i class="fas fa-circle-info mr-1 text-slate-400"></i>តម្លៃលក់រួមអាករ 10% · ថ្លៃដើមមិនរួមអាករ · ការប្តូរតម្លៃមានប្រសិទ្ធភាពលើការលក់បន្ទាប់ វិក្កយបត្រចាស់រក្សាតម្លៃដើមរបស់វា</p>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/admin-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+
+        /* ទំនិញ តម្លៃ និងថ្លៃដើម (ឯកសាររចនាលេខ 03 ផ្នែក 6) — អ្នកគ្រប់គ្រង និងអ្នកគិតលុយមិនឃើញថ្លៃដើមទេ */
+
+        let cat = 'all';
+        const LOW = 20;
+
+        /* ចំនួនលក់ និងប្រាក់ចំណេញ 14 ថ្ងៃ ក្នុងមួយទំនិញ */
+        const SOLD = {};
+        mgrAllSales().forEach(s => {
+            if (isVoided(s)) return;
+            const keep = 1 - (Number(s.discountPercent) || 0) / 100;
+            s.items.forEach(l => {
+                const q = l.qty - returnedQty(s, l);
+                if (q <= 0) return;
+                const x = SOLD[l.sku] = SOLD[l.sku] || { qty: 0, net: 0, cost: 0 };
+                x.qty += q;
+                x.net += exVat(linePrice(l) * q * keep);
+                x.cost += costAt(l.sku, s.time) * q;
+                // គ្រឿងផ្សំ៖ ចំនួនដែលភេសជ្ជៈបានប្រើ
+                if (isRecipe(getProduct(l.sku))) expandLine(l.sku, q).forEach(g => { const y = SOLD[g.sku] = SOLD[g.sku] || { qty: 0, net: 0, cost: 0 }; y.qty += g.qty; });
+            });
+        });
+
+        // ថ្លៃដើមគ្រឿងផ្សំក្នុងមួយក្រាម/មីលីលីត្រ តូចជាង 1 សេន → បង្ហាញខ្ទង់ទសភាគបន្ថែម
+        const fmtUnitCost = n => n > 0 && n < 0.1 ? `$${Number(n.toFixed(4))}` : fmtUSD(n);
+        const HAS_ING = PRODUCTS.some(p => p.ingredient);
+
+        function profitPer(p) {
+            return exVat(p.price) - costOf(p.sku);
+        }
+
+        function marginTone(m) {
+            return m < LOW ? 'text-rose-600' : m < 25 ? 'text-amber-700' : 'text-slate-700';
+        }
+
+        function marginCell(p) {
+            const m = marginOf(p);
+            const bar = m < LOW ? 'bg-rose-500' : m < 25 ? 'bg-amber-500' : 'bg-slate-300';
+            return `<div class="flex items-center gap-2.5"><div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ${bar}" style="width:${Math.min(Math.max(m, 0), 60) / 60 * 100}%"></div></div>
+                <span class="sm-td-strong sm-figure w-12 text-right ${marginTone(m)}">${m.toFixed(0)}%</span></div>`;
+        }
+
+        function priceCell(p) {
+            const changed = p.basePrice != null && Math.abs(p.price - p.basePrice) > 0.001;
+            return `<span class="sm-td-strong sm-figure text-slate-800">${fmtUSD(p.price)}</span>${changed ? `<span class="block sm-td-sub text-slate-400 sm-figure line-through">${fmtUSD(p.basePrice)}</span>` : ''}`;
+        }
+
+        function menuItem(icon, label, act, sku, danger) {
+            return `<button type="button" onclick="closeAllFloatingDropdowns(); ${act}('${sku}')" class="sm-row-menu-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl ${danger ? 'text-rose-600 hover:bg-rose-50' : 'text-slate-700 hover:bg-slate-50'}">
+                <span class="w-7 h-7 rounded-lg ${danger ? 'bg-rose-50' : 'bg-slate-100 text-slate-600'} flex items-center justify-center"><i class="fas ${icon} text-[11px]"></i></span>${label}</button>`;
+        }
+
+        // គ្រឿងផ្សំ៖ គ្មានតម្លៃលក់ · ទំនិញមានរូបមន្ត៖ ថ្លៃដើម និងស្តុកមកពីគ្រឿងផ្សំ
+        function menu(p, mid) {
+            const items = p.ingredient
+                ? [menuItem('fa-truck-ramp-box', 'កែថ្លៃដើម', 'editCost', p.sku), menuItem('fa-boxes-stacked', 'កែដែនស្តុក និងកេស', 'editStockLevels', p.sku)]
+                : isRecipe(p)
+                    ? [menuItem('fa-tag', 'ប្តូរតម្លៃលក់', 'editPrice', p.sku), menuItem('fa-mug-hot', 'កែរូបមន្ត', 'openRecipe', p.sku)]
+                    : [menuItem('fa-tag', 'ប្តូរតម្លៃលក់', 'editPrice', p.sku), menuItem('fa-truck-ramp-box', 'កែថ្លៃដើម', 'editCost', p.sku), menuItem('fa-boxes-stacked', 'កែដែនស្តុក និងកេស', 'editStockLevels', p.sku)]
+                        .concat(HAS_ING ? [menuItem('fa-mug-hot', 'ធ្វើពីគ្រឿងផ្សំ', 'openRecipe', p.sku)] : []);
+            const pause = p.ingredient
+                ? (p.active === false ? menuItem('fa-circle-play', 'ប្រើវិញ', 'toggleActive', p.sku) : menuItem('fa-circle-pause', 'ឈប់ប្រើ', 'toggleActive', p.sku, true))
+                : (p.active === false ? menuItem('fa-circle-play', 'បើកលក់វិញ', 'toggleActive', p.sku) : menuItem('fa-circle-pause', 'ផ្អាកលក់', 'toggleActive', p.sku, true));
+            return `<div id="${mid}" class="hidden bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 text-left min-w-[220px]">
+                ${items.join('')}
+                <div class="h-px bg-slate-100 my-1"></div>
+                ${pause}
+            </div>`;
+        }
+
+        function openRecipe(sku) { markRecordViewed(sku); location.href = `edit-recipe.html?sku=${sku}`; }
+
+        function dotsBtn(mid) {
+            return `<button onclick="toggleRowActionMenu(event, '${mid}')" type="button" aria-label="សកម្មភាព" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center"><i class="fas fa-ellipsis-vertical text-sm"></i></button>`;
+        }
+
+        function visible() {
+            const q = document.getElementById('search').value.trim().toLowerCase();
+            return PRODUCTS.filter(p => cat === 'all' || (cat === 'low' ? p.active !== false && !p.ingredient && marginOf(p) < LOW : cat === 'paused' ? p.active === false : p.category === cat))
+                .filter(p => !q || p.name.toLowerCase().includes(q) || p.sku.includes(q));
+        }
+
+        function renderKpis() {
+            const live = sellableProducts();
+            const tot = Object.keys(SOLD).reduce((a, k) => ({ net: a.net + SOLD[k].net, cost: a.cost + SOLD[k].cost }), { net: 0, cost: 0 });
+            const blended = tot.net ? (tot.net - tot.cost) / tot.net * 100 : 0;
+            const low = live.filter(p => marginOf(p) < LOW);
+            document.getElementById('kpiRow').innerHTML =
+                kpiCard('ទំនិញកំពុងលក់', `${live.length}`, `ក្នុង ${PRODUCTS.filter(p => !p.ingredient).length} មុខ${HAS_ING ? ` · គ្រឿងផ្សំ ${PRODUCTS.filter(p => p.ingredient).length}` : ''}`) +
+                kpiCard('អត្រាចំណេញជាមធ្យម', blended.toFixed(1) + '%', 'ថ្លឹងតាមការលក់ 14 ថ្ងៃ', 'text-emerald-700') +
+                kpiCard('ចំណេញទាប', `${low.length}`, `អត្រាក្រោម ${LOW}%`, low.length ? 'text-rose-600' : '') +
+                kpiCard('បានផ្អាកលក់', `${PRODUCTS.filter(p => !p.ingredient && p.active === false).length}`, 'មិនបង្ហាញលើផ្ទាំងគិតលុយ');
+        }
+
+        function renderTabs() {
+            const tabs = CATEGORIES.map(c => ({ id: c.id, label: c.label }))
+                .concat([{ id: 'low', label: 'ចំណេញទាប' }, { id: 'paused', label: 'បានផ្អាក' }]);
+            document.getElementById('catTabs').innerHTML = tabs.map(t => `<button type="button" onclick="cat='${t.id}'; renderAll()"
+                class="sm-badge h-9 px-3.5 rounded-xl transition whitespace-nowrap flex-shrink-0 ${cat === t.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${t.label}</button>`).join('');
+        }
+
+        function renderList() {
+            const all = visible();
+            const pg = pagerSlice('products', all, { render: 'renderList', sig: [cat, document.getElementById('search').value.trim()].join('|') });
+            document.getElementById('pager').innerHTML = pg.html;
+            const list = pg.rows;
+            const empty = document.getElementById('empty');
+            empty.classList.toggle('hidden', !!all.length);
+            empty.innerHTML = all.length ? '' : !PRODUCTS.length
+                ? emptyState('fa-box-open', 'មិនទាន់មានទំនិញ', 'បន្ថែមទំនិញដំបូង ដើម្បីឱ្យអ្នកគិតលុយចាប់ផ្តើមលក់', '<button type="button" onclick="location.href=\'create-product.html\'" class="mt-4 sm-badge h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-plus"></i> បន្ថែមទំនិញដំបូង</button>')
+                : emptyState('fa-box-open', 'គ្មានទំនិញក្នុងបញ្ជីនេះ', cat === 'low' ? 'ទំនិញទាំងអស់មានអត្រាចំណេញល្អ' : 'សូមសាកល្បងពាក្យស្វែងរកផ្សេង');
+            const paused = p => p.active === false ? '<span class="sm-badge ml-1.5 px-1.5 rounded bg-slate-100 text-slate-500">ផ្អាក</span>' : '';
+            const thumb = (p, c) => `<span class="${c} rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0 ${p.active === false ? 'grayscale opacity-60' : ''}">${productImgHtml(p)}</span>`;
+            document.getElementById('rows').innerHTML = list.map(p => {
+                const s = SOLD[p.sku] || { qty: 0 };
+                const oh = typeof onHand === 'function' ? onHand(p.sku) : (p.opening || 0);
+                const st = typeof stockStatus === 'function' ? stockStatus(p.sku) : 'ok';
+                const stInfo = STOCK_STATUS[st] || STOCK_STATUS.ok;
+                return `<tr data-row-id="${p.sku}" class="${p.active === false ? 'bg-slate-50/50' : ''}">
+                    <td class="py-2.5 px-5"><div class="flex items-center gap-3 min-w-0">${thumb(p, 'w-11 h-11')}<div class="min-w-0"><p class="sm-td-strong text-slate-800 truncate">${p.name}${paused(p)}</p><p class="sm-td-sub text-slate-400"><span class="sm-figure">${p.sku}</span> · ${categoryLabel(p.category)}</p></div></div></td>
+                    <td class="py-2.5 px-3 text-right">${p.ingredient ? '<span class="sm-td-sub text-slate-400">មិនលក់</span>' : priceCell(p)}</td>
+                    <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${p.ingredient ? `${fmtUnitCost(costOf(p.sku))}<span class="block sm-td-sub text-slate-400">/${p.unit}</span>` : fmtUSD(costOf(p.sku))}${isRecipe(p) ? '<span class="block sm-td-sub text-slate-400">តាមរូបមន្ត</span>' : ''}</td>
+                    <td class="py-2.5 px-3 text-right sm-td-strong sm-figure ${p.ingredient ? 'text-slate-400' : marginTone(marginOf(p))}">${p.ingredient ? '—' : fmtUSD(profitPer(p))}</td>
+                    <td class="py-2.5 px-3">${p.ingredient ? '<span class="text-slate-400">—</span>' : marginCell(p)}</td>
+                    <td class="py-2.5 px-3 text-right">${isRecipe(p) ? '<span class="sm-td-sub text-slate-500">ធ្វើបាន</span> ' : ''}<span class="sm-td-strong sm-figure text-slate-800">${oh}</span> <span class="text-slate-400 text-xs">${p.unit}</span><span class="block sm-td-sub text-[11px] font-semibold ${st === 'out' ? 'text-rose-600' : st === 'low' ? 'text-amber-600' : 'text-slate-400'}">${stInfo.label}</span></td>
+                    <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${isRecipe(p) ? '—' : p.minStock || 5}</td>
+                    <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${isRecipe(p) ? '—' : p.reorderQty || 12}${packOf(p) ? `<span class="block sm-td-sub text-slate-400">1 ${packOf(p).unit} = ${packOf(p).qty}</span>` : ''}</td>
+                    <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${s.qty} <span class="text-slate-400">${p.unit}</span></td>
+                    <td class="py-2.5 px-5 text-right">${dotsBtn('m-' + p.sku)}${menu(p, 'm-' + p.sku)}</td>
+                </tr>`;
+            }).join('');
+            document.getElementById('cards').innerHTML = list.map(p => {
+                const oh = typeof onHand === 'function' ? onHand(p.sku) : (p.opening || 0);
+                const st = typeof stockStatus === 'function' ? stockStatus(p.sku) : 'ok';
+                const stInfo = STOCK_STATUS[st] || STOCK_STATUS.ok;
+                return `<div data-row-id="${p.sku}" class="p-4 flex items-start gap-3">
+                    ${thumb(p, 'w-12 h-12')}
+                    <div class="min-w-0 flex-1">
+                        <p class="sm-value text-slate-800 truncate">${p.name}${paused(p)}</p>
+                        ${p.ingredient ? `<p class="sm-td-sub text-slate-500 sm-figure">គ្រឿងផ្សំ · ថ្លៃដើម ${fmtUnitCost(costOf(p.sku))}/${p.unit}</p>` : `<p class="sm-td-sub text-slate-500 sm-figure">${fmtUSD(p.price)} · ថ្លៃដើម ${fmtUSD(costOf(p.sku))}${isRecipe(p) ? ' តាមរូបមន្ត' : ''}</p>
+                        <p class="sm-td-sub font-semibold ${marginTone(marginOf(p))}">ចំណេញ ${marginOf(p).toFixed(0)}% · ${fmtUSD(profitPer(p))}/${p.unit}</p>`}
+                        <p class="sm-td-sub text-slate-500 sm-figure mt-0.5">${isRecipe(p) ? 'ធ្វើបាន' : 'ស្តុក'} ${oh} ${p.unit} (${stInfo.label}) · អប្បបរមា ${p.minStock || 5} · ស្នើទិញ ${p.reorderQty || 12}${packOf(p) ? ` · 1 ${packOf(p).unit} = ${packOf(p).qty}` : ''}</p>
+                    </div>
+                    ${dotsBtn('c-' + p.sku)}${menu(p, 'c-' + p.sku)}
+                </div>`;
+            }).join('');
+        }
+
+        function renderAll() {
+            renderKpis();
+            renderTabs();
+            renderList();
+        }
+
+        /* ===== សកម្មភាព ===== */
+
+        function money(v) {
+            const n = Number(String(v).replace(/[$,\s]/g, ''));
+            return v !== '' && isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+        }
+
+        function marginPreview(price, cost) {
+            if (!(price > 0) || !(cost >= 0)) return '';
+            const net = exVat(price);
+            const m = (net - cost) / net * 100;
+            return `<div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 grid grid-cols-3 gap-2">
+                <div><p class="sm-td-sub text-slate-500">មិនរួមអាករ</p><p class="sm-value sm-figure text-slate-800">${fmtUSD(net)}</p></div>
+                <div><p class="sm-td-sub text-slate-500">ចំណេញ/ឯកតា</p><p class="sm-value sm-figure ${marginTone(m)}">${fmtUSD(net - cost)}</p></div>
+                <div><p class="sm-td-sub text-slate-500">អត្រាចំណេញ</p><p class="sm-value sm-figure ${marginTone(m)}">${m.toFixed(1)}%</p></div>
+            </div>${m < 0 ? '<p class="sm-td-sub text-rose-600 mt-1.5"><i class="fas fa-triangle-exclamation mr-1"></i>តម្លៃនេះលក់ខាតដើម</p>' : m < LOW ? `<p class="sm-td-sub text-amber-700 mt-1.5">អត្រាចំណេញក្រោម ${LOW}%</p>` : ''}`;
+        }
+
+        async function editPrice(sku) {
+            const p = getProduct(sku);
+            const cost = costOf(sku);
+            const v = await showFormDialog({
+                title: 'ប្តូរតម្លៃលក់', icon: 'fa-tag',
+                message: `${p.name} · ថ្លៃដើម ${fmtUSD(cost)}`,
+                fields: [{ key: 'price', label: 'តម្លៃលក់ថ្មី (រួមអាករ)', value: p.price.toFixed(2), type: 'number', prefix: '$', suffix: `/${p.unit}` }],
+                preview: x => marginPreview(money(x.price), cost),
+                validate: x => {
+                    const n = money(x.price);
+                    if (!(n > 0)) return 'សូមបញ្ចូលតម្លៃត្រឹមត្រូវ';
+                    if (n > 1000) return 'តម្លៃខ្ពស់ពេក · សូមពិនិត្យម្តងទៀត';
+                    if (Math.abs(n - p.price) < 0.001) return 'តម្លៃមិនបានប្តូរ';
+                    return '';
+                }
+            });
+            if (!v) return;
+            const n = money(v.price);
+            if (exVat(n) < cost && !(await showCustomConfirm({ title: 'លក់ខាតដើម?', message: `តម្លៃ ${fmtUSD(n)} ទាបជាងថ្លៃដើម · បន្តឬ?`, confirmText: 'បន្ត', danger: true }))) return;
+            const old = p.price;
+            updateCatalog(sku, { price: n }, `ប្តូរតម្លៃ ${p.name}៖ ${fmtUSD(old)} → ${fmtUSD(n)}`);
+            p.price = n;
+            renderAll();
+            showToast(`តម្លៃថ្មី ${fmtUSD(n)} មានប្រសិទ្ធភាពលើការលក់បន្ទាប់`);
+        }
+
+        async function editCost(sku) {
+            const p = getProduct(sku);
+            if (isRecipe(p)) { openRecipe(sku); return; }
+            const cur = costOf(sku);
+            // គ្រឿងផ្សំ៖ ថ្លៃក្នុងមួយក្រាម/មីលីលីត្រ ត្រូវការខ្ទង់ទសភាគបន្ថែម
+            const money = p.ingredient ? (v => { const n = Number(String(v).replace(/[$,\s]/g, '')); return v !== '' && isFinite(n) ? Math.round(n * 10000) / 10000 : NaN; }) : window.money;
+            const v = await showFormDialog({
+                title: 'កែថ្លៃដើមមធ្យម', icon: 'fa-truck-ramp-box',
+                message: `${p.name}${p.ingredient ? ' · គ្រឿងផ្សំ' : ` · តម្លៃលក់ ${fmtUSD(p.price)}`}<br>ថ្លៃដើមគណនាស្វ័យប្រវត្តិពេលបញ្ជាក់ការទទួលស្តុក · កែនៅទីនេះតែពេលវាខុស។ ប្រើចាប់ពីការលក់បន្ទាប់ ការលក់មុននេះរក្សាថ្លៃដើមចាស់។`,
+                fields: [{ key: 'cost', label: 'ថ្លៃដើមមធ្យមក្នុងមួយឯកតា (មិនរួមអាករ)', value: p.ingredient ? String(Number(cur.toFixed(4))) : cur.toFixed(2), type: 'number', prefix: '$', suffix: `/${p.unit}` }],
+                preview: x => p.ingredient ? '' : marginPreview(p.price, money(x.cost)),
+                validate: x => {
+                    const n = money(x.cost);
+                    if (!(n >= 0)) return 'សូមបញ្ចូលថ្លៃដើមត្រឹមត្រូវ';
+                    if (Math.abs(n - cur) < 0.001) return 'ថ្លៃដើមមិនបានប្តូរ';
+                    return '';
+                }
+            });
+            if (!v) return;
+            const n = money(v.cost);
+            setCost(sku, n, `កែថ្លៃដើម ${p.name}៖ ${fmtUnitCost(cur)} → ${fmtUnitCost(n)}`);
+            renderAll();
+            showToast('បានរក្សាទុកថ្លៃដើម · ប្រើចាប់ពីការលក់បន្ទាប់');
+        }
+
+        async function editStockLevels(sku) {
+            const p = getProduct(sku);
+            const curMin = p.minStock || 5;
+            const curReorder = p.reorderQty || 12;
+            const v = await showFormDialog({
+                title: 'កំណត់កម្រិតស្តុក', icon: 'fa-boxes-stacked',
+                message: `${p.name} · ស្តុកបច្ចុប្បន្ន ${typeof onHand === 'function' ? onHand(sku) : 0} ${p.unit}`,
+                fields: [
+                    { key: 'minStock', label: 'កម្រិតស្តុកអប្បបរមា (ឯកតា)', value: String(curMin), type: 'number', suffix: p.unit },
+                    { key: 'reorderQty', label: 'ចំនួនស្នើបញ្ជាទិញឡើងវិញ (ឯកតា)', value: String(curReorder), type: 'number', suffix: p.unit },
+                    { key: 'packUnit', label: 'អ្នកផ្គត់ផ្គង់លក់ជា', value: p.packUnit || 'កេស' },
+                    { key: 'packQty', label: 'ចំនួនក្នុងមួយកេស · 0 = ទិញរាយ', value: String(Number(p.packQty) > 1 ? p.packQty : 0), type: 'number', suffix: p.unit }
+                ],
+                validate: x => {
+                    const min = Number(x.minStock);
+                    const reorder = Number(x.reorderQty);
+                    const pack = Number(x.packQty || 0);
+                    if (!(min >= 0)) return 'សូមបញ្ចូលកម្រិតស្តុកអប្បបរមាត្រឹមត្រូវ';
+                    if (!(reorder > 0)) return 'សូមបញ្ចូលចំនួនស្នើបញ្ជាទិញត្រឹមត្រូវ';
+                    if (!(Number.isInteger(pack) && pack >= 0) || pack === 1) return 'ចំនួនក្នុងមួយកេសត្រូវជាលេខគត់ 2 ឡើងទៅ ឬ 0 បើទិញរាយ';
+                    if (pack > 1 && !x.packUnit.trim()) return 'សូមវាយឈ្មោះកេស';
+                    return '';
+                }
+            });
+            if (!v) return;
+            const minStock = Math.round(Number(v.minStock));
+            const reorderQty = Math.round(Number(v.reorderQty));
+            const packQty = Number(v.packQty || 0);
+            const packUnit = packQty > 1 ? v.packUnit.trim() : '';
+            const packWas = packOf(p) ? `1 ${packOf(p).unit} = ${packOf(p).qty}` : 'ទិញរាយ';
+            const packNow = packQty > 1 ? `1 ${packUnit} = ${packQty}` : 'ទិញរាយ';
+            updateCatalog(sku, { minStock, reorderQty, packQty, packUnit }, `កែដែនស្តុក ${p.name}៖ អប្បបរមា ${curMin} → ${minStock}, ស្នើទិញ ${curReorder} → ${reorderQty}`
+                + (packWas !== packNow ? `, កេស ${packWas} → ${packNow}` : ''));
+            p.minStock = minStock;
+            p.reorderQty = reorderQty;
+            p.packQty = packQty;
+            p.packUnit = packUnit;
+            renderAll();
+            showToast(`បានកែដែនស្តុកសម្រាប់ ${p.name}`);
+        }
+
+        async function toggleActive(sku) {
+            const p = getProduct(sku);
+            if (p.active === false) {
+                updateCatalog(sku, { active: true }, `បើកលក់ ${p.name} វិញ`);
+                p.active = true;
+                renderAll();
+                showToast(`${p.name} បង្ហាញលើផ្ទាំងគិតលុយវិញ`);
+                return;
+            }
+            const reason = await showReasonPicker({
+                title: `ផ្អាកលក់ ${p.name}`,
+                message: 'ទំនិញនឹងបាត់ពីផ្ទាំងគិតលុយ និងការស្កេនបាកូដ · ប្រវត្តិលក់នៅដដែល',
+                reasons: ['អស់ពីស្តុក', 'ឈប់លក់ទំនិញនេះ', 'ទំនិញមានបញ្ហាគុណភាព', 'រង់ចាំតម្លៃថ្មី'],
+                confirmText: 'ផ្អាកលក់',
+                danger: true
+            });
+            if (!reason) return;
+            const quick = (posSettings().quickKeys || []).includes(sku);
+            updateCatalog(sku, { active: false }, `ផ្អាកលក់ ${p.name} · ${reason}`);
+            p.active = false;
+            renderAll();
+            showToast(quick ? `បានផ្អាក · ប៊ូតុងទំនិញញឹកញាប់នេះនឹងលាក់ពីផ្ទាំងគិតលុយ` : `បានផ្អាកលក់ ${p.name}`);
+        }
+
+        window.onStoreChanged = () => location.reload();
+        document.addEventListener('DOMContentLoaded', () => { renderAll(); flashViewedRow(); });
+    </script>
+</body>
+</html>

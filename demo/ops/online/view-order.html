@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ការកម្មង់អនឡាញ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+        .form-card { background: #ffffff; }
+        html.dark .form-card { background: #171717; border-color: #292929 !important; }
+        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
+        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
+        .f-input.is-error { border-color: #fb7185; }
+        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
+        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    </style>
+</head>
+<body id="posPortal" data-role-root="../.." data-active="online" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="ការកម្មង់អនឡាញ"
+             data-subtitle="ព័ត៌មានភ្ញៀវ ទំនិញ និងប្រវត្តិស្ថានភាព"
+             data-back="online-orders.html"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+
+            <div id="root" class="w-full grid gap-5 xl:grid-cols-3"></div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+
+        const VIEW_URL = 'view-order.html';
+        const ID = new URLSearchParams(location.search).get('id');
+
+        function payChip(o) { return o.pay === 'paid' ? opsChip('<i class="fas fa-qrcode mr-1"></i>KHQR បង់រួច', 'green') : opsChip('<i class="fas fa-money-bill-wave mr-1"></i>បង់ពេលទទួល', 'amber'); }
+        function fulfilChip(o) { return o.fulfil === 'delivery' ? opsChip('<i class="fas fa-motorcycle mr-1"></i>ដឹកដល់ផ្ទះ') : opsChip('<i class="fas fa-bag-shopping mr-1"></i>មកយកផ្ទាល់'); }
+        function onlineStatusChip(o) { const s = ONLINE_STATUS[o.status] || { label: o.status }; return opsChip(s.label, s.tone || (['delivered', 'picked'].includes(o.status) ? 'green' : '')); }
+        function itemsLine(o) { return o.items.map(l => `${l.qty}× ${escapeText(getProduct(l.sku).name)}`).join(' · '); }
+        function kitchenNote(o) {
+            const ts = opsTickets().filter(t => t.source.type === 'online' && t.source.id === o.id && t.status !== 'done');
+            if (!ts.length) return '';
+            return ts.map(t => `${KITCHEN_STATIONS[t.station].label}៖ ${TICKET_STATUS[t.status].label}`).join(' · ');
+        }
+        /* ប៊ូតុងសកម្មភាពបន្ទាប់ តាមស្ថានភាព */
+        function nextAction(o) {
+            const btn = (label, icon, act, dark) => `<button type="button" onclick="event.stopPropagation(); ${act}" class="h-10 px-4 rounded-xl ${dark ? 'bg-blue-800 hover:bg-blue-900 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'} sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas ${icon}"></i>${label}</button>`;
+            if (o.status === 'pending') return btn('ទទួល', 'fa-check', `acceptOrder('${o.id}')`);
+            if (o.status === 'accepted' || o.status === 'preparing') return btn('រៀបចំរួច', 'fa-box', `readyOrder('${o.id}')`, true);
+            if (o.status === 'ready' && o.fulfil === 'delivery') return btn('ចាត់អ្នកដឹក', 'fa-motorcycle', `assignRider('${o.id}')`);
+            if (o.status === 'ready') return btn('ភ្ញៀវមកយករួច', 'fa-hand-holding', `completeOrder('${o.id}')`);
+            if (o.status === 'out') return btn('ដឹកដល់', 'fa-flag-checkered', `completeOrder('${o.id}')`);
+            return '';
+        }
+        function menuItems(o) {
+            const items = [opsMenuItem('fa-eye', 'មើលលម្អិត', `location.href='${VIEW_URL}?id=${o.id}'`)];
+            if (o.customer.phone) items.push(opsMenuItem('fa-phone', `ហៅភ្ញៀវ ${o.customer.phone}`, `showToast('ប្រព័ន្ធពិត៖ ហៅតាមទូរស័ព្ទ ឬផ្ញើសារ Telegram ទៅភ្ញៀវ', 'info')`));
+            if (o.status === 'pending') items.push(opsMenuItem('fa-ban', 'បដិសេធ', `rejectOrder('${o.id}')`, true));
+            if (o.status === 'out') items.push(opsMenuItem('fa-triangle-exclamation', 'ដឹកមិនដល់', `failOrder('${o.id}')`, true));
+            if (o.saleId) items.push(opsMenuItem('fa-receipt', `ការលក់ ${o.saleId}`, `showToast('កត់ត្រាជាការលក់ ${o.saleId} · ឃើញក្នុងរបាយការណ៍លក់ (បញ្ជរ ONLINE)', 'info')`));
+            return items;
+        }
+        async function acceptOrder(id) {
+            const o = opsOnlineById(id);
+            const out = o.items.filter(l => stockStatus(l.sku, onHandLevels()) === 'out');
+            if (out.length) {
+                const go = await showCustomConfirm({ title: 'ទំនិញខ្លះអស់ស្តុក', message: `${out.map(l => escapeText(getProduct(l.sku).name)).join(' · ')} អស់ពីស្តុក។ ទទួលដដែល ឬបដិសេធ?`, confirmText: 'ទទួលដដែល' });
+                if (!go) return;
+            }
+            opsAcceptOnline(id);
+            showToast(opsBranchCfg().kitchen ? `បានទទួល ${opsOnlineNo(o)} · បញ្ជូនទៅផ្ទះបាយ · ភ្ញៀវទទួលសារ Telegram` : `បានទទួល ${opsOnlineNo(o)} · ភ្ញៀវទទួលសារ Telegram`);
+            render();
+        }
+        async function rejectOrder(id) {
+            const o = opsOnlineById(id);
+            const reason = await showReasonPrompt({ title: `បដិសេធ ${opsOnlineNo(o)}`, message: o.pay === 'paid' ? 'ភ្ញៀវបង់រួច · ត្រូវបង្វិលប្រាក់ជូនវិញ' : 'ភ្ញៀវនឹងទទួលសារ Telegram', reasons: ['ទំនិញអស់', 'ហួសតំបន់ដឹក', 'ហាងជិតបិទ', 'ព័ត៌មានភ្ញៀវមិនត្រឹមត្រូវ'], danger: true, confirmText: 'បដិសេធ' });
+            if (!reason) return;
+            opsRejectOnline(id, reason);
+            showToast(`បានបដិសេធ ${opsOnlineNo(o)}`, 'warning');
+            render();
+        }
+        function readyOrder(id) {
+            opsMarkOnlineReady(id);
+            opsTicketsDoneFor({ type: 'online', id });
+            const o = opsOnlineById(id);
+            showToast(o.fulfil === 'delivery' ? `${opsOnlineNo(o)} រួចរាល់ · ចាត់អ្នកដឹក` : `${opsOnlineNo(o)} រួចរាល់ · រង់ចាំភ្ញៀវមកយក`);
+            render();
+        }
+        async function assignRider(id) {
+            const o = opsOnlineById(id);
+            const busy = r => opsOnlineOrders().filter(x => x.status === 'out' && x.riderId === r.id).length;
+            const rid = await showOptionDialog({ title: `ចាត់អ្នកដឹក ${opsOnlineNo(o)}`, message: `${escapeText(o.customer.address || '')}`,
+                options: OPS_RIDERS.map(r => ({ value: r.id, label: r.name, icon: r.type === 'courier' ? 'fa-truck' : 'fa-motorcycle', desc: `${r.typeLabel} · ${r.phone} · កំពុងដឹក ${busy(r)}` })) });
+            if (!rid) return;
+            opsAssignRider(id, rid);
+            showToast(`${opsOnlineNo(o)} កំពុងដឹកដោយ ${opsRider(rid).name}`);
+            render();
+        }
+        async function completeOrder(id) {
+            const o = opsOnlineById(id);
+            const cod = o.pay === 'cod';
+            const go = await showCustomConfirm({ title: o.fulfil === 'delivery' ? `ដឹកដល់ ${opsOnlineNo(o)}` : `ភ្ញៀវមកយក ${opsOnlineNo(o)}`,
+                message: `កត់ត្រាជាការលក់ ${fmtUSD(opsOnlineSubtotal(o))} · ស្តុកកាត់ភ្លាម${cod ? (o.fulfil === 'delivery' ? ` · អ្នកដឹកត្រូវប្រគល់ប្រាក់ ${fmtUSD(opsOnlineTotal(o))}` : ` · ទទួលប្រាក់ ${fmtUSD(opsOnlineTotal(o))}`) : ' · បង់តាម KHQR រួច'}`, confirmText: 'បញ្ជាក់' });
+            if (!go) return;
+            const sale = opsCompleteOnline(id);
+            showToast(`បានបញ្ចប់ ${opsOnlineNo(o)} · ការលក់ ${sale ? sale.id : ''}`);
+            render();
+        }
+        async function failOrder(id) {
+            const o = opsOnlineById(id);
+            const reason = await showReasonPrompt({ title: `ដឹកមិនដល់ ${opsOnlineNo(o)}`, message: 'ទំនិញត្រូវយកមកហាងវិញ · ម្ចាស់ហាងទទួលសារ Telegram', reasons: ['ទាក់ទងភ្ញៀវមិនបាន', 'ភ្ញៀវបដិសេធមិនយក', 'អាសយដ្ឋានខុស'], danger: true, confirmText: 'កត់ត្រា' });
+            if (!reason) return;
+            opsFailOnline(id, reason);
+            showToast(`${opsOnlineNo(o)} ដឹកមិនដល់`, 'warning');
+            render();
+        }
+
+        function render() {
+            if (ID) opsSyncOnlineFromTickets(ID);
+            const o = opsOnlineById(ID);
+            const root = document.getElementById('root');
+            if (!o) { root.innerHTML = `<section class="xl:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-sm">${opsEmpty('fa-paper-plane', 'រកមិនឃើញការកម្មង់', '', '<a href="online-orders.html" class="inline-block mt-4 text-blue-700 font-semibold">ត្រឡប់ទៅបញ្ជី</a>')}</section>`; return; }
+            const ch = ONLINE_CHANNELS[o.channel] || ONLINE_CHANNELS.telegram;
+            const mid = 'm-view';
+            const ts = opsTickets().filter(t => t.source.type === 'online' && t.source.id === o.id);
+            root.innerHTML = `
+                <section class="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
+                        <div><h3 class="sm-card-title text-slate-800 flex items-center gap-2"><span class="sm-figure">${opsOnlineNo(o)}</span> ${onlineStatusChip(o)}</h3>
+                            <p class="sm-card-sub text-slate-500"><i class="${o.channel === 'telegram' ? 'fab fa-telegram' : 'fas ' + ch.icon} mr-1"></i>${ch.label} · ${fmtKhDate(o.at.slice(0, 10))} ${fmtTime(o.at)}</p></div>
+                        <div class="flex items-center gap-2">${nextAction(o)}${opsDots(mid)}${opsMenu(mid, menuItems(o).slice(1))}</div>
+                    </div>
+                    <div class="overflow-x-auto"><table class="w-full">
+                        <thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">ទំនិញ</th><th class="text-right px-3 py-2.5 font-medium">ចំនួន</th><th class="text-right px-3 py-2.5 font-medium">តម្លៃ</th><th class="text-right px-5 py-2.5 font-medium">សរុប</th></tr></thead>
+                        <tbody class="divide-y divide-slate-100">${o.items.map(l => `<tr class="sm-td"><td class="px-5 py-3"><span class="text-slate-800 font-medium">${escapeText(getProduct(l.sku).name)}</span>${l.note ? `<span class="block sm-td-sub text-amber-700">${escapeText(l.note)}</span>` : ''}</td>
+                            <td class="px-3 py-3 text-right sm-figure">${l.qty}</td><td class="px-3 py-3 text-right sm-figure text-slate-500">${fmtUSD(l.price)}</td><td class="px-5 py-3 text-right sm-figure font-semibold">${fmtUSD(l.qty * l.price)}</td></tr>`).join('')}</tbody>
+                    </table></div>
+                    <div class="px-5 py-4 border-t border-slate-100 space-y-1.5 sm-td">
+                        <div class="flex justify-between text-slate-500"><span>ទំនិញ</span><span class="sm-figure">${fmtUSD(opsOnlineSubtotal(o))}</span></div>
+                        ${o.fulfil === 'delivery' ? `<div class="flex justify-between text-slate-500"><span>ថ្លៃដឹក</span><span class="sm-figure">${fmtUSD(Number(o.fee) || 0)}</span></div>` : ''}
+                        <div class="flex justify-between sm-value text-slate-900"><span>សរុប</span><span class="sm-figure">${fmtUSD(opsOnlineTotal(o))}</span></div>
+                        <div class="flex justify-between text-slate-500 pt-1"><span>ការបង់ប្រាក់</span><span>${payChip(o)}${o.payRef ? ` <span class="sm-figure">${escapeText(o.payRef)}</span>` : ''}</span></div>
+                        ${o.saleId ? `<div class="flex justify-between text-slate-500"><span>ការលក់</span><span class="sm-figure text-slate-800 font-semibold">${o.saleId}</span></div>` : ''}
+                        ${o.pay === 'cod' && o.status === 'delivered' ? `<div class="flex justify-between text-slate-500"><span>ប្រាក់ពីអ្នកដឹក</span><span>${o.codSettled ? opsChip('បានប្រគល់', 'green') : opsChip('មិនទាន់ប្រគល់', 'amber')}</span></div>` : ''}
+                    </div>
+                    ${ts.length ? `<div class="px-5 py-4 border-t border-slate-100"><p class="sm-td font-semibold text-slate-700 mb-2">ផ្ទះបាយ</p><div class="flex flex-wrap gap-2">${ts.map(t => opsChip(`${KITCHEN_STATIONS[t.station].label} #${t.no}៖ ${TICKET_STATUS[t.status].label}`, t.status === 'done' || t.status === 'ready' ? 'green' : '')).join('')}</div></div>` : ''}
+                </section>
+                <div class="space-y-5 min-w-0">
+                    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-2">
+                        <h3 class="sm-card-title text-slate-800">ភ្ញៀវ</h3>
+                        <p class="sm-value text-slate-800">${escapeText(o.customer.name)}</p>
+                        <p class="sm-td text-slate-600 sm-figure"><i class="fas fa-phone w-5 text-slate-400"></i>${escapeText(o.customer.phone || '—')}</p>
+                        <p class="sm-td text-slate-600"><i class="fas ${o.fulfil === 'delivery' ? 'fa-location-dot' : 'fa-store'} w-5 text-slate-400"></i>${o.fulfil === 'delivery' ? escapeText(o.customer.address || '—') : 'មកយកផ្ទាល់នៅហាង'}</p>
+                        ${o.customer.pin ? `<p class="sm-td-sub text-slate-500"><i class="fas fa-map-pin w-5 text-slate-400"></i>ទីតាំងពី Telegram៖ <span class="sm-figure">${escapeText(o.customer.pin)}</span></p>` : ''}
+                        ${o.riderId ? `<p class="sm-td text-slate-600 pt-2 border-t border-slate-100"><i class="fas fa-motorcycle w-5 text-slate-400"></i>${opsRider(o.riderId).name} · <span class="sm-figure">${opsRider(o.riderId).phone}</span></p>` : ''}
+                    </section>
+                    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                        <h3 class="sm-card-title text-slate-800 mb-3">ប្រវត្តិ</h3>
+                        <ol class="space-y-3">${o.timeline.slice().reverse().map((t, i) => `<li class="flex gap-3"><span class="w-2.5 h-2.5 mt-1.5 rounded-full ${i === 0 ? 'bg-blue-600' : 'bg-slate-300'} flex-shrink-0"></span>
+                            <span class="min-w-0"><span class="sm-td font-medium text-slate-800 block">${(ONLINE_STATUS[t.status] || { label: t.status }).label}${t.note ? ` <span class="font-normal text-slate-500">· ${escapeText(t.note)}</span>` : ''}</span>
+                            <span class="sm-td-sub text-slate-400">${fmtTime(t.at)}${t.by ? ' · ' + opsPersonName(t.by) : t.status === 'pending' ? ' · ភ្ញៀវ' : ''}</span></span></li>`).join('')}</ol>
+                    </section>
+                </div>`;
+        }
+        window.onStoreChanged = render;
+        document.addEventListener('DOMContentLoaded', () => { render(); setInterval(render, 5000); });
+    </script>
+</body>
+</html>

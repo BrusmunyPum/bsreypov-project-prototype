@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - បិទវេន និងរាប់សាច់ប្រាក់</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* គោលដៅប៉ះ 48 ភិចសែលសម្រាប់គ្រប់ប៊ូតុង និងប្រអប់បញ្ចូល */
+        main button, main input, main a.pos-tap { min-height: 48px; }
+        .pos-num::-webkit-outer-spin-button, .pos-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .pos-num { -moz-appearance: textfield; }
+
+        @media print {
+            body * { visibility: hidden !important; }
+            #zReport, #zReport * { visibility: visible !important; }
+            #zReport { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
+            @page { size: A4; margin: 14mm; }
+        }
+    </style>
+</head>
+<body id="posPortal" data-role-root="../.." data-active="close-shift" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="បិទវេន និងរាប់សាច់ប្រាក់"
+             data-subtitle="រាប់សាច់ប្រាក់ជាក់ស្តែង ផ្ទៀងផ្ទាត់ និងចេញរបាយការណ៍បិទវេន"></div>
+
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 lg:px-16 py-6">
+            <div class="w-full space-y-5">
+
+                <!-- របារជំហាន -->
+                <div id="stepper" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 no-print"></div>
+
+                <!-- ជំហានទី 1 — ព័ត៌មានប្រព័ន្ធ -->
+                <section id="step-1" class="space-y-5">
+                    <div class="p-4 rounded-2xl bg-white border border-slate-200 flex items-start gap-3">
+                        <i class="fas fa-eye-slash text-slate-400 mt-0.5 flex-shrink-0"></i>
+                        <p class="sm-card-sub text-slate-600">
+                            ការរាប់បិទភ្នែក៖ ប្រព័ន្ធមិនបង្ហាញសាច់ប្រាក់ដែលរំពឹងទុកក្នុងថតទេ រហូតដល់លោកអ្នករាប់រួច។ ពិនិត្យតែព័ត៌មានខាងក្រោម រួចបន្តទៅរាប់។
+                        </p>
+                    </div>
+                    <div id="systemCards" class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4"></div>
+                    <div id="blockerCard"></div>
+                    <div id="topSellerCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden"></div>
+                </section>
+
+                <!-- ជំហានទី 2 — រាប់ប្រាក់ -->
+                <section id="step-2" class="hidden space-y-5">
+                    <div id="cashCount"></div>
+                </section>
+
+                <!-- ជំហានទី 3 — ភាពខុសគ្នា -->
+                <section id="step-3" class="hidden space-y-5">
+                    <div id="varianceBanner"></div>
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                        <div id="varianceCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5"></div>
+                        <div id="varianceReasonCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5"></div>
+                    </div>
+                </section>
+
+                <!-- ជំហានទី 4 — បញ្ជាក់ និងបិទ -->
+                <section id="step-4" class="hidden space-y-5">
+                    <div id="recapCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden"></div>
+
+                    <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+                        <i class="fas fa-triangle-exclamation text-amber-600 mt-0.5 flex-shrink-0"></i>
+                        <p class="sm-card-sub text-amber-900">
+                            ការបិទវេនមិនអាចត្រឡប់ក្រោយវិញបានទេ។ មានតែអ្នកគ្រប់គ្រងប៉ុណ្ណោះដែលអាចបើកវេនឡើងវិញ ដោយមានមូលហេតុ។
+                        </p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+                        <p class="sm-td-sub text-slate-500"><i class="fas fa-key mr-1"></i> ពេលចុច «បិទវេន» ប្រព័ន្ធនឹងសួរលេខសម្ងាត់របស់លោកអ្នក ជំនួសហត្ថលេខា។</p>
+
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input id="confirmCheck" type="checkbox" onchange="renderStep4()"
+                                class="!min-h-0 w-5 h-5 mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 flex-shrink-0">
+                            <span class="sm-td text-slate-700">
+                                ខ្ញុំបញ្ជាក់ថាការរាប់សាច់ប្រាក់ខាងលើត្រឹមត្រូវ ហើយខ្ញុំព្រមបិទវេននេះ។
+                            </span>
+                        </label>
+
+                    </div>
+                </section>
+
+                <!-- របារផ្លាស់ទីជំហាន -->
+
+                <!-- ===== អេក្រង់បន្ទាប់ពីបិទវេន ===== -->
+                <section id="closedScreen" class="hidden space-y-5">
+                    <div id="nextShiftCard"></div>
+                    <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center gap-4 no-print">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-xl flex-shrink-0">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="sm-card-title text-emerald-900">ការបិទវេនបានជោគជ័យ</h3>
+                            <p id="closedNote" class="sm-card-sub text-emerald-800 mt-0.5"></p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+                            <button onclick="window.print()" type="button"
+                                class="sm-badge px-4 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition inline-flex items-center gap-2">
+                                <i class="fas fa-print"></i> បោះពុម្ពរបាយការណ៍បិទវេន
+                            </button>
+                            <a href="../receipts/receipts.html" class="pos-tap sm-badge px-4 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition inline-flex items-center gap-2">
+                                <i class="fas fa-receipt"></i> មើលវិក្កយបត្រវេន
+                            </a>
+                            <span id="closePrimaryAction" class="inline-flex items-center gap-2">
+                                <a href="open-shift.html" class="pos-tap sm-badge px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition inline-flex items-center gap-2">
+                                    <i class="fas fa-play"></i> បើកវេនថ្មី
+                                </a>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div id="zReport" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 md:p-10"></div>
+                </section>
+
+            </div>
+        </main>
+
+        <!--
+            របារសកម្មភាពភ្ជាប់នៅបាតអេក្រង់ជានិច្ច — ជាជួរចុងក្រោយនៃជួរឈរមាតិកា នៅក្រៅតំបន់រំកិល
+            មិនប្រើ position: fixed ទេ ព្រោះត្រូវគណនាទទឹងរបារចំហៀង (ពង្រីក/បង្រួម/ថតរអិលលើទូរស័ព្ទ)
+            ការដាក់ក្នុងជួរឈរ flex ធ្វើឱ្យវាតម្រឹមនឹងមាតិកាដោយស្វ័យប្រវត្តិគ្រប់ទំហំអេក្រង់
+        -->
+        <div id="wizardNav" class="flex-shrink-0 bg-white border-t border-slate-200 px-4 md:px-6 lg:px-16 py-3 no-print"
+             style="box-shadow: 0 -6px 16px rgba(23, 23, 23, .05)"></div>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        /* ជំនួយការបិទវេន 4 ជំហាន (ឯកសាររចនាលេខ 01 ផ្នែក 3.3 · ផែនការកែលម្អ C1 C12)
+           ការរាប់បិទភ្នែក៖ ជំហានទី 1 មិនបង្ហាញសាច់ប្រាក់ ឬលក់សរុប (សរុប − បាគង = សាច់ប្រាក់)
+           ការរាប់ឡើងវិញធ្វើបានតែម្តង ហើយការរាប់លើកទី 1 ត្រូវរក្សាទុកសម្រាប់អ្នកគ្រប់គ្រង។ */
+
+        const STEPS = [
+            { n: 1, label: 'ព័ត៌មានវេន', icon: 'fa-receipt' },
+            { n: 2, label: 'រាប់ប្រាក់', icon: 'fa-coins' },
+            { n: 3, label: 'ភាពខុសគ្នា', icon: 'fa-scale-balanced' },
+            { n: 4, label: 'បញ្ជាក់ និងបិទ', icon: 'fa-lock' }
+        ];
+
+        const countUSD = {};
+        const countKHR = {};
+        let step = 1;
+        let maxReached = 1;
+        let closed = false;
+        let reasonDraft = '';
+        let ackDraft = false;
+        let firstCount = null;
+
+        function SH() {
+            return currentShift();
+        }
+
+        function renderStepper() {
+            bmsStepper('stepper', {
+                steps: STEPS,
+                current: step,
+                variant: 'icon',
+                tone: 'accent',
+                doneTone: 'accent',
+                onStep: n => goStep(n)
+            });
+        }
+
+        /* ត្រឡប់ពីភាពខុសគ្នា (3 ឬ 4) ទៅរាប់ (2) = ការរាប់ឡើងវិញ៖ អនុញ្ញាតតែម្តង */
+        async function goStep(n) {
+            if (n > step) return;
+            if (n <= 2 && maxReached >= 3) {
+                if (firstCount) return showToast('លោកអ្នកបានរាប់ឡើងវិញម្តងរួចហើយ · មិនអាចរាប់ម្តងទៀតបានទេ', 'warning');
+                const ok = await showCustomConfirm({
+                    title: 'រាប់សាច់ប្រាក់ឡើងវិញ?',
+                    message: 'ការរាប់ឡើងវិញធ្វើបានតែម្តងគត់ ហើយការរាប់លើកទី 1 នឹងត្រូវកត់ត្រាក្នុងរបាយការណ៍បិទវេនសម្រាប់អ្នកគ្រប់គ្រង។',
+                    confirmText: 'រាប់ឡើងវិញ',
+                    cancelText: 'ទេ'
+                });
+                if (!ok) return;
+                firstCount = { countedUSD: totalCountedUSD(), countedKHR: totalCountedKHR(), usd: { ...countUSD }, khr: { ...countKHR } };
+                logPosEvent('recount', { note: `${fmtUSD(firstCount.countedUSD)} · ${fmtKHR(firstCount.countedKHR)}` });
+                maxReached = 2;
+            }
+            step = n;
+            paintStep();
+        }
+
+        function stepBlocker() {
+            if (step === 1) {
+                const b = shiftBlockers();
+                if (b.held) return `មានការលក់ព្យួរ ${b.held} · សូមបន្ត ឬបោះបង់នៅផ្ទាំងគិតលុយជាមុន`;
+                if (b.drops) return `ការផ្ទេរចូលទូដែក ${b.drops} ដងរង់ចាំអ្នកគ្រប់គ្រងទទួល`;
+            }
+            if (step === 2 && !(totalCountedUSD() + totalCountedKHR())) {
+                return 'រាប់ក្រដាសប្រាក់យ៉ាងហោចណាស់មួយសន្លឹកសិន';
+            }
+            if (step === 3) {
+                const v = varianceData();
+                const n = reasonText().length;
+                if (v.level === 'large' && n < 20) return `សូមពន្យល់មូលហេតុ នៅខ្វះ ${20 - n} តួអក្សរទៀត`;
+                if (v.level === 'small' && !acknowledged()) return 'សូមធីកទទួលស្គាល់ភាពខុសគ្នាជាមុនសិន';
+            }
+            if (step === 4) {
+                const st = canClose();
+                if (!st.ok) return st.why;
+            }
+            return '';
+        }
+
+        function nextStep() {
+            const blocker = stepBlocker();
+            if (blocker) return showToast(blocker, 'warning');
+            if (step < 4) {
+                step += 1;
+                maxReached = Math.max(maxReached, step);
+                paintStep();
+            }
+        }
+
+        function prevStep() {
+            if (step > 1) goStep(step - 1);
+        }
+
+        function paintStep() {
+            STEPS.forEach(s => document.getElementById('step-' + s.n).classList.toggle('hidden', s.n !== step));
+            renderStepper();
+            if (step === 1) renderSystemSummary();
+            if (step === 3) renderVariance();
+            if (step === 4) renderStep4();
+            renderWizardNav();
+        }
+
+        function renderWizardNav() {
+            const host = document.getElementById('wizardNav');
+            host.style.display = closed ? 'none' : '';
+            if (closed) { host.innerHTML = ''; return; }
+
+            const blocker = stepBlocker();
+            let status = '';
+            let tone = 'text-slate-600';
+            let heading = STEPS[step - 1].label;
+            if (step === 1) {
+                status = blocker || 'ពិនិត្យព័ត៌មានវេន រួចបន្តទៅរាប់សាច់ប្រាក់';
+                tone = blocker ? 'text-amber-700' : 'text-slate-600';
+            } else if (step === 2) {
+                status = blocker || `រាប់បាន ${fmtUSD(totalCountedUSD())} · ${fmtKHR(totalCountedKHR())}`;
+                tone = blocker ? 'text-amber-700' : 'text-slate-800';
+            } else if (step === 3) {
+                const v = varianceData();
+                const amount = `${DIRECTION_LABEL[v.direction]}${v.level === 'exact' ? '' : ' ' + fmtSigned(v.diff, fmtUSD)}`;
+                if (blocker) heading = amount;
+                status = blocker || amount;
+                tone = blocker ? 'text-amber-700' : varianceTone(v).text;
+            } else {
+                status = blocker || 'រួចរាល់ហើយ សូមចុច «បិទវេន» ដើម្បីបញ្ចប់';
+                tone = blocker ? 'text-amber-700' : 'text-emerald-700';
+            }
+
+            const icon = blocker ? '<i class="fas fa-circle-info mr-1"></i>'
+                : (step === 4 ? '<i class="fas fa-circle-check mr-1"></i>' : '');
+            const center = `
+                <p class="sm-td-sub text-slate-400 leading-5 truncate">ជំហាន ${step} នៃ ${STEPS.length} · ${heading}</p>
+                <p class="sm-td font-semibold leading-6 truncate sm-figure ${tone}">${icon}${status}</p>`;
+
+            const left = step === 1
+                ? `<a href="../terminal/pos-terminal.html"
+                      class="sm-value h-12 px-5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold transition inline-flex items-center gap-2 flex-shrink-0">
+                       <i class="fas fa-arrow-left"></i> ផ្ទាំងគិតលុយ
+                   </a>`
+                : `<button onclick="prevStep()" type="button"
+                      class="sm-value h-12 px-5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold transition inline-flex items-center gap-2 flex-shrink-0">
+                       <i class="fas fa-arrow-left"></i> ${step === 3 ? 'រាប់ឡើងវិញ' : 'ថយក្រោយ'}
+                   </button>`;
+
+            const ready = !blocker;
+            const off = 'bg-slate-200 text-slate-400 cursor-not-allowed';
+            const right = step < 4
+                ? `<button onclick="nextStep()" type="button" ${ready ? '' : 'disabled aria-disabled="true"'}
+                      class="sm-value h-12 px-6 rounded-xl font-semibold transition inline-flex items-center gap-2 flex-shrink-0 ${ready
+                          ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm' : off}">
+                       ${STEPS[step].label} <i class="fas fa-arrow-right"></i>
+                   </button>`
+                : `<button onclick="closeShift()" type="button" ${ready ? '' : 'disabled aria-disabled="true"'}
+                      class="sm-value h-12 px-6 rounded-xl font-semibold transition inline-flex items-center gap-2 flex-shrink-0 ${ready
+                          ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm' : off}">
+                       <i class="fas fa-lock"></i> បិទវេន
+                   </button>`;
+
+            host.innerHTML = `
+                <div class="w-full">
+                    <div class="sm:hidden h-11 flex flex-col justify-center text-center pb-2.5 mb-2.5 border-b border-slate-100 box-content">${center}</div>
+                    <div class="h-12 flex items-center justify-between gap-3">
+                        ${left}
+                        <div class="min-w-0 flex-1 h-12 flex-col justify-center text-center hidden sm:!flex">${center}</div>
+                        ${right}
+                    </div>
+                </div>`;
+        }
+
+        /* ===== ជំហានទី 1 — ព័ត៌មានវេន (បិទភ្នែក) ===== */
+
+        function shiftBlockers() {
+            const sh = SH();
+            const pendingReq = liveApprovals().filter(a => a.shiftId === sh.id && a.status === 'pending').length;
+            return {
+                held: heldOfShift(sh.id).length,
+                drops: movementsOfShift(sh.id).filter(m => m.type === 'drop' && m.status === 'pending').length,
+                requests: pendingReq
+            };
+        }
+
+        function metricCard(label, value, tone, sub) {
+            return `<div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm min-w-0">
+                <p class="sm-eyebrow text-slate-400">${label}</p>
+                <p class="sm-kpi-value ${tone} sm-figure mt-1.5">${value}</p>
+                <p class="sm-kpi-sub text-slate-500 mt-1">${sub}</p>
+            </div>`;
+        }
+
+        function renderSystemSummary() {
+            const sh = SH();
+            const s = shiftSummary(sh);
+            const opened = new Date() - new Date(sh.openedAt);
+            const over = new Date() - shiftEndDate(sh);
+            document.getElementById('systemCards').innerHTML =
+                metricCard('ចំនួនវិក្កយបត្រ', `${s.count}`, 'text-slate-800', `${s.qty} ឯកតាទំនិញ`) +
+                metricCard('ទូទាត់តាមបាគង', fmtUSD(s.khqr), 'text-slate-800', (bankLines(s).length > 1 ? bankLines(s).map(b => `${bankName(b.id)} ${fmtUSD(b.amount)}`).join(' · ') : `${s.khqrCount} វិក្កយបត្រ`) + ' · មិនចូលថតប្រាក់') +
+                metricCard('លុបចោល · ប្រគល់វិញ', `${s.voidCount} · ${s.returnCount}`, s.voidCount + s.returnCount ? 'text-rose-600' : 'text-slate-800', 'អនុម័តដោយអ្នកគ្រប់គ្រង') +
+                metricCard('រយៈពេលវេន', fmtDuration(opened), over > 0 ? 'text-amber-600' : 'text-slate-800',
+                    `${sh.templateName} ${sh.start}–${sh.end}${over > 0 ? ` · ហួស ${fmtDuration(over)}` : ''}`);
+
+            const b = shiftBlockers();
+            const row = (tone, icon, text, href, cta) => `
+                <div class="p-4 rounded-2xl ${tone} border flex flex-wrap items-center gap-3">
+                    <i class="fas ${icon}"></i><p class="sm-card-sub flex-1 min-w-0">${text}</p>
+                    ${href ? `<a href="${href}" class="sm-badge px-4 py-2 rounded-xl bg-white border border-current font-semibold">${cta}</a>` : ''}
+                </div>`;
+            document.getElementById('blockerCard').innerHTML = `<div class="space-y-3">
+                ${b.held ? row('bg-amber-50 border-amber-200 text-amber-800', 'fa-pause', `មានការលក់ព្យួរ ${b.held} ដែលមិនទាន់បញ្ចប់។ សូមបន្ត ឬបោះបង់ជាមុនសិន ទើបអាចបិទវេនបាន។`, '../terminal/pos-terminal.html', 'ទៅផ្ទាំងគិតលុយ') : ''}
+                ${b.drops ? `<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 flex flex-wrap items-center gap-3">
+                    <i class="fas fa-vault"></i><p class="sm-card-sub flex-1 min-w-0">ការផ្ទេរចូលទូដែក ${b.drops} ដងមិនទាន់មានអ្នកគ្រប់គ្រងទទួល។ វេនមិនអាចបិទបានទេ រហូតដល់បញ្ជាក់ការទទួល។</p>
+                    <button onclick="confirmDropsHere()" type="button" class="sm-badge px-4 py-2 rounded-xl bg-white border border-amber-300 font-semibold">អ្នកគ្រប់គ្រងបញ្ជាក់នៅទីនេះ</button></div>` : ''}
+                ${b.requests ? row('bg-blue-50 border-blue-200 text-blue-800', 'fa-hourglass-half', `មានសំណើ ${b.requests} កំពុងរង់ចាំអ្នកគ្រប់គ្រង។ បើអនុម័តក្រោយបិទវេន ការផ្ទៀងផ្ទាត់នឹងត្រូវកែតម្រូវដោយអ្នកគ្រប់គ្រង។`) : ''}
+            </div>`;
+
+            const top = topSellers(salesOfShift(sh.id), 5);
+            document.getElementById('topSellerCard').innerHTML = `
+                <div class="px-5 pt-5 pb-3">
+                    <p class="sm-eyebrow text-slate-400">ទំនិញលក់ដាច់ក្នុងវេន</p>
+                    <p class="sm-card-sub text-slate-500 mt-1">តម្រៀបតាមចំនួនឯកតាដែលលក់ចេញ</p>
+                </div>
+                <div class="divide-y divide-slate-100 border-t border-slate-100">
+                    ${top.length ? top.map((r, i) => `
+                        <div class="px-5 py-3 flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 inline-flex items-center justify-center sm-badge font-bold flex-shrink-0">${i + 1}</span>
+                            <p class="sm-td text-slate-700 flex-1 truncate">${r.product.name}</p>
+                            <p class="sm-value text-slate-700 sm-figure flex-shrink-0">${r.qty} ${r.product.unit}</p>
+                        </div>`).join('')
+                    : '<p class="px-5 py-10 text-center sm-card-sub text-slate-500">មិនទាន់មានការលក់ក្នុងវេននេះទេ</p>'}
+                </div>`;
+        }
+
+        async function confirmDropsHere() {
+            const sh = SH();
+            const drops = movementsOfShift(sh.id).filter(m => m.type === 'drop' && m.status === 'pending');
+            const usd = drops.reduce((n, m) => n + m.usd, 0);
+            const khr = drops.reduce((n, m) => n + m.khr, 0);
+            const ok = await showManagerOverride({
+                title: 'បញ្ជាក់ការទទួលប្រាក់ផ្ទេរចូលទូដែក',
+                lines: [['ចំនួនដង', `${drops.length}`], ['ដុល្លារ', fmtUSD(usd)], ['រៀល', fmtKHR(khr)]],
+                reason: 'រាប់ ហើយទទួលប្រាក់ត្រឹមត្រូវ',
+                excludeIds: [sh.cashierId],
+                confirmText: 'បានទទួលប្រាក់'
+            });
+            if (!ok) return;
+            const at = isoLocal(new Date());
+            drops.forEach(m => saveMovement(Object.assign({}, m, { status: 'confirmed', confirmedBy: ok.approverId, confirmedAt: at, receivedUSD: m.usd, receivedKHR: m.khr })));
+            showToast('អ្នកគ្រប់គ្រងបានបញ្ជាក់ការទទួលប្រាក់', 'success');
+            paintStep();
+        }
+
+        /* ===== ជំហានទី 2 ===== */
+
+        // ឧបករណ៍រាប់ក្រដាសប្រាក់រួម (ui-components.js) — ដូចទំព័របើកវេន · Enter លើក្រដាសចុងក្រោយ = ជំហានបន្ទាប់
+        function renderNoteInputs() {
+            cashCounter('cashCount', {
+                usd: countUSD, khr: countKHR,
+                title: 'រាប់សាច់ប្រាក់ក្នុងថត',
+                sub: 'រាប់ក្រដាសប្រាក់ទាំងអស់ក្នុងថតឥឡូវនេះ ហើយបញ្ចូលចំនួនសន្លឹក',
+                onChange: () => { if (step === 2) renderWizardNav(); },
+                onDone: () => nextStep()
+            });
+        }
+
+        function totalCountedUSD() {
+            return USD_NOTES.reduce((sum, n) => sum + n * (countUSD[n] || 0), 0);
+        }
+
+        function totalCountedKHR() {
+            return KHR_NOTES.reduce((sum, n) => sum + n * (countKHR[n] || 0), 0);
+        }
+
+        /* ===== ជំហានទី 3 — បង្ហាញការរំពឹងទុកបន្ទាប់ពីរាប់រួច ===== */
+
+        function varianceData() {
+            const sh = SH();
+            const s = shiftSummary(sh);
+            const v = varianceOf(totalCountedUSD(), totalCountedKHR(), s.expectedUSD, s.expectedKHR, s.rate);
+            return Object.assign({ summary: s }, v);
+        }
+
+        /* ស្ថានភាពប្រាក់ខុស៖ ផ្ទៃធម្មតា ស៊ុមស្តើងតាមស្ថានភាព រូបតំណាងពណ៌ · ពណ៌តែលើទឹកប្រាក់ */
+        function varianceTone(v) {
+            if (v.level === 'exact') return { text: 'text-emerald-600', border: '', icon: 'fa-circle-check' };
+            if (v.level === 'small') return { text: 'text-amber-600', border: 'rgba(245, 158, 11, .7)', icon: 'fa-triangle-exclamation' };
+            return { text: 'text-rose-600', border: 'rgba(244, 63, 94, .7)', icon: 'fa-circle-exclamation' };
+        }
+
+        function renderVariance() {
+            const v = varianceData();
+            const tone = varianceTone(v);
+            const tol = posSettings().varianceTolerance;
+            const amt = `<span class="sm-figure ${tone.text}">${fmtUSD(v.abs)}</span>`;
+
+            document.getElementById('varianceBanner').innerHTML = `
+                <div class="px-5 py-4 rounded-xl bg-white border border-slate-200 flex items-start gap-3.5" ${tone.border ? `style="border-color: ${tone.border} !important"` : ''}>
+                    <i class="fas ${tone.icon} ${tone.text} text-lg mt-1 flex-shrink-0"></i>
+                    <div class="min-w-0">
+                        <h3 class="sm-card-title text-slate-800">
+                            ${v.level === 'exact' ? 'ត្រឹមត្រូវ គ្មានភាពខុសគ្នា'
+                                : v.level === 'small' ? `ខុសគ្នាតិចតួច ${amt} · សូមពិនិត្យឡើងវិញ`
+                                : `ខុសគ្នាច្រើន ${amt} · ត្រូវពន្យល់មូលហេតុ`}
+                        </h3>
+                        <p class="sm-card-sub text-slate-500 mt-1">
+                            ${v.level === 'exact' ? 'សាច់ប្រាក់ដែលរាប់បានស្មើនឹងចំនួនដែលប្រព័ន្ធរំពឹងទុក។'
+                                : v.level === 'small' ? `តិចជាង ${fmtUSD(tol)} អាចបន្តបាន ប៉ុន្តែសូមធីកទទួលស្គាល់ជាមុនសិន។`
+                                : `លើស ${fmtUSD(tol)} ការពន្យល់នឹងផ្ញើទៅអ្នកគ្រប់គ្រងដើម្បីត្រួតពិនិត្យ។`}
+                            ${firstCount ? '' : ' បើគិតថារាប់ខុស អាចចុច «រាប់ឡើងវិញ» បានតែម្តង។'}
+                        </p>
+                    </div>
+                </div>`;
+
+            const s = v.summary;
+            const cUSD = totalCountedUSD();
+            const cKHR = totalCountedKHR();
+            const diffTone = (n, eps) => Math.abs(n) <= eps ? 'text-emerald-700' : n > 0 ? 'text-amber-700' : 'text-rose-700';
+            const neg = (n, fmt) => n > 0.004 ? '− ' + fmt(n) : fmt(0);
+            const tr = (label, usd, khr, opts = {}) => `
+                <tr class="${opts.rule ? 'border-t border-slate-200' : ''}">
+                    <td class="py-2 pr-3 ${opts.strong ? 'sm-label text-slate-800 font-semibold' : 'sm-label text-slate-600'}">${label}</td>
+                    <td class="py-2 px-3 text-right sm-value sm-figure ${opts.usdTone || 'text-slate-800'}">${usd}</td>
+                    <td class="py-2 pl-3 text-right sm-value sm-figure ${opts.khrTone || 'text-slate-800'}">${khr}</td>
+                </tr>`;
+
+            document.getElementById('varianceCard').innerHTML = `
+                <h3 class="sm-card-title text-slate-700 border-b border-slate-100 pb-3 mb-1">ការផ្ទៀងផ្ទាត់សាច់ប្រាក់</h3>
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-slate-100">
+                            <th class="py-2 pr-3 text-left sm-td-sub text-slate-400 font-medium"></th>
+                            <th class="py-2 px-3 text-right sm-td-sub text-slate-400 font-medium">ថតដុល្លារ</th>
+                            <th class="py-2 pl-3 text-right sm-td-sub text-slate-400 font-medium">ថតរៀល</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tr('ប្រាក់បាតថត', fmtUSD(s.floatUSD), fmtKHR(s.floatKHR))}
+                        ${tr('បូក ទទួលជាសាច់ប្រាក់', fmtUSD(s.usdCash), fmtKHR(s.khrCash))}
+                        ${tr('ដក ប្រាក់អាប់', neg(s.changeUSD, fmtUSD), neg(s.changeKHR, fmtKHR))}
+                        ${s.refundUSD || s.refundKHR ? tr('ដក សងប្រាក់ប្រគល់ទំនិញ', neg(s.refundUSD, fmtUSD), neg(s.refundKHR, fmtKHR)) : ''}
+                        ${s.dropUSD || s.dropKHR ? tr('ដក ផ្ទេរចូលទូដែក', neg(s.dropUSD, fmtUSD), neg(s.dropKHR, fmtKHR)) : ''}
+                        ${s.payoutUSD || s.payoutKHR ? tr('ដក ប្រាក់ចំណាយ', neg(s.payoutUSD, fmtUSD), neg(s.payoutKHR, fmtKHR)) : ''}
+                        ${s.payinUSD || s.payinKHR ? tr('បូក បញ្ចូលបន្ថែម', fmtUSD(s.payinUSD), fmtKHR(s.payinKHR)) : ''}
+                        ${tr('ប្រព័ន្ធរំពឹងទុក', fmtUSD(s.expectedUSD), fmtKHR(s.expectedKHR), { strong: true, rule: true })}
+                        ${tr('រាប់បានជាក់ស្តែង', fmtUSD(cUSD), fmtKHR(cKHR), { strong: true })}
+                        ${tr('ភាពខុសគ្នា', fmtSigned(v.dUSD, fmtUSD), fmtSigned(v.dKHR, fmtKHR, 0.5),
+                            { rule: true, usdTone: diffTone(v.dUSD, 0.005), khrTone: diffTone(v.dKHR, 0.5) })}
+                    </tbody>
+                </table>
+                ${firstCount ? `<p class="sm-td-sub text-amber-700 mt-2">ការរាប់លើកទី 1៖ ${fmtUSD(firstCount.countedUSD)} · ${fmtKHR(firstCount.countedKHR)}</p>` : ''}
+                <div class="mt-2 pt-3 border-t-2 border-slate-200 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="sm-card-title ${tone.text}">${DIRECTION_LABEL[v.direction]}</p>
+                        <p class="sm-td-sub text-slate-400 sm-figure">គិតជាដុល្លារ · អត្រា ${s.rate.toLocaleString('en-US')} ៛</p>
+                    </div>
+                    <span class="sm-kpi-value ${tone.text} sm-figure flex-shrink-0">${fmtSigned(v.diff, fmtUSD)}</span>
+                </div>`;
+
+            const reason = document.getElementById('varianceReasonCard');
+            if (v.level === 'exact') {
+                reason.innerHTML = `
+                    <h3 class="sm-card-title text-slate-700 border-b border-slate-100 pb-3 mb-3">មូលហេតុនៃភាពខុសគ្នា</h3>
+                    <div class="py-10 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-check text-xl"></i>
+                        </div>
+                        <p class="sm-card-sub text-slate-500">មិនចាំបាច់ពន្យល់ទេ ព្រោះសាច់ប្រាក់ត្រឹមត្រូវគត់។</p>
+                    </div>`;
+                return;
+            }
+
+            const required = v.level === 'large';
+            reason.innerHTML = `
+                <h3 class="sm-card-title text-slate-700 border-b border-slate-100 pb-3 mb-3">
+                    មូលហេតុនៃភាពខុសគ្នា ${required ? '<span class="text-rose-500">*</span>' : ''}
+                </h3>
+                ${required ? '' : `
+                <label class="flex items-start gap-3 cursor-pointer mb-3">
+                    <input id="ackCheck" type="checkbox" ${ackDraft ? 'checked' : ''} onchange="ackDraft = this.checked; renderWizardNav()"
+                        class="!min-h-0 w-5 h-5 mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 flex-shrink-0">
+                    <span class="sm-td text-slate-700">ខ្ញុំបានពិនិត្យរួចហើយ និងទទួលស្គាល់ភាពខុសគ្នានេះ</span>
+                </label>`}
+                <textarea id="varianceNote" rows="4" oninput="reasonDraft = this.value; syncReasonHint(); renderWizardNav()"
+                    placeholder="ឧទាហរណ៍៖ អាប់ប្រាក់ខុសក្នុងប្រតិបត្តិការមួយ · ក្រដាសប្រាក់រហែក · ទទួលបានក្រដាសប្រាក់ក្លែងក្លាយ..."
+                    class="sm-td w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 focus:outline-none focus:border-blue-600 transition resize-none">${escapeText(reasonDraft)}</textarea>
+                ${required ? '<p id="reasonHint" class="sm-td-sub text-slate-400 mt-1.5"></p>' : ''}`;
+            syncReasonHint();
+        }
+
+        function reasonText() {
+            return reasonDraft.trim();
+        }
+
+        function acknowledged() {
+            return varianceData().level !== 'small' || ackDraft;
+        }
+
+        function syncReasonHint() {
+            const hint = document.getElementById('reasonHint');
+            if (!hint) return;
+            const n = reasonText().length;
+            hint.textContent = n >= 20
+                ? `បានបញ្ចូល ${n} តួអក្សរ គ្រប់គ្រាន់ហើយ`
+                : `ត្រូវការយ៉ាងតិច 20 តួអក្សរ · បានបញ្ចូល ${n}`;
+            hint.className = 'sm-td-sub mt-1.5 ' + (n >= 20 ? 'text-emerald-600 font-semibold' : 'text-slate-400');
+        }
+
+        /* ===== ជំហានទី 4 ===== */
+
+        function canClose() {
+            const v = varianceData();
+            const b = shiftBlockers();
+            if (b.held || b.drops) return { ok: false, why: 'សូមដោះស្រាយការលក់ព្យួរ ឬការផ្ទេរចូលទូដែកក្នុងជំហានទី 1' };
+            if (!(totalCountedUSD() + totalCountedKHR())) return { ok: false, why: 'សូមរាប់សាច់ប្រាក់ជាមុនសិន' };
+            if (v.level === 'small' && !ackDraft) return { ok: false, why: 'សូមទទួលស្គាល់ភាពខុសគ្នាក្នុងជំហានទី 3' };
+            if (v.level === 'large' && reasonText().length < 20) return { ok: false, why: 'សូមពន្យល់ភាពខុសគ្នាយ៉ាងតិច 20 តួអក្សរ ក្នុងជំហានទី 3' };
+            if (!(document.getElementById('confirmCheck') || {}).checked) return { ok: false, why: 'សូមធីកប្រអប់បញ្ជាក់' };
+            return { ok: true, why: '' };
+        }
+
+        function renderStep4() {
+            const sh = SH();
+            const v = varianceData();
+            const tone = varianceTone(v);
+            const s = v.summary;
+            document.getElementById('recapCard').innerHTML = `
+                <div class="px-5 pt-5 pb-3">
+                    <p class="sm-eyebrow text-slate-400">សេចក្តីសង្ខេបវេន</p>
+                    <p class="sm-card-sub text-slate-500 mt-1">សូមពិនិត្យម្តងចុងក្រោយ មុននឹងបិទ</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 border-t border-slate-100 divide-y sm:divide-y-0 divide-slate-100">
+                    <div class="p-5 space-y-2.5 sm:border-r sm:border-slate-100">
+                        ${recapRow('លេខវេន', sh.id)}
+                        ${recapRow('ម៉ាស៊ីន · គំរូវេន', `${sh.register} · ${sh.templateName}`)}
+                        ${recapRow('អ្នកគិតលុយ', personName(sh.cashierId))}
+                        ${recapRow('បើកម៉ោង', fmtTime(sh.openedAt))}
+                        ${recapRow('ចំនួនវិក្កយបត្រ', `${s.count}`)}
+                        ${recapRow('លក់បានសរុប', fmtUSD(s.gross))}
+                    </div>
+                    <div class="p-5 space-y-2.5">
+                        ${recapRow('ប្រព័ន្ធរំពឹងទុក', `${fmtUSD(s.expectedUSD)} · ${fmtKHR(s.expectedKHR)}`)}
+                        ${recapRow('រាប់បានជាក់ស្តែង', `${fmtUSD(totalCountedUSD())} · ${fmtKHR(totalCountedKHR())}`)}
+                        ${recapRow('ភាពខុសគ្នា', fmtSigned(v.diff, fmtUSD), tone.text)}
+                        ${recapRow('ស្ថានភាព', DIRECTION_LABEL[v.direction], tone.text)}
+                        ${v.level !== 'exact' && reasonText() ? recapRow('មូលហេតុ', escapeText(reasonText())) : ''}
+                    </div>
+                </div>`;
+            renderWizardNav();
+        }
+
+        function recapRow(label, value, tone) {
+            return `<div class="flex items-baseline justify-between gap-3">
+                <span class="sm-td-sub text-slate-500 flex-shrink-0">${label}</span>
+                <span class="sm-value ${tone || 'text-slate-700'} text-right">${value}</span>
+            </div>`;
+        }
+
+        /* ===== ការបិទវេន — លេខសម្ងាត់របស់អ្នកគិតលុយជំនួសហត្ថលេខា ===== */
+
+        async function closeShift() {
+            const state = canClose();
+            if (!state.ok) return showToast(state.why, 'error');
+            const sh = SH();
+            const v = varianceData();
+
+            const pinOk = await showPinConfirm({
+                title: 'បញ្ជាក់ការបិទវេន',
+                message: v.level === 'exact'
+                    ? 'សាច់ប្រាក់ត្រឹមត្រូវគត់។ ក្រោយបិទវេន លោកអ្នកមិនអាចលក់បានទៀតឡើយ។'
+                    : `មាន${DIRECTION_LABEL[v.direction]} ${fmtUSD(v.abs)}។ របាយការណ៍នឹងផ្ញើទៅអ្នកគ្រប់គ្រងដើម្បីត្រួតពិនិត្យ។`,
+                userId: sh.cashierId,
+                confirmText: 'បិទវេនឥឡូវនេះ',
+                danger: true
+            });
+            if (!pinOk) return;
+
+            const s = v.summary;
+            const record = Object.assign({}, sh, {
+                status: 'closed',
+                closedAt: isoLocal(new Date()),
+                countUSD: { ...countUSD },
+                countKHR: { ...countKHR },
+                countedUSD: totalCountedUSD(),
+                countedKHR: totalCountedKHR(),
+                expectedUSD: s.expectedUSD,
+                expectedKHR: s.expectedKHR,
+                variance: v.diff,
+                reason: v.level === 'exact' ? '' : reasonText(),
+                firstCount: firstCount ? { countedUSD: firstCount.countedUSD, countedKHR: firstCount.countedKHR } : null
+            });
+            saveLiveShift(record);
+            setTerminalLock(false);
+            logPosEvent('shift_closed', { shiftId: sh.id, amount: v.diff, reason: record.reason });
+
+            closed = true;
+            renderClosedScreen(record);
+            updatePortalBadges();
+            refreshPortalNotifications();
+            showToast(`បានបិទវេន ${sh.id} · រង់ចាំអ្នកគ្រប់គ្រងត្រួតពិនិត្យ`, 'success');
+        }
+
+        function nextShiftToday(cashierId, currentTemplateCode) {
+            const urlNext = new URLSearchParams(location.search).get('next');
+            if (urlNext) {
+                const t = shiftTemplates().find(x => x.code === urlNext);
+                if (t) {
+                    const a = rosterFor(templateDateFor(t, new Date()), t.code).find(x => x.cashierId === cashierId);
+                    return { template: t, register: a && a.pin ? a.register : '' };
+                }
+            }
+            const templates = shiftTemplates();
+            const currIdx = templates.findIndex(t => t.code === currentTemplateCode);
+            for (let i = 0; i < templates.length; i++) {
+                const t = templates[i];
+                if (currIdx >= 0 && i <= currIdx) continue;
+                const roster = rosterFor(templateDateFor(t, new Date()), t.code);
+                const a = roster.find(x => x.cashierId === cashierId);
+                if (a) {
+                    return { template: t, register: a.pin ? a.register : '' };
+                }
+            }
+            return null;
+        }
+
+        function renderClosedScreen(record) {
+            document.getElementById('stepper').classList.add('hidden');
+            STEPS.forEach(s => document.getElementById('step-' + s.n).classList.add('hidden'));
+            document.getElementById('wizardNav').innerHTML = '';
+            document.getElementById('wizardNav').style.display = 'none';
+            document.getElementById('closedScreen').classList.remove('hidden');
+            const s = shiftSummary(record);
+            const v = varianceOf(record.countedUSD, record.countedKHR, s.expectedUSD, s.expectedKHR, s.rate);
+            document.getElementById('closedNote').textContent =
+                `វេន ${record.id} បានបិទម៉ោង ${fmtTime(record.closedAt)} · ${DIRECTION_LABEL[v.direction]} ${fmtUSD(v.abs)} · ${SHIFT_STATUS[record.status].label}`;
+
+            const next = nextShiftToday(record.cashierId, record.templateCode || (record.template ? record.template.code : ''));
+            const nextCardEl = document.getElementById('nextShiftCard');
+            const primaryActionEl = document.getElementById('closePrimaryAction');
+            if (next) {
+                if (nextCardEl) {
+                    nextCardEl.innerHTML = `
+                        <div class="p-5 rounded-2xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-4 no-print shadow-sm">
+                            <div class="flex items-center gap-3.5">
+                                <div>
+                                    <h4 class="sm-card-title text-slate-800">វេនបន្ទាប់របស់អ្នកថ្ងៃនេះ</h4>
+                                    <p class="sm-card-sub text-slate-600 mt-0.5">បន្ទាប់៖ <strong class="font-semibold">${next.template.name}</strong> ${next.template.start}–${next.template.end}${next.register ? ` · ${next.register}` : ''}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <a href="open-shift.html?template=${next.template.code}" class="pos-tap sm-badge px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition inline-flex items-center gap-2 shadow-sm">
+                                    <i class="fas fa-play"></i> បើក${next.template.name}
+                                </a>
+                                <button onclick="handleLogout()" type="button" class="pos-tap sm-badge px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-medium transition inline-flex items-center gap-1.5">
+                                    ចាកចេញ
+                                </button>
+                            </div>
+                        </div>`;
+                }
+                if (primaryActionEl) {
+                    primaryActionEl.innerHTML = `
+                        <button onclick="handleLogout()" type="button" class="pos-tap sm-badge px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition inline-flex items-center gap-2">
+                            ចាកចេញ
+                        </button>`;
+                }
+            } else {
+                if (nextCardEl) nextCardEl.innerHTML = '';
+                if (primaryActionEl) {
+                    primaryActionEl.innerHTML = `
+                        <a href="open-shift.html" class="pos-tap sm-badge px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition inline-flex items-center gap-2">
+                            <i class="fas fa-play"></i> បើកវេនថ្មី
+                        </a>
+                        <button onclick="handleLogout()" type="button" class="pos-tap sm-badge px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition inline-flex items-center gap-2">
+                            ចាកចេញ
+                        </button>`;
+                }
+            }
+
+            document.getElementById('zReport').innerHTML = zReportHtml(record, s);
+            window.scrollTo(0, 0);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (foreignShift()) { location.replace('../terminal/pos-terminal.html'); return; }
+            const sh = SH();
+            if (!sh) {
+                const last = cashierShift();
+                if (!last) { location.replace('open-shift.html'); return; }
+                setPortalSubtitle(`${last.templateName} · ${last.register} · ${personName(last.cashierId)}`);
+                closed = true;
+                renderClosedScreen(last);
+                return;
+            }
+            setPortalSubtitle(`${sh.templateName} · ${sh.register} · បើកម៉ោង ${fmtTime(sh.openedAt)} · ${personName(sh.cashierId)}`);
+            renderNoteInputs();
+            updatePortalBadges();
+            paintStep();
+            document.getElementById('confirmCheck').onchange = renderWizardNav;
+        });
+
+        window.onStoreChanged = () => { if (!closed) paintStep(); };
+    </script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - បិទស្តុកថ្ងៃនេះ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+        .form-card { background: #ffffff; }
+        html.dark .form-card { background: #171717; border-color: #292929 !important; }
+        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
+        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
+        .f-input.is-error { border-color: #fb7185; }
+        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
+        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    </style>
+</head>
+<body id="managerPortal" data-role-root="../.." data-active="daily-close" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="បិទស្តុកថ្ងៃនេះ"
+             data-subtitle="រាប់គ្រឿងផ្សំនីមួយៗ ហើយវាយចំនួនដែលរាប់ឃើញ"
+             data-back="daily-close.html"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+
+            <div class="w-full space-y-5">
+                <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
+                        <div><h3 class="sm-card-title text-slate-800">គ្រឿងផ្សំ <span id="count" class="sm-figure text-slate-400 font-normal"></span></h3><p class="sm-card-sub text-slate-500">ចន្លោះទទេ = មិនទាន់រាប់ · រាប់ដោយមិនមើលចំនួនគួរនៅ ដើម្បីកុំឱ្យវាយតាម</p></div>
+                        <button id="blindBtn" type="button" onclick="blind=!blind; render()" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"></button>
+                    </div>
+                    <div id="rows" class="overflow-x-auto"></div>
+                </section>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <p id="summary" class="sm-td text-slate-600"></p>
+                    <div class="flex gap-2"><a href="daily-close.html" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap">បោះបង់</a><button type="button" onclick="save()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-check"></i>រក្សាទុក និងបិទស្តុក</button></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+
+        const DATE = opsToday();
+        const lines = opsCloseBreakdown(DATE);
+        const counted = {};
+        let blind = true;
+        function val(sku) { const v = counted[sku]; return v === undefined || v === '' ? null : Number(v); }
+        function setCount(sku, v) { counted[sku] = v.replace(/[^0-9.]/g, ''); paintRow(sku); summary(); }
+        function paintRow(sku) {
+            const l = lines.find(x => x.sku === sku);
+            const c = val(sku);
+            const el = document.getElementById(`d-${sku}`);
+            if (!el) return;
+            if (c === null || blind) { el.innerHTML = c === null ? '<span class="text-slate-300">—</span>' : '<i class="fas fa-check text-emerald-600"></i>'; return; }
+            const d = c - l.expected;
+            el.innerHTML = `<span class="sm-figure font-semibold ${d < 0 ? 'text-rose-700' : d > 0 ? 'text-amber-700' : 'text-slate-400'}">${d ? fmtSigned(d, n => opsQty(null, n)) : '0'}</span>`;
+        }
+        function summary() {
+            const n = lines.filter(l => val(l.sku) !== null).length;
+            document.getElementById('count').textContent = `${n} / ${lines.length}`;
+            document.getElementById('summary').textContent = n < lines.length ? `នៅសល់ ${lines.length - n} មុខមិនទាន់រាប់` : 'រាប់គ្រប់ហើយ';
+        }
+        function render() {
+            document.getElementById('blindBtn').innerHTML = blind ? '<i class="fas fa-eye"></i>បង្ហាញចំនួនគួរនៅ' : '<i class="fas fa-eye-slash"></i>លាក់ចំនួនគួរនៅ';
+            document.getElementById('rows').innerHTML = `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100">
+                <th class="text-left px-5 py-2.5 font-medium">គ្រឿងផ្សំ</th>${blind ? '' : '<th class="text-right px-3 py-2.5 font-medium">បើក</th><th class="text-right px-3 py-2.5 font-medium">ទទួល</th><th class="text-right px-3 py-2.5 font-medium">ប្រើ</th><th class="text-right px-3 py-2.5 font-medium">ខូច</th><th class="text-right px-3 py-2.5 font-medium">គួរនៅ</th>'}
+                <th class="text-right px-3 py-2.5 font-medium w-44">រាប់បាន</th><th class="text-right px-5 py-2.5 font-medium w-28">${blind ? 'រាប់' : 'ខុស'}</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">${lines.map(l => { const p = getProduct(l.sku); return `<tr class="sm-td"><td class="px-5 py-2"><span class="text-slate-800">${escapeText(p.name)}</span></td>
+                    ${blind ? '' : `<td class="px-3 py-2 text-right sm-figure text-slate-500">${opsQty(null, l.opening)}</td><td class="px-3 py-2 text-right sm-figure text-slate-500">${l.received ? opsQty(null, l.received) : '—'}</td><td class="px-3 py-2 text-right sm-figure text-slate-500">${opsQty(null, l.used)}</td><td class="px-3 py-2 text-right sm-figure text-slate-500">${l.waste ? opsQty(null, l.waste) : '—'}</td><td class="px-3 py-2 text-right sm-figure">${opsQty(null, l.expected)}</td>`}
+                    <td class="px-3 py-2"><span class="flex items-center gap-2"><input type="text" inputmode="decimal" value="${counted[l.sku] || ''}" oninput="setCount('${l.sku}', this.value)" class="f-input sm-figure text-right" style="height:40px"><span class="sm-td-sub text-slate-400 w-14">${p.unit}</span></span></td>
+                    <td id="d-${l.sku}" class="px-5 py-2 text-right"></td></tr>`; }).join('')}</tbody></table>`;
+            lines.forEach(l => paintRow(l.sku));
+            summary();
+        }
+        async function save() {
+            const missing = lines.filter(l => val(l.sku) === null);
+            if (missing.length) {
+                const go = await showCustomConfirm({ title: `មិនទាន់រាប់ ${missing.length} មុខ`, message: 'មុខដែលមិនទាន់រាប់ នឹងយកចំនួនគួរនៅជាចំនួនរាប់ (មិនខុស)។ បន្តទេ?', confirmText: 'បន្ត' });
+                if (!go) return;
+            }
+            const out = lines.map(l => { const c = val(l.sku) === null ? l.expected : val(l.sku); return Object.assign({}, l, { counted: c, diff: Math.round((c - l.expected) * 100) / 100 }); });
+            const short = out.filter(l => l.diff < 0).length;
+            const go = await showCustomConfirm({ title: 'បិទស្តុកថ្ងៃនេះ', message: `${out.length} មុខ · ខ្វះ ${short} មុខ · ស្តុកនឹងកែតាមចំនួនរាប់ ហើយម្ចាស់ហាងទទួលសារ Telegram`, confirmText: 'បិទស្តុក' });
+            if (!go) return;
+            opsSaveClose(out);
+            location.href = `daily-close.html?date=${DATE}`;
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            if (opsTodayClosed()) { location.replace(`daily-close.html?date=${DATE}`); return; }
+            render();
+        });
+    </script>
+</body>
+</html>

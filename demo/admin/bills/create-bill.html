@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - កត់វិក្កយបត្រអ្នកផ្គត់ផ្គង់</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+        .form-card { background: #ffffff; }
+        html.dark .form-card { background: #171717; border-color: #292929 !important; }
+        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
+        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
+        .f-input.is-error { border-color: #fb7185; }
+        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
+        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    </style>
+</head>
+<body id="adminPortal" data-role-root="../.." data-active="bills" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="កត់វិក្កយបត្រអ្នកផ្គត់ផ្គង់"
+             data-subtitle="ពីការបញ្ជាទិញដែលទទួលរួច ឬវាយបញ្ចូលផ្ទាល់"
+             data-back="bills.html"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+
+            <div class="w-full grid gap-5 xl:grid-cols-5">
+                <section class="xl:col-span-2 form-card rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4 min-w-0">
+                    <div id="sup"></div><span id="eSup" class="f-err"></span>
+                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">លេខវិក្កយបត្ររបស់អ្នកផ្គត់ផ្គង់ <span class="text-rose-600">*</span></span><input id="supInv" class="f-input sm-figure" type="text"><span id="eInv" class="f-err"></span></label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ថ្ងៃវិក្កយបត្រ</span><input id="date" class="f-input sm-figure" type="date"><span class="f-err"></span></label>
+                        <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ផុតកំណត់បង់</span><input id="due" class="f-input sm-figure" type="date"><span id="eDue" class="f-err"></span></label>
+                    </div>
+                    <div id="match"></div>
+                </section>
+                <section class="xl:col-span-3 form-card rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
+                        <div><h3 class="sm-card-title text-slate-800">ទំនិញលើវិក្កយបត្រ</h3><p class="sm-card-sub text-slate-500">ចំនួន និងថ្លៃដើមតាមវិក្កយបត្រអ្នកផ្គត់ផ្គង់</p></div><button type="button" onclick="addItem()" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>បន្ថែមទំនិញ</button></div>
+                    <div id="lines" class="overflow-x-auto"></div>
+                    <div class="px-5 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3"><span id="eLines" class="f-err"></span><p id="total" class="sm-value text-slate-900"></p></div>
+                    <div class="px-5 pb-5 flex justify-end gap-2"><a href="bills.html" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap">បោះបង់</a><button type="button" onclick="save()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-check"></i>រក្សាទុក</button></div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/admin-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+
+        const PO = new URLSearchParams(location.search).get('po') ? poById(new URLSearchParams(location.search).get('po')) : null;
+        let supId = PO ? PO.supplierId : '';
+        let lines = PO ? PO.lines.filter(l => l.received > 0).map(l => ({ sku: l.sku, qty: l.received, cost: Math.round(costOf(l.sku) * 10000) / 10000 })) : [];
+        const total = () => lines.reduce((n, l) => n + l.qty * l.cost, 0);
+        function renderSup() {
+            const s = supplierById(supId);
+            document.getElementById('sup').innerHTML = s ? `<div class="flex items-center gap-3"><span class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fas fa-truck"></i></span><span class="flex-1 min-w-0"><span class="sm-value text-slate-800 block">${escapeText(s.name)}</span><span class="sm-td-sub text-slate-500">${PO ? `ពីការបញ្ជាទិញ ${PO.id}` : 'វាយបញ្ចូលផ្ទាល់'}</span></span>${PO ? '' : '<button type="button" onclick="pickSup()" class="h-9 px-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 sm-td-sub font-semibold">ប្តូរ</button>'}</div>`
+                : `<button type="button" onclick="pickSup()" class="w-full h-14 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-blue-500 hover:text-blue-700 sm-td font-semibold"><i class="fas fa-truck mr-2"></i>ជ្រើសអ្នកផ្គត់ផ្គង់</button>`;
+        }
+        async function pickSup() {
+            const v = await showOptionDialog({ title: 'ជ្រើសអ្នកផ្គត់ផ្គង់', options: shopSuppliers().map(s => ({ value: s.id, label: s.name, icon: 'fa-truck', desc: s.phone || '' })) });
+            if (v) { supId = v; document.getElementById('eSup').textContent = ''; renderSup(); }
+        }
+        async function addItem() {
+            const opts = stockItems().filter(p => !lines.some(l => l.sku === p.sku) && (!supId || !(supplierById(supId) || {}).skus || supplierById(supId).skus.includes(p.sku))).slice(0, 30);
+            const sku = await showOptionDialog({ title: 'បន្ថែមទំនិញ', message: supId ? 'ទំនិញដែលអ្នកផ្គត់ផ្គង់នេះលក់' : '', options: opts.map(p => ({ value: p.sku, label: p.name, icon: 'fa-box', desc: `ថ្លៃដើមបច្ចុប្បន្ន ${fmtUSD(costOf(p.sku))} / ${p.unit || ''}` })) });
+            if (!sku) return;
+            lines.push({ sku, qty: 1, cost: Math.round(costOf(sku) * 10000) / 10000 });
+            document.getElementById('eLines').textContent = '';
+            renderLines();
+        }
+        function setLine(i, k, v) { const n = Number(v); if (!isNaN(n)) lines[i][k] = n; renderTotals(); }
+        function renderLines() {
+            document.getElementById('lines').innerHTML = lines.length ? `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">ទំនិញ</th><th class="text-right px-3 py-2.5 font-medium w-32">ចំនួន</th><th class="text-right px-3 py-2.5 font-medium w-36">ថ្លៃដើម/ឯកតា</th><th class="text-right px-3 py-2.5 font-medium">សរុប</th><th class="w-12"></th></tr></thead>
+                <tbody class="divide-y divide-slate-100">${lines.map((l, i) => { const p = getProduct(l.sku); return `<tr class="sm-td"><td class="px-5 py-2">${escapeText(p.name)} <span class="sm-td-sub text-slate-400">${p.unit || ''}</span></td>
+                    <td class="px-3 py-2"><input type="text" inputmode="decimal" value="${l.qty}" oninput="setLine(${i}, 'qty', this.value)" class="f-input sm-figure text-right" style="height:38px"></td>
+                    <td class="px-3 py-2"><input type="text" inputmode="decimal" value="${l.cost}" oninput="setLine(${i}, 'cost', this.value)" class="f-input sm-figure text-right" style="height:38px"></td>
+                    <td id="lt-${i}" class="px-3 py-2 text-right sm-figure font-semibold"></td><td class="pr-3"><button type="button" onclick="lines.splice(${i}, 1); renderLines()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" aria-label="ដកចេញ"><i class="fas fa-xmark"></i></button></td></tr>`; }).join('')}</tbody></table>`
+                : opsEmpty('fa-box', 'មិនទាន់មានទំនិញ', 'ចុច «បន្ថែមទំនិញ»');
+            renderTotals();
+        }
+        function renderTotals() {
+            lines.forEach((l, i) => { const el = document.getElementById(`lt-${i}`); if (el) el.textContent = fmtUSD(l.qty * l.cost); });
+            document.getElementById('total').innerHTML = `សរុប <span class="sm-figure">${fmtUSD(total())}</span>`;
+            if (!PO) { document.getElementById('match').innerHTML = ''; return; }
+            const rows = PO.lines.map(pl => { const b = (lines.find(l => l.sku === pl.sku) || { qty: 0 }).qty; return { p: getProduct(pl.sku), ordered: pl.qty, received: pl.received || 0, billed: b }; });
+            const bad = rows.filter(r => r.billed > r.received);
+            document.getElementById('match').innerHTML = `<div class="rounded-xl border ${bad.length ? 'border-amber-200 bg-amber-50' : 'border-slate-200'} p-3"><p class="sm-td font-semibold ${bad.length ? 'text-amber-900' : 'text-slate-700'} mb-2">ផ្ទៀងបីផ្លូវ · បញ្ជាទិញ · ទទួល · វិក្កយបត្រ</p>
+                ${rows.map(r => `<p class="sm-td-sub flex justify-between gap-2 ${r.billed > r.received ? 'text-amber-800 font-semibold' : 'text-slate-600'}"><span class="truncate">${escapeText(r.p.name)}</span><span class="sm-figure whitespace-nowrap">${r.ordered} · ${r.received} · ${r.billed}</span></p>`).join('')}
+                ${bad.length ? '<p class="sm-td-sub text-amber-800 mt-2">វិក្កយបត្រគិតច្រើនជាងទំនិញដែលបានទទួល · ពិនិត្យមុនបង់</p>' : ''}</div>`;
+        }
+        function save() {
+            const date = document.getElementById('date').value, due = document.getElementById('due').value, inv = document.getElementById('supInv').value.trim();
+            document.getElementById('eSup').textContent = supId ? '' : 'សូមជ្រើសអ្នកផ្គត់ផ្គង់';
+            document.getElementById('eInv').textContent = inv ? (opsBills().some(b => b.supplierId === supId && b.supplierInvoice === inv) ? 'លេខនេះបានកត់រួច (ការពារបង់ពីរដង)' : '') : 'សូមបញ្ចូលលេខវិក្កយបត្រ';
+            document.getElementById('eDue').textContent = due && due >= date ? '' : 'ថ្ងៃផុតកំណត់ត្រូវនៅក្រោយថ្ងៃវិក្កយបត្រ';
+            document.getElementById('eLines').textContent = lines.length && lines.every(l => l.qty > 0 && l.cost >= 0) ? '' : 'សូមបញ្ចូលទំនិញ ចំនួន និងថ្លៃដើម';
+            if ([...document.querySelectorAll('.f-err')].some(e => e.textContent)) return;
+            const b = opsSaveBill({ id: newId('BILL'), supplierId: supId, supplierName: supplierById(supId).name, poId: PO ? PO.id : '', supplierInvoice: inv, date, due, lines: lines.map(l => ({ sku: l.sku, qty: l.qty, cost: l.cost })), payments: [], status: 'open', createdBy: currentActorId(), createdAt: opsNow() });
+            location.href = `view-bill.html?id=${b.id}`;
+        }
+        document.addEventListener('DOMContentLoaded', () => { document.getElementById('date').value = opsToday(); document.getElementById('due').value = addDaysIso(15); renderSup(); renderLines(); });
+    </script>
+</body>
+</html>

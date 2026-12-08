@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - តុ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+        .form-card { background: #ffffff; }
+        html.dark .form-card { background: #171717; border-color: #292929 !important; }
+        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
+        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
+        .f-input.is-error { border-color: #fb7185; }
+        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
+        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    </style>
+</head>
+<body id="posPortal" data-role-root="../.." data-active="tables" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="តុ"
+             data-subtitle="ចុចតុទំនេរដើម្បីបើក · ចុចតុមានភ្ញៀវដើម្បីបន្ថែមម្ហូប ឬគិតលុយ"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+
+            <div class="w-full space-y-5">
+                <div id="kpis" class="ctl-kpis"></div>
+                <div id="zones" class="space-y-5"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+
+        /* តុ (អ្នកគិតលុយ · អ្នករត់តុ)៖ ប្លង់តុតាមតំបន់ · ទំនេរ / មានភ្ញៀវ / សុំគិតលុយ */
+        function tableCard(t) {
+            const tab = opsOpenTabFor(t.id);
+            if (!tab) return `<button type="button" onclick="openTable('${t.id}')" class="text-left rounded-2xl border border-slate-200 bg-white hover:border-blue-500 transition p-4 min-h-[112px] flex flex-col">
+                <span class="flex items-center justify-between"><span class="sm-value text-slate-800">${t.name}</span><span class="sm-td-sub text-slate-400"><i class="fas fa-chair mr-1"></i>${t.seats}</span></span>
+                <span class="mt-auto sm-td-sub text-slate-400">ទំនេរ</span></button>`;
+            const billed = tab.status === 'billed';
+            const mins = opsMinutesSince(tab.openedAt);
+            const rounds = tab.rounds.length;
+            return `<button type="button" onclick="location.href='table-order.html?tab=${tab.id}'" class="text-left rounded-2xl border-2 ${billed ? 'border-amber-400 bg-amber-50/60' : 'border-slate-800 bg-white'} transition p-4 min-h-[112px] flex flex-col">
+                <span class="flex items-center justify-between"><span class="sm-value text-slate-900">${t.name}</span><span class="sm-td-sub text-slate-500"><i class="fas fa-user-group mr-1"></i>${tab.guests}</span></span>
+                <span class="sm-figure sm-value text-slate-900 mt-1">${fmtUSD(opsTabTotal(tab))}</span>
+                <span class="mt-auto sm-td-sub ${billed ? 'text-amber-800 font-semibold' : 'text-slate-500'}">${billed ? 'សុំគិតលុយ' : `${mins} នាទី · ${rounds} ជុំ`}</span></button>`;
+        }
+        function render() {
+            const tables = opsTables();
+            if (!tables.length) {
+                document.getElementById('zones').innerHTML = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">${opsEmpty('fa-chair', 'សាខានេះមិនប្រើតុ', 'ម្ចាស់ហាងបើក «តុ» នៅ ប្រភេទអាជីវកម្ម និងទីតាំង')}</section>`;
+                return;
+            }
+            const tabs = opsTabs().filter(t => t.status === 'open' || t.status === 'billed');
+            const billed = tabs.filter(t => t.status === 'billed');
+            document.getElementById('kpis').innerHTML = opsKpi('តុមានភ្ញៀវ', `${tabs.length} / ${tables.length}`, `${tabs.reduce((n, t) => n + t.guests, 0)} នាក់`)
+                + opsKpi('សុំគិតលុយ', billed.length, billed.length ? billed.map(t => opsTable(t.tableId).name).join(' · ') : 'គ្មាន', billed.length ? 'text-amber-700' : '')
+                + opsKpi('ទឹកប្រាក់លើតុ', fmtUSD(tabs.reduce((n, t) => n + opsTabTotal(t), 0)), 'មិនទាន់គិតលុយ')
+                + opsKpi('ផ្ទះបាយ', `${opsKitchenQueue().length} សំបុត្រ`, opsKitchenLateCount() ? `យឺត ${opsKitchenLateCount()}` : 'ទាន់ពេល', opsKitchenLateCount() ? 'text-amber-700' : '', '../display/kitchen.html');
+            const zones = [...new Set(tables.map(t => t.zone))];
+            document.getElementById('zones').innerHTML = zones.map(z => `<section>
+                <h3 class="sm-card-title text-slate-700 mb-2">${z}</h3>
+                <div class="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">${tables.filter(t => t.zone === z).map(tableCard).join('')}</div></section>`).join('');
+        }
+        async function openTable(id) {
+            const t = opsTable(id);
+            const v = await showFormDialog({ title: `បើក${t.name}`, message: 'ភ្ញៀវប៉ុន្មាននាក់?', icon: 'fa-user-group', confirmText: 'បើកតុ',
+                fields: [{ key: 'guests', label: 'ចំនួនភ្ញៀវ', value: String(Math.min(2, t.seats)), type: 'number' }],
+                validate: v => (Number(v.guests) >= 1 && Number(v.guests) <= 40) ? '' : 'សូមបញ្ចូលចំនួនភ្ញៀវ 1 ដល់ 40' });
+            if (!v) return;
+            const tab = opsOpenTab(id, v.guests);
+            location.href = `table-order.html?tab=${tab.id}`;
+        }
+        window.onStoreChanged = render;
+        document.addEventListener('DOMContentLoaded', () => { render(); setInterval(render, 30000); });
+    </script>
+</body>
+</html>

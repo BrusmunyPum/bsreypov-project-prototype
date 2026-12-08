@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - វិក្កយបត្រក្នុងវេន</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        @page {
+            size: 80mm 160mm;
+            margin: 0;
+        }
+
+        @media print {
+            @page {
+                size: 80mm 160mm;
+                margin: 0;
+            }
+
+            html, body {
+                width: 80mm !important;
+                min-width: 80mm !important;
+                max-width: 80mm !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                color: #171717 !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            body * {
+                visibility: hidden !important;
+            }
+
+            #sidebarHost,
+            #headerHost,
+            header,
+            aside,
+            nav,
+            main,
+            .no-print {
+                display: none !important;
+            }
+
+            #printArea,
+            #printArea * {
+                visibility: visible !important;
+            }
+
+            #printArea {
+                display: block !important;
+                position: static !important;
+                width: 80mm !important;
+                max-width: 80mm !important;
+                margin: 0 auto !important;
+                padding: 2mm 2mm 4mm 2mm !important;
+                box-sizing: border-box !important;
+                overflow: visible !important;
+            }
+
+            #printArea > div {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 auto !important;
+            }
+        }
+    </style>
+</head>
+<body id="posPortal" data-role-root="../.." data-active="receipts" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="វិក្កយបត្រក្នុងវេនបច្ចុប្បន្ន"
+             data-subtitle="ប្រតិបត្តិការទាំងអស់ក្នុងវេនបច្ចុប្បន្ន"></div>
+
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-4">
+            <div class="w-full space-y-4">
+
+                <div class="bg-white border border-slate-200 rounded-xl px-4 py-3 flex items-start gap-3">
+                    <i class="fas fa-lock text-slate-400 mt-1 flex-shrink-0"></i>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="sm-card-title text-slate-800">ទិន្នន័យជាប់សោរត្រឹមវេនបច្ចុប្បន្ន</h4>
+                        <p id="lockNote" class="sm-card-sub text-slate-500 mt-0.5"></p>
+                    </div>
+                    <a href="../terminal/pos-terminal.html"
+                       class="sm-badge inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold transition flex-shrink-0">
+                        <i class="fas fa-arrow-left"></i> <span class="hidden sm:!inline">ត្រឡប់ទៅផ្ទាំងគិតលុយ</span>
+                    </a>
+                </div>
+
+                <div id="summaryRow" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up"></div>
+
+                <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div id="methodTabs" class="flex flex-wrap items-center gap-2"></div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <button id="earlierBtn" onclick="returnFromEarlier()" type="button" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap flex-shrink-0"><i class="fas fa-rotate-left text-slate-400"></i> ប្រគល់ពីវេនមុន</button>
+                    <div class="relative pr-1 flex-1 sm:flex-none">
+                        <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input id="searchInput" type="text" oninput="renderReceipts()" placeholder="ស្វែងរកលេខវិក្កយបត្រ ឬឈ្មោះទំនិញ..."
+                            class="sm-td h-9 pl-9 pr-3 w-full sm:w-[300px] max-w-full rounded-xl bg-slate-50 border border-slate-200 text-slate-700 focus:outline-none focus:border-blue-600 transition">
+                    </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <!-- តារាងសម្រាប់អេក្រង់ធំ -->
+                    <div class="hidden sm:!block">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-slate-500 border-b border-slate-100">
+                                <tr>
+                                    <th class="sm-th py-2.5 px-4">ម៉ោង</th>
+                                    <th class="sm-th py-2.5 px-4">លេខវិក្កយបត្រ</th>
+                                    <th class="sm-th py-2.5 px-4">មុខទំនិញ</th>
+                                    <th class="sm-th py-2.5 px-4">របៀបទូទាត់</th>
+                                    <th class="sm-th py-2.5 px-4 text-right">ទឹកប្រាក់សរុប</th>
+                                    <th class="sm-th py-2.5 px-4 text-right">សកម្មភាព</th>
+                                </tr>
+                            </thead>
+                            <tbody id="receiptBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                        </table>
+                    </div>
+                    <!-- កាតសម្រាប់ទូរស័ព្ទ (ផែនការកែលម្អ C14) -->
+                    <div id="receiptCards" class="sm:hidden divide-y divide-slate-100"></div>
+                    <div id="receiptPager" data-pager="receipts"></div>
+                    <div id="receiptEmpty" class="hidden py-14 px-6 text-center">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-receipt text-2xl"></i>
+                        </div>
+                        <h3 class="sm-card-title text-slate-700">គ្មានវិក្កយបត្រក្នុងលក្ខខណ្ឌនេះទេ</h3>
+                        <p class="sm-card-sub text-slate-500 mt-1">សូមប្តូរតម្រងរបៀបទូទាត់ ឬពាក្យស្វែងរក។</p>
+                        <button onclick="clearFilters()" type="button" class="sm-badge mt-4 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">ជម្រះតម្រង</button>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ===== ផ្ទាំងជ្រើសរើសទំនិញដែលប្រគល់វិញ ===== -->
+    <div id="returnModal" data-modal="closeReturn" onclick="closeReturn()" class="hidden fixed inset-0 z-[9990] bg-slate-950/60 backdrop-blur-[2px] items-center justify-center p-4 overflow-y-auto">
+        <div role="dialog" aria-modal="true" class="w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 p-5 sm:p-6 my-auto" onclick="event.stopPropagation()">
+            <div>
+                <div class="min-w-0">
+                    <p class="sm-card-title text-slate-900">ស្នើប្រគល់ទំនិញវិញ</p>
+                    <p id="returnSub" class="sm-td-sub text-slate-500 mt-0.5"></p>
+                </div>
+            </div>
+            <div id="returnLines" class="mt-4 divide-y divide-slate-100 border border-slate-200 rounded-lg"></div>
+            <div class="mt-4">
+                <p class="sm-td-sub text-slate-500 mb-1.5">សងប្រាក់តាម</p>
+                <div id="returnMethods" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div class="mt-4">
+                <p class="sm-td-sub text-slate-500 mb-1.5">មូលហេតុ</p>
+                <div id="returnReasons" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div class="mt-4 px-3 py-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
+                <span class="sm-value text-slate-600">ទឹកប្រាក់សងវិញ</span>
+                <span id="returnAmount" class="sm-kpi-value text-slate-900 sm-figure"></span>
+            </div>
+            <p id="returnErr" class="hidden sm-td-sub text-rose-600 mt-2"></p>
+            <div class="grid grid-cols-2 gap-2.5 mt-5">
+                <button onclick="closeReturn()" type="button" class="sm-value h-12 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold">បោះបង់</button>
+                <button onclick="submitReturn()" type="button" class="sm-value h-12 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">បន្ត</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="printArea" class="hidden"></div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        let filterMethod = 'all';
+        let expanded = {};
+        let returnDraft = null;
+
+        const METHOD_TABS = [
+            { id: 'all', label: 'ទាំងអស់' },
+            { id: 'usdCash', label: 'សាច់ប្រាក់ដុល្លារ' },
+            { id: 'khrCash', label: 'សាច់ប្រាក់រៀល' },
+            { id: 'khqr', label: 'ស្កេនកូដបាគង' },
+            { id: 'split', label: 'បែងចែក' },
+            { id: 'voided', label: 'បានលុបចោល' }
+        ];
+
+        function matchesTab(s) {
+            if (filterMethod === 'all') return true;
+            if (filterMethod === 'voided') return isVoided(s);
+            return !isVoided(s) && methodOf(s) === filterMethod;
+        }
+
+        /* តួលេខជាចំនួនប៉ុណ្ណោះ — គ្មានទឹកប្រាក់សរុបទេ ព្រោះសរុប − បាគង = សាច់ប្រាក់ក្នុងថត
+           ហើយការរាប់បិទវេនត្រូវតែបិទភ្នែក (ផែនការកែលម្អ C1) */
+        function renderSummary() {
+            const sales = shiftSales();
+            const live = sales.filter(s => !isVoided(s));
+            const qty = live.reduce((n, s) => n + saleTotals(s.items, s.discountPercent).qty, 0);
+            const khqr = live.filter(s => s.pay.khqr > 0.005).length;
+            const sh = cashierShift();
+            const pending = sh ? liveApprovals().filter(a => a.shiftId === sh.id && a.status === 'pending').length : 0;
+            const voided = sales.length - live.length;
+            const returned = live.filter(s => (s.returns || []).length).length;
+            const card = (label, value, tone, sub) => `
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm min-w-0">
+                    <span class="sm-kpi-label text-slate-500">${label}</span>
+                    <h3 class="sm-kpi-value ${tone} mt-1">${value}</h3>
+                    <p class="sm-kpi-sub text-slate-500 mt-1">${sub}</p>
+                </div>`;
+            document.getElementById('summaryRow').innerHTML =
+                card('វិក្កយបត្រក្នុងវេន', live.length, 'text-slate-700', `${qty} ឯកតាទំនិញ`) +
+                card('ទូទាត់តាមបាគង', khqr, 'text-slate-700', 'វិក្កយបត្រ') +
+                card('លុបចោល · ប្រគល់វិញ', `${voided} · ${returned}`, voided + returned ? 'text-rose-600' : 'text-slate-700', 'ត្រូវបានអនុម័តដោយអ្នកគ្រប់គ្រង') +
+                card('សំណើរង់ចាំអនុម័ត', pending, pending ? 'text-amber-600' : 'text-slate-700', pending ? 'រង់ចាំអ្នកគ្រប់គ្រង' : 'គ្មានសំណើរង់ចាំ');
+        }
+
+        function renderTabs() {
+            const sales = shiftSales();
+            document.getElementById('methodTabs').innerHTML = METHOD_TABS.map(t => {
+                const count = sales.filter(s => {
+                    if (t.id === 'all') return true;
+                    if (t.id === 'voided') return isVoided(s);
+                    return !isVoided(s) && methodOf(s) === t.id;
+                }).length;
+                const active = filterMethod === t.id;
+                return `<button onclick="pickMethod('${t.id}')" class="sm-badge px-4 py-2 rounded-xl transition ${active
+                    ? 'bg-blue-600 text-white font-semibold shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 font-medium'}">${t.label} <span class="ml-1 text-[12px] sm-figure ${active ? 'text-blue-100' : 'text-slate-400'}">${count}</span></button>`;
+            }).join('');
+        }
+
+        function pickMethod(id) {
+            filterMethod = id;
+            closeAllFloatingDropdowns();
+            renderTabs();
+            renderReceipts();
+        }
+
+        function clearFilters() {
+            filterMethod = 'all';
+            document.getElementById('searchInput').value = '';
+            renderTabs();
+            renderReceipts();
+        }
+
+        function toggleDetail(id) {
+            closeAllFloatingDropdowns();
+            expanded[id] = !expanded[id];
+            renderReceipts();
+        }
+
+        /* សំណើអាចធ្វើបានតែលើវិក្កយបត្រក្នុងវេនដែលកំពុងបើកប៉ុណ្ណោះ */
+        function canRequest(s) {
+            const sh = currentShift();
+            return sh && s.shiftId === sh.id && !isVoided(s) && !pendingRequestFor(s.id);
+        }
+
+        function returnableLines(s) {
+            return saleSkuQty(s).map(l => ({ sku: l.sku, max: l.qty - returnedQty(s, l.sku) })).filter(l => l.max > 0);
+        }
+
+        function statusBadge(s) {
+            if (isVoided(s)) return `<span class="sm-badge px-2 py-0.5 rounded-full border bg-rose-50 text-rose-700 border-rose-200">បានលុបចោល</span>`;
+            const req = pendingRequestFor(s.id);
+            if (req) return `<span class="sm-badge px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200"><i class="fas fa-hourglass-half text-[10px] mr-1"></i>រង់ចាំអនុម័ត${req.type === 'return' ? 'ប្រគល់វិញ' : 'លុបចោល'}</span>`;
+            if ((s.returns || []).length) return `<span class="sm-badge px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">ប្រគល់វិញ − ${fmtUSD(returnedAmount(s))}</span>`;
+            return '';
+        }
+
+        // វិធីទូទាត់ជាប្រភេទ មិនមែនស្ថានភាព ដូច្នេះបង្ហាញជាអត្ថបទធម្មតា គ្មានពណ៌
+        function methodBadge(s) {
+            return `<span class="sm-td text-slate-600">${payMethodLabel(s.pay)}</span>`;
+        }
+
+        function menuHtml(s, menuId) {
+            const isOpen = expanded[s.id];
+            // រូបតំណាងប្រផេះ · ក្រហមតែសកម្មភាពបំផ្លាញ (លុបចោល) ប៉ុណ្ណោះ
+            const item = (onclick, icon, tone, label) => {
+                const danger = tone.includes('rose');
+                return `
+                <button onclick="${onclick}" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg ${danger ? 'text-rose-600 hover:bg-rose-50' : 'text-slate-700 hover:bg-slate-50'} transition text-left">
+                    <i class="fas ${icon} w-4 text-center text-[13px] ${danger ? '' : 'text-slate-400'}"></i>${label}
+                </button>`;
+            };
+            const can = canRequest(s);
+            return `
+                <div id="${menuId}" class="hidden bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 text-left">
+                    <p class="px-3 pt-1.5 pb-2 mb-1 border-b border-slate-100 sm-td-sub text-slate-500 sm-figure">${s.id}</p>
+                    ${item(`toggleDetail('${s.id}')`, isOpen ? 'fa-eye-slash' : 'fa-eye', 'bg-slate-100 text-slate-600', isOpen ? 'បិទព័ត៌មានលម្អិត' : 'មើលមុខទំនិញលម្អិត')}
+                    ${item(`reprint('${s.id}')`, 'fa-print', 'bg-blue-100 text-blue-700', 'បោះពុម្ពវិក្កយបត្រឡើងវិញ')}
+                    ${can && returnableLines(s).length ? item(`openReturn('${s.id}')`, 'fa-rotate-left', 'bg-amber-100 text-amber-700', 'ស្នើប្រគល់ទំនិញវិញ') : ''}
+                    ${can && !(s.returns || []).length ? item(`requestVoid('${s.id}')`, 'fa-ban', 'bg-rose-100 text-rose-700', 'ស្នើលុបចោលវិក្កយបត្រ') : ''}
+                </div>`;
+        }
+
+        function detailHtml(s) {
+            const t = saleTotals(s.items, s.discountPercent);
+            const req = liveApprovals().filter(a => a.saleId === s.id);
+            return `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <p class="sm-label text-slate-500">មុខទំនិញ</p>
+                        ${s.items.map(l => {
+                            const p = getProduct(l.sku);
+                            const back = returnedQty(s, l);
+                            const off = lineListPrice(l) - linePrice(l) > 0.005;
+                            return `<div class="flex items-center justify-between gap-3">
+                                <span class="sm-td text-slate-700">${p.name} <span class="sm-td-sub text-slate-400">× ${l.qty}${off ? ` · បញ្ចុះពី ${fmtUSD(lineListPrice(l))}` : ''}${back ? ` · ប្រគល់វិញ ${back}` : ''}</span></span>
+                                <span class="sm-value text-slate-700">${fmtUSD(lineTotal(l))}</span>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                    <div class="space-y-1.5">
+                        <p class="sm-label text-slate-500">ការទូទាត់</p>
+                        ${s.pay.usdCash > 0 ? `<div class="flex justify-between"><span class="sm-td text-slate-600">សាច់ប្រាក់ដុល្លារ</span><span class="sm-value text-slate-700">${fmtUSD(s.pay.usdCash)}</span></div>` : ''}
+                        ${s.pay.khrCash > 0 ? `<div class="flex justify-between"><span class="sm-td text-slate-600">សាច់ប្រាក់រៀល</span><span class="sm-value text-slate-700">${fmtKHR(s.pay.khrCash)}</span></div>` : ''}
+                        ${s.pay.khqr > 0 ? `<div class="flex justify-between"><span class="sm-td text-slate-600">${khqrLabel(s.pay)}</span><span class="sm-value text-slate-700">${fmtUSD(s.pay.khqr)}</span></div>` : ''}
+                        <div class="flex justify-between"><span class="sm-td text-slate-600">ប្រាក់អាប់</span><span class="sm-value text-slate-700">${fmtChange(saleChange(s))}</span></div>
+                        ${t.discount > 0.005 ? `<div class="flex justify-between"><span class="sm-td text-slate-600">${t.discountPercent ? `ការបញ្ចុះតម្លៃ ${t.discountPercent}%` : 'បញ្ចុះតម្លៃទំនិញ'}</span><span class="sm-value text-slate-700">− ${fmtUSD(t.discount)}</span></div>
+                            <p class="sm-td-sub text-slate-400">${escapeText(s.discountReason || '')}${s.discountApproverId ? ` · អនុម័តដោយ ${personName(s.discountApproverId)}` : ''}</p>` : ''}
+                        <div class="flex justify-between pt-1.5 border-t border-slate-200">
+                            <span class="sm-td text-slate-600">តម្លៃមុនអាករ</span><span class="sm-value text-slate-700">${fmtUSD(t.net)}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="sm-td text-slate-600">អាករលើតម្លៃបន្ថែម 10%</span><span class="sm-value text-slate-700">${fmtUSD(t.vat)}</span>
+                        </div>
+                        ${req.map(a => `<p class="sm-td-sub ${a.status === 'rejected' ? 'text-rose-600' : a.status === 'approved' ? 'text-emerald-700' : 'text-amber-700'}">
+                            ${APPROVAL_TYPE[a.type].label} · ${APPROVAL_STATUS[a.status].label}${a.decidedBy ? ` ដោយ ${personName(a.decidedBy)}` : ''}${a.decisionNote ? ` · ${escapeText(a.decisionNote)}` : ''}</p>`).join('')}
+                    </div>
+                    <div class="md:col-span-2 pt-3 border-t border-slate-200/80 flex items-center justify-between">
+                        <span class="sm-td-sub text-slate-400">ទំហំក្រដាស៖ ម៉ាស៊ីនបោះពុម្ពកម្តៅ 80mm</span>
+                        <button onclick="reprint('${s.id}')" type="button" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium inline-flex items-center gap-2 text-xs shadow-sm">
+                            <i class="fas fa-print"></i> បោះពុម្ពវិក្កយបត្រ (ក្រដាសតូច 80mm)
+                        </button>
+                    </div>
+                </div>`;
+        }
+
+        function renderReceipts() {
+            const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+            const matched = shiftSales()
+                .filter(matchesTab)
+                .filter(s => !q || s.id.toLowerCase().includes(q)
+                    || s.items.some(l => (getProduct(l.sku) || {}).name.toLowerCase().includes(q)));
+            const pg = pagerSlice('receipts', matched, { size: 20, render: 'renderReceipts', sig: [filterMethod, q].join('|') });
+            document.getElementById('receiptPager').innerHTML = pg.html;
+            const rows = pg.rows;
+
+            const body = document.getElementById('receiptBody');
+            const cards = document.getElementById('receiptCards');
+            const empty = document.getElementById('receiptEmpty');
+            if (!rows.length) {
+                body.innerHTML = '';
+                cards.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            body.innerHTML = rows.map(s => {
+                const t = saleTotals(s.items, s.discountPercent);
+                const menuId = 'rcpMenu-' + s.id;
+                const v = isVoided(s);
+                return `
+                    <tr onclick="if (!event.target.closest('button, a, [id^=rcpMenu]')) toggleDetail('${s.id}')" class="cursor-pointer hover:bg-slate-50 transition ${expanded[s.id] ? 'bg-blue-50/60' : ''} ${v ? 'opacity-70' : ''}">
+                        <td class="sm-td-strong py-2.5 px-4">${fmtTime(s.time)}</td>
+                        <td class="sm-td py-2.5 px-4">${s.id}</td>
+                        <td class="py-2.5 px-4">
+                            <p class="sm-td text-slate-700">${s.items.length} មុខ</p>
+                            <p class="sm-td-sub text-slate-400">${t.qty} ឯកតា</p>
+                        </td>
+                        <td class="py-2.5 px-4"><div class="flex flex-wrap gap-1.5">${methodBadge(s)}${statusBadge(s)}</div></td>
+                        <td class="sm-td-strong py-2.5 px-4 text-right ${v ? 'line-through text-slate-400' : ''}">${fmtUSD(t.gross)}</td>
+                        <td class="py-2.5 px-4 text-right">
+                            <button onclick="toggleRowActionMenu(event, '${menuId}')" type="button" aria-label="សកម្មភាព"
+                                class="w-12 h-12 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center transition">
+                                <i class="fas fa-ellipsis-vertical text-sm"></i>
+                            </button>
+                            ${menuHtml(s, menuId)}
+                        </td>
+                    </tr>
+                    ${expanded[s.id] ? `<tr class="bg-slate-50/70"><td colspan="6" class="px-4 py-3">${detailHtml(s)}</td></tr>` : ''}`;
+            }).join('');
+
+            cards.innerHTML = rows.map(s => {
+                const t = saleTotals(s.items, s.discountPercent);
+                const menuId = 'rcpCardMenu-' + s.id;
+                const v = isVoided(s);
+                return `
+                    <div onclick="if (!event.target.closest('button, a, [id^=rcpCardMenu]')) toggleDetail('${s.id}')" class="p-4 cursor-pointer ${v ? 'opacity-70' : ''}">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="sm-value text-slate-800">${fmtTime(s.time)} · <span class="sm-td">${s.id}</span></p>
+                                <p class="sm-td-sub text-slate-400 mt-0.5">${s.items.length} មុខ · ${t.qty} ឯកតា</p>
+                            </div>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <span class="sm-value ${v ? 'line-through text-slate-400' : 'text-slate-800'}">${fmtUSD(t.gross)}</span>
+                                <button onclick="toggleRowActionMenu(event, '${menuId}')" type="button" aria-label="សកម្មភាព"
+                                    class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center">
+                                    <i class="fas fa-ellipsis-vertical text-sm"></i>
+                                </button>
+                                ${menuHtml(s, menuId)}
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mt-2">${methodBadge(s)}${statusBadge(s)}</div>
+                        ${expanded[s.id] ? `<div class="mt-3 p-3 rounded-xl bg-slate-50">${detailHtml(s)}</div>` : ''}
+                    </div>`;
+            }).join('');
+        }
+
+        function reprint(id) {
+            closeAllFloatingDropdowns();
+            const sale = shiftSales().find(s => s.id === id);
+            if (!sale) return showToast(`រកមិនឃើញវិក្កយបត្រ ${id}`, 'error');
+            logPosEvent('reprint', { saleId: id, shiftId: sale.shiftId });
+            showToast(`កំពុងបញ្ជូនវិក្កយបត្រ ${id} ទៅម៉ាស៊ីនបោះពុម្ពកម្តៅ 80mm`, 'info');
+            if (typeof printThermalReceipt === 'function') {
+                printThermalReceipt(sale, { reprint: true });
+            } else {
+                document.getElementById('printArea').innerHTML = receiptHtml(sale, { reprint: true });
+                setTimeout(() => window.print(), 250);
+            }
+        }
+
+        /* ===== សំណើលុបចោល និងប្រគល់ទំនិញវិញ (ផែនការកែលម្អ C5) =====
+           ផ្លូវពីរ៖ អ្នកគ្រប់គ្រងនៅទីនេះ → វាយលេខសម្ងាត់លើអេក្រង់នេះ (អនុវត្តភ្លាម)
+                   អ្នកគ្រប់គ្រងមិននៅ → ផ្ញើទៅបញ្ជីសំណើ ហើយរង់ចាំ */
+
+        async function chooseMode() {
+            return showOptionDialog({
+                title: 'អ្នកគ្រប់គ្រងនៅទីនេះទេ?',
+                message: 'អ្នកគិតលុយមិនអាចលុបចោល ឬសងប្រាក់ដោយខ្លួនឯងបានទេ',
+                options: [
+                    { value: 'onsite', icon: 'fa-user-shield', label: 'អ្នកគ្រប់គ្រងនៅទីនេះ', desc: 'អ្នកគ្រប់គ្រងវាយលេខសម្ងាត់ ហើយអនុវត្តភ្លាមៗ' },
+                    { value: 'remote', icon: 'fa-paper-plane', label: 'ផ្ញើសំណើទៅអ្នកគ្រប់គ្រង', desc: 'វិក្កយបត្របង្ហាញ «រង់ចាំអនុម័ត» រហូតដល់អ្នកគ្រប់គ្រងសម្រេច' }
+                ]
+            });
+        }
+
+        async function submitRequest(req, lines) {
+            const mode = await chooseMode();
+            if (!mode) return;
+            const sh = currentShift();
+            const base = Object.assign({
+                id: newId('REQ'), shiftId: sh.id, register: sh.register, cashierId: sh.cashierId,
+                raisedAt: isoLocal(new Date()), mode
+            }, req);
+
+            if (mode === 'onsite') {
+                const ok = await showManagerOverride({
+                    title: `${APPROVAL_TYPE[req.type].label} ${req.saleId}`,
+                    lines,
+                    reason: req.reason,
+                    excludeIds: [sh.cashierId],
+                    confirmText: 'អនុម័ត'
+                });
+                if (!ok) return;
+                // អ្នកគ្រប់គ្រងដែលនៅទីនេះសម្រេចថាទំនិញប្រគល់វិញចូលស្តុកវិញ ឬខូច
+                if (req.type === 'return') {
+                    const restock = await askReturnOutcome(req.lines);
+                    if (restock == null) return;
+                    base.restock = restock;
+                }
+                const rec = Object.assign(base, { status: 'approved', decidedBy: ok.approverId, decidedAt: isoLocal(new Date()) });
+                saveApproval(rec);
+                applyApprovalToSale(rec, ok.approverId);
+                logPosEvent('override_approved', { saleId: req.saleId, approverId: ok.approverId, amount: req.amount, reason: req.reason, note: APPROVAL_TYPE[req.type].label });
+                showToast(`${APPROVAL_TYPE[req.type].label} ${req.saleId} ត្រូវបានអនុម័តដោយ ${ok.approverName}`, 'success');
+            } else {
+                saveApproval(Object.assign(base, { status: 'pending' }));
+                logPosEvent(req.type === 'void' ? 'void_requested' : 'return_requested', { saleId: req.saleId, amount: req.amount, reason: req.reason });
+                showToast(`បានផ្ញើសំណើ${APPROVAL_TYPE[req.type].label} ${req.saleId} ទៅអ្នកគ្រប់គ្រង`, 'info');
+            }
+            refreshAll();
+        }
+
+        async function requestVoid(id) {
+            closeAllFloatingDropdowns();
+            const s = shiftSales().find(x => x.id === id);
+            if (!s || !canRequest(s)) return;
+            const t = saleTotals(s.items, s.discountPercent);
+            const reason = await showReasonPicker({
+                title: `ស្នើលុបចោលវិក្កយបត្រ ${id}`,
+                message: `${fmtUSD(t.gross)} · ${payMethodLabel(s.pay)} · ប្រាក់ត្រូវប្រគល់ឱ្យអតិថិជនវិញទាំងស្រុង`,
+                reasons: posSettings().reasons.void,
+                confirmText: 'បន្ត',
+                danger: true
+            });
+            if (!reason) return;
+            await submitRequest({ type: 'void', saleId: id, amount: t.gross, reason }, [
+                ['វិក្កយបត្រ', `${id} · ${fmtTime(s.time)}`],
+                ['ទឹកប្រាក់', fmtUSD(t.gross)],
+                ['ទូទាត់តាម', payMethodLabel(s.pay)]
+            ]);
+        }
+
+        /* ===== ផ្ទាំងប្រគល់ទំនិញវិញ ===== */
+
+        function openReturn(id, earlierSale) {
+            closeAllFloatingDropdowns();
+            const s = earlierSale || shiftSales().find(x => x.id === id);
+            if (!s || (!earlierSale && !canRequest(s))) return;
+            const m = methodOf(s);
+            returnDraft = {
+                earlier: !!earlierSale,
+                sale: s,
+                qty: {},
+                method: m === 'split' ? (s.pay.usdCash > 0 ? 'usdCash' : s.pay.khrCash > 0 ? 'khrCash' : 'khqr') : m,
+                reason: ''
+            };
+            document.getElementById('returnSub').textContent = earlierSale
+                ? `${s.id} · ${fmtDate(s.time)} ${fmtTime(s.time)} · ${s.register} · វេនមុន · សងពីថតនេះ`
+                : `${s.id} · ${fmtTime(s.time)} · ${payMethodLabel(s.pay)}`;
+            renderReturn();
+            const modal = document.getElementById('returnModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeReturn() {
+            const modal = document.getElementById('returnModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            returnDraft = null;
+        }
+
+        function returnAmount() {
+            const s = returnDraft.sale;
+            return Object.keys(returnDraft.qty).reduce((sum, sku) => sum + refundUnitPrice(s, sku) * returnDraft.qty[sku], 0);
+        }
+
+        function bumpReturn(sku, delta, max) {
+            returnDraft.qty[sku] = Math.min(Math.max((returnDraft.qty[sku] || 0) + delta, 0), max);
+            if (!returnDraft.qty[sku]) delete returnDraft.qty[sku];
+            renderReturn();
+        }
+
+        function renderReturn() {
+            const d = returnDraft;
+            document.getElementById('returnLines').innerHTML = returnableLines(d.sale).map(l => {
+                const p = getProduct(l.sku);
+                const q = d.qty[l.sku] || 0;
+                return `<div class="p-3 flex items-center gap-3">
+                    <div class="min-w-0 flex-1">
+                        <p class="sm-td text-slate-700 truncate">${p.name}</p>
+                        <p class="sm-td-sub text-slate-400">${fmtUSD(refundUnitPrice(d.sale, l.sku))} · អាចប្រគល់បាន ${l.max} ${p.unit}</p>
+                    </div>
+                    <button onclick="bumpReturn('${l.sku}', -1, ${l.max})" type="button" class="w-10 h-10 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"><i class="fas fa-minus text-xs"></i></button>
+                    <span class="w-8 text-center sm-value sm-figure ${q ? 'text-amber-700' : 'text-slate-400'}">${q}</span>
+                    <button onclick="bumpReturn('${l.sku}', 1, ${l.max})" type="button" class="w-10 h-10 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"><i class="fas fa-plus text-xs"></i></button>
+                </div>`;
+            }).join('');
+            const used = ['usdCash', 'khrCash', 'khqr'].filter(k => d.sale.pay[k] > 0);
+            document.getElementById('returnMethods').innerHTML = used.map(k => `
+                <button onclick="returnDraft.method='${k}'; renderReturn()" type="button"
+                    class="sm-badge px-3 py-2 rounded-xl border transition ${d.method === k ? 'bg-amber-600 border-amber-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400'}">${k === 'khqr' ? khqrLabel(d.sale.pay) : PAY_LABEL[k]}</button>`).join('');
+            document.getElementById('returnReasons').innerHTML = posSettings().reasons.return.map((r, i) => `
+                <button onclick="returnDraft.reason=posSettings().reasons.return[${i}]; renderReturn()" type="button"
+                    class="sm-badge px-3 py-2 rounded-xl border transition ${d.reason === r ? 'bg-amber-600 border-amber-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400'}">${r}</button>`).join('');
+            const amt = returnAmount();
+            const rate = d.sale.fxRate || fxRate();
+            document.getElementById('returnAmount').textContent = d.method === 'khrCash'
+                ? fmtKHR(Math.round(toKHR(amt, rate) / 100) * 100) : fmtUSD(amt);
+            document.getElementById('returnErr').classList.add('hidden');
+        }
+
+        async function submitReturn() {
+            const d = returnDraft;
+            const err = document.getElementById('returnErr');
+            const lines = Object.keys(d.qty).map(sku => ({ sku, qty: d.qty[sku] }));
+            if (!lines.length) { err.textContent = 'សូមជ្រើសរើសទំនិញយ៉ាងហោចណាស់មួយ'; err.classList.remove('hidden'); return; }
+            if (!d.reason) { err.textContent = 'សូមជ្រើសរើសមូលហេតុ'; err.classList.remove('hidden'); return; }
+            const amount = Math.round(returnAmount() * 100) / 100;
+            const sale = d.sale;
+            const req = { type: 'return', saleId: sale.id, lines, amount, method: d.method, reason: d.reason };
+            if (d.earlier) Object.assign(req, { earlier: true, saleShiftId: sale.shiftId });
+            closeReturn();
+            await submitRequest(req, [
+                ['វិក្កយបត្រ', `${sale.id} · ${d.earlier ? `${fmtDate(sale.time)} ` : ''}${fmtTime(sale.time)}${d.earlier ? ' · វេនមុន' : ''}`],
+                ['ទំនិញ', lines.map(l => `${getProduct(l.sku).name} × ${l.qty}`).join(' · ')],
+                ['សងប្រាក់', `${fmtUSD(amount)} · ${d.method === 'khqr' ? khqrLabel(sale.pay) : PAY_LABEL[d.method]}`]
+            ]);
+        }
+
+        /* ប្រគល់ទំនិញពីវេនមុន (D3)៖ វាយលេខវិក្កយបត្រពេញលេញ → ប្រព័ន្ធបង្ហាញតែវិក្កយបត្រនោះ → ជ្រើសទំនិញ → អ្នកគ្រប់គ្រងអនុម័ត
+           អ្នកគិតលុយមិនអាចរុករក ឬមើលវេនមុនផ្សេងទៀតបានទេ · ប្រាក់សងចេញពីថតនៃវេននេះ */
+        async function returnFromEarlier() {
+            const sh = currentShift();
+            if (!sh) return showToast('សូមបើកវេនជាមុនសិន · ប្រាក់សងចេញពីថតនៃវេនដែលកំពុងបើក', 'warning');
+            const check = q => {
+                const no = normReceiptNo(q);
+                if (no.length < 14) return { err: 'សូមវាយលេខវិក្កយបត្រពេញលេញ ឧ. RCP-01-1003-0012' };
+                const s = findSaleByReceipt(q);
+                if (!s) return { err: 'រកមិនឃើញវិក្កយបត្រនេះ · ពិនិត្យលេខលើវិក្កយបត្ររបស់អតិថិជន' };
+                if (s.shiftId === sh.id) return { err: 'វិក្កយបត្រនេះនៅក្នុងវេននេះ · ប្រើម៉ឺនុយ ⋮ លើជួរវិក្កយបត្រ' };
+                if (isVoided(s)) return { err: 'វិក្កយបត្រនេះត្រូវបានលុបចោលរួចហើយ' };
+                if (pendingRequestFor(s.id)) return { err: 'វិក្កយបត្រនេះមានសំណើរង់ចាំអនុម័តរួចហើយ' };
+                if (!returnableLines(s).length) return { err: 'ទំនិញក្នុងវិក្កយបត្រនេះត្រូវបានប្រគល់វិញអស់ហើយ' };
+                const days = Math.floor((Date.now() - new Date(s.time)) / 86400000);
+                if (days > RETURN_WINDOW_DAYS) return { err: `ហួសរយៈពេលប្រគល់ ${RETURN_WINDOW_DAYS} ថ្ងៃ (ទិញ ${days} ថ្ងៃមុន)` };
+                return { sale: s };
+            };
+            const v = await showFormDialog({
+                title: 'ប្រគល់ទំនិញពីវេនមុន',
+                icon: 'fa-rotate-left',
+                message: `វាយលេខលើវិក្កយបត្ររបស់អតិថិជន · ទិញក្នុងរយៈ ${RETURN_WINDOW_DAYS} ថ្ងៃ · អ្នកគ្រប់គ្រងត្រូវអនុម័ត`,
+                fields: [{ key: 'no', label: 'លេខវិក្កយបត្រ', value: 'RCP-', hint: 'ឧ. RCP-01-1003-0012' }],
+                validate: x => check(x.no).err || '',
+                preview: x => {
+                    const r = check(x.no);
+                    if (!r.sale) return '';
+                    const t = saleTotals(r.sale.items, r.sale.discountPercent);
+                    return `<div class="p-3 rounded-lg border border-slate-200 space-y-1">
+                        <div class="flex justify-between text-slate-600"><span>ថ្ងៃទិញ</span><span class="font-semibold text-slate-800 sm-figure">${fmtDate(r.sale.time)} ${fmtTime(r.sale.time)} · ${r.sale.register}</span></div>
+                        <div class="flex justify-between text-slate-600"><span>ទំនិញ</span><span class="font-semibold text-slate-800">${r.sale.items.length} មុខ · ${payMethodLabel(r.sale.pay)}</span></div>
+                        <div class="flex justify-between text-slate-600"><span>សរុប</span><span class="font-semibold text-slate-800 sm-figure">${fmtUSD(t.gross)}</span></div>
+                    </div>`;
+                },
+                confirmText: 'ជ្រើសទំនិញ'
+            });
+            if (!v) return;
+            const r = check(v.no);
+            if (r.sale) openReturn(r.sale.id, r.sale);
+        }
+
+        function refreshAll() {
+            renderSummary();
+            renderTabs();
+            renderReceipts();
+            updatePortalBadges();
+            refreshPortalNotifications();
+        }
+
+        window.onStoreChanged = refreshAll;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (foreignShift()) { location.replace('../terminal/pos-terminal.html'); return; }
+            const sh = cashierShift();
+            setPortalSubtitle(sh ? `${sh.templateName || "វេន"} · ${sh.register} · ${personName(sh.cashierId)}` : 'មិនទាន់មានវេន');
+            document.getElementById('lockNote').textContent = !sh
+                ? 'មិនទាន់មានវេនទេ។ សូមបើកវេនពីផ្ទាំងគិតលុយ។'
+                : sh.status === 'open'
+                    ? `បង្ហាញតែប្រតិបត្តិការចាប់ពីម៉ោង ${fmtTime(sh.openedAt)} ថ្ងៃទី ${fmtKhDate(sh.openedAt)} មកប៉ុណ្ណោះ។ ប្រតិបត្តិការពីវេនមុន និងចំណូលប្រចាំខែ មិនអាចចូលមើលបានឡើយ។`
+                    : `វេននេះត្រូវបានបិទម៉ោង ${fmtTime(sh.closedAt)} រួចហើយ។ ទិន្នន័យនៅអាចមើល និងបោះពុម្ពឡើងវិញបាន ប៉ុន្តែមិនអាចលក់ ឬស្នើលុបចោលបានទេ។`;
+            document.getElementById('returnModal').onclick = closeReturn;
+            refreshAll();
+        });
+    </script>
+</body>
+</html>

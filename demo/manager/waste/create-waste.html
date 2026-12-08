@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - កត់ត្រាខូច</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+        .form-card { background: #ffffff; }
+        html.dark .form-card { background: #171717; border-color: #292929 !important; }
+        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
+        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
+        .f-input.is-error { border-color: #fb7185; }
+        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
+        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    </style>
+</head>
+<body id="managerPortal" data-role-root="../.." data-active="waste" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="កត់ត្រាខូច"
+             data-subtitle="ជ្រើសម្ហូប ឬគ្រឿងផ្សំ · ចំនួន · មូលហេតុ"
+             data-back="waste.html"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+
+            <div class="w-full grid gap-5 xl:grid-cols-5">
+                <section class="xl:col-span-3 form-card rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+                    <div class="px-5 py-4 border-b border-slate-100 space-y-3"><div id="kinds"></div>
+                        <label class="relative block"><i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i><input id="search" oninput="renderPicker()" type="text" placeholder="ស្វែងរក" class="f-input" style="padding-left:40px;height:44px"></label></div>
+                    <div id="picker" class="p-3 grid gap-2 sm:grid-cols-2"></div>
+                </section>
+                <section class="xl:col-span-2 form-card rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4 min-w-0">
+                    <div id="chosen"></div><span id="eItem" class="f-err"></span>
+                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ចំនួន <span class="text-rose-600">*</span></span><span class="flex items-center gap-2"><input id="qty" oninput="preview()" class="f-input sm-figure" type="text" inputmode="decimal" value="1"><span id="unit" class="sm-td-sub text-slate-400 w-16"></span></span><span id="eQty" class="f-err"></span></label>
+                    <div><span class="sm-td-sub text-slate-500 block mb-1.5">មូលហេតុ <span class="text-rose-600">*</span></span><div id="reasons" class="flex flex-wrap gap-1.5"></div><span id="eReason" class="f-err"></span></div>
+                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">កំណត់ចំណាំ</span><input id="note" class="f-input" type="text" placeholder="ឧ. ឆាឆេះ · ភ្ញៀវតុ 4"></label>
+                    <div id="expand"></div>
+                    <div class="grid grid-cols-2 gap-2"><button type="button" onclick="save(true)" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap justify-center">រក្សាទុក និងបន្ថែម</button><button type="button" onclick="save(false)" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap justify-center"><i class="fas fa-check"></i>រក្សាទុក</button></div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+
+        let kind = 'dish', sku = '', reason = '';
+        function setKind(k) { kind = k; render(); }
+        function renderPicker() {
+            const q = document.getElementById('search').value.trim().toLowerCase();
+            const src = kind === 'dish' ? PRODUCTS.filter(p => p.active !== false && isRecipe(p)) : stockItems().filter(p => p.ingredient || kind === 'all');
+            document.getElementById('picker').innerHTML = src.filter(p => !q || p.name.toLowerCase().includes(q)).slice(0, 24).map(p => `<button type="button" onclick="sku='${p.sku}'; render()" class="text-left rounded-xl border ${sku === p.sku ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:border-blue-500'} transition p-2.5 flex items-center gap-3">
+                <span class="w-10 h-10 rounded-lg overflow-hidden bg-slate-50 flex-shrink-0">${productImgHtml(p)}</span><span class="min-w-0"><span class="sm-td font-medium text-slate-800 block truncate">${escapeText(p.name)}</span><span class="sm-td-sub text-slate-500">${p.unit || ''}</span></span></button>`).join('') || `<div class="col-span-full">${opsEmpty('fa-box', 'រកមិនឃើញ', '')}</div>`;
+        }
+        function preview() {
+            const p = sku && getProduct(sku);
+            const q = Number(document.getElementById('qty').value);
+            document.getElementById('expand').innerHTML = p && q > 0 && isRecipe(p) ? `<div class="rounded-xl bg-slate-50 p-3"><p class="sm-td-sub text-slate-500 mb-1">កាត់គ្រឿងផ្សំតាមរូបមន្ត</p>${expandLine(sku, q).map(x => `<p class="sm-td flex justify-between"><span>${escapeText(getProduct(x.sku).name)}</span><span class="sm-figure">${opsQty(getProduct(x.sku), x.qty)}</span></p>`).join('')}</div>` : '';
+        }
+        function render() {
+            document.getElementById('kinds').innerHTML = opsTabsBar([{ id: 'dish', label: 'ម្ហូប និងភេសជ្ជៈ' }, { id: 'ingredient', label: 'គ្រឿងផ្សំ' }], kind, 'setKind');
+            renderPicker();
+            const p = sku && getProduct(sku);
+            document.getElementById('chosen').innerHTML = p ? `<p class="sm-td-sub text-slate-500">បានជ្រើស</p><p class="sm-value text-slate-800">${escapeText(p.name)}</p>` : '<p class="sm-td text-slate-400">ជ្រើសពីបញ្ជីខាងឆ្វេង</p>';
+            document.getElementById('unit').textContent = p ? (isRecipe(p) ? (p.unit || 'ចាន') : p.unit) : '';
+            const keys = kind === 'dish' ? ['kitchen_waste', 'dish_cancel', 'staff_meal'] : ['kitchen_waste', 'expired', 'damaged', 'staff_meal'];
+            if (reason && !keys.includes(reason)) reason = '';
+            document.getElementById('reasons').innerHTML = keys.map(k => `<button type="button" onclick="reason='${k}'; render()" class="sm-badge h-9 px-3 rounded-full border ${reason === k ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${STOCK_ADJUST_REASONS[k].label}</button>`).join('');
+            preview();
+        }
+        function save(more) {
+            const q = Number(document.getElementById('qty').value);
+            document.getElementById('eItem').textContent = sku ? '' : 'សូមជ្រើសម្ហូប ឬគ្រឿងផ្សំ';
+            document.getElementById('eQty').textContent = q > 0 ? '' : 'សូមបញ្ចូលចំនួន';
+            document.getElementById('eReason').textContent = reason ? '' : 'សូមជ្រើសមូលហេតុ';
+            if (!sku || !(q > 0) || !reason) return;
+            opsRecordWaste(sku, q, reason, document.getElementById('note').value.trim());
+            showToast(`បានកត់ត្រា ${getProduct(sku).name} × ${q}`);
+            if (!more) { setTimeout(() => { location.href = 'waste.html'; }, 600); return; }
+            sku = ''; document.getElementById('qty').value = '1'; document.getElementById('note').value = ''; render();
+        }
+        document.addEventListener('DOMContentLoaded', render);
+    </script>
+</body>
+</html>

@@ -1,0 +1,927 @@
+/* ===== ops-data.js — ម៉ូឌុលបន្ថែមសម្រាប់គំរូបង្ហាញអតិថិជន =====
+   ភ្ជាប់ជាមួយគំរូ POS ដើម (data.js · manager-data.js · admin-data.js) ដោយមិនបង្កើតប្រព័ន្ធទីពីរ៖
+   ទំនិញ ស្តុក ការលក់ និងការទូទាត់ ប្រើទិន្នន័យតែមួយ។
+   - ប្រភេទអាជីវកម្ម និងរបៀបធ្វើការតាមសាខា (ម៉ាត · ភោជនីយដ្ឋាន · អនឡាញ · ឃ្លាំង)
+   - តុ ការបញ្ជូនទៅផ្ទះបាយ អេក្រង់ផ្ទះបាយ (KDS) និងម្ហូបខូច
+   - ការកម្មង់អនឡាញ (Telegram) ការដឹកជញ្ជូន និងការទទួលប្រាក់ពីអ្នកដឹក (COD)
+   - អតិថិជនជំពាក់ វិក្កយបត្រលក់ និងការទូទាត់ជាដំណាក់កាល
+   - វិក្កយបត្រអ្នកផ្គត់ផ្គង់ និងការបង់ប្រាក់ (ម្ចាស់ហាង · មានថ្លៃដើម)
+   - បិទស្តុកប្រចាំថ្ងៃ (រូបមន្ត ធៀប ការរាប់ពិត)
+   - តួនាទី និងសិទ្ធិ · Telegram bot
+   ទំព័រទាំងអស់ផ្ទុកឯកសារនេះ បន្ទាប់ពី data.js (និង manager-data.js / admin-data.js) មុន portal.js
+   ប្រព័ន្ធពិត៖ Angular + NestJS + PostgreSQL · ម៉ាស៊ីនមេជាអ្នកគណនា និងពិនិត្យសិទ្ធិ */
+
+/* គ្រាប់ចុចដាច់តាមសាខា (storeKey បន្ថែម #BR-NN) */
+BRANCH_KEYS.push('pos_ops_tabs', 'pos_ops_tickets', 'pos_ops_online', 'pos_ops_cod', 'pos_ops_closes', 'pos_ops_seed');
+
+const OPS_KEYS = {
+    cfg: 'pos_ops_branch_cfg',      // រួមទូទាំងហាង { [branchId]: cfg }
+    tabs: 'pos_ops_tabs',
+    tickets: 'pos_ops_tickets',
+    online: 'pos_ops_online',
+    cod: 'pos_ops_cod',
+    closes: 'pos_ops_closes',
+    seed: 'pos_ops_seed',
+    shopSeed: 'pos_ops_shop_seed',
+    customers: 'pos_ops_customers',
+    invoices: 'pos_ops_invoices',
+    bills: 'pos_ops_bills',
+    roles: 'pos_ops_roles',
+    tg: 'pos_ops_tg',
+    tgLog: 'pos_ops_tg_log',
+    checkout: 'pos_ops_checkout'     // sessionStorage៖ តុ ឬការកម្មង់ដែលកំពុងទូទាត់នៅបញ្ជរ
+};
+const OPS_SEED_VERSION = 'v2';
+
+/* ចលនាស្តុកថ្មី (វិក្កយបត្រលក់) និងមូលហេតុម្ហូបខូច */
+STOCK_MOVE_TYPE.invoice = { label: 'លក់តាមវិក្កយបត្រ', icon: 'fa-file-invoice', tone: 'slate' };
+STOCK_MOVE_TYPE.invoice_cancel = { label: 'លុបវិក្កយបត្រ', icon: 'fa-file-circle-xmark', tone: 'amber' };
+STOCK_ADJUST_REASONS.kitchen_waste = { label: 'ធ្វើខូចក្នុងផ្ទះបាយ', sign: -1, shrink: true };
+STOCK_ADJUST_REASONS.dish_cancel = { label: 'ម្ហូបធ្វើរួច តែភ្ញៀវបោះបង់', sign: -1, shrink: true };
+STOCK_ADJUST_REASONS.staff_meal = { label: 'អាហារបុគ្គលិក', sign: -1, shrink: false };
+const WASTE_REASON_KEYS = ['kitchen_waste', 'dish_cancel', 'expired', 'damaged', 'staff_meal'];
+
+function opsToday() { return isoDate(new Date()); }
+function opsNow() { return isoLocal(new Date()); }
+function opsMinutesAgo(m) { return isoLocal(new Date(Date.now() - m * 60000)); }
+function opsDaysAgo(d, hhmm) { const x = new Date(); x.setDate(x.getDate() - d); return `${isoDate(x)}T${hhmm || '10:00'}`; }
+function opsMinutesSince(at) { return Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000)); }
+function opsItemsTotal(items) { return saleTotals((items || []).map(l => ({ sku: l.sku, qty: l.qty, price: l.price }))).gross; }
+function opsSig(items) { return (items || []).map(l => `${l.sku}:${l.qty}`).sort().join('|'); }
+function opsEsc(t) { return typeof escapeText === 'function' ? escapeText(t) : String(t == null ? '' : t); }
+function opsChip(label, tone) {
+    const cls = tone === 'amber' ? 'bg-amber-50 text-amber-800 border-amber-200' : tone === 'rose' ? 'bg-rose-50 text-rose-700 border-rose-200'
+        : tone === 'green' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-700 border-slate-200';
+    return `<span class="sm-badge inline-flex items-center px-2.5 py-0.5 rounded-full border whitespace-nowrap ${cls}">${label}</span>`;
+}
+
+/* ===== ប្រភេទអាជីវកម្ម និងរបៀបធ្វើការតាមសាខា =====
+   សាខានីមួយៗជ្រើស៖ ប្រភេទ · ពេលបង់ប្រាក់ (មុន ឬក្រោយញ៉ាំ) · របៀបតាមដានស្តុក · មុខងារដែលបើក
+   ប្រព័ន្ធមួយបម្រើម៉ាត ភោជនីយដ្ឋាន និងការលក់អនឡាញ ដោយមិនបាច់មានប្រព័ន្ធពីរ */
+const BUSINESS_TYPES = {
+    mart: { label: 'ម៉ាត ឬហាងលក់រាយ', icon: 'fa-store' },
+    restaurant: { label: 'ភោជនីយដ្ឋាន ឬកាហ្វេ', icon: 'fa-utensils' },
+    online: { label: 'លក់អនឡាញ', icon: 'fa-paper-plane' },
+    warehouse: { label: 'ឃ្លាំងកណ្តាល', icon: 'fa-warehouse' }
+};
+const SERVICE_MODES = {
+    payFirst: { label: 'បង់ប្រាក់មុន', note: 'កាហ្វេ អាហាររហ័ស ម៉ាត · បង់រួចទើបបញ្ជូនទៅផ្ទះបាយ' },
+    payLast: { label: 'ញ៉ាំសិន បង់ពេលក្រោយ', note: 'ភោជនីយដ្ឋានមានតុ · បញ្ជូនម្ហូបច្រើនដង ហើយគិតលុយពេលចេញ' }
+};
+const STOCK_MODES = {
+    perpetual: { label: 'កាត់ស្តុករាល់ការលក់ · រាប់តាមកាលវិភាគ', note: 'ម៉ាត ហាងលក់រាយ ឃ្លាំង' },
+    recipeDaily: { label: 'កាត់គ្រឿងផ្សំតាមរូបមន្ត · បិទស្តុករាល់ល្ងាច', note: 'ភោជនីយដ្ឋាន កាហ្វេ' },
+    none: { label: 'មិនតាមដានស្តុក', note: 'សេវាកម្ម' }
+};
+const OPS_FEATURES = {
+    tables: 'តុ និងបញ្ជូនម្ហូបច្រើនដង',
+    kitchen: 'អេក្រង់ផ្ទះបាយ និងបារភេសជ្ជៈ',
+    online: 'ការកម្មង់តាម Telegram',
+    delivery: 'ដឹកជញ្ជូន និងប្រមូលប្រាក់ពេលដឹកដល់',
+    invoices: 'វិក្កយបត្រលក់ឱ្យអតិថិជនជំពាក់'
+};
+
+function opsIsRestaurantShop() { return PRODUCTS.some(p => isRecipe(p) && p.category === 'food'); }
+
+function opsDefaultCfg() {
+    return opsIsRestaurantShop()
+        ? { type: 'restaurant', service: 'payLast', stock: 'recipeDaily', tables: true, kitchen: true, online: true, delivery: true, invoices: false }
+        : { type: 'mart', service: 'payFirst', stock: 'perpetual', tables: false, kitchen: false, online: true, delivery: true, invoices: true };
+}
+
+function opsBranchCfg(branchId) {
+    const all = posRead(OPS_KEYS.cfg, {}) || {};
+    return Object.assign(opsDefaultCfg(), all[branchId || ACTIVE_BRANCH_ID] || {});
+}
+
+function saveOpsBranchCfg(branchId, patch) {
+    const all = posRead(OPS_KEYS.cfg, {}) || {};
+    all[branchId] = Object.assign(opsBranchCfg(branchId), patch);
+    posWrite(OPS_KEYS.cfg, all);
+}
+
+/* ទីតាំងស្តុកក្នុងសាខា (រចនាសម្ព័ន្ធគោលដៅ · ក្នុងគំរូនេះស្តុកនៅតែរាប់តាមសាខា) */
+function opsLocations(branchId) {
+    const cfg = opsBranchCfg(branchId);
+    if (cfg.type === 'restaurant') return [
+        { name: 'ផ្ទះបាយ', note: 'សាច់ បន្លែ គ្រឿងផ្សំម្ហូប', till: false },
+        { name: 'បារភេសជ្ជៈ', note: 'កាហ្វេ ទឹកដោះគោ តែ', till: true },
+        { name: 'បន្ទប់ស្តុកស្ងួត', note: 'អង្ករ មី ប្រេង កែវ', till: false }];
+    if (cfg.type === 'warehouse') return [{ name: 'ឃ្លាំងធំ', note: 'ទទួលពីអ្នកផ្គត់ផ្គង់ ហើយផ្ទេរទៅសាខា', till: false }];
+    return [{ name: 'ផ្ទៃលក់', note: 'ធ្នើរ និងទូទឹកកក', till: true }, { name: 'ឃ្លាំងក្រោយហាង', note: 'កេសទំនិញ', till: false }];
+}
+
+/* ធាតុម៉ឺនុយ ops (portal.js) · បង្ហាញតែពេលសាខាបើកមុខងារនោះ */
+function opsNavOn(flag) {
+    const cfg = opsBranchCfg();
+    if (flag === 'restaurant') return cfg.stock === 'recipeDaily';
+    return !!cfg[flag];
+}
+
+/* ===== ស្ថានីយផ្ទះបាយ =====
+   ទំនិញនីមួយៗទៅស្ថានីយមួយ · សំបុត្រទៅអេក្រង់ ឬម៉ាស៊ីនបោះពុម្ពនៃស្ថានីយនោះ */
+const KITCHEN_STATIONS = {
+    kitchen: { label: 'ផ្ទះបាយ', icon: 'fa-fire-burner' },
+    bar: { label: 'បារភេសជ្ជៈ', icon: 'fa-mug-hot' }
+};
+function stationOf(p) {
+    if (!p) return '';
+    if (p.category === 'food') return 'kitchen';
+    if (['coffee', 'tea'].includes(p.category)) return 'bar';
+    return '';
+}
+
+/* ចំណាំម្ហូប (មិនប្តូរតម្លៃ ឬរូបមន្តក្នុងគំរូនេះ · ប្រព័ន្ធពិតអាចបន្ថែមតម្លៃ និងគ្រឿងផ្សំ) */
+function opsNoteChoices(p) {
+    if (!p) return [];
+    if (p.category === 'food') return ['មិនហឹរ', 'ហឹរ', 'គ្មានបន្លែ', 'បន្ថែមពង', 'ខ្ចប់យកទៅ'];
+    if (['coffee', 'tea'].includes(p.category)) return ['ស្ករ 50%', 'គ្មានស្ករ', 'ទឹកកកតិច', 'ក្តៅ', 'ខ្ចប់យកទៅ'];
+    return [];
+}
+
+/* ===== តុ =====
+   តុគំរូ (ប្រព័ន្ធពិត៖ ម្ចាស់ហាងគូរប្លង់តុនៅការកំណត់) */
+function opsTables() {
+    if (!opsBranchCfg().tables) return [];
+    const t = [];
+    for (let i = 1; i <= 8; i++) t.push({ id: `T${i}`, name: `តុ ${i}`, zone: 'ខាងក្នុង', seats: i <= 4 ? 4 : 2 });
+    for (let i = 9; i <= 12; i++) t.push({ id: `T${i}`, name: `តុ ${i}`, zone: 'ខាងក្រៅ', seats: 4 });
+    t.push({ id: 'P1', name: 'បន្ទប់ 1', zone: 'បន្ទប់ឯកជន', seats: 10 }, { id: 'P2', name: 'បន្ទប់ 2', zone: 'បន្ទប់ឯកជន', seats: 8 });
+    return t;
+}
+function opsTable(id) { return opsTables().find(t => t.id === id) || null; }
+
+/* វិក្កយបត្របើកលើតុ { id, tableId, guests, openedAt, openedBy, rounds: [{ at, by, items: [{ sku, qty, note, price, cancelled, cancelReason, wasted }] }],
+   status: open|billed|paid|cancelled, saleId, paidAt } */
+function opsTabs() { return posRead(OPS_KEYS.tabs, []) || []; }
+function saveOpsTabs(list) { posWrite(OPS_KEYS.tabs, list); }
+function opsTabById(id) { return opsTabs().find(t => t.id === id) || null; }
+function opsOpenTabFor(tableId) { return opsTabs().find(t => t.tableId === tableId && (t.status === 'open' || t.status === 'billed')) || null; }
+
+function opsTabLines(tab) {
+    return (tab ? tab.rounds : []).flatMap((r, ri) => r.items.map((l, li) => Object.assign({ ri, li, at: r.at }, l)));
+}
+function opsTabActiveLines(tab) { return opsTabLines(tab).filter(l => !l.cancelled); }
+function opsTabTotal(tab) { return opsItemsTotal(opsTabActiveLines(tab)); }
+function opsTabCartItems(tab) {
+    const by = {};
+    opsTabActiveLines(tab).forEach(l => { by[l.sku] = (by[l.sku] || 0) + l.qty; });
+    return Object.entries(by).map(([sku, qty]) => ({ sku, qty }));
+}
+
+function opsOpenTab(tableId, guests) {
+    const list = opsTabs();
+    const tab = { id: newId('TAB'), tableId, guests: Number(guests) || 2, openedAt: opsNow(), openedBy: currentActorId(), rounds: [], status: 'open' };
+    list.push(tab);
+    saveOpsTabs(list);
+    return tab;
+}
+
+/* បញ្ជូនម្ហូបមួយជុំ → សំបុត្រទៅស្ថានីយនីមួយៗ */
+function opsSendRound(tabId, items) {
+    const list = opsTabs();
+    const tab = list.find(t => t.id === tabId);
+    if (!tab || !items.length) return null;
+    const round = { at: opsNow(), by: currentActorId(), items: items.map(l => ({ sku: l.sku, qty: l.qty, note: l.note || '', price: getProduct(l.sku).price })) };
+    tab.rounds.push(round);
+    if (tab.status === 'billed') tab.status = 'open';
+    saveOpsTabs(list);
+    const table = opsTable(tab.tableId);
+    opsCreateTickets(round.items, { type: 'table', id: tab.id, label: table ? table.name : tab.tableId });
+    return tab;
+}
+
+/* លុបម្ហូបមួយជួរ · ធ្វើរួច (cooked) = គ្រឿងផ្សំខូច (កាត់ស្តុក) មិនមែនត្រឡប់ចូលស្តុកវិញ */
+function opsCancelTabLine(tabId, ri, li, reason, cooked) {
+    const list = opsTabs();
+    const tab = list.find(t => t.id === tabId);
+    const line = tab && tab.rounds[ri] && tab.rounds[ri].items[li];
+    if (!line || line.cancelled) return;
+    Object.assign(line, { cancelled: true, cancelReason: reason, cancelledBy: currentActorId(), cancelledAt: opsNow(), wasted: !!cooked });
+    saveOpsTabs(list);
+    if (cooked) opsRecordWaste(line.sku, line.qty, 'dish_cancel', `${(opsTable(tab.tableId) || {}).name || ''} · ${reason}`);
+    opsCancelTicketLine({ type: 'table', id: tabId }, line.sku, line.qty);
+}
+
+function opsBillTab(tabId) {
+    const list = opsTabs();
+    const tab = list.find(t => t.id === tabId);
+    if (!tab) return;
+    tab.status = 'billed';
+    tab.billedAt = opsNow();
+    saveOpsTabs(list);
+}
+
+function opsCancelTab(tabId, reason) {
+    const list = opsTabs();
+    const tab = list.find(t => t.id === tabId);
+    if (!tab) return;
+    Object.assign(tab, { status: 'cancelled', cancelReason: reason, closedAt: opsNow() });
+    saveOpsTabs(list);
+}
+
+/* ទូទាត់នៅបញ្ជរ៖ ដាក់ទំនិញក្នុងកន្ត្រកផ្ទាំងគិតលុយ ហើយចងចាំប្រភព (opsAfterSale បិទតុពេលបង់រួច) */
+function opsCheckout(source, items, back) {
+    saveCart({ items: items.map(l => ({ sku: l.sku, qty: l.qty })), customerId: '' });
+    sessWrite(OPS_KEYS.checkout, Object.assign({ sig: opsSig(items), back: back || '' }, source));
+}
+
+/* ហៅពីផ្ទាំងគិតលុយ (completeSale) */
+function opsAfterSale(sale) {
+    const src = sessRead(OPS_KEYS.checkout, null);
+    const sameCart = src && src.sig === opsSig(sale.items);
+    if (src) sessRemove(OPS_KEYS.checkout);
+    if (sameCart && src.type === 'tab') {
+        const list = opsTabs();
+        const tab = list.find(t => t.id === src.id);
+        if (tab) {
+            Object.assign(tab, { status: 'paid', saleId: sale.id, paidAt: sale.time });
+            saveOpsTabs(list);
+            opsTicketsDoneFor({ type: 'table', id: tab.id });
+        }
+        return;
+    }
+    // លក់នៅបញ្ជរ (បង់មុន)៖ ម្ហូប និងភេសជ្ជៈទៅផ្ទះបាយ
+    if (opsBranchCfg().kitchen) opsCreateTickets(sale.items, { type: 'counter', id: sale.id, label: `លេខ ${sale.id.slice(-4)}` });
+}
+
+/* ===== សំបុត្រផ្ទះបាយ (KDS) =====
+   { id, no, station, source: { type: table|counter|online, id, label }, at, items: [{ sku, qty, note, cancelled }],
+     status: new|cooking|ready|done, startedAt, readyAt, doneAt } */
+const TICKET_STATUS = {
+    new: { label: 'ថ្មី', next: 'cooking', action: 'ចាប់ផ្តើមធ្វើ' },
+    cooking: { label: 'កំពុងធ្វើ', next: 'ready', action: 'រួចរាល់' },
+    ready: { label: 'រួចរាល់ · រង់ចាំយក', next: 'done', action: 'បានយកចេញ' },
+    done: { label: 'បានយកចេញ', next: '', action: '' }
+};
+function opsTickets() { return posRead(OPS_KEYS.tickets, []) || []; }
+function saveOpsTickets(list) { posWrite(OPS_KEYS.tickets, list); }
+
+function opsCreateTickets(items, source) {
+    const byStation = {};
+    items.forEach(l => {
+        const st = stationOf(getProduct(l.sku));
+        if (st) (byStation[st] = byStation[st] || []).push({ sku: l.sku, qty: l.qty, note: l.note || '' });
+    });
+    const list = opsTickets();
+    const today = opsToday();
+    let n = list.filter(t => t.at.slice(0, 10) === today).length;
+    Object.entries(byStation).forEach(([station, its]) => {
+        n += 1;
+        list.push({ id: newId('KT'), no: n, station, source, at: opsNow(), items: its, status: 'new' });
+    });
+    saveOpsTickets(list);
+}
+
+function opsBumpTicket(id) {
+    const list = opsTickets();
+    const t = list.find(x => x.id === id);
+    if (!t || !TICKET_STATUS[t.status].next) return;
+    t.status = TICKET_STATUS[t.status].next;
+    t[{ cooking: 'startedAt', ready: 'readyAt', done: 'doneAt' }[t.status]] = opsNow();
+    saveOpsTickets(list);
+    if (t.source.type === 'online') opsSyncOnlineFromTickets(t.source.id);
+}
+
+function opsRecallTicket(id) {
+    const list = opsTickets();
+    const t = list.find(x => x.id === id);
+    if (!t) return;
+    t.status = t.status === 'done' ? 'ready' : 'cooking';
+    saveOpsTickets(list);
+}
+
+function opsCancelTicketLine(source, sku, qty) {
+    const list = opsTickets();
+    const t = list.filter(x => x.source.type === source.type && x.source.id === source.id && x.status !== 'done')
+        .find(x => x.items.some(l => l.sku === sku && !l.cancelled && l.qty === qty));
+    if (!t) return;
+    t.items.find(l => l.sku === sku && !l.cancelled && l.qty === qty).cancelled = true;
+    saveOpsTickets(list);
+}
+
+function opsTicketsDoneFor(source) {
+    const list = opsTickets();
+    list.filter(x => x.source.type === source.type && x.source.id === source.id && x.status === 'ready').forEach(x => { x.status = 'done'; x.doneAt = opsNow(); });
+    saveOpsTickets(list);
+}
+
+function opsKitchenQueue(station) {
+    return opsTickets().filter(t => t.status !== 'done' && (!station || t.station === station)).sort((a, b) => a.at.localeCompare(b.at));
+}
+function opsKitchenLateCount() { return opsKitchenQueue().filter(t => t.status !== 'ready' && opsMinutesSince(t.at) >= 15).length; }
+
+/* ===== ម្ហូប និងគ្រឿងផ្សំខូច =====
+   ម្ហូប (រូបមន្ត) → កាត់គ្រឿងផ្សំនីមួយៗ · គ្រឿងផ្សំ → កាត់ផ្ទាល់ · ចលនា adjust ដូចការកែតម្រូវស្តុកធម្មតា */
+function opsRecordWaste(sku, qty, reason, note) {
+    const at = opsNow();
+    const p = getProduct(sku);
+    const moves = expandLine(sku, qty).map(x => stockMove({ type: 'adjust', sku: x.sku, qty: -Math.abs(x.qty), at, reason, note: isRecipe(p) ? `${p.name} × ${qty}${note ? ` · ${note}` : ''}` : (note || ''), ref: isRecipe(p) ? sku : '', via: isRecipe(p) ? sku : undefined }));
+    saveStockMoves(moves);
+    return moves;
+}
+
+function opsWasteMoves(fromIso) {
+    return storedStockMoves().filter(m => m.type === 'adjust' && WASTE_REASON_KEYS.includes(m.reason) && (!fromIso || m.at >= fromIso))
+        .sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/* ===== ការកម្មង់អនឡាញ =====
+   { id, no, channel: telegram|phone|facebook, customer: { name, phone, address, pin }, items: [{ sku, qty, note, price }],
+     fulfil: delivery|pickup, fee, pay: paid|cod, payRef, status, at, riderId, saleId, codSettled, timeline: [{ at, status, by, note }] } */
+const ONLINE_STATUS = {
+    pending: { label: 'ថ្មី · រង់ចាំទទួល', tone: 'amber' },
+    accepted: { label: 'បានទទួល', tone: '' },
+    preparing: { label: 'កំពុងរៀបចំ', tone: '' },
+    ready: { label: 'រួចរាល់', tone: '' },
+    out: { label: 'កំពុងដឹក', tone: '' },
+    delivered: { label: 'ដឹកដល់', tone: '' },
+    picked: { label: 'ភ្ញៀវមកយករួច', tone: '' },
+    rejected: { label: 'បដិសេធ', tone: 'rose' },
+    failed: { label: 'ដឹកមិនដល់', tone: 'rose' }
+};
+const ONLINE_CHANNELS = {
+    telegram: { label: 'Telegram', icon: 'fa-paper-plane' },
+    phone: { label: 'ទូរស័ព្ទ', icon: 'fa-phone' },
+    facebook: { label: 'ផេក Facebook', icon: 'fa-comment-dots' }
+};
+const DELIVERY_FEE = 1;
+
+function opsOnlineOrders() { return (posRead(OPS_KEYS.online, []) || []).slice().sort((a, b) => b.at.localeCompare(a.at)); }
+function saveOpsOnline(list) { posWrite(OPS_KEYS.online, list); }
+function opsOnlineById(id) { return opsOnlineOrders().find(o => o.id === id) || null; }
+function opsOnlineSubtotal(o) { return opsItemsTotal(o.items); }
+function opsOnlineTotal(o) { return opsOnlineSubtotal(o) + (o.fulfil === 'delivery' ? Number(o.fee) || 0 : 0); }
+function opsOnlinePendingCount() { return opsOnlineOrders().filter(o => o.status === 'pending').length; }
+function opsOnlineActive(o) { return ['pending', 'accepted', 'preparing', 'ready', 'out'].includes(o.status); }
+function opsOnlineNo(o) { return `#${String(o.no).padStart(3, '0')}`; }
+
+function opsPatchOnline(id, fn) {
+    const list = posRead(OPS_KEYS.online, []) || [];
+    const o = list.find(x => x.id === id);
+    if (!o) return null;
+    fn(o);
+    saveOpsOnline(list);
+    return o;
+}
+
+function opsTimeline(o, status, note) {
+    o.status = status;
+    o.timeline = o.timeline || [];
+    o.timeline.push({ at: opsNow(), status, by: typeof SESSION !== 'undefined' && SESSION ? SESSION.userId : '', note: note || '' });
+}
+
+/* ការកម្មង់ថ្មីពី Telegram mini app (ឬបុគ្គលិកវាយបញ្ចូលពីទូរស័ព្ទ/ផេក) */
+function opsCreateOnlineOrder(o) {
+    const list = posRead(OPS_KEYS.online, []) || [];
+    const today = opsToday();
+    const order = Object.assign({ id: newId('ORD'), no: Math.max(0, ...list.filter(x => x.at.slice(0, 10) === today).map(x => x.no || 0)) + 1, at: opsNow(), channel: 'telegram',
+        fulfil: 'delivery', fee: DELIVERY_FEE, pay: 'cod', status: 'pending', timeline: [] }, o);
+    order.items = order.items.map(l => ({ sku: l.sku, qty: l.qty, note: l.note || '', price: getProduct(l.sku).price }));
+    order.timeline.push({ at: order.at, status: 'pending', by: '', note: ONLINE_CHANNELS[order.channel].label });
+    list.push(order);
+    saveOpsOnline(list);
+    opsTg('order_new', `🛎 ការកម្មង់ថ្មី ${opsOnlineNo(order)} · ${order.customer.name} · ${fmtUSD(opsOnlineTotal(order))} · ${order.pay === 'paid' ? 'បង់តាម KHQR រួច' : 'បង់ពេលដឹកដល់'}`, 'branch', order.id);
+    return order;
+}
+
+function opsAcceptOnline(id) {
+    const o = opsPatchOnline(id, x => opsTimeline(x, 'accepted'));
+    if (!o) return;
+    if (opsBranchCfg().kitchen && o.items.some(l => stationOf(getProduct(l.sku)))) {
+        opsCreateTickets(o.items, { type: 'online', id: o.id, label: `អនឡាញ ${opsOnlineNo(o)}` });
+        opsPatchOnline(id, x => opsTimeline(x, 'preparing', 'បញ្ជូនទៅផ្ទះបាយ'));
+    }
+    opsTg('customer', `✅ ${o.customer.name}៖ ហាងបានទទួលការកម្មង់ ${opsOnlineNo(o)} · កំពុងរៀបចំ`, 'customer');
+}
+
+function opsRejectOnline(id, reason) {
+    const o = opsPatchOnline(id, x => opsTimeline(x, 'rejected', reason));
+    if (o) opsTg('customer', `❌ ${o.customer.name}៖ សុំទោស ការកម្មង់ ${opsOnlineNo(o)} មិនអាចទទួលបាន (${reason})${o.pay === 'paid' ? ' · ប្រាក់នឹងបង្វិលជូនវិញ' : ''}`, 'customer');
+}
+
+function opsMarkOnlineReady(id) { opsPatchOnline(id, x => opsTimeline(x, 'ready')); }
+
+function opsSyncOnlineFromTickets(orderId) {
+    const ts = opsTickets().filter(t => t.source.type === 'online' && t.source.id === orderId);
+    const o = opsOnlineById(orderId);
+    if (o && ['accepted', 'preparing'].includes(o.status) && ts.length && ts.every(t => t.status === 'ready' || t.status === 'done')) opsMarkOnlineReady(orderId);
+}
+
+function opsAssignRider(id, riderId) {
+    const o = opsPatchOnline(id, x => { x.riderId = riderId; opsTimeline(x, 'out', opsRider(riderId).name); });
+    if (o) {
+        opsTicketsDoneFor({ type: 'online', id });
+        opsTg('customer', `🛵 ${o.customer.name}៖ ការកម្មង់ ${opsOnlineNo(o)} កំពុងដឹក · អ្នកដឹក ${opsRider(riderId).name} ${opsRider(riderId).phone}`, 'customer');
+    }
+}
+
+/* ដឹកដល់ ឬភ្ញៀវមកយក → កត់ត្រាជាការលក់ (ស្តុកកាត់ ហើយរបាយការណ៍ឃើញ) */
+function opsCompleteOnline(id) {
+    const o = opsOnlineById(id);
+    if (!o || o.saleId) return null;
+    const total = opsOnlineSubtotal(o);
+    const bank = (typeof activePayBanks === 'function' && activePayBanks()[0]) ? activePayBanks()[0].id : '';
+    const pay = o.pay === 'paid' ? { usdCash: 0, khrCash: 0, khqr: total, bank } : { usdCash: total, khrCash: 0, khqr: 0 };
+    const sale = opsRecordSale(o.items, pay, 'online', o.id);
+    opsPatchOnline(id, x => { x.saleId = sale.id; opsTimeline(x, x.fulfil === 'delivery' ? 'delivered' : 'picked'); });
+    opsTicketsDoneFor({ type: 'online', id });
+    return sale;
+}
+
+function opsFailOnline(id, reason) {
+    const o = opsPatchOnline(id, x => opsTimeline(x, 'failed', reason));
+    if (o) opsTg('owner', `⚠️ ការកម្មង់ ${opsOnlineNo(o)} ដឹកមិនដល់ · ${reason} · ទំនិញត្រូវយកមកហាងវិញ`, 'branch');
+}
+
+/* ការលក់ដែលមិនឆ្លងកាត់ថតប្រាក់បញ្ជរ (អនឡាញ) · លេខ ONL-MMDD-NNNN */
+function opsRecordSale(items, pay, channel, ref) {
+    const now = new Date();
+    const prefix = `ONL-${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-`;
+    const n = liveSales().filter(s => s.id.startsWith(prefix)).length + 1;
+    const sale = { id: prefix + String(n).padStart(4, '0'), time: isoLocal(now), shiftId: '', cashierId: currentActorId(), register: 'ONLINE',
+        fxRate: fxRate(), items: items.map(l => ({ sku: l.sku, qty: l.qty, price: l.price != null ? l.price : getProduct(l.sku).price })),
+        pay, discountPercent: 0, customerId: '', change: { usd: 0, khr: 0, roundingKHR: 0, mode: 'mixed' }, status: 'completed', channel, ref };
+    saveSale(sale);
+    return sale;
+}
+
+/* ===== អ្នកដឹក និងការទទួលប្រាក់ពីអ្នកដឹក (COD) ===== */
+const OPS_RIDERS = [
+    { id: 'RD-01', name: 'ស៊ុន វិបុល', phone: '012 640 118', type: 'own', typeLabel: 'អ្នកដឹករបស់ហាង' },
+    { id: 'RD-02', name: 'កែវ សំណាង', phone: '096 771 205', type: 'own', typeLabel: 'អ្នកដឹករបស់ហាង' },
+    { id: 'RD-03', name: 'ក្រុមហ៊ុនដឹកជញ្ជូនទៅខេត្ត', phone: '023 990 880', type: 'courier', typeLabel: 'ក្រុមហ៊ុនដឹកជញ្ជូន' }
+];
+function opsRider(id) { return OPS_RIDERS.find(r => r.id === id) || { id, name: '—', phone: '', typeLabel: '' }; }
+
+function opsCodSettlements() { return (posRead(OPS_KEYS.cod, []) || []).slice().sort((a, b) => b.at.localeCompare(a.at)); }
+function opsCodPending(riderId) {
+    return opsOnlineOrders().filter(o => o.pay === 'cod' && o.status === 'delivered' && !o.codSettled && (!riderId || o.riderId === riderId));
+}
+function opsCodPendingCount() { return opsCodPending().length; }
+
+function opsSettleCod(riderId, receivedUSD, note) {
+    const orders = opsCodPending(riderId);
+    const expected = orders.reduce((n, o) => n + opsOnlineTotal(o), 0);
+    const rec = { id: newId('COD'), riderId, at: opsNow(), by: currentActorId(), orders: orders.map(o => o.id), expected, received: Number(receivedUSD) || 0, note: note || '' };
+    rec.diff = rec.received - expected;
+    const list = posRead(OPS_KEYS.cod, []) || [];
+    list.push(rec);
+    posWrite(OPS_KEYS.cod, list);
+    const all = posRead(OPS_KEYS.online, []) || [];
+    all.forEach(o => { if (rec.orders.includes(o.id)) { o.codSettled = rec.id; } });
+    saveOpsOnline(all);
+    if (Math.abs(rec.diff) > 0.005) opsTg('owner', `⚠️ ប្រាក់ពីអ្នកដឹក ${opsRider(riderId).name} ខុស ${fmtSigned(rec.diff, fmtUSD)} (ត្រូវបាន ${fmtUSD(expected)} · ទទួល ${fmtUSD(rec.received)})`, 'owner');
+    return rec;
+}
+
+/* ===== អតិថិជន វិក្កយបត្រលក់ និងការទូទាត់ (រួមទូទាំងហាង) ===== */
+const PAYMENT_METHODS = {
+    cash: { label: 'សាច់ប្រាក់', icon: 'fa-money-bill-wave' },
+    bank: { label: 'ផ្ទេរតាមធនាគារ', icon: 'fa-building-columns' },
+    khqr: { label: 'KHQR', icon: 'fa-qrcode' }
+};
+
+function opsCustomerSeed() {
+    if (!IS_DEMO_SHOP) return [];
+    return [
+        { id: 'CUS-01', name: 'ភោជនីយដ្ឋាន អង្គរថ្មី', type: 'company', phone: '017 332 908', vattin: 'K002-100045678', address: 'ផ្លូវ 271 សង្កាត់ទួលទំពូង ខណ្ឌចំការមន ភ្នំពេញ', terms: 15, creditLimit: 1200, telegram: '@angkorthmey' },
+        { id: 'CUS-02', name: 'សាលារៀន ចំណេះដឹងថ្មី', type: 'company', phone: '078 554 110', vattin: '', address: 'សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ ភ្នំពេញ', terms: 30, creditLimit: 800, telegram: '' },
+        { id: 'CUS-03', name: 'ហាង សុខសប្បាយ', type: 'company', phone: '012 884 221', vattin: '', address: 'ផ្សារដើមថ្កូវ ភ្នំពេញ', terms: 7, creditLimit: 500, telegram: '@soksabay_shop' },
+        { id: 'CUS-04', name: 'ក្រុមហ៊ុន សំណង់ មហានគរ', type: 'company', phone: '023 456 789', vattin: 'K003-200056789', address: 'មហាវិថីសហព័ន្ធរុស្ស៊ី ភ្នំពេញ', terms: 30, creditLimit: 2000, telegram: '' },
+        { id: 'CUS-05', name: 'លោក ហុង វិសាល', type: 'person', phone: '015 220 341', vattin: '', address: 'បឹងកេងកង ភ្នំពេញ', terms: 7, creditLimit: 200, telegram: '@hong_visal' }
+    ];
+}
+function opsCustomers() { return opsCustomerSeed().concat(posRead(OPS_KEYS.customers, []) || []); }
+function opsCustomerById(id) { return opsCustomers().find(c => c.id === id) || null; }
+function opsAddCustomer(c) {
+    const list = posRead(OPS_KEYS.customers, []) || [];
+    const rec = Object.assign({ id: `CUS-${String(opsCustomers().length + 1).padStart(2, '0')}` }, c);
+    list.push(rec);
+    posWrite(OPS_KEYS.customers, list);
+    return rec;
+}
+
+/* វិក្កយបត្រ { id, no, customerId, branchId, date, due, items: [{ sku, qty, price }], note, status: draft|confirmed|cancelled,
+   payments: [{ id, at, amount, method, ref, by, voided, voidReason }], createdBy, confirmedAt, confirmedBy, cancelReason } */
+function opsInvoices() { return (posRead(OPS_KEYS.invoices, []) || []).slice().sort((a, b) => (b.date + b.no).localeCompare(a.date + a.no)); }
+function saveOpsInvoices(list) { posWrite(OPS_KEYS.invoices, list); }
+function opsInvoiceById(id) { return opsInvoices().find(i => i.id === id) || null; }
+function opsInvoiceTotal(inv) { return opsItemsTotal(inv.items); }
+function opsInvoicePaid(inv) { return (inv.payments || []).filter(p => !p.voided).reduce((n, p) => n + p.amount, 0); }
+function opsInvoiceBalance(inv) { return inv.status === 'confirmed' ? Math.max(0, opsInvoiceTotal(inv) - opsInvoicePaid(inv)) : 0; }
+
+function opsInvoiceState(inv) {
+    if (inv.status === 'draft') return { key: 'draft', label: 'ព្រាង', tone: '' };
+    if (inv.status === 'cancelled') return { key: 'cancelled', label: 'បានលុបចោល', tone: '' };
+    const bal = opsInvoiceBalance(inv);
+    if (bal < 0.005) return { key: 'paid', label: 'បង់គ្រប់', tone: '' };
+    if (inv.due < opsToday()) return { key: 'overdue', label: 'ហួសកាលកំណត់', tone: 'rose' };
+    if (opsInvoicePaid(inv) > 0.005) return { key: 'partial', label: 'បង់ខ្លះ', tone: 'amber' };
+    return { key: 'unpaid', label: 'មិនទាន់បង់', tone: '' };
+}
+
+function opsCustomerBalance(customerId) {
+    return opsInvoices().filter(i => i.customerId === customerId).reduce((n, i) => n + opsInvoiceBalance(i), 0);
+}
+function opsOverdueInvoiceCount() { return opsInvoices().filter(i => opsInvoiceState(i).key === 'overdue').length; }
+
+function opsNextInvoiceNo() {
+    const d = new Date();
+    const prefix = `INV-${String(d.getFullYear()).slice(2)}${pad2(d.getMonth() + 1)}-`;
+    const n = opsInvoices().filter(i => i.no.startsWith(prefix)).length + 1;
+    return prefix + String(n).padStart(4, '0');
+}
+
+function opsSaveInvoice(inv) {
+    const list = posRead(OPS_KEYS.invoices, []) || [];
+    const i = list.findIndex(x => x.id === inv.id);
+    if (i >= 0) list[i] = inv; else list.push(inv);
+    saveOpsInvoices(list);
+    return inv;
+}
+
+/* បញ្ជាក់ → ទំនិញចេញពីស្តុកសាខា (ចលនា invoice) · តម្លៃ និងឈ្មោះថតចម្លងទុកលើវិក្កយបត្រ */
+function opsConfirmInvoice(id) {
+    const list = posRead(OPS_KEYS.invoices, []) || [];
+    const inv = list.find(x => x.id === id);
+    if (!inv || inv.status !== 'draft') return null;
+    Object.assign(inv, { status: 'confirmed', confirmedAt: opsNow(), confirmedBy: currentActorId(), branchId: ACTIVE_BRANCH_ID });
+    inv.items.forEach(l => { const p = getProduct(l.sku); l.name = p ? p.name : l.sku; l.unit = p ? p.unit : ''; });
+    saveOpsInvoices(list);
+    saveStockMoves(inv.items.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice', sku: x.sku, qty: -x.qty, ref: inv.no, note: (opsCustomerById(inv.customerId) || {}).name || '' }))));
+    return inv;
+}
+
+function opsCancelInvoice(id, reason) {
+    const list = posRead(OPS_KEYS.invoices, []) || [];
+    const inv = list.find(x => x.id === id);
+    if (!inv || inv.status !== 'confirmed' || opsInvoicePaid(inv) > 0.005) return null;
+    Object.assign(inv, { status: 'cancelled', cancelReason: reason, cancelledAt: opsNow(), cancelledBy: currentActorId() });
+    saveOpsInvoices(list);
+    if (!inv.seeded) saveStockMoves(inv.items.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice_cancel', sku: x.sku, qty: x.qty, ref: inv.no, reason }))));
+    return inv;
+}
+
+function opsAddPayment(id, amount, method, ref) {
+    const list = posRead(OPS_KEYS.invoices, []) || [];
+    const inv = list.find(x => x.id === id);
+    if (!inv || inv.status !== 'confirmed') return null;
+    const pay = { id: newId('PAY'), at: opsNow(), amount: Math.round(Number(amount) * 100) / 100, method, ref: ref || '', by: currentActorId() };
+    inv.payments = (inv.payments || []).concat(pay);
+    saveOpsInvoices(list);
+    return pay;
+}
+
+function opsVoidPayment(id, payId, reason) {
+    const list = posRead(OPS_KEYS.invoices, []) || [];
+    const inv = list.find(x => x.id === id);
+    const p = inv && (inv.payments || []).find(x => x.id === payId);
+    if (!p || p.voided) return;
+    Object.assign(p, { voided: true, voidReason: reason, voidedBy: currentActorId(), voidedAt: opsNow() });
+    saveOpsInvoices(list);
+}
+
+/* ===== វិក្កយបត្រអ្នកផ្គត់ផ្គង់ (ម្ចាស់ហាង · មានថ្លៃដើម) =====
+   { id, supplierId, supplierName, poId, supplierInvoice, date, due, lines: [{ sku, qty, cost }], payments, status: open|cancelled } */
+function opsBills() { return (posRead(OPS_KEYS.bills, []) || []).slice().sort((a, b) => b.date.localeCompare(a.date)); }
+function opsBillById(id) { return opsBills().find(b => b.id === id) || null; }
+function opsBillTotal(b) { return b.lines.reduce((n, l) => n + l.qty * l.cost, 0); }
+function opsBillPaid(b) { return (b.payments || []).filter(p => !p.voided).reduce((n, p) => n + p.amount, 0); }
+function opsBillBalance(b) { return b.status === 'cancelled' ? 0 : Math.max(0, opsBillTotal(b) - opsBillPaid(b)); }
+function opsBillState(b) {
+    if (b.status === 'cancelled') return { key: 'cancelled', label: 'បានលុបចោល', tone: '' };
+    const bal = opsBillBalance(b);
+    if (bal < 0.005) return { key: 'paid', label: 'បង់គ្រប់', tone: '' };
+    if (b.due < opsToday()) return { key: 'overdue', label: 'ហួសកាលកំណត់', tone: 'rose' };
+    if (opsBillPaid(b) > 0.005) return { key: 'partial', label: 'បង់ខ្លះ', tone: 'amber' };
+    return { key: 'unpaid', label: 'មិនទាន់បង់', tone: '' };
+}
+function opsSaveBill(bill) {
+    const list = posRead(OPS_KEYS.bills, []) || [];
+    const i = list.findIndex(x => x.id === bill.id);
+    if (i >= 0) list[i] = bill; else list.push(bill);
+    posWrite(OPS_KEYS.bills, list);
+    return bill;
+}
+function opsBillDueCount() { return opsBills().filter(b => ['overdue'].includes(opsBillState(b).key)).length; }
+
+/* ការបញ្ជាទិញដែលទទួលទំនិញហើយ តែមិនទាន់មានវិក្កយបត្រអ្នកផ្គត់ផ្គង់ */
+function opsPOsWithoutBill() {
+    if (typeof purchaseOrders !== 'function') return [];
+    const billed = new Set(opsBills().map(b => b.poId).filter(Boolean));
+    return purchaseOrders().filter(po => (po.receipts || []).length && !billed.has(po.id));
+}
+
+/* ===== បិទស្តុកប្រចាំថ្ងៃ (ភោជនីយដ្ឋាន) =====
+   ស្តុកបើក + ទទួលចូល ± ផ្ទេរ − ប្រើតាមរូបមន្ត − ខូច = ត្រូវនៅសល់ · រាប់ពិត − ត្រូវនៅសល់ = ខុសគ្នា
+   { id, date, at, by, lines: [{ sku, opening, received, used, waste, other, expected, counted, diff }] } */
+function opsCloses() { return (posRead(OPS_KEYS.closes, []) || []).slice().sort((a, b) => b.date.localeCompare(a.date)); }
+function opsCloseItems() { return stockItems().filter(p => p.ingredient); }
+function opsTodayClosed() { return opsCloses().some(c => c.date === opsToday()); }
+
+function opsCloseBreakdown(date) {
+    const from = `${date}T00:00`;
+    const opening = onHandLevelsAt(`${addDaysIso(-1, date)}T23:59`);
+    const now = onHandLevels();
+    const moves = liveStockMoves().filter(m => m.at >= from && m.at.slice(0, 10) === date);
+    return opsCloseItems().map(p => {
+        const mine = moves.filter(m => m.sku === p.sku);
+        const sum = f => mine.filter(f).reduce((n, m) => n + m.qty, 0);
+        const received = sum(m => m.type === 'stock_in' || m.type === 'transfer_in');
+        const used = -sum(m => m.type === 'sale' || m.type === 'invoice' || m.type === 'void' || m.type === 'return');
+        const waste = -sum(m => m.type === 'adjust' && (STOCK_ADJUST_REASONS[m.reason] || {}).sign === -1);
+        const other = sum(m => !['stock_in', 'transfer_in', 'sale', 'invoice', 'void', 'return'].includes(m.type) && !(m.type === 'adjust' && (STOCK_ADJUST_REASONS[m.reason] || {}).sign === -1));
+        return { sku: p.sku, opening: opening[p.sku] || 0, received, used, waste, other, expected: now[p.sku] || 0 };
+    });
+}
+
+function opsSaveClose(lines) {
+    const id = newId('DC');
+    const at = opsNow();
+    const rec = { id, date: opsToday(), at, by: currentActorId(), lines };
+    const list = posRead(OPS_KEYS.closes, []) || [];
+    list.push(rec);
+    posWrite(OPS_KEYS.closes, list);
+    saveStockMoves(lines.filter(l => Math.abs(l.diff) > 0).map(l => stockMove({ type: 'count', sku: l.sku, qty: l.diff, at, ref: id, reason: 'បិទស្តុកប្រចាំថ្ងៃ', note: `រាប់ ${l.counted} · ត្រូវនៅ ${l.expected}` })));
+    const off = lines.filter(l => l.diff < 0).length;
+    opsTg('owner', `🌙 បិទស្តុក ${fmtDate(rec.date)}៖ រាប់ ${lines.length} មុខ · ខ្វះ ${off} មុខ · មើលតម្លៃខាតក្នុងរបាយការណ៍`, 'owner');
+    return rec;
+}
+
+/* ===== តួនាទី និងសិទ្ធិ =====
+   សិទ្ធិតូចៗ → តួនាទី (ម្ចាស់ហាងបង្កើតថ្មីបាន) · ដែនកំណត់ (បញ្ចុះ ប្រគល់ប្រាក់ កែស្តុក) · វិសាលភាព (សាខាណា)
+   ក្នុងគំរូនេះ ការចូលប្រើទំព័រនៅតែតាមតួនាទីបី (អ្នកគិតលុយ អ្នកគ្រប់គ្រង ម្ចាស់ហាង) · ប្រព័ន្ធពិតពិនិត្យសិទ្ធិនៅម៉ាស៊ីនមេគ្រប់សំណើ */
+const OPS_PERMISSIONS = [
+    { group: 'លក់នៅបញ្ជរ', items: [['sale.sell', 'លក់ និងទទួលប្រាក់នៅបញ្ជរ'], ['sale.request', 'ស្នើលុបចោល ឬប្រគល់ទំនិញវិញ'], ['sale.approve', 'អនុម័តការលុបចោល និងប្រគល់ប្រាក់វិញ'], ['discount.manage', 'កំណត់ការបញ្ចុះតម្លៃ'], ['shift.review', 'ពិនិត្យ និងបិទវេនអ្នកគិតលុយ']] },
+    { group: 'តុ និងផ្ទះបាយ', items: [['table.serve', 'បើកតុ និងបញ្ជូនម្ហូប'], ['table.cancel', 'លុបម្ហូបដែលបានបញ្ជូន'], ['kitchen.view', 'មើលអេក្រង់ផ្ទះបាយ'], ['kitchen.waste', 'កត់ត្រាម្ហូប និងគ្រឿងផ្សំខូច']] },
+    { group: 'អនឡាញ និងដឹកជញ្ជូន', items: [['online.accept', 'ទទួល ឬបដិសេធការកម្មង់'], ['delivery.assign', 'ចាត់អ្នកដឹក'], ['delivery.deliver', 'ដឹក និងប្រមូលប្រាក់ពីភ្ញៀវ'], ['cod.settle', 'ទទួលប្រាក់ពីអ្នកដឹក']] },
+    { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់'], ['invoice.confirm', 'បញ្ជាក់ និងលុបវិក្កយបត្រ'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស'], ['bill.pay', 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់']] },
+    { group: 'ស្តុក និងការទិញ', items: [['stock.view', 'មើលចំនួនស្តុក'], ['stock.receive', 'ទទួលទំនិញ'], ['stock.adjust', 'កែតម្រូវស្តុក'], ['stock.count', 'រាប់ស្តុក និងបិទស្តុកប្រចាំថ្ងៃ'], ['stock.transfer', 'ផ្ទេរស្តុករវាងសាខា'], ['po.create', 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់'], ['cost.view', 'មើលថ្លៃដើម និងប្រាក់ចំណេញ']] },
+    { group: 'គ្រប់គ្រងប្រព័ន្ធ', items: [['report.sales', 'របាយការណ៍លក់'], ['staff.manage', 'បន្ថែម និងកែបុគ្គលិក'], ['role.manage', 'កំណត់តួនាទី និងសិទ្ធិ'], ['settings.manage', 'ការកំណត់ហាង និងសាខា'], ['audit.view', 'កំណត់ហេតុសវនកម្ម'], ['telegram.manage', 'ការកំណត់ Telegram']] }
+];
+const OPS_ALL_PERMS = OPS_PERMISSIONS.flatMap(g => g.items.map(i => i[0]));
+const OPS_SCOPES = { all: 'គ្រប់សាខា', some: 'សាខាដែលបានចាត់', own: 'តែសាខារបស់ខ្លួន' };
+
+function opsRoleSeed() {
+    const P = s => s.split(' ');
+    return [
+        { id: 'owner', name: 'ម្ចាស់អាជីវកម្ម', scope: 'all', perms: OPS_ALL_PERMS.slice(), limits: { discount: 100, refund: 0, adjust: 0 }, system: true, staffRole: 'admin' },
+        { id: 'area_manager', name: 'អ្នកគ្រប់គ្រងតំបន់', scope: 'some', perms: OPS_ALL_PERMS.filter(p => !['role.manage', 'settings.manage', 'telegram.manage'].includes(p)), limits: { discount: 40, refund: 500, adjust: 300 } },
+        { id: 'branch_manager', name: 'អ្នកគ្រប់គ្រងសាខា', scope: 'own', perms: P('sale.sell sale.request sale.approve discount.manage shift.review table.serve table.cancel kitchen.view kitchen.waste online.accept delivery.assign cod.settle invoice.create invoice.confirm payment.receive stock.view stock.receive stock.adjust stock.count stock.transfer po.create report.sales'), limits: { discount: 30, refund: 100, adjust: 50 }, staffRole: 'manager' },
+        { id: 'cashier', name: 'អ្នកគិតលុយ', scope: 'own', perms: P('sale.sell sale.request table.serve online.accept payment.receive'), limits: { discount: 0, refund: 0, adjust: 0 }, staffRole: 'cashier' },
+        { id: 'waiter', name: 'អ្នករត់តុ', scope: 'own', perms: P('table.serve'), limits: { discount: 0, refund: 0, adjust: 0 } },
+        { id: 'kitchen', name: 'ចុងភៅ', scope: 'own', perms: P('kitchen.view kitchen.waste stock.view stock.count'), limits: { discount: 0, refund: 0, adjust: 0 } },
+        { id: 'storekeeper', name: 'អ្នកថែឃ្លាំង', scope: 'own', perms: P('stock.view stock.receive stock.count stock.transfer'), limits: { discount: 0, refund: 0, adjust: 20 } },
+        { id: 'purchaser', name: 'អ្នកទិញ', scope: 'all', perms: P('stock.view po.create stock.receive'), limits: { discount: 0, refund: 0, adjust: 0 } },
+        { id: 'sales', name: 'អ្នកលក់ដុំ និងអនឡាញ', scope: 'some', perms: P('online.accept delivery.assign invoice.create payment.receive stock.view report.sales'), limits: { discount: 10, refund: 0, adjust: 0 } },
+        { id: 'rider', name: 'អ្នកដឹកជញ្ជូន', scope: 'own', perms: P('delivery.deliver'), limits: { discount: 0, refund: 0, adjust: 0 } },
+        { id: 'finance', name: 'ហិរញ្ញវត្ថុ', scope: 'all', perms: P('invoice.confirm payment.receive payment.void bill.pay cod.settle cost.view report.sales audit.view'), limits: { discount: 0, refund: 1000, adjust: 0 } }
+    ];
+}
+function opsRoles() {
+    const edits = posRead(OPS_KEYS.roles, null);
+    return edits || opsRoleSeed();
+}
+function opsRoleById(id) { return opsRoles().find(r => r.id === id) || null; }
+function opsSaveRole(role) {
+    const list = opsRoles();
+    const i = list.findIndex(r => r.id === role.id);
+    if (i >= 0) list[i] = role; else list.push(role);
+    posWrite(OPS_KEYS.roles, list);
+}
+function opsRoleStaffCount(role) {
+    if (!role.staffRole || typeof SHOP_STAFF === 'undefined') return 0;
+    return SHOP_STAFF.filter(p => p.active !== false && p.role === role.staffRole).length;
+}
+
+/* ===== Telegram =====
+   ប្រព័ន្ធពិត៖ bot token នៅម៉ាស៊ីនមេតែប៉ុណ្ណោះ · ផ្ទៀងផ្ទាត់ initData របស់ mini app (HMAC) · ភ្ជាប់គណនីបុគ្គលិកដោយលេខកូដម្តង
+   ក្រុមជជែក៖ មិនផ្ញើថ្លៃដើម ប្រាក់ចំណេញ ឬព័ត៌មានផ្ទាល់ខ្លួន */
+const TG_RULES = {
+    order_new: { label: 'ការកម្មង់អនឡាញថ្មី', to: 'branch', note: 'ក្រុមបុគ្គលិកសាខា' },
+    approval: { label: 'សំណើរង់ចាំអនុម័ត', to: 'manager', note: 'អ្នកគ្រប់គ្រងម្នាក់ៗ · អនុម័តត្រូវវាយលេខសម្ងាត់' },
+    low_stock: { label: 'ស្តុកជិតអស់', to: 'manager', note: 'អ្នកគ្រប់គ្រង និងអ្នកទិញ · ម្តងក្នុងមួយថ្ងៃ' },
+    daily: { label: 'សង្ខេបប្រចាំថ្ងៃ', to: 'owner', note: 'ម្ចាស់ហាង · ម៉ោង 22:00' },
+    close: { label: 'បិទស្តុក និងស្តុកខ្វះ', to: 'owner', note: 'ម្ចាស់ហាង · ពេលបិទស្តុក' },
+    cod: { label: 'ប្រាក់ពីអ្នកដឹកខុស', to: 'owner', note: 'ម្ចាស់ហាង' },
+    customer: { label: 'ស្ថានភាពការកម្មង់ទៅភ្ញៀវ', to: 'customer', note: 'ភ្ញៀវដែលកម្មង់' },
+    po: { label: 'ការបញ្ជាទិញទៅអ្នកផ្គត់ផ្គង់', to: 'supplier', note: 'អ្នកផ្គត់ផ្គង់ដែលមាន Telegram' }
+};
+const TG_AUDIENCE = { branch: 'ក្រុមបុគ្គលិកសាខា', manager: 'អ្នកគ្រប់គ្រង', owner: 'ម្ចាស់ហាង', customer: 'ភ្ញៀវ', supplier: 'អ្នកផ្គត់ផ្គង់' };
+
+function opsTgConfig() {
+    const def = {
+        bot: IS_DEMO_SHOP ? '@DigitechMartBot' : '@SokuntheaFoodBot', connected: true,
+        rules: Object.fromEntries(Object.keys(TG_RULES).map(k => [k, true])),
+        links: [], codes: []
+    };
+    return Object.assign(def, posRead(OPS_KEYS.tg, {}) || {});
+}
+function saveOpsTgConfig(patch) { posWrite(OPS_KEYS.tg, Object.assign(opsTgConfig(), patch)); }
+function opsTgLog() { return (posRead(OPS_KEYS.tgLog, []) || []).slice().sort((a, b) => b.at.localeCompare(a.at)); }
+function opsTg(kind, text, to, ref) {
+    const ruleKey = kind === 'owner' ? 'daily' : kind;
+    if (TG_RULES[ruleKey] && opsTgConfig().rules[ruleKey] === false) return;
+    const list = posRead(OPS_KEYS.tgLog, []) || [];
+    list.push({ id: newId('TG'), at: opsNow(), kind, to: to || 'branch', text, branchId: ACTIVE_BRANCH_ID, ref: ref || '' });
+    posWrite(OPS_KEYS.tgLog, list.slice(-150));
+}
+
+/* ===== ទិន្នន័យគំរូ (ម្តងក្នុងមួយហាង/សាខា ដែលមានទិន្នន័យគំរូ) ===== */
+(function ensureOpsSeed() {
+    if (!IS_DEMO_DATA) return;
+    if (posRead(OPS_KEYS.seed, '') !== OPS_SEED_VERSION) {
+        posWrite(OPS_KEYS.seed, OPS_SEED_VERSION);
+        seedOpsBranch();
+    }
+    if (posRead(OPS_KEYS.shopSeed, '') !== OPS_SEED_VERSION && ACTIVE_BRANCH_ID === 'BR-01') {
+        posWrite(OPS_KEYS.shopSeed, OPS_SEED_VERSION);
+        seedOpsShop();
+    }
+})();
+
+function seedOpsBranch() {
+    const resto = opsIsRestaurantShop();
+    const mk = (min, status, o) => Object.assign({ id: newId('ORD'), at: opsMinutesAgo(min), channel: 'telegram', fulfil: 'delivery', fee: DELIVERY_FEE, pay: 'cod', status, timeline: [{ at: opsMinutesAgo(min), status: 'pending', by: '', note: 'Telegram' }] }, o);
+    const it = (sku, qty, note) => ({ sku, qty, note: note || '', price: (getProduct(sku) || {}).price || 0 });
+    let orders = [];
+    if (resto && ACTIVE_BRANCH_ID === 'BR-01') {
+        orders = [
+            mk(4, 'pending', { no: 7, customer: { name: 'ស្រី នីតា', phone: '093 551 207', address: 'ផ្ទះ 23 ផ្លូវ 360 បឹងកេងកង', pin: '11.5512, 104.9285' }, items: [it('1402', 1), it('1004', 2, 'ស្ករ 50%')], pay: 'paid', payRef: 'ABA 8841207' }),
+            mk(11, 'preparing', { no: 6, customer: { name: 'វណ្ណៈ', phone: '012 337 664', address: 'អគារ ស៊ីធី ជាន់ទី 5 ផ្លូវ 51', pin: '' }, items: [it('1401', 2), it('1403', 1, 'មិនហឹរ'), it('1001', 3)] }),
+            mk(26, 'out', { no: 5, customer: { name: 'លោក ដារ៉ា', phone: '017 908 112', address: 'ផ្លូវ 63 ទួលស្វាយព្រៃ', pin: '11.5490, 104.9230' }, items: [it('1406', 1), it('1405', 2)], riderId: 'RD-01' }),
+            mk(95, 'delivered', { no: 3, customer: { name: 'ម៉ារី', phone: '096 223 450', address: 'ផ្លូវ 294', pin: '' }, items: [it('1401', 1), it('1101', 1)], riderId: 'RD-01', seeded: true }),
+            mk(130, 'picked', { no: 2, fulfil: 'pickup', fee: 0, pay: 'paid', payRef: 'ACLEDA 220934', customer: { name: 'សុភ័ក្រ', phone: '070 118 554', address: '', pin: '' }, items: [it('1004', 4)], seeded: true })
+        ];
+    } else if (!resto && ACTIVE_BRANCH_ID === 'BR-01') {
+        orders = [
+            mk(6, 'pending', { no: 9, customer: { name: 'ចាន់ ស្រីនាង', phone: '092 446 810', address: 'បុរីពិភពថ្មី ផ្ទះ B12 សែនសុខ', pin: '11.5880, 104.8800' }, items: [it('8850001', 24), it('8850005', 12)] }),
+            mk(14, 'pending', { no: 8, channel: 'facebook', fulfil: 'pickup', fee: 0, pay: 'paid', payRef: 'ABA 7731025', customer: { name: 'ហេង ពិសី', phone: '011 873 220', address: '', pin: '' }, items: [it('8850004', 2), it('8860001', 3)] }),
+            mk(40, 'accepted', { no: 7, channel: 'phone', customer: { name: 'ហាងកាហ្វេ ដើមឈើ', phone: '085 664 902', address: 'ផ្លូវ 155 ទួលទំពូង', pin: '' }, items: [it('8850002', 24), it('8850003', 6)] }),
+            mk(70, 'out', { no: 6, customer: { name: 'សុខ ម៉េង', phone: '016 772 093', address: 'ខេត្តកំពង់ចាម · ដឹកតាមក្រុមហ៊ុន', pin: '' }, items: [it('8890004', 1), it('8880003', 2)], riderId: 'RD-03', fee: 2 }),
+            mk(150, 'delivered', { no: 4, customer: { name: 'លី ម៉ូនីកា', phone: '097 400 118', address: 'ផ្លូវ 2004 ទឹកថ្លា', pin: '' }, items: [it('8850001', 12), it('8870002', 2)], riderId: 'RD-02', seeded: true }),
+            mk(190, 'delivered', { no: 3, customer: { name: 'ពៅ ដាវីត', phone: '012 908 337', address: 'ផ្សារទួលគោក', pin: '' }, items: [it('8850006', 24)], riderId: 'RD-02', seeded: true })
+        ];
+    }
+    orders.forEach(o => {
+        if (o.status !== 'pending') o.timeline.push({ at: o.at, status: o.status, by: '', note: o.riderId ? opsRider(o.riderId).name : '' });
+        if (o.seeded) o.saleId = 'គំរូ';
+    });
+    saveOpsOnline(orders);
+
+    if (resto && ACTIVE_BRANCH_ID === 'BR-01') {
+        const by = 'CAS-13';
+        const tabs = [
+            { id: newId('TAB'), tableId: 'T2', guests: 4, openedAt: opsMinutesAgo(38), openedBy: by, status: 'open', rounds: [
+                { at: opsMinutesAgo(36), by, items: [it('1402', 2), it('1401', 1, 'មិនហឹរ'), it('1001', 2)] },
+                { at: opsMinutesAgo(9), by, items: [it('1404', 1), it('1301', 2)] }] },
+            { id: newId('TAB'), tableId: 'T5', guests: 2, openedAt: opsMinutesAgo(55), openedBy: by, status: 'billed', billedAt: opsMinutesAgo(3), rounds: [
+                { at: opsMinutesAgo(52), by, items: [it('1403', 2), it('1102', 2)] }] },
+            { id: newId('TAB'), tableId: 'P1', guests: 8, openedAt: opsMinutesAgo(18), openedBy: by, status: 'open', rounds: [
+                { at: opsMinutesAgo(16), by, items: [it('1406', 2), it('1402', 3), it('1405', 2), it('1302', 6)] }] },
+            { id: newId('TAB'), tableId: 'T9', guests: 3, openedAt: opsMinutesAgo(4), openedBy: by, status: 'open', rounds: [
+                { at: opsMinutesAgo(3), by, items: [it('1004', 2, 'ទឹកកកតិច'), it('1103', 1)] }] }
+        ];
+        saveOpsTabs(tabs);
+        const tickets = [];
+        let no = 0;
+        const tk = (src, station, at, items, status) => tickets.push({ id: newId('KT'), no: ++no, station, source: src, at, items, status, startedAt: status !== 'new' ? at : undefined });
+        tk({ type: 'table', id: tabs[0].id, label: 'តុ 2' }, 'kitchen', tabs[0].rounds[0].at, [it('1402', 2), it('1401', 1, 'មិនហឹរ')], 'done');
+        tk({ type: 'table', id: tabs[0].id, label: 'តុ 2' }, 'bar', tabs[0].rounds[0].at, [it('1001', 2)], 'done');
+        tk({ type: 'table', id: tabs[1].id, label: 'តុ 5' }, 'kitchen', tabs[1].rounds[0].at, [it('1403', 2)], 'done');
+        tk({ type: 'table', id: tabs[1].id, label: 'តុ 5' }, 'bar', tabs[1].rounds[0].at, [it('1102', 2)], 'done');
+        tk({ type: 'online', id: orders[1].id, label: 'អនឡាញ #006' }, 'kitchen', orders[1].at, [it('1401', 2), it('1403', 1, 'មិនហឹរ')], 'cooking');
+        tk({ type: 'online', id: orders[1].id, label: 'អនឡាញ #006' }, 'bar', orders[1].at, [it('1001', 3)], 'ready');
+        tk({ type: 'table', id: tabs[2].id, label: 'បន្ទប់ 1' }, 'kitchen', tabs[2].rounds[0].at, [it('1406', 2), it('1402', 3), it('1405', 2)], 'cooking');
+        tk({ type: 'table', id: tabs[0].id, label: 'តុ 2' }, 'kitchen', tabs[0].rounds[1].at, [it('1404', 1)], 'new');
+        tk({ type: 'table', id: tabs[3].id, label: 'តុ 9' }, 'bar', tabs[3].rounds[0].at, [it('1004', 2, 'ទឹកកកតិច'), it('1103', 1)], 'new');
+        saveOpsTickets(tickets.map(t => Object.assign(t, { items: t.items.map(l => ({ sku: l.sku, qty: l.qty, note: l.note })) })));
+
+        // បិទស្តុកប្រចាំថ្ងៃ 6 ថ្ងៃមុន (ប្រវត្តិគំរូ)
+        const rng = typeof rngFor === 'function' ? rngFor('ops-close') : Math.random;
+        const closes = [];
+        for (let d = 6; d >= 1; d--) {
+            const lines = opsCloseItems().map(p => {
+                const used = Math.round((p.seedMin || 100) * (0.25 + rng() * 0.2));
+                const opening = Math.round((p.seedMin || 100) * (1.6 + rng()));
+                const received = rng() < 0.3 ? Math.round((p.seedMin || 100) * 0.8) : 0;
+                const waste = rng() < 0.25 ? Math.round(used * 0.03) : 0;
+                const expected = opening + received - used - waste;
+                const diff = rng() < 0.35 ? -Math.max(1, Math.round(used * (0.02 + rng() * 0.06))) : 0;
+                return { sku: p.sku, opening, received, used, waste, other: 0, expected, counted: expected + diff, diff };
+            });
+            closes.push({ id: newId('DC'), date: addDaysIso(-d), at: opsDaysAgo(d, '21:40'), by: 'MGR-06', lines, seeded: true });
+        }
+        posWrite(OPS_KEYS.closes, closes);
+    }
+
+    const log = [];
+    const push = (min, kind, to, text, ref) => log.push({ id: newId('TG'), at: opsMinutesAgo(min), kind, to, text, branchId: ACTIVE_BRANCH_ID, ref: ref || '' });
+    orders.forEach(o => push(Math.max(1, opsMinutesSince(o.at)), 'order_new', 'branch', `🛎 ការកម្មង់ថ្មី ${opsOnlineNo(o)} · ${o.customer.name} · ${fmtUSD(opsOnlineTotal(o))} · ${o.pay === 'paid' ? 'បង់តាម KHQR រួច' : 'បង់ពេលដឹកដល់'}`, o.id));
+    push(60 * 12, 'daily', 'owner', `📊 សង្ខេបម្សិលមិញ៖ លក់ ${resto ? '$412.50 · 138 វិក្កយបត្រ' : '$1,286.40 · 402 វិក្កយបត្រ'} · ប្រាក់ខុសក្នុងថត $0.00 · ការកម្មង់អនឡាញ ${resto ? 9 : 14}`);
+    push(60 * 9, 'low_stock', 'manager', resto ? '📦 គ្រឿងផ្សំជិតអស់៖ សាច់គោ · ទឹកដោះគោស្រស់ · គុជ · ចុចដើម្បីបញ្ជាទិញ' : '📦 ទំនិញជិតអស់ 3 មុខ៖ ទឹកដោះគោ ដាច់ឡាក់ · នំសាំងវិច · កាសស្តាប់ · ចុចដើម្បីបញ្ជាទិញ');
+    if (resto) push(60 * 13, 'close', 'owner', '🌙 បិទស្តុកម្សិលមិញ៖ រាប់ 23 មុខ · ខ្វះ 4 មុខ (សាច់គោ −120 ក្រាម) · មើលក្នុងរបាយការណ៍');
+    posWrite(OPS_KEYS.tgLog, log);
+}
+
+function seedOpsShop() {
+    if (!IS_DEMO_SHOP) return;
+    const it = (sku, qty) => ({ sku, qty, price: getProduct(sku).price, name: getProduct(sku).name, unit: getProduct(sku).unit });
+    const inv = (n, cust, daysAgo, terms, items, payments, status) => ({
+        id: newId('INV'), no: `INV-${String(new Date().getFullYear()).slice(2)}${pad2(new Date().getMonth() + 1)}-${String(n).padStart(4, '0')}`, customerId: cust,
+        branchId: 'BR-01', date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms), items, note: '', status: status || 'confirmed',
+        payments: payments || [], createdBy: 'MGR-01', confirmedBy: status === 'draft' ? '' : 'MGR-01', confirmedAt: opsDaysAgo(daysAgo, '09:30'), seeded: true
+    });
+    const pay = (daysAgo, amount, method, ref) => ({ id: newId('PAY'), at: opsDaysAgo(daysAgo, '15:10'), amount, method, ref: ref || '', by: 'MGR-01' });
+    saveOpsInvoices([
+        inv(1, 'CUS-01', 24, 15, [it('8850001', 96), it('8850005', 48), it('8850007', 24)], [pay(10, 50, 'bank', 'ABA 1180442')]),
+        inv(2, 'CUS-02', 12, 30, [it('8880001', 40), it('8880002', 20), it('8850001', 48)], [pay(5, 40, 'cash')]),
+        inv(3, 'CUS-03', 6, 7, [it('8850002', 48), it('8850006', 48)], [pay(1, 103.2, 'khqr', 'KHQR 55210')]),
+        inv(4, 'CUS-04', 3, 30, [it('8850001', 240), it('8850010', 48)]),
+        inv(5, 'CUS-01', 0, 15, [it('8850003', 12), it('8850009', 48)], [], 'draft')
+    ]);
+    {
+        const SUP_NAMES = { 'SUP-01': 'ក្រុមហ៊ុន ភេសជ្ជៈកម្ពុជា', 'SUP-02': 'ក្រុមហ៊ុន ទឹកសុទ្ធ វីតាល់', 'SUP-03': 'ក្រុមហ៊ុន ចែកចាយអាហារសម្រន់ ភ្នំពេញ' };
+        const sup = id => SUP_NAMES[id] || '';
+        const costs = { '8850001': 0.28, '8850005': 0.42, '8850002': 0.8, '8860001': 0.9, '8870002': 1.6 };
+        const bl = (id, sid, inv, daysAgo, terms, lines, payments) => ({ id, supplierId: sid, supplierName: sup(sid), poId: '', supplierInvoice: inv, date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms), lines, payments: payments || [], status: 'open', seeded: true });
+        posWrite(OPS_KEYS.bills, [
+            bl('BILL-01', 'SUP-02', 'VT-55120', 20, 14, [{ sku: '8850001', qty: 480, cost: costs['8850001'] }], [{ id: newId('PAY'), at: opsDaysAgo(9, '10:00'), amount: 134.4, method: 'bank', ref: 'ABA 9921', by: 'ADM-01' }]),
+            bl('BILL-02', 'SUP-01', 'KB-20871', 9, 7, [{ sku: '8850005', qty: 240, cost: costs['8850005'] }, { sku: '8850002', qty: 96, cost: costs['8850002'] }], [{ id: newId('PAY'), at: opsDaysAgo(4, '10:00'), amount: 100, method: 'bank', ref: 'ABA 9988', by: 'ADM-01' }]),
+            bl('BILL-03', 'SUP-03', 'SN-3307', 2, 15, [{ sku: '8860001', qty: 60, cost: costs['8860001'] }])
+        ]);
+    }
+}
+
+/* ផ្លាកលេខម៉ឺនុយ */
+function opsOnlineBadge() { return opsOnlinePendingCount(); }
+function opsKitchenBadge() { return opsKitchenQueue().filter(t => t.status === 'new').length; }
+function opsTablesBadge() { return opsTabs().filter(t => t.status === 'billed').length; }
+function opsDeliveryBadge() { return opsCodPendingCount(); }
+function opsCloseBadge() { return opsBranchCfg().stock === 'recipeDaily' && !opsTodayClosed() && new Date().getHours() >= 17 ? 1 : 0; }
+
+/* ទំព័ររួម ops/* (ការកម្មង់អនឡាញ ដឹកជញ្ជូន)៖ បុគ្គលិកគ្រប់តួនាទីចូលបាន · របារចំហៀងតាមតួនាទីអ្នកចូល */
+(function opsSharedPage() {
+    if (!/\/ops\//.test(location.pathname)) return;
+    if (typeof SESSION === 'undefined' || !SESSION || SESSION.control) {
+        location.replace(`../../index.html?next=${encodeURIComponent(location.pathname.split('/').slice(-3).join('/'))}`);
+        return;
+    }
+    const role = roleOf(SESSION.userId);
+    if (document.body) document.body.id = role === 'admin' ? 'adminPortal' : role === 'manager' ? 'managerPortal' : 'posPortal';
+    // អ្នកគ្រប់គ្រង និងម្ចាស់ហាង៖ ផ្ទុក manager-data.js (ផ្លាក និងការជូនដំណឹងរបស់ពួកគេ) · អ្នកគិតលុយមិនផ្ទុកទេ
+    if (role !== 'cashier' && typeof mgrAllSales !== 'function') document.write('<script src="../../shared/scripts/manager-data.js"><' + '/script>');
+})();
+
+/* សមាសភាគតូចៗ (ទំព័រអ្នកគិតលុយមិនផ្ទុក manager-data.js) */
+function opsEmpty(icon, title, note, action) {
+    return `<div class="py-14 px-6 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3"><i class="fas ${icon} text-2xl"></i></div>
+        <h3 class="sm-card-title text-slate-700">${title}</h3>
+        <p class="sm-card-sub text-slate-500 mt-1">${note || ''}</p>
+        ${action || ''}
+    </div>`;
+}
+function opsKpi(label, value, sub, tone, href) {
+    if (!/rose|red|amber/.test(tone || '')) tone = '';
+    const tag = href ? `a href="${href}"` : 'div';
+    return `<${tag} class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm min-w-0 ${href ? 'block group hover:border-slate-300 transition' : ''}">
+        <span class="sm-kpi-label text-slate-500 flex items-center justify-between gap-2">${label}${href ? '<i class="fas fa-arrow-right text-[10px] text-slate-300 group-hover:text-slate-600 transition"></i>' : ''}</span>
+        <h3 class="sm-kpi-value ${tone || 'text-slate-800'} mt-1 sm-figure">${value}</h3>
+        <p class="sm-kpi-sub text-slate-500 mt-1">${sub || ''}</p>
+    </${href ? 'a' : 'div'}>`;
+}
+function opsDots(mid) {
+    return `<button onclick="toggleRowActionMenu(event, '${mid}')" type="button" aria-label="សកម្មភាព" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center"><i class="fas fa-ellipsis-vertical text-sm"></i></button>`;
+}
+function opsMenuItem(icon, label, act, danger) {
+    return `<button type="button" onclick="closeAllFloatingDropdowns(); ${act}" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg ${danger ? 'text-rose-700 hover:bg-rose-50' : 'text-slate-700 hover:bg-slate-50'}"><i class="fas ${icon} w-4 text-center text-[13px] ${danger ? 'text-rose-400' : 'text-slate-400'}"></i>${label}</button>`;
+}
+function opsMenu(mid, items) {
+    return `<div id="${mid}" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 text-left min-w-[230px]">${items.join('')}</div>`;
+}
+function opsTabsBar(tabs, active, fn) {
+    return `<div class="flex flex-wrap gap-1.5">${tabs.map(t => `<button type="button" onclick="${fn}('${t.id}')" class="sm-badge h-9 px-3.5 rounded-xl border transition inline-flex items-center gap-2 ${active === t.id ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${t.label}${t.count ? `<span class="sm-figure ${active === t.id ? 'text-white/80' : t.warn ? 'text-amber-700 font-semibold' : 'text-slate-400'}">${t.count}</span>` : ''}</button>`).join('')}</div>`;
+}
+function opsPersonName(id) { return id ? ((typeof personName === 'function' && personName(id)) || id) : '—'; }
+
+/* សិទ្ធិរបស់អ្នកចូលប្រើ (គំរូ)៖ តួនាទីបីក្នុងគំរូ → តួនាទីគោលដៅ (ម្ចាស់ហាង · អ្នកគ្រប់គ្រងសាខា · អ្នកគិតលុយ) · ប្រព័ន្ធពិតពិនិត្យនៅម៉ាស៊ីនមេ */
+function opsMyRole() {
+    const r = typeof SESSION !== 'undefined' && SESSION ? roleOf(SESSION.userId) : 'cashier';
+    return opsRoles().find(x => x.staffRole === r) || opsRoleById(r === 'admin' ? 'owner' : r === 'manager' ? 'branch_manager' : 'cashier');
+}
+function opsCan(perm) { const r = opsMyRole(); return !!(r && r.perms.includes(perm)); }
+function opsPermLabel(perm) { const it = OPS_PERMISSIONS.flatMap(g => g.items).find(i => i[0] === perm); return it ? it[1] : perm; }
+
+/* បង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ */
+function opsPayBill(id, amount, method, ref) {
+    const list = posRead(OPS_KEYS.bills, []) || [];
+    const b = list.find(x => x.id === id);
+    if (!b || b.status === 'cancelled') return null;
+    const pay = { id: newId('PAY'), at: opsNow(), amount: Math.round(Number(amount) * 100) / 100, method, ref: ref || '', by: currentActorId() };
+    b.payments = (b.payments || []).concat(pay);
+    posWrite(OPS_KEYS.bills, list);
+    return pay;
+}
+function opsQty(p, n) { return `${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${(p && p.unit) || ''}`.trim(); }

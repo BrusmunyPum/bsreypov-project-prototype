@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - បញ្ចុះតម្លៃទំនិញថ្មី</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+        .form-card { background: #ffffff; }
+        html.dark .form-card { background: #171717; border-color: #292929 !important; }
+        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
+        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
+        .f-input.is-error { border-color: #fb7185; }
+        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
+        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    </style>
+<body id="managerPortal" data-role-root="../.." data-active="discounts" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="បញ្ចុះតម្លៃទំនិញ"
+             data-subtitle="បញ្ជរអនុវត្តដោយខ្លួនឯង · អ្នកគិតលុយមិនអាចកែបាន" data-back="discounts.html"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+            <form id="form" onsubmit="return submitForm(event)" novalidate class="w-full grid gap-5 xl:grid-cols-3">
+                <div class="xl:col-span-2 space-y-5 min-w-0">
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ទំនិញ</h3><p class="sm-card-sub text-slate-500">ទំនិញដែលត្រូវបញ្ចុះតម្លៃ</p></div>
+                        <div id="productBox" class="px-5 py-4"></div>
+                    </section>
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">បញ្ចុះលើទំនិញណាខ្លះ</h3><p class="sm-card-sub text-slate-500">ស្លាក = តែឯកតាដែលបិទស្លាក · តាមថ្ងៃ = គ្រប់ឯកតា</p></div>
+                        <div id="kindBox" class="px-5 py-4 grid gap-3 md:grid-cols-2"></div>
+                    </section>
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">តម្លៃ</h3><p id="limitHint" class="sm-card-sub text-slate-500"></p></div>
+                        <div class="px-5 py-5 space-y-3">
+                            <div id="typeBox" class="inline-flex p-1 rounded-xl bg-slate-100 gap-1"></div>
+                            <div class="grid gap-x-4 md:grid-cols-2">
+                                <label class="block"><span id="valueLabel" class="sm-td font-semibold text-slate-700"></span>
+                                    <div class="relative mt-1.5"><input id="value" type="text" inputmode="decimal" class="f-input pr-12">
+                                        <span id="valueUnit" class="absolute right-3.5 top-1/2 -translate-y-1/2 sm-td-sub text-slate-400"></span></div>
+                                    <span id="valueErr" class="f-err"></span></label>
+                                <label id="qtyWrap" class="block"><span class="sm-td font-semibold text-slate-700">ចំនួនស្លាក</span>
+                                    <input id="qty" type="text" inputmode="numeric" class="f-input mt-1.5"><span id="qtyErr" class="f-err"></span><span id="qtyHint" class="block sm-td-sub text-slate-500 -mt-1 mb-2"></span></label>
+                            </div>
+                            <div id="pctChips" class="flex flex-wrap gap-1.5"></div>
+                            <div id="preview"></div>
+                        </div>
+                    </section>
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">រយៈពេល និងមូលហេតុ</h3><p class="sm-card-sub text-slate-500">ផុតពេល → បញ្ជរលក់តាមតម្លៃធម្មតាវិញដោយខ្លួនឯង</p></div>
+                        <div class="px-5 py-5 space-y-4">
+                            <div><p class="sm-td font-semibold text-slate-700 mb-1.5">ចាប់ផ្តើម</p><div id="fromChips" class="flex flex-wrap gap-1.5"></div></div>
+                            <div><p class="sm-td font-semibold text-slate-700 mb-1.5">ដល់ថ្ងៃ</p><div id="toChips" class="flex flex-wrap gap-1.5"></div></div>
+                            <div><p class="sm-td font-semibold text-slate-700 mb-1.5">មូលហេតុ</p><div id="reasonChips" class="flex flex-wrap gap-1.5"></div><span id="reasonErr" class="f-err"></span></div>
+                            <label class="block"><span class="sm-td font-semibold text-slate-700">កំណត់ចំណាំ <span class="font-normal text-slate-400">មិនចាំបាច់</span></span>
+                                <input id="note" type="text" placeholder="ឧ. នៅសល់ច្រើន ផុតកំណត់ថ្ងៃសៅរ៍" class="f-input mt-1.5"></label>
+                        </div>
+                    </section>
+                </div>
+                <div class="space-y-5 min-w-0">
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm px-5 py-4 space-y-3 xl:sticky xl:top-0">
+                        <div id="summary" class="space-y-2"></div>
+                        <button type="submit" id="submitBtn" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"></button>
+                    </section>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        /* បង្កើតការបញ្ចុះតម្លៃទំនិញ — ទំព័រពេញ (.ai/ui-rules §2)
+           ?sku= &kind=sticker|date &qty= &to= (ពីទំនិញជិតផុតកំណត់) */
+        const Q = new URLSearchParams(location.search);
+        const TODAY = isoDate(new Date());
+        const EXPIRY = Q.get('to') && Q.get('to') >= TODAY ? Q.get('to') : '';
+        const f = {
+            sku: getProduct(Q.get('sku') || '') ? Q.get('sku') : '',
+            kind: Q.get('kind') === 'date' ? 'date' : Q.get('kind') === 'sticker' ? 'sticker' : '',
+            type: 'pct', value: '', qty: Q.get('qty') || '', from: TODAY, to: '', reason: '', picking: false
+        };
+        let search = '';
+
+        function setErr(id, msg) {
+            const el = document.getElementById(id);
+            if (el && el.classList.contains('f-input')) el.classList.toggle('is-error', !!msg);
+            document.getElementById(id + 'Err').textContent = msg || '';
+            return msg ? 1 : 0;
+        }
+        function chip(on, label, act) {
+            return `<button type="button" onclick="${act}" class="sm-badge h-9 px-3 rounded-xl border transition ${on ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${label}</button>`;
+        }
+        function product() { return getProduct(f.sku); }
+        function draft() { return { kind: f.kind || 'date', sku: f.sku, type: f.type, value: Number(f.value) || 0, qty: Number(f.qty) || 0, from: f.from, to: f.to }; }
+
+        function pickProduct(sku) {
+            f.sku = sku;
+            f.picking = false;
+            if (isRecipe(product())) f.kind = 'date';
+            if (!f.kind) f.kind = 'sticker';
+            if (!f.to) f.to = defaultTo();
+            renderAll();
+        }
+
+        function renderProduct() {
+            const box = document.getElementById('productBox');
+            const p = product();
+            if (p && !f.picking) {
+                const lv = onHandLevels()[p.sku] || 0;
+                box.innerHTML = `<div class="flex items-center gap-3">
+                    <span class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(p)}</span>
+                    <div class="min-w-0 flex-1"><p class="sm-value text-slate-800 truncate">${escapeText(p.name)}</p>
+                        <p class="sm-td-sub text-slate-500 sm-figure">${fmtUSD(p.price)} · ${p.unit}${stockTracked() && !isRecipe(p) ? ` · នៅក្នុងស្តុក ${lv}` : ''}</p></div>
+                    <button type="button" onclick="f.picking = true; renderProduct()" class="sm-badge h-9 px-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">ប្តូរ</button></div>`;
+                return;
+            }
+            const q = search.toLowerCase();
+            const list = sellableProducts().filter(x => !q || x.name.toLowerCase().includes(q) || x.barcode.includes(q)).slice(0, 30);
+            box.innerHTML = `<input id="psearch" type="text" value="${escapeText(search)}" placeholder="ស្វែងរកឈ្មោះ ឬបាកូដ" autocomplete="off" class="f-input">
+                <div class="grid gap-2 md:grid-cols-2 mt-3 max-h-[360px] overflow-y-auto">${list.map(x => `<button type="button" onclick="pickProduct('${x.sku}')"
+                    class="flex items-center gap-3 px-3 py-2 rounded-xl border ${x.sku === f.sku ? 'border-blue-600' : 'border-slate-200 hover:bg-slate-50'} text-left">
+                    <span class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(x)}</span>
+                    <span class="min-w-0"><span class="block sm-td text-slate-800 truncate">${escapeText(x.name)}</span><span class="block sm-td-sub text-slate-400 sm-figure">${fmtUSD(x.price)}</span></span></button>`).join('')
+                    || '<p class="sm-td-sub text-slate-400">រកមិនឃើញទំនិញ</p>'}</div>
+                <span id="skuErr" class="f-err"></span>`;
+            const input = document.getElementById('psearch');
+            input.addEventListener('input', () => { search = input.value; renderProduct(); const el = document.getElementById('psearch'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
+        }
+
+        function renderKind() {
+            const p = product();
+            const recipe = p && isRecipe(p);
+            const card = (id, icon, title, desc, disabled) => `<button type="button" ${disabled ? 'disabled' : `onclick="f.kind='${id}'; f.to = defaultTo(); renderAll()"`}
+                class="text-left p-4 rounded-xl border transition ${disabled ? 'opacity-50 cursor-not-allowed border-slate-200' : f.kind === id ? 'border-blue-600 ring-2 ring-blue-600/15' : 'border-slate-200 hover:bg-slate-50'}">
+                <p class="sm-value text-slate-800"><i class="fas ${icon} mr-2 text-slate-500"></i>${title}</p><p class="sm-td-sub text-slate-500 mt-1">${desc}</p></button>`;
+            document.getElementById('kindBox').innerHTML =
+                card('sticker', 'fa-tags', 'ស្លាកបញ្ចុះតម្លៃ', recipe ? 'ភេសជ្ជៈធ្វើតាមកម្ម៉ង់ មិនអាចបិទស្លាកបានទេ' : 'បោះពុម្ពស្លាកបិទលើទំនិញមួយចំនួន ឧ. ជិតផុតកំណត់ ឬកញ្ចប់ខូច · ទំនិញថ្មីលក់តម្លៃធម្មតា', recipe)
+                + card('date', 'fa-calendar-days', 'តាមថ្ងៃ', 'គ្រប់ឯកតានៃទំនិញនេះ ក្នុងរយៈពេលដែលកំណត់ ឧ. លក់យឺត ឬការផ្សព្វផ្សាយ');
+        }
+
+        function defaultTo() {
+            if (f.kind === 'sticker') return EXPIRY || addDaysIso(1);
+            return addDaysIso(7);
+        }
+
+        function renderPrice() {
+            const p = product();
+            const limit = managerDiscountLimit();
+            const owner = isAdminId(ME_MANAGER);
+            document.getElementById('limitHint').textContent = owner ? 'ម្ចាស់ហាងបញ្ចុះបានគ្រប់កម្រិត' : `អ្នកបញ្ចុះបានដល់ ${limit}% · លើសនេះ ម្ចាស់ហាងត្រូវអនុម័តមុនបញ្ជរប្រើ`;
+            document.getElementById('typeBox').innerHTML = [['pct', 'បញ្ចុះជា %'], ['price', 'តម្លៃថ្មី']].map(([id, label]) =>
+                `<button type="button" onclick="f.type='${id}'; f.value=''; renderAll(); document.getElementById('value').focus()" class="sm-badge h-9 px-4 rounded-lg transition ${f.type === id ? 'bg-white shadow-sm text-slate-800 font-semibold' : 'text-slate-500'}">${label}</button>`).join('');
+            document.getElementById('valueLabel').textContent = f.type === 'pct' ? 'បញ្ចុះប៉ុន្មានភាគរយ' : 'តម្លៃលក់ថ្មីក្នុងមួយឯកតា';
+            document.getElementById('valueUnit').textContent = f.type === 'pct' ? '%' : '$';
+            const input = document.getElementById('value');
+            if (document.activeElement !== input) input.value = f.value;
+            document.getElementById('pctChips').innerHTML = f.type === 'pct'
+                ? [10, 20, 30, 50].map(v => chip(Number(f.value) === v, `${v}%`, `f.value='${v}'; renderAll()`)).join('') : '';
+            document.getElementById('qtyWrap').style.display = f.kind === 'sticker' ? '' : 'none';
+            const qi = document.getElementById('qty');
+            if (document.activeElement !== qi) qi.value = f.qty;
+            document.getElementById('qtyHint').textContent = p && stockTracked() ? `មួយស្លាកក្នុងមួយឯកតា · នៅក្នុងស្តុក ${onHandLevels()[p.sku] || 0} ${p.unit}` : 'មួយស្លាកក្នុងមួយឯកតា';
+            const pv = document.getElementById('preview');
+            if (!p || !(Number(f.value) > 0)) { pv.innerHTML = ''; return; }
+            const md = draft();
+            const pct = markdownPct(md, p.price);
+            const over = !owner && pct > limit;
+            pv.innerHTML = `<div class="rounded-xl border ${over ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-slate-50'} px-4 py-3">
+                <p class="sm-value text-slate-800 sm-figure"><span class="line-through text-slate-400">${fmtUSD(p.price)}</span> → ${fmtUSD(markdownPrice(md, p.price))} <span class="sm-td-sub text-slate-500">· បញ្ចុះ ${pct}%</span></p>
+                ${over ? `<p class="sm-td-sub text-amber-700 font-semibold mt-1"><i class="fas fa-hourglass-half mr-1"></i>លើសដែនកំណត់ ${limit}% · នឹងរង់ចាំម្ចាស់ហាងអនុម័ត ទើបបញ្ជរប្រើ</p>` : ''}</div>`;
+        }
+
+        function renderDates() {
+            const tomorrow = addDaysIso(1);
+            document.getElementById('fromChips').innerHTML = chip(f.from === TODAY, 'ថ្ងៃនេះ', `f.from='${TODAY}'; renderAll()`)
+                + chip(f.from === tomorrow, `ថ្ងៃស្អែក ${fmtDate(tomorrow)}`, `f.from='${tomorrow}'; if (f.to < f.from) f.to = f.from; renderAll()`);
+            const opts = [[0, 'ថ្ងៃតែមួយ'], [2, '3 ថ្ងៃ'], [6, '7 ថ្ងៃ'], [13, '14 ថ្ងៃ']].map(([n, label]) => [addDaysIso(n, f.from), label]);
+            if (EXPIRY && EXPIRY >= f.from) opts.unshift([EXPIRY, `ដល់ថ្ងៃផុតកំណត់ ${fmtDate(EXPIRY)}`]);
+            const seen = new Set();
+            document.getElementById('toChips').innerHTML = opts.filter(([d]) => !seen.has(d) && seen.add(d))
+                .map(([d, label]) => chip(f.to === d, label.includes('ផុតកំណត់') ? label : `${label} · ${fmtDate(d)}`, `f.to='${d}'; renderAll()`)).join('');
+            document.getElementById('reasonChips').innerHTML = (posSettings().reasons.discount || []).map(r => chip(f.reason === r, escapeText(r), `f.reason='${r.replace(/'/g, "\\'")}'; setErr('reason', ''); renderAll()`)).join('');
+        }
+
+        function renderSummary() {
+            const p = product();
+            const md = draft();
+            const row = (k, v) => `<div class="flex justify-between gap-3"><span class="sm-td text-slate-500">${k}</span><span class="sm-td text-slate-800 text-right">${v}</span></div>`;
+            const needOwner = p && Number(f.value) > 0 && markdownNeedsOwner(md, ME_MANAGER);
+            document.getElementById('summary').innerHTML = p ? [
+                row('ទំនិញ', escapeText(p.name)),
+                row('ប្រភេទ', MARKDOWN_KIND[f.kind || 'date'] + (f.kind === 'sticker' && Number(f.qty) ? ` · <span class="sm-figure">${f.qty}</span> ស្លាក` : '')),
+                Number(f.value) > 0 ? row('តម្លៃ', `<span class="sm-figure">${fmtUSD(markdownPrice(md, p.price))}</span>`) : '',
+                f.to ? row('រយៈពេល', `<span class="sm-figure">${markdownPeriod(md)}</span>`) : ''
+            ].join('') : '<p class="sm-td-sub text-slate-500"><i class="fas fa-circle-info text-slate-400 mr-1.5"></i>ជ្រើសទំនិញ ប្រភេទ តម្លៃ និងរយៈពេល</p>';
+            document.getElementById('submitBtn').innerHTML = needOwner ? '<i class="fas fa-paper-plane"></i> ស្នើម្ចាស់ហាងអនុម័ត'
+                : f.kind === 'sticker' ? '<i class="fas fa-print"></i> បង្កើត និងបោះពុម្ពស្លាក' : '<i class="fas fa-check"></i> ចាប់ផ្តើមបញ្ចុះតម្លៃ';
+        }
+
+        function renderAll() {
+            renderProduct();
+            renderKind();
+            renderPrice();
+            renderDates();
+            renderSummary();
+        }
+
+        function submitForm(e) {
+            e.preventDefault();
+            const p = product();
+            if (!p) { f.picking = true; renderProduct(); setErr('sku', 'សូមជ្រើសទំនិញ'); return false; }
+            if (!f.kind) { showToast('សូមជ្រើស ស្លាក ឬ តាមថ្ងៃ', 'warning'); return false; }
+            const md = draft();
+            let bad = 0;
+            const v = Number(f.value);
+            bad += setErr('value', !(v > 0) ? 'សូមវាយចំនួន'
+                : f.type === 'pct' && v >= 100 ? 'ភាគរយត្រូវតិចជាង 100'
+                : f.type === 'price' && v >= p.price ? `តម្លៃថ្មីត្រូវទាបជាង ${fmtUSD(p.price)}` : '');
+            if (f.kind === 'sticker') {
+                const q = Number(f.qty);
+                bad += setErr('qty', !(Number.isInteger(q) && q >= 1 && q <= 200) ? 'ចំនួនស្លាក 1 ដល់ 200' : '');
+            }
+            bad += setErr('reason', !f.reason ? 'សូមជ្រើសមូលហេតុ' : '');
+            if (!f.to) { showToast('សូមជ្រើសថ្ងៃបញ្ចប់', 'warning'); return false; }
+            if (bad) { const el = document.querySelector('.f-input.is-error'); if (el) el.focus(); return false; }
+            // ការបញ្ចុះតាមថ្ងៃលើទំនិញតែមួយ ត្រួតគ្នាមិនបាន (បញ្ជរយកតម្លៃទាបបំផុត ដូច្នេះការត្រួតគ្នាធ្វើឱ្យច្រឡំ)
+            if (f.kind === 'date') {
+                const clash = loadMarkdowns().find(m => m.kind === 'date' && m.sku === p.sku && ['active', 'pending'].includes(m.status)
+                    && m.from <= f.to && f.from <= m.to && markdownState(m) !== 'expired');
+                if (clash) { showToast(`${p.name} មានការបញ្ចុះតាមថ្ងៃ ${markdownPeriod(clash)} រួចហើយ · បញ្ចប់វាជាមុនសិន`, 'warning'); return false; }
+            }
+            const data = { kind: f.kind, sku: p.sku, type: f.type, value: v, from: f.from, to: f.to, reason: f.reason, note: document.getElementById('note').value.trim() };
+            if (f.kind === 'sticker') data.qty = Number(f.qty);
+            const rec = createMarkdown(data, ME_MANAGER);
+            markRecordViewed(rec.id);
+            if (rec.status === 'pending') {
+                flashToast(`បានស្នើម្ចាស់ហាងអនុម័ត · ${p.name} បញ្ចុះ ${markdownPct(rec, p.price)}%`);
+                location.href = 'discounts.html?tab=pending';
+            } else if (rec.kind === 'sticker' && rec.from === TODAY) {
+                location.href = `view-discount.html?id=${rec.id}#print`;
+            } else {
+                flashToast(`បានកំណត់ការបញ្ចុះតម្លៃ ${p.name} · ${fmtUSD(markdownPrice(rec, p.price))}`);
+                location.href = `discounts.html?tab=${rec.from === TODAY ? 'live' : 'scheduled'}`;
+            }
+            return false;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (f.sku && isRecipe(product())) f.kind = 'date';
+            if (!f.sku) f.picking = true;
+            if (f.kind) f.to = defaultTo();
+            if (EXPIRY && /ផុតកំណត់/.test((posSettings().reasons.discount || [])[0] || '')) f.reason = posSettings().reasons.discount[0];
+            renderAll();
+            document.getElementById('value').addEventListener('input', e => { f.value = e.target.value.replace(/[^0-9.]/g, ''); setErr('value', ''); renderPrice(); renderSummary(); });
+            document.getElementById('qty').addEventListener('input', e => { f.qty = e.target.value.replace(/[^0-9]/g, ''); setErr('qty', ''); renderSummary(); });
+            const first = document.getElementById(f.sku ? 'value' : 'psearch');
+            if (first) first.focus();
+        });
+    </script>
+</body>
+</html>

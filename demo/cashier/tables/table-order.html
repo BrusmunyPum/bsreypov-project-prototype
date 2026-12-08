@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ម្ហូបលើតុ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+        .form-card { background: #ffffff; }
+        html.dark .form-card { background: #171717; border-color: #292929 !important; }
+        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
+        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
+        .f-input.is-error { border-color: #fb7185; }
+        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
+        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    </style>
+</head>
+<body id="posPortal" data-role-root="../.." data-active="tables" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="ម្ហូបលើតុ"
+             data-subtitle="ជ្រើសម្ហូប → បញ្ជូនទៅផ្ទះបាយ · បន្ថែមបានច្រើនជុំ · គិតលុយពេលភ្ញៀវចេញ"
+             data-back="tables.html"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+
+            <div class="w-full grid gap-5 xl:grid-cols-5">
+                <section class="xl:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+                    <div class="px-4 py-3 border-b border-slate-100 space-y-3">
+                        <label class="relative block"><i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input id="search" oninput="renderMenu()" type="text" placeholder="ស្វែងរកម្ហូប ឬភេសជ្ជៈ" class="f-input" style="padding-left:40px;height:44px"></label>
+                        <div id="cats" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div id="menu" class="p-4 grid gap-3 grid-cols-2 sm:grid-cols-3 2xl:grid-cols-4"></div>
+                </section>
+                <div class="xl:col-span-2 space-y-5 min-w-0">
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                            <div><h3 id="tabTitle" class="sm-card-title text-slate-800"></h3><p id="tabSub" class="sm-card-sub text-slate-500"></p></div>
+                            <div id="tabState"></div>
+                        </div>
+                        <div class="px-5 py-4">
+                            <p class="sm-td font-semibold text-slate-700 mb-2">ជុំថ្មី <span class="font-normal text-slate-400">មិនទាន់បញ្ជូន</span></p>
+                            <div id="pending"></div>
+                            <button id="sendBtn" type="button" onclick="sendRound()" class="w-full h-12 mt-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"><i class="fas fa-fire-burner"></i> <span id="sendLabel">បញ្ជូនទៅផ្ទះបាយ</span></button>
+                        </div>
+                    </section>
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">បានបញ្ជូនរួច</h3><p class="sm-card-sub text-slate-500">ស្ថានភាពពីផ្ទះបាយ · ⋮ ដើម្បីលុបម្ហូប</p></div>
+                        <div id="rounds" class="px-5 py-3"></div>
+                        <div class="px-5 py-4 border-t border-slate-100 space-y-3">
+                            <div id="totals"></div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" onclick="printBill()" class="h-12 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-receipt"></i> ចេញវិក្កយបត្រ</button>
+                                <button type="button" onclick="checkout()" class="h-12 rounded-xl bg-blue-800 hover:bg-blue-900 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-cash-register"></i> គិតលុយ</button>
+                            </div>
+                            <button type="button" onclick="cancelTab()" class="w-full h-10 rounded-xl text-slate-500 hover:text-rose-700 hover:bg-rose-50 sm-td-sub font-semibold">បិទតុដោយមិនគិតលុយ</button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+
+        /* ម្ហូបលើតុ៖ ជុំថ្មី (មិនទាន់បញ្ជូន) → បញ្ជូនទៅផ្ទះបាយ (សំបុត្រតាមស្ថានីយ) → គិតលុយនៅផ្ទាំងគិតលុយ (ការលក់ធម្មតា · ស្តុកកាត់តាមរូបមន្ត) */
+        const TAB_ID = new URLSearchParams(location.search).get('tab');
+        let pending = [];
+        let cat = 'all';
+        const TAB = () => opsTabById(TAB_ID);
+
+        function renderCats() {
+            const cats = [{ id: 'all', label: 'ទាំងអស់' }].concat(saleCategories().filter(c => c.id !== 'all' && sellableProducts().some(p => p.category === c.id)));
+            document.getElementById('cats').innerHTML = cats.map(c => `<button type="button" onclick="cat='${c.id}'; renderCats(); renderMenu()" class="sm-badge h-9 px-3.5 rounded-xl border ${cat === c.id ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${c.label}</button>`).join('');
+        }
+        function renderMenu() {
+            const q = document.getElementById('search').value.trim().toLowerCase();
+            const lv = onHandLevels();
+            const list = sellableProducts().filter(p => (cat === 'all' || p.category === cat) && (!q || p.name.toLowerCase().includes(q)));
+            document.getElementById('menu').innerHTML = list.map(p => {
+                const st = stockStatus(p.sku, lv);
+                return `<button type="button" onclick="addItem('${p.sku}')" class="text-left rounded-xl border border-slate-200 hover:border-blue-500 transition overflow-hidden flex flex-col">
+                    <span class="h-20 bg-slate-50 border-b border-slate-100 block">${productImgHtml(p)}</span>
+                    <span class="p-2.5 flex-1 flex flex-col"><span class="sm-td font-medium text-slate-800 leading-snug">${escapeText(p.name)}</span>
+                        <span class="mt-1 flex items-center justify-between"><span class="sm-figure sm-td font-semibold text-slate-800">${fmtUSD(p.price)}</span>${st !== 'ok' ? opsChip(STOCK_STATUS[st].label, st === 'out' ? 'rose' : 'amber') : ''}</span></span></button>`;
+            }).join('') || `<div class="col-span-full">${opsEmpty('fa-utensils', 'រកមិនឃើញ', 'សាកល្បងពាក្យផ្សេង')}</div>`;
+        }
+        function addItem(sku) {
+            const ex = pending.find(l => l.sku === sku && !l.note);
+            if (ex) ex.qty += 1; else pending.push({ sku, qty: 1, note: '' });
+            renderPending();
+        }
+        function setQty(i, d) { pending[i].qty += d; if (pending[i].qty <= 0) pending.splice(i, 1); renderPending(); }
+        function toggleNote(i, n) {
+            const parts = pending[i].note ? pending[i].note.split(' · ') : [];
+            const k = parts.indexOf(n);
+            if (k >= 0) parts.splice(k, 1); else parts.push(n);
+            pending[i].note = parts.join(' · ');
+            renderPending();
+        }
+        function renderPending() {
+            const box = document.getElementById('pending');
+            box.innerHTML = pending.length ? `<div class="divide-y divide-slate-100 rounded-xl border border-slate-200">${pending.map((l, i) => {
+                const p = getProduct(l.sku);
+                const notes = opsNoteChoices(p);
+                return `<div class="px-3 py-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="flex-1 min-w-0 sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</span>
+                        <button type="button" onclick="setQty(${i}, -1)" class="w-9 h-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="ដក"><i class="fas fa-minus text-xs"></i></button>
+                        <span class="w-8 text-center sm-figure sm-td font-semibold">${l.qty}</span>
+                        <button type="button" onclick="setQty(${i}, 1)" class="w-9 h-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="បន្ថែម"><i class="fas fa-plus text-xs"></i></button>
+                    </div>
+                    ${notes.length ? `<div class="flex flex-wrap gap-1 mt-2">${notes.map(n => `<button type="button" onclick="toggleNote(${i}, '${n}')" class="sm-td-sub h-8 px-2.5 rounded-lg border ${l.note.split(' · ').includes(n) ? 'border-slate-800 bg-slate-800 text-white' : 'border-slate-200 text-slate-500 hover:bg-slate-50'}">${n}</button>`).join('')}</div>` : ''}
+                </div>`;
+            }).join('')}</div>` : '<p class="sm-td-sub text-slate-400">ចុចម្ហូបនៅខាងឆ្វេង ដើម្បីបន្ថែម</p>';
+            const n = pending.reduce((s, l) => s + l.qty, 0);
+            const btn = document.getElementById('sendBtn');
+            btn.disabled = !n;
+            document.getElementById('sendLabel').textContent = n ? `បញ្ជូនទៅផ្ទះបាយ · ${n} មុខ` : 'បញ្ជូនទៅផ្ទះបាយ';
+        }
+        function roundStatus(tab, r) {
+            const ts = opsTickets().filter(t => t.source.type === 'table' && t.source.id === tab.id && t.at === r.at);
+            if (!ts.length) return '';
+            if (ts.every(t => t.status === 'done')) return opsChip('បានលើកទៅតុ');
+            if (ts.every(t => t.status === 'ready' || t.status === 'done')) return opsChip('រួចរាល់ · ត្រូវលើក', 'green');
+            if (ts.some(t => t.status === 'cooking')) return opsChip('កំពុងធ្វើ');
+            return opsChip('រង់ចាំផ្ទះបាយ', 'amber');
+        }
+        function renderTab() {
+            const tab = TAB();
+            if (!tab) { document.querySelector('main').innerHTML = opsEmpty('fa-chair', 'រកតុមិនឃើញ', 'តុនេះប្រហែលបានបិទហើយ', '<a href="tables.html" class="mt-4 sm-badge h-10 px-4 rounded-xl bg-blue-600 text-white font-semibold inline-flex items-center gap-2">ទៅប្លង់តុ</a>'); return; }
+            const t = opsTable(tab.tableId) || { name: tab.tableId };
+            document.getElementById('tabTitle').textContent = `${t.name} · ${tab.guests} នាក់`;
+            document.getElementById('tabSub').textContent = `បើកម៉ោង ${fmtTime(tab.openedAt)} · ${opsMinutesSince(tab.openedAt)} នាទីមុន · ${opsPersonName(tab.openedBy)}`;
+            document.getElementById('tabState').innerHTML = tab.status === 'paid' ? opsChip('បានគិតលុយ') : tab.status === 'cancelled' ? opsChip('បានបិទ') : tab.status === 'billed' ? opsChip('សុំគិតលុយ', 'amber') : opsChip('មានភ្ញៀវ');
+            document.getElementById('rounds').innerHTML = tab.rounds.length ? tab.rounds.map((r, ri) => `<div class="py-2.5 ${ri ? 'border-t border-slate-100' : ''}">
+                <div class="flex items-center justify-between mb-1.5"><span class="sm-td-sub text-slate-500">ជុំទី ${ri + 1} · ${fmtTime(r.at)}</span>${roundStatus(tab, r)}</div>
+                ${r.items.map((l, li) => { const p = getProduct(l.sku); const mid = `m-${ri}-${li}`; return `<div class="flex items-center gap-2 py-1 ${l.cancelled ? 'opacity-50' : ''}">
+                    <span class="w-7 sm-figure sm-td font-semibold text-slate-700">${l.qty}×</span>
+                    <span class="flex-1 min-w-0"><span class="block sm-td text-slate-800 truncate ${l.cancelled ? 'line-through' : ''}">${escapeText(p.name)}</span>
+                        ${l.note ? `<span class="block sm-td-sub text-slate-500">${escapeText(l.note)}</span>` : ''}
+                        ${l.cancelled ? `<span class="block sm-td-sub text-rose-700">លុប · ${escapeText(l.cancelReason)}${l.wasted ? ' · គ្រឿងផ្សំខូច' : ''}</span>` : ''}</span>
+                    <span class="sm-figure sm-td text-slate-700">${fmtUSD(l.price * l.qty)}</span>
+                    ${!l.cancelled && tab.status !== 'paid' && tab.status !== 'cancelled' ? `${opsDots(mid)}${opsMenu(mid, [opsMenuItem('fa-trash-can', 'លុបម្ហូបនេះ', `cancelLine(${ri}, ${li})`, true)])}` : '<span class="w-9"></span>'}
+                </div>`; }).join('')}</div>`).join('') : '<p class="sm-td-sub text-slate-400 py-2">មិនទាន់បញ្ជូនម្ហូប</p>';
+            const t2 = saleTotals(opsTabActiveLines(tab).map(l => ({ sku: l.sku, qty: l.qty, price: l.price })));
+            const row = (a, b, strong) => `<div class="flex justify-between gap-3"><span class="${strong ? 'sm-value text-slate-900' : 'sm-td-sub text-slate-500'}">${a}</span><span class="sm-figure ${strong ? 'sm-value text-slate-900' : 'sm-td text-slate-700'}">${b}</span></div>`;
+            document.getElementById('totals').innerHTML = row('សរុប (រួមអាករ)', fmtUSD(t2.gross), true) + row('ជាប្រាក់រៀល', fmtKHR(toKHR(t2.gross, fxRate())));
+            const closed = tab.status === 'paid' || tab.status === 'cancelled';
+            document.querySelectorAll('main button').forEach(b => { if (closed && !b.closest('#menu') && !b.closest('#cats')) b.disabled = true; });
+        }
+        function sendRound() {
+            if (!pending.length) return;
+            const tab = opsSendRound(TAB_ID, pending);
+            if (!tab) return;
+            const n = pending.reduce((s, l) => s + l.qty, 0);
+            pending = [];
+            renderPending(); renderTab();
+            showToast(`បានបញ្ជូន ${n} មុខទៅផ្ទះបាយ`);
+        }
+        async function cancelLine(ri, li) {
+            const tab = TAB();
+            const l = tab.rounds[ri].items[li];
+            const reason = await showReasonPrompt({ title: `លុប ${getProduct(l.sku).name}`, message: 'ហេតុអ្វីលុបម្ហូបនេះ?', reasons: ['ភ្ញៀវប្តូរចិត្ត', 'កម្មង់ខុស', 'ម្ហូបមិនត្រឹមត្រូវ', 'យូរពេក'], danger: true, confirmText: 'បន្ត' });
+            if (!reason) return;
+            const cooked = await showOptionDialog({ title: 'ផ្ទះបាយធ្វើរួចហើយឬនៅ?', message: 'ធ្វើរួច = គ្រឿងផ្សំត្រូវកាត់ជាខូច (មិនចូលស្តុកវិញ)', options: [
+                { value: 'no', label: 'មិនទាន់ធ្វើ', desc: 'គ្រឿងផ្សំនៅដដែល', icon: 'fa-hand' },
+                { value: 'yes', label: 'ធ្វើរួចហើយ', desc: 'កត់ជាម្ហូបខូច · ម្ចាស់ហាងឃើញក្នុងរបាយការណ៍ខាតបង់', icon: 'fa-fire-burner' }] });
+            if (!cooked) return;
+            opsCancelTabLine(TAB_ID, ri, li, reason, cooked === 'yes');
+            renderTab();
+            showToast(cooked === 'yes' ? 'បានលុប · កត់គ្រឿងផ្សំជាខូច' : 'បានលុបម្ហូប');
+        }
+        async function printBill() {
+            const tab = TAB();
+            if (!opsTabActiveLines(tab).length) return showToast('មិនទាន់មានម្ហូបលើតុនេះ', 'warning');
+            if (pending.length) return showToast('សូមបញ្ជូនជុំថ្មីជាមុន ឬដកចេញ', 'warning');
+            opsBillTab(TAB_ID);
+            const lines = opsTabCartItems(tab).map(l => { const p = getProduct(l.sku); return `<div style="display:flex;justify-content:space-between;gap:12px"><span>${l.qty} × ${escapeText(p.name)}</span><span>${fmtUSD(p.price * l.qty)}</span></div>`; }).join('');
+            await showCustomConfirm({ title: `វិក្កយបត្រ ${(opsTable(tab.tableId) || {}).name || ''}`, message: `<div class="sm-td text-slate-700 space-y-1 text-left">${lines}<div style="border-top:1px dashed #d4d4d4;margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;font-weight:600"><span>សរុប</span><span>${fmtUSD(opsTabTotal(tab))} · ${fmtKHR(toKHR(opsTabTotal(tab), fxRate()))}</span></div><p class="sm-td-sub text-slate-400 mt-2">ប្រព័ន្ធពិត៖ បោះពុម្ពលើម៉ាស៊ីន 80 មម ដោយមិនបាច់ចុច</p></div>`, confirmText: 'យល់ព្រម', hideCancel: true });
+            renderTab();
+        }
+        function checkout() {
+            const tab = TAB();
+            if (pending.length) return showToast('សូមបញ្ជូនជុំថ្មីជាមុន ឬដកចេញ', 'warning');
+            const items = opsTabCartItems(tab);
+            if (!items.length) return showToast('មិនទាន់មានម្ហូបលើតុនេះ', 'warning');
+            opsCheckout({ type: 'tab', id: tab.id }, items, `../tables/table-order.html?tab=${tab.id}`);
+            location.href = '../terminal/pos-terminal.html';
+        }
+        async function cancelTab() {
+            const tab = TAB();
+            const reason = await showReasonPrompt({ title: 'បិទតុដោយមិនគិតលុយ', message: opsTabActiveLines(tab).length ? 'ម្ហូបដែលបានបញ្ជូន ត្រូវលុបម្តងមួយៗជាមុន (ផ្ទះបាយអាចធ្វើរួចហើយ)' : 'ភ្ញៀវចេញដោយមិនកម្មង់', reasons: ['ភ្ញៀវចេញ', 'បើកតុខុស'], danger: true, confirmText: 'បិទតុ' });
+            if (!reason) return;
+            if (opsTabActiveLines(tab).length) return showToast('សូមលុបម្ហូបដែលបានបញ្ជូនជាមុន', 'warning');
+            opsCancelTab(TAB_ID, reason);
+            flashToast('បានបិទតុ');
+            location.href = 'tables.html';
+        }
+        window.onStoreChanged = renderTab;
+        document.addEventListener('DOMContentLoaded', () => {
+            const tab = TAB();
+            if (tab) { const t = opsTable(tab.tableId); const h = document.querySelector('#headerHost'); if (h && t) h.dataset.title = t.name; }
+            renderCats(); renderMenu(); renderPending(); renderTab();
+            setInterval(renderTab, 20000);
+        });
+    </script>
+</body>
+</html>

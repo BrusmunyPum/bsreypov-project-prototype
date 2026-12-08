@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - បញ្ចូលការកម្មង់</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+        .form-card { background: #ffffff; }
+        html.dark .form-card { background: #171717; border-color: #292929 !important; }
+        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
+        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
+        .f-input.is-error { border-color: #fb7185; }
+        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
+        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    </style>
+</head>
+<body id="posPortal" data-role-root="../.." data-active="online" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="បញ្ចូលការកម្មង់"
+             data-subtitle="ភ្ញៀវកម្មង់តាមទូរស័ព្ទ ឬផេក · បុគ្គលិកវាយបញ្ចូល · ទទួលភ្លាម"
+             data-back="online-orders.html"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+
+            <div class="w-full grid gap-5 xl:grid-cols-5">
+                <div class="xl:col-span-3 space-y-5 min-w-0">
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+                        <h3 class="sm-card-title text-slate-800">ភ្ញៀវ</h3>
+                        <div><span class="sm-td-sub text-slate-500 block mb-1.5">កម្មង់តាម</span><div id="channel" class="flex flex-wrap gap-1.5"></div></div>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ឈ្មោះភ្ញៀវ <span class="text-rose-600">*</span></span><input id="name" class="f-input" type="text"><span id="eName" class="f-err"></span></label>
+                            <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">លេខទូរស័ព្ទ <span class="text-rose-600">*</span></span><input id="phone" class="f-input sm-figure" type="text" inputmode="tel"><span id="ePhone" class="f-err"></span></label>
+                        </div>
+                        <div><span class="sm-td-sub text-slate-500 block mb-1.5">ទទួលទំនិញ</span><div id="fulfil" class="flex flex-wrap gap-1.5"></div></div>
+                        <label id="addrBox" class="block"><span class="sm-td-sub text-slate-500 block mb-1">អាសយដ្ឋានដឹក <span class="text-rose-600">*</span></span><input id="address" class="f-input" type="text"><span id="eAddr" class="f-err"></span></label>
+                        <div><span class="sm-td-sub text-slate-500 block mb-1.5">ការបង់ប្រាក់</span><div id="pay" class="flex flex-wrap gap-1.5"></div></div>
+                        <label id="refBox" class="block hidden"><span class="sm-td-sub text-slate-500 block mb-1">លេខយោងប្រតិបត្តិការ KHQR <span class="text-rose-600">*</span></span><input id="payRef" class="f-input sm-figure" type="text"><span id="eRef" class="f-err"></span></label>
+                    </section>
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">បន្ថែមទំនិញ</h3>
+                            <label class="relative block mt-3"><i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input id="search" oninput="renderPicker()" type="text" placeholder="ស្វែងរកតាមឈ្មោះ ឬលេខកូដ" class="f-input" style="padding-left:40px;height:44px"></label></div>
+                        <div id="picker" class="p-3 grid gap-2 sm:grid-cols-2"></div>
+                    </section>
+                </div>
+                <div class="xl:col-span-2 min-w-0">
+                    <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm xl:sticky xl:top-0">
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការកម្មង់</h3></div>
+                        <div id="lines" class="px-5 py-3"></div>
+                        <div id="totals" class="px-5 py-4 border-t border-slate-100 space-y-1.5 sm-td"></div>
+                        <div class="px-5 pb-5"><span id="eLines" class="f-err"></span>
+                            <button type="button" onclick="submitOrder()" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-check"></i>រក្សាទុក និងទទួល</button>
+                            <a href="online-orders.html" class="mt-2 w-full h-10 rounded-xl text-slate-500 hover:bg-slate-50 sm-td-sub font-semibold inline-flex items-center justify-center">បោះបង់</a></div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+
+        const state = { channel: 'phone', fulfil: 'delivery', pay: 'cod', lines: [] };
+        const chips = (id, opts, key) => {
+            document.getElementById(id).innerHTML = opts.map(o => `<button type="button" onclick="state.${key}='${o.v}'; renderForm()" class="sm-badge h-10 px-4 rounded-xl border inline-flex items-center gap-2 ${state[key] === o.v ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}"><i class="${o.i}"></i>${o.l}</button>`).join('');
+        };
+        function renderForm() {
+            chips('channel', [{ v: 'phone', l: 'ទូរស័ព្ទ', i: 'fas fa-phone' }, { v: 'facebook', l: 'ផេក Facebook', i: 'fas fa-comment-dots' }, { v: 'telegram', l: 'Telegram ផ្ទាល់', i: 'fab fa-telegram' }], 'channel');
+            chips('fulfil', [{ v: 'delivery', l: `ដឹកដល់ផ្ទះ · ${fmtUSD(DELIVERY_FEE)}`, i: 'fas fa-motorcycle' }, { v: 'pickup', l: 'មកយកផ្ទាល់', i: 'fas fa-bag-shopping' }], 'fulfil');
+            chips('pay', [{ v: 'cod', l: 'បង់ពេលទទួល', i: 'fas fa-money-bill-wave' }, { v: 'paid', l: 'បានបង់ KHQR រួច', i: 'fas fa-qrcode' }], 'pay');
+            document.getElementById('addrBox').classList.toggle('hidden', state.fulfil !== 'delivery');
+            document.getElementById('refBox').classList.toggle('hidden', state.pay !== 'paid');
+            renderLines();
+        }
+        function renderPicker() {
+            const q = document.getElementById('search').value.trim().toLowerCase();
+            const lv = onHandLevels();
+            const list = sellableProducts().filter(p => !q || p.name.toLowerCase().includes(q) || String(p.sku).includes(q)).slice(0, 12);
+            document.getElementById('picker').innerHTML = list.map(p => {
+                const st = stockStatus(p.sku, lv);
+                return `<button type="button" onclick="addLine('${p.sku}')" class="text-left rounded-xl border border-slate-200 hover:border-blue-500 transition p-2.5 flex items-center gap-3">
+                    <span class="w-11 h-11 rounded-lg overflow-hidden bg-slate-50 flex-shrink-0">${productImgHtml(p)}</span>
+                    <span class="min-w-0 flex-1"><span class="sm-td font-medium text-slate-800 block truncate">${escapeText(p.name)}</span><span class="sm-td-sub text-slate-500 sm-figure">${fmtUSD(p.price)}</span></span>
+                    ${st !== 'ok' ? opsChip(STOCK_STATUS[st].label, st === 'out' ? 'rose' : 'amber') : '<i class="fas fa-plus text-slate-400"></i>'}</button>`;
+            }).join('') || `<div class="col-span-full">${opsEmpty('fa-box', 'រកមិនឃើញ', '')}</div>`;
+        }
+        function addLine(sku) { const l = state.lines.find(x => x.sku === sku); if (l) l.qty++; else state.lines.push({ sku, qty: 1 }); document.getElementById('eLines').textContent = ''; renderLines(); }
+        function setQty(i, d) { state.lines[i].qty += d; if (state.lines[i].qty <= 0) state.lines.splice(i, 1); renderLines(); }
+        function renderLines() {
+            document.getElementById('lines').innerHTML = state.lines.length ? state.lines.map((l, i) => {
+                const p = getProduct(l.sku);
+                return `<div class="flex items-center gap-2 py-2"><span class="flex-1 min-w-0"><span class="sm-td font-medium text-slate-800 block truncate">${escapeText(p.name)}</span><span class="sm-td-sub text-slate-500 sm-figure">${fmtUSD(p.price)}</span></span>
+                    <button type="button" onclick="setQty(${i}, -1)" class="w-9 h-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="ដក"><i class="fas fa-minus text-xs"></i></button>
+                    <span class="w-8 text-center sm-figure sm-td font-semibold">${l.qty}</span>
+                    <button type="button" onclick="setQty(${i}, 1)" class="w-9 h-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="បន្ថែម"><i class="fas fa-plus text-xs"></i></button></div>`;
+            }).join('') : '<p class="sm-td-sub text-slate-400 py-3">ជ្រើសទំនិញពីបញ្ជីខាងឆ្វេង</p>';
+            const sub = opsItemsTotal(state.lines.map(l => ({ sku: l.sku, qty: l.qty, price: getProduct(l.sku).price })));
+            const fee = state.fulfil === 'delivery' ? DELIVERY_FEE : 0;
+            document.getElementById('totals').innerHTML = `<div class="flex justify-between text-slate-500"><span>ទំនិញ</span><span class="sm-figure">${fmtUSD(sub)}</span></div>
+                ${fee ? `<div class="flex justify-between text-slate-500"><span>ថ្លៃដឹក</span><span class="sm-figure">${fmtUSD(fee)}</span></div>` : ''}
+                <div class="flex justify-between sm-value text-slate-900"><span>សរុប</span><span class="sm-figure">${fmtUSD(sub + fee)}</span></div>`;
+        }
+        function submitOrder() {
+            const v = id => document.getElementById(id).value.trim();
+            const err = (id, inp, msg) => { document.getElementById(id).textContent = msg; if (inp) document.getElementById(inp).classList.toggle('is-error', !!msg); return !msg; };
+            let ok = err('eName', 'name', v('name') ? '' : 'សូមបញ្ចូលឈ្មោះភ្ញៀវ');
+            ok = err('ePhone', 'phone', /^[0-9 +]{8,}$/.test(v('phone')) ? '' : 'លេខទូរស័ព្ទមិនត្រឹមត្រូវ') && ok;
+            ok = err('eAddr', 'address', state.fulfil !== 'delivery' || v('address') ? '' : 'សូមបញ្ចូលអាសយដ្ឋាន') && ok;
+            ok = err('eRef', 'payRef', state.pay !== 'paid' || v('payRef') ? '' : 'សូមបញ្ចូលលេខយោង ដើម្បីផ្ទៀងផ្ទាត់ជាមួយធនាគារ') && ok;
+            ok = err('eLines', null, state.lines.length ? '' : 'សូមបន្ថែមទំនិញយ៉ាងហោចណាស់មួយ') && ok;
+            if (!ok) return;
+            const o = opsCreateOnlineOrder({ channel: state.channel, fulfil: state.fulfil, fee: state.fulfil === 'delivery' ? DELIVERY_FEE : 0, pay: state.pay, payRef: v('payRef'),
+                customer: { name: v('name'), phone: v('phone'), address: state.fulfil === 'delivery' ? v('address') : '' }, items: state.lines.map(l => ({ sku: l.sku, qty: l.qty })) });
+            opsAcceptOnline(o.id);
+            location.href = `view-order.html?id=${o.id}`;
+        }
+        document.addEventListener('DOMContentLoaded', () => { renderForm(); renderPicker(); });
+    </script>
+</body>
+</html>
