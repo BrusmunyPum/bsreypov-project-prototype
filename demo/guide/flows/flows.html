@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ការណែនាំគំរូបង្ហាញ</title>
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) - ការណែនាំគំរូបង្ហាញ</title>
     <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -53,7 +53,7 @@
         </section>
 
         <section class="card overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100"><h2 class="text-[18px] font-semibold">គណនីគំរូ</h2><p class="text-slate-500 text-[14px]">ទំព័រចូលប្រើ → «ព័ត៌មានសម្រាប់គំរូសាកល្បង» → ចុចឈ្មោះ ដើម្បីបំពេញ · អ្នកគិតលុយត្រូវជ្រើសបញ្ជរនៃហាងរបស់ខ្លួនក្នុងផ្ទាំងនោះជាមុន · ចូលរួច បើកផ្ទាំងកម្មវិធី ហើយជ្រើសកម្មវិធីដែលចង់ប្រើ (កម្មវិធីបង្ហាញតាមតួនាទី និងមុខងារសាខា)</p></div>
+            <div class="px-5 py-4 border-b border-slate-100"><h2 class="text-[18px] font-semibold">គណនីគំរូតាមតួនាទី (BMS)</h2><p class="text-slate-500 text-[14px]">ទំព័រចូលប្រើ BMS → ចូលប្រើដោយគណនីធម្មតា (ឬចុច «ព័ត៌មានសម្រាប់គំរូសាកល្បង») → ប្រព័ន្ធពិនិត្យតួនាទី ហើយបញ្ជូនទៅផ្ទាំងការងាររបស់តួនាទីនីមួយៗដោយផ្ទាល់ (POS ជាម៉ូឌុលមួយក្នុង BMS)</p></div>
             <div class="overflow-x-auto"><table class="w-full text-[14.5px]">
                 <thead><tr class="text-slate-500 text-[13px] border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">ហាង</th><th class="text-left px-3 py-2.5 font-medium">តួនាទី</th><th class="text-left px-3 py-2.5 font-medium">គណនី</th><th class="text-left px-3 py-2.5 font-medium">ពាក្យសម្ងាត់ · PIN</th><th class="text-left px-5 py-2.5 font-medium">ប្រើបង្ហាញ</th></tr></thead>
                 <tbody id="accounts" class="divide-y divide-slate-100"></tbody>
@@ -84,12 +84,16 @@
         /* ការណែនាំគំរូ (ទំព័រសាធារណៈ · មិនមែនផ្នែកនៃផលិតផល) */
         const R = '../../';
         const ACCOUNTS = [
-            ['សុគន្ធា', 'អ្នកគិតលុយ · អ្នករត់តុ', 'CAS-13', 'PIN 181818', 'តុ · ម្ហូបលើតុ · គិតលុយ'],
-            ['សុគន្ធា', 'អ្នកគ្រប់គ្រង', 'MGR-06', 'PIN 262626', 'ការកម្មង់អនឡាញ · ផ្ទះបាយ · បិទស្តុក · ខូច'],
-            ['សុគន្ធា', 'ម្ចាស់ហាង', 'ADM-02', 'sokunthea2026 · PIN 777777', 'ស្តុកខ្វះជាដុល្លារ · ប្រភេទអាជីវកម្ម · តួនាទី · Telegram'],
-            ['DIGITECHKH', 'អ្នកគិតលុយ', 'CAS-01', 'makara2026 · PIN 111111', 'លក់នៅបញ្ជរ · ទទួលការកម្មង់អនឡាញ'],
-            ['DIGITECHKH', 'អ្នកគ្រប់គ្រង', 'MGR-01', 'vanna2026 · PIN 246810', 'វិក្កយបត្រលក់ · ទទួលប្រាក់ · មិនអាចលុបការបង់'],
-            ['DIGITECHKH', 'ម្ចាស់ហាង', 'ADM-01', 'chantha2026 · PIN 999999', 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់ · លុបការបង់ · សាខា 3']
+            ['ប្រព័ន្ធ BMS', 'អ្នកគ្រប់គ្រងប្រព័ន្ធ (System Admin)', 'SA-01', 'control2026', 'ផ្ទាំងគ្រប់គ្រងប្រព័ន្ធ · ហាងដែលជាវ កញ្ចប់ និងការបង់ប្រាក់'],
+            ['DIGITECHKH', 'ម្ចាស់អាជីវកម្ម (Owner)', 'ADM-01', 'chantha2026 · PIN 999999', 'ផ្ទាំងម្ចាស់អាជីវកម្ម · ចំណូល ប្រាក់ចំណេញ សាខា 3 វិក្កយបត្រអ្នកផ្គត់ផ្គង់'],
+            ['DIGITECHKH', 'អ្នកគ្រប់គ្រង (Manager)', 'MGR-01', 'vanna2026 · PIN 246810', 'ផ្ទាំងអ្នកគ្រប់គ្រង · អនុម័ត ស្តុក វិក្កយបត្រលក់ និងវេន'],
+            ['DIGITECHKH', 'អ្នកគិតលុយ (Cashier)', 'CAS-01', 'makara2026 · PIN 111111', 'ប្រព័ន្ធគិតលុយ (POS) · លក់នៅបញ្ជរ ទទួលការកម្មង់អនឡាញ'],
+            ['DIGITECHKH', 'អ្នកដឹកជញ្ជូន (Delivery)', 'DEL-01', 'vibol2026 · PIN 313131', 'ផ្ទាំងដឹកជញ្ជូន · ការកម្មង់កំពុងដឹក កត់ដឹកដល់ និងប្រាក់ COD'],
+            ['សុគន្ធា', 'ម្ចាស់អាជីវកម្ម (Owner)', 'ADM-02', 'sokunthea2026 · PIN 777777', 'ផ្ទាំងម្ចាស់អាជីវកម្ម · ស្តុកខ្វះជាដុល្លារ ប្រភេទអាជីវកម្ម តួនាទី Telegram'],
+            ['សុគន្ធា', 'អ្នកគ្រប់គ្រង (Manager)', 'MGR-06', 'sopheak2026 · PIN 262626', 'ផ្ទាំងអ្នកគ្រប់គ្រង · អនឡាញ ផ្ទះបាយ បិទស្តុករាល់ល្ងាច ម្ហូបខូច'],
+            ['សុគន្ធា', 'អ្នកគិតលុយ (Cashier)', 'CAS-13', 'sreypich2026 · PIN 181818', 'ប្រព័ន្ធគិតលុយ (POS) · តុ ម្ហូបលើតុ និងគិតលុយ'],
+            ['សុគន្ធា', 'ផ្ទះបាយ (Kitchen)', 'KIT-01', 'kitchen2026 · PIN 414141', 'ផ្ទាំងផ្ទះបាយ (KDS) · សំបុត្រម្ហូប និងបារភេសជ្ជៈ'],
+            ['សុគន្ធា', 'អ្នកដឹកជញ្ជូន (Delivery)', 'DEL-03', 'delivery2026 · PIN 424242', 'ផ្ទាំងដឹកជញ្ជូន · ដឹកម្ហូបជូនភ្ញៀវ និងតាមដាន COD']
         ];
         const FLOWS = [
             { icon: 'fa-chair', title: 'ភោជនីយដ្ឋាន៖ តុ → ផ្ទះបាយ → គិតលុយ', who: 'CAS-13 · សុគន្ធា', steps: [

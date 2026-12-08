@@ -1,22 +1,26 @@
-# Demo login accounts
+# Demo login accounts — ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)
 
 These are the accounts for the static demo (`demo/`). They are fake demo data, not real people or real passwords.
 
 - **Run the demo:** in `demo/` run `python -m http.server 8765`, then open http://localhost:8765
-- **Sign in:** type a **username, email or phone number** plus the **password**. Every login, by password or PIN, opens the app launcher. It shows only the apps that the person's role allows.
-- **PIN:** a 6-digit code. It only works on a computer registered as a till. On the login page, click "ចូលប្រើដោយលេខកូដ PIN" (sign in with PIN).
+- **Sign in (normal BMS flow):** type a **username, email or phone number** plus the **password**. After login, BMS checks the user's role (`ROLE_REGISTRY`) and redirects straight to that role's dashboard (POS is one module inside BMS):
+  1. **Owner (`ម្ចាស់អាជីវកម្ម`)** → Owner dashboard (`admin/dashboard/dashboard.html`)
+  2. **System Admin (`អ្នកគ្រប់គ្រងប្រព័ន្ធ`)** → System Admin dashboard (`control/dashboard/dashboard.html`)
+  3. **Manager (`អ្នកគ្រប់គ្រង`)** → Manager dashboard (`manager/dashboard/dashboard.html`)
+  4. **Cashier (`អ្នកគិតលុយ`)** → POS system (`cashier/terminal/pos-terminal.html`)
+  5. **Kitchen (`ផ្ទះបាយ`)** → Kitchen dashboard (`cashier/display/kitchen.html`)
+  6. **Delivery (`អ្នកដឹកជញ្ជូន`)** → Delivery dashboard (`ops/delivery/delivery.html`)
+  7. **More roles** (e.g., `waiter`, `sales`, `storekeeper`) automatically follow the same `ROLE_REGISTRY` flow.
+- **Optional POS till / PIN mode:** By default the login page opens in normal BMS web mode (no till lock; every role can sign in). To test fast 6-digit PIN login on a POS register, open "ព័ត៌មានសម្រាប់គំរូសាកល្បង" on the login page and pick a till (e.g., `POS-01`).
 
 ## Rules to know before you sign in
 
 | Rule | What it means in the demo |
 |---|---|
-| Cashiers sign in only on a registered till | On a personal computer, a cashier is refused. Owners and managers can sign in anywhere. |
-| A till belongs to one shop and branch | On a till, only staff of that shop and branch (or the shop owner) can sign in. |
-| Open drawer rule | If a cashier has an open cash drawer on a till, only that cashier can sign in on that till. Use another free till. |
-| Switch the device | On the login page, open "ព័ត៌មានសម្រាប់គំរូសាកល្បង" (demo info). Pick a till, or "no till" to act as a personal computer. |
+| Normal BMS web login (default) | Any role (Owner, System Admin, Manager, Cashier, Kitchen, Delivery) can sign in directly with username/email/phone + password and go straight to their role dashboard. |
+| Optional POS till mode | If you bind the browser to a till in the demo panel, PIN login is enabled for staff of that shop/branch and open-drawer locks are enforced on that till. |
+| Multi-app switcher | Multi-module roles (Owner, Manager, Cashier, Sales) keep an optional **កម្មវិធី (Apps)** button in the header (`apps/home/home.html`). Dedicated roles (Kitchen, Delivery, System Admin) stay focused in their own dashboard. |
 | Wrong password 5 times | The form locks for 60 seconds. |
-
-At first load this browser is the till **POS-01**, DIGITECHKH, សាខាកណ្តាល ភ្នំពេញ.
 
 ## Shop 1: DIGITECHKH (mini-mart, 3 branches)
 
@@ -55,6 +59,13 @@ Tills: សាខាកណ្តាល ភ្នំពេញ POS-01 to POS-03 · 
 | ផល ស្រីនិច | `sreynich` | sreynich@digitechkh.com | 088 913 274 | `sreynich2026` | `161616` | សាខាសែនសុខ |
 | រស់ វិចិត្រ | `vichet` | vichet@digitechkh.com | 069 420 583 | `vichet2026` | `171717` | សាខាសែនសុខ |
 
+### Delivery
+
+| Name | Username | Email | Phone | Password | PIN | Branch |
+|---|---|---|---|---|---|---|
+| ស៊ុន វិបុល | `vibol` | vibol@digitechkh.com | 012 640 118 | `vibol2026` | `313131` | សាខាកណ្តាល ភ្នំពេញ |
+| កែវ សំណាង | `samnang` | samnang@digitechkh.com | 096 771 205 | `samnang2026` | `323232` | សាខាកណ្តាល ភ្នំពេញ |
+
 ## Shop 2: ភោជនីយដ្ឋាន និងកាហ្វេ សុគន្ធា (restaurant and café, 1 branch)
 
 Branch សាខាបឹងកេងកង ភ្នំពេញ · tills POS-01 to POS-03 · tables, kitchen screen, recipes, daily stock close
@@ -66,8 +77,10 @@ Branch សាខាបឹងកេងកង ភ្នំពេញ · tills POS-0
 | Cashier / waiter | អ៊ុំ ស្រីពេជ្រ | `sreypich.coffee` | sreypich.coffee@gmail.com | 096 184 552 | `sreypich2026` | `181818` |
 | Cashier | សេង ពិសិដ្ឋ | `piseth.coffee` | piseth.coffee@gmail.com | 070 291 846 | `piseth2026` | `191919` |
 | Cashier | ណុប ម៉ានិត | `manith.coffee` | manith.coffee@gmail.com | 081 557 903 | `manith2026` | `202020` |
+| Kitchen | សោម ភារម្យ | `kitchen.coffee` | kitchen.coffee@gmail.com | 016 512 889 | `kitchen2026` | `414141` |
+| Delivery | ប៉ែន ពិសាល | `delivery.coffee` | delivery.coffee@gmail.com | 097 823 441 | `delivery2026` | `424242` |
 
-To sign in as a Shop 2 cashier, first set this browser to a Shop 2 till in the demo panel.
+All Shop 2 roles can sign in directly from the default BMS login screen.
 
 ## System administrator (DIGITECHKH team)
 
@@ -79,13 +92,13 @@ This account manages subscribed shops, plans and billing. It can only sign in on
 
 ## Quick picks for a client meeting
 
-| Show this | Sign in as | Device |
+| Role / Destination | Sign in as | Lands on |
 |---|---|---|
-| Owner, all apps (mart) | `chantha` / `chantha2026` | Any |
-| Owner, restaurant apps | `sokunthea` / `sokunthea2026` | No till |
-| Manager, daily work and approvals | `vanna` / `vanna2026` | No till, or a free till |
-| Manager, restaurant (kitchen, daily close) | `sopheak.coffee` / `sopheak2026` | No till |
-| Cashier at the till (POS) | `makara` / `makara2026`, or PIN `111111` | Till POS-01, or another free Shop 1 till |
-| Restaurant waiter (tables) | `sreypich.coffee` / `sreypich2026`, or PIN `181818` | A Shop 2 till |
+| 1. Owner (`ម្ចាស់អាជីវកម្ម`) | `chantha` / `chantha2026` (or `sokunthea` / `sokunthea2026`) | Owner Dashboard (`admin/dashboard/dashboard.html`) |
+| 2. System Admin (`អ្នកគ្រប់គ្រងប្រព័ន្ធ`) | `admin` / `control2026` | System Admin Dashboard (`control/dashboard/dashboard.html`) |
+| 3. Manager (`អ្នកគ្រប់គ្រង`) | `vanna` / `vanna2026` (or `sopheak.coffee` / `sopheak2026`) | Manager Dashboard (`manager/dashboard/dashboard.html`) |
+| 4. Cashier (`អ្នកគិតលុយ`) | `makara` / `makara2026` (or `sreypich.coffee` / `sreypich2026`) | POS System (`cashier/terminal/pos-terminal.html`) |
+| 5. Kitchen (`ផ្ទះបាយ`) | `kitchen.coffee` / `kitchen2026` | Kitchen Dashboard (`cashier/display/kitchen.html`) |
+| 6. Delivery (`អ្នកដឹកជញ្ជូន`) | `vibol` / `vibol2026` (or `delivery.coffee` / `delivery2026`) | Delivery Dashboard (`ops/delivery/delivery.html`) |
 
 If the owner or a staff member changes a password or PIN inside the demo, the new value is used. To get back to the values above, click "ទិន្នន័យថ្មី" (reset data) on the guide page.

@@ -69,13 +69,15 @@
             if (!ts.length) return '';
             return ts.map(t => `${KITCHEN_STATIONS[t.station].label}៖ ${TICKET_STATUS[t.status].label}`).join(' · ');
         }
-        /* ប៊ូតុងសកម្មភាពបន្ទាប់ តាមស្ថានភាព */
+        /* ប៊ូតុងសកម្មភាពបន្ទាប់ តាមស្ថានភាព និងតួនាទី */
         function nextAction(o) {
             const btn = (label, icon, act, dark) => `<button type="button" onclick="event.stopPropagation(); ${act}" class="h-10 px-4 rounded-xl ${dark ? 'bg-blue-800 hover:bg-blue-900 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'} sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas ${icon}"></i>${label}</button>`;
-            if (o.status === 'pending') return btn('ទទួល', 'fa-check', `acceptOrder('${o.id}')`);
-            if (o.status === 'accepted' || o.status === 'preparing') return btn('រៀបចំរួច', 'fa-box', `readyOrder('${o.id}')`, true);
-            if (o.status === 'ready' && o.fulfil === 'delivery') return btn('ចាត់អ្នកដឹក', 'fa-motorcycle', `assignRider('${o.id}')`);
-            if (o.status === 'ready') return btn('ភ្ញៀវមកយករួច', 'fa-hand-holding', `completeOrder('${o.id}')`);
+            const canAccept = opsCan('online.accept');
+            const canAssign = opsCan('delivery.assign');
+            if (o.status === 'pending' && canAccept) return btn('ទទួល', 'fa-check', `acceptOrder('${o.id}')`);
+            if ((o.status === 'accepted' || o.status === 'preparing') && canAccept) return btn('រៀបចំរួច', 'fa-box', `readyOrder('${o.id}')`, true);
+            if (o.status === 'ready' && o.fulfil === 'delivery' && canAssign) return btn('ចាត់អ្នកដឹក', 'fa-motorcycle', `assignRider('${o.id}')`);
+            if (o.status === 'ready' && o.fulfil !== 'delivery' && canAccept) return btn('ភ្ញៀវមកយករួច', 'fa-hand-holding', `completeOrder('${o.id}')`);
             if (o.status === 'out') return btn('ដឹកដល់', 'fa-flag-checkered', `completeOrder('${o.id}')`);
             return '';
         }

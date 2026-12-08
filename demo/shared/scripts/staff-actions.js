@@ -3,12 +3,11 @@
    ទំព័រនីមួយៗកំណត់ renderAll() ដើម្បីគូរឡើងវិញបន្ទាប់ពីការកែ។
    ម្ចាស់ហាងមិនស្ថិតក្នុងតារាងបៀវត្សរ៍ទេ ដូច្នេះគ្មានប្រាក់ខែ ឬព័ត៌មានធនាគារ។ */
 
-const ROLE_DESC = {
-    cashier: 'លក់ ទទួលប្រាក់ បើក និងបិទវេនខ្លួនឯង',
-    manager: 'អនុម័ត ត្រួតពិនិត្យវេន កាលវិភាគ និងអត្រាប្ដូរប្រាក់',
-    admin: 'ប្រាក់ចំណេញ បុគ្គលិក តម្លៃទំនិញ និងច្បាប់ហាង'
-};
-const ROLE_ICON = { admin: 'fa-crown', manager: 'fa-user-shield', cashier: 'fa-cash-register' };
+const STAFF_ROLE_KEYS = typeof ROLE_REGISTRY !== 'undefined'
+    ? Object.keys(ROLE_REGISTRY).filter(k => k !== 'control')
+    : ['cashier', 'manager', 'admin', 'kitchen', 'delivery'];
+const ROLE_DESC = Object.fromEntries(STAFF_ROLE_KEYS.map(k => [k, (typeof ROLE_REGISTRY !== 'undefined' && ROLE_REGISTRY[k] && ROLE_REGISTRY[k].desc) || '']));
+const ROLE_ICON = Object.fromEntries(STAFF_ROLE_KEYS.map(k => [k, (typeof ROLE_REGISTRY !== 'undefined' && ROLE_REGISTRY[k] && ROLE_REGISTRY[k].icon) || 'fa-user']));
 const DOW_KH = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
 
 function staffRefresh() {
@@ -31,7 +30,7 @@ function staffAvatar(p, cls) {
 function staffShiftText(p) {
     const d = (posSettings().staffDefaults || {})[p.id];
     const t = d && shiftTemplates().find(x => x.code === d.template);
-    if (!t) return `<span class="text-slate-400">${{ cashier: 'មិនទាន់កំណត់', manager: 'ជំនួសពេលចាំបាច់', admin: 'មិនឈរបញ្ជរ' }[p.role]}</span>`;
+    if (!t) return `<span class="text-slate-400">${{ cashier: 'មិនទាន់កំណត់', manager: 'ជំនួសពេលចាំបាច់', admin: 'មិនឈរបញ្ជរ' }[p.role] || 'តាមការចាត់តាំង'}</span>`;
     return `<span class="text-slate-700">${t.name} <span class="sm-figure">${t.start}–${t.end}</span></span><span class="block sm-td-sub text-slate-400">ឈប់ថ្ងៃ${DOW_KH[Number(d.dayOff) || 0]}</span>`;
 }
 
@@ -188,7 +187,7 @@ async function changeRole(id) {
     const role = await showOptionDialog({
         title: `ប្តូរតួនាទីរបស់ ${p.name}`,
         message: `បច្ចុប្បន្ន៖ ${ROLE_NAME[p.role]}`,
-        options: ['cashier', 'manager', 'admin'].filter(r => r !== p.role).map(r => ({ value: r, label: ROLE_NAME[r], desc: ROLE_DESC[r], icon: ROLE_ICON[r] }))
+        options: STAFF_ROLE_KEYS.filter(r => r !== p.role).map(r => ({ value: r, label: ROLE_NAME[r], desc: ROLE_DESC[r], icon: ROLE_ICON[r] }))
     });
     if (!role) return;
     if (p.role === 'admin' && activeAdmins().length <= 1) {

@@ -94,7 +94,7 @@
                     <p class="text-right text-[11px] text-slate-400 tabular-nums">${fmtTime(m.at)}${m.branchId && typeof branchName === 'function' ? ' · ' + branchName(m.branchId) : ''}</p></div>${buttons(m)}</div>`;
             }).join('') || '<p class="text-center text-[13px] text-slate-600 py-10">មិនទាន់មានសារ</p>';
             if (scroll || atBottom) chat.scrollTop = chat.scrollHeight;
-            if (typeof SESSION !== 'undefined' && SESSION && typeof APP_HOME !== 'undefined') document.getElementById('back').href = `../../${APP_HOME}`;
+            if (typeof SESSION !== 'undefined' && SESSION && typeof roleHomeOf === 'function') document.getElementById('back').href = `../../${roleHomeOf(SESSION.control ? 'control' : roleOf(SESSION.userId))}`;
         }
         window.addEventListener('storage', () => render());
         setInterval(() => render(), 4000);

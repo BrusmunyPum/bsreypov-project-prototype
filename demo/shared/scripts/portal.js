@@ -34,7 +34,7 @@ function getIconHtml(icon, extraClass = '') {
 const PORTAL_CONFIGS = {
     posPortal: {
         sidebarV2: true,
-        title: 'ច្រកគិតលុយលក់រាយ',
+        title: 'ប្រព័ន្ធគិតលុយ (POS)',
         roleName: 'អ្នកគិតលុយ',
         roleIcon: 'mdi:cash-register',
         userInitials: 'ចម',
@@ -89,8 +89,8 @@ const PORTAL_CONFIGS = {
        មិនឈរបញ្ជរ · អាចប្តូរទៅទិដ្ឋភាពអ្នកគ្រប់គ្រងដើម្បីជួយសម្រេចពេលចាំបាច់ */
     adminPortal: {
         sidebarV2: true,
-        title: 'ម្ចាស់ហាង',
-        roleName: 'ម្ចាស់ហាង',
+        title: 'ម្ចាស់អាជីវកម្ម',
+        roleName: 'ម្ចាស់អាជីវកម្ម',
         roleIcon: 'mdi:crown-outline',
         userInitials: 'ហច',
         userName: 'ហេង ចាន់ថា',
@@ -137,6 +137,52 @@ const PORTAL_CONFIGS = {
             { id: 'plans', label: 'កញ្ចប់ និងតម្លៃ', icon: 'mdi:package-variant', href: 'control/plans/plans.html' },
             { group: 'ត្រួតពិនិត្យ', id: 'audit', label: 'កំណត់ហេតុ', icon: 'mdi:clipboard-text-clock-outline', href: 'control/audit/audit.html' }
         ]
+    },
+    deliveryPortal: {
+        sidebarV2: true,
+        title: 'ផ្ទាំងដឹកជញ្ជូន',
+        roleName: 'អ្នកដឹកជញ្ជូន',
+        roleIcon: 'mdi:moped-outline',
+        userInitials: 'ដក',
+        userName: 'អ្នកដឹកជញ្ជូន',
+        userRole: 'អ្នកដឹកជញ្ជូន',
+        policyNote: 'មើលការកម្មង់ដែលត្រូវដឹក កត់ត្រាដឹកដល់ និងតាមដានប្រាក់ COD ដែលត្រូវប្រគល់ជូនហាង · ការទទួល និងផ្ទៀងផ្ទាត់ប្រាក់ COD ធ្វើដោយអ្នកគ្រប់គ្រង ឬហិរញ្ញវត្ថុ។',
+        nav: [
+            { group: 'ដឹកជញ្ជូន', id: 'delivery', label: 'ផ្ទាំងដឹកជញ្ជូន', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
+            { id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' }
+        ]
+    },
+    salesPortal: {
+        sidebarV2: true,
+        title: 'អ្នកលក់អនឡាញ',
+        roleName: 'អ្នកលក់អនឡាញ',
+        roleIcon: 'mdi:send-outline',
+        userInitials: 'លក',
+        userName: 'អ្នកលក់អនឡាញ',
+        userRole: 'អ្នកលក់អនឡាញ',
+        policyNote: 'ទទួលការកម្មង់អនឡាញ ចាត់អ្នកដឹក និងគ្រប់គ្រងវិក្កយបត្រលក់។',
+        nav: [
+            { group: 'ការកម្មង់ និងដឹកជញ្ជូន', id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
+            { id: 'delivery', label: 'ដឹកជញ្ជូន', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
+            { group: 'លក់ដុំ', id: 'invoices', label: 'វិក្កយបត្រលក់', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
+            { id: 'customers', label: 'អតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html', ops: 'invoices' }
+        ]
+    },
+    stockPortal: {
+        sidebarV2: true,
+        title: 'អ្នកថែឃ្លាំង',
+        roleName: 'អ្នកថែឃ្លាំង',
+        roleIcon: 'mdi:package-variant-closed',
+        userInitials: 'ឃល',
+        userName: 'អ្នកថែឃ្លាំង',
+        userRole: 'អ្នកថែឃ្លាំង',
+        policyNote: 'ទទួលទំនិញ រាប់ស្តុក និងផ្ទេរស្តុករវាងសាខា · មិនមើលឃើញថ្លៃដើម និងប្រាក់ចំណេញ។',
+        nav: [
+            { group: 'ស្តុក', id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', badgeFn: 'mgrLowStockCount', badgeTone: 'amber' },
+            { id: 'stock-count', label: 'រាប់ស្តុក', icon: 'mdi:clipboard-check-outline', href: 'manager/stock-count/stock-count.html' },
+            { id: 'stock-transfer', label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', href: 'manager/stock-transfer/transfers.html', multiBranch: true, badgeFn: 'mgrIncomingTransferCount', badgeTone: 'amber' },
+            { id: 'stock-history', label: 'ប្រវត្តិស្តុក', icon: 'mdi:history', href: 'manager/stock-history/stock-history.html' }
+        ]
     }
 };
 
@@ -172,9 +218,9 @@ function togglePolicyNote() {
 /* អ្នកដែលបានចូលប្រើ (data.js) ជំនួសឈ្មោះថេរក្នុងការកំណត់ច្រក
    ប៊ូតុងប្តូរតួនាទីបង្ហាញលើផ្ទាំងគិតលុយ តែពេលអ្នកចូលប្រើជាអ្នកគ្រប់គ្រងប៉ុណ្ណោះ */
 const ROLE_VIEW = {
-    admin: { label: 'ម្ចាស់ហាង', icon: 'mdi:crown-outline', href: 'admin/dashboard/dashboard.html', portal: 'adminPortal' },
+    admin: { label: 'ម្ចាស់អាជីវកម្ម', icon: 'mdi:crown-outline', href: 'admin/dashboard/dashboard.html', portal: 'adminPortal' },
     manager: { label: 'អ្នកគ្រប់គ្រង', icon: 'mdi:shield-account-outline', href: 'manager/dashboard/dashboard.html', portal: 'managerPortal' },
-    cashier: { label: 'ផ្ទាំងគិតលុយ', icon: 'mdi:point-of-sale', href: 'cashier/terminal/pos-terminal.html', portal: 'posPortal' }
+    cashier: { label: 'ប្រព័ន្ធគិតលុយ (POS)', icon: 'mdi:point-of-sale', href: 'cashier/terminal/pos-terminal.html', portal: 'posPortal' }
 };
 
 function sessionPortalConfig(cfg, portalId) {
@@ -184,17 +230,16 @@ function sessionPortalConfig(cfg, portalId) {
     if (!person) return cfg;
     if (session.control) return Object.assign({}, cfg, { userId: person.id, userInitials: person.initials, userName: person.name, userRole: 'អ្នកគ្រប់គ្រងប្រព័ន្ធ', views: [] });
     const role = roleOf(person.id);
+    const label = (typeof ROLE_NAME !== 'undefined' && ROLE_NAME[role]) || cfg.roleName || 'បុគ្គលិក';
     const out = Object.assign({}, cfg, {
         userId: person.id,
         userInitials: person.initials,
         userName: person.name,
-        userRole: role === 'admin' ? 'ម្ចាស់ហាង'
-            : role === 'manager'
-                ? (portalId === 'posPortal' ? `អ្នកគ្រប់គ្រង · ${typeof MY_REGISTER !== 'undefined' ? MY_REGISTER : 'POS'}` : 'អ្នកគ្រប់គ្រង')
-                : (portalId === 'posPortal' && typeof MY_REGISTER !== 'undefined' ? `អ្នកគិតលុយ · ${MY_REGISTER}` : 'អ្នកគិតលុយ')
+        userRole: (role === 'manager' || role === 'cashier') && portalId === 'posPortal' && typeof MY_REGISTER !== 'undefined'
+            ? `${label} · ${MY_REGISTER}` : label
     });
-    // ទិដ្ឋភាពដែលអ្នកប្រើម្នាក់ៗអាចប្តូរបាន៖ ម្ចាស់ហាង ↔ អ្នកគ្រប់គ្រង · អ្នកគ្រប់គ្រង ↔ ផ្ទាំងគិតលុយ
-    const views = { admin: ['admin', 'manager'], manager: ['manager', 'cashier'], cashier: [] }[role];
+    // ទិដ្ឋភាពដែលអ្នកប្រើម្នាក់ៗអាចប្តូរបាន៖ ម្ចាស់អាជីវកម្ម ↔ អ្នកគ្រប់គ្រង · អ្នកគ្រប់គ្រង ↔ ប្រព័ន្ធគិតលុយ (POS)
+    const views = { admin: ['admin', 'manager'], manager: ['manager', 'cashier'] }[role] || [];
     out.views = views.map(v => Object.assign({ id: v, current: ROLE_VIEW[v].portal === portalId }, ROLE_VIEW[v]));
     return out;
 }
@@ -291,10 +336,18 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot) {
     const avatar = cfg.userId && typeof avatarHtml === 'function'
         ? avatarHtml(cfg.userId, 'w-8 h-8')
         : `<div class="w-8 h-8 rounded-full sb-avatar border flex items-center justify-center font-semibold text-xs flex-shrink-0">${cfg.userInitials}</div>`;
-    const roleLabel = { adminPortal: 'ម្ចាស់ហាង', managerPortal: 'អ្នកគ្រប់គ្រង', posPortal: 'ផ្ទាំងគិតលុយ', controlPortal: 'អ្នកគ្រប់គ្រងប្រព័ន្ធ' }[portalId] || cfg.title;
+    const roleLabel = {
+        adminPortal: 'ម្ចាស់អាជីវកម្ម',
+        managerPortal: 'អ្នកគ្រប់គ្រង',
+        posPortal: 'ប្រព័ន្ធគិតលុយ (POS)',
+        controlPortal: 'អ្នកគ្រប់គ្រងប្រព័ន្ធ',
+        deliveryPortal: 'ផ្ទាំងដឹកជញ្ជូន',
+        salesPortal: 'អ្នកលក់អនឡាញ',
+        stockPortal: 'អ្នកថែឃ្លាំង'
+    }[portalId] || cfg.title;
     const canSwitch = (cfg.views || []).length > 1;
     // ចំណុចពណ៌ទិដ្ឋភាព៖ សម្គាល់ទិដ្ឋភាពនីមួយៗ (របារចំហៀងខ្លួនឯងនៅតែអព្យាក្រឹត)
-    const viewOf = { adminPortal: 'admin', managerPortal: 'manager', posPortal: 'cashier', controlPortal: 'control' };
+    const viewOf = { adminPortal: 'admin', managerPortal: 'manager', posPortal: 'cashier', controlPortal: 'control', deliveryPortal: 'manager', salesPortal: 'manager', stockPortal: 'manager' };
     const dot = id => `<span class="sb-view-dot view-${id}" aria-hidden="true"></span>`;
     const menuItem = (icon, label, attrs, tone) => `<button type="button" ${attrs}
         class="sb-menu-item w-full flex items-center gap-3 px-3 py-2 rounded-md text-left ${tone || ''}">
@@ -351,7 +404,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot) {
                     <span class="min-w-0"><span class="block text-[14.5px] font-medium sb-strong truncate">${cfg.userName}</span><span class="block sb-sub text-[12px] mt-0.5">${cfg.userRole}</span></span>
                 </div>
                 <div class="sb-divider h-px my-1"></div>
-                ${typeof SESSION !== 'undefined' && SESSION && !SESSION.control ? menuItem('mdi:apps', 'ផ្ទាំងកម្មវិធី', `onclick="location.href='${roleRoot}/apps/home/home.html'"`) : ''}
+                ${typeof SESSION !== 'undefined' && SESSION && !SESSION.control && (typeof roleConfig !== 'function' || roleConfig(roleOf(SESSION.userId)).multiApp) ? menuItem('mdi:apps', 'ផ្ទាំងកម្មវិធី BMS', `onclick="location.href='${roleRoot}/apps/home/home.html'"`) : ''}
                 ${(cfg.views || []).filter(v => !v.current).map(v => menuItem(v.icon, `ប្តូរទៅ${v.label}`, `onclick="location.href='${roleRoot}/${v.href}'"`)).join('')}
                 ${typeof SESSION !== 'undefined' && SESSION && !SESSION.control && typeof shopBranches === 'function' && shopBranches().length > 1 && roleOf(SESSION.userId) === 'admin'
                     ? menuItem('mdi:source-branch', `ប្តូរសាខា · ${escapeText(MERCHANT.branch)}`, `onclick="location.href='${roleRoot}/index.html?branch=1'"`) : ''}
@@ -546,10 +599,11 @@ function markPortalNotificationsRead() {
    tone 'dark' សម្រាប់របារខ្មៅនៃផ្ទាំងគិតលុយ និងការបើកវេន */
 function appsButtonHtml(tone) {
     if (typeof SESSION === 'undefined' || !SESSION || SESSION.control) return '';
+    if (typeof roleConfig === 'function' && !roleConfig(roleOf(SESSION.userId)).multiApp) return '';
     const cls = tone === 'dark'
         ? 'pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10'
         : 'h-10 px-3 rounded-xl text-slate-600 hover:text-slate-800 hover:bg-slate-100';
-    return `<a href="${getRoleRoot()}/apps/home/home.html" id="appsHomeBtn" aria-label="ផ្ទាំងកម្មវិធី" title="ផ្ទាំងកម្មវិធី"
+    return `<a href="${getRoleRoot()}/apps/home/home.html" id="appsHomeBtn" aria-label="ផ្ទាំងកម្មវិធី BMS" title="ផ្ទាំងកម្មវិធី BMS"
         class="${cls} inline-flex items-center justify-center gap-2 transition flex-shrink-0">
         <iconify-icon icon="mdi:apps" class="text-[22px]"></iconify-icon><span class="sm-badge hidden lg:!inline">កម្មវិធី</span></a>`;
 }

@@ -81,9 +81,11 @@
 
         const TABS = [
             { id: 'all', label: 'ទាំងអស់' },
-            { id: 'cashier', label: 'អ្នកគិតលុយ' },
-            { id: 'manager', label: 'អ្នកគ្រប់គ្រង' },
-            { id: 'admin', label: 'ម្ចាស់ហាង' },
+            { id: 'admin', label: ROLE_NAME.admin },
+            { id: 'manager', label: ROLE_NAME.manager },
+            { id: 'cashier', label: ROLE_NAME.cashier },
+            { id: 'kitchen', label: ROLE_NAME.kitchen },
+            { id: 'delivery', label: ROLE_NAME.delivery },
             { id: 'inactive', label: 'បានផ្អាក' }
         ];
         let tab = 'all';
@@ -111,7 +113,7 @@
             const q = document.getElementById('search').value.trim().toLowerCase();
             return loadStaff().filter(p => tab === 'inactive' ? !p.active : (p.active && (tab === 'all' || p.role === tab)))
                 .filter(p => !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || (q.replace(/\D/g, '') && normPhone(p.phone || '').includes(q.replace(/\D/g, ''))))
-                .sort((a, b) => ['admin', 'manager', 'cashier'].indexOf(a.role) - ['admin', 'manager', 'cashier'].indexOf(b.role) || a.id.localeCompare(b.id));
+                .sort((a, b) => roleConfig(a.role).order - roleConfig(b.role).order || a.id.localeCompare(b.id));
         }
 
         function setTab(id) {
@@ -168,7 +170,7 @@
             const role = await showOptionDialog({
                 title: 'បន្ថែមបុគ្គលិក',
                 message: 'ជ្រើសតួនាទី · អាចប្តូរនៅពេលក្រោយ',
-                options: ['cashier', 'manager', 'admin'].map(r => ({ value: r, label: ROLE_NAME[r], desc: ROLE_DESC[r], icon: ROLE_ICON[r] }))
+                options: STAFF_ROLE_KEYS.map(r => ({ value: r, label: ROLE_NAME[r], desc: ROLE_DESC[r], icon: ROLE_ICON[r] }))
             });
             if (!role) return;
             // ហាងមានសាខាច្រើន៖ ជ្រើសសាខាដែលបុគ្គលិកធ្វើការ (ម្ចាស់ហាងគ្រប់សាខា)

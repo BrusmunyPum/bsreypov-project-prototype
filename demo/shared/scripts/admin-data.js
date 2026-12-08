@@ -661,9 +661,9 @@ function updateStaff(id, patch, note) {
 }
 
 function nextStaffId(role) {
-    const prefix = { cashier: 'CAS', manager: 'MGR', admin: 'ADM' }[role];
+    const prefix = (typeof roleConfig === 'function' && roleConfig(role).prefix) || { cashier: 'CAS', manager: 'MGR', admin: 'ADM', kitchen: 'KIT', delivery: 'DEL', waiter: 'WTR', sales: 'SLS', storekeeper: 'STK' }[role] || 'STF';
     // លេខសម្គាល់មិនជាន់គ្នាទូទាំងប្រព័ន្ធ (គ្រប់ហាង)
-    const used = loadAllPeople().filter(p => p.id.startsWith(prefix)).map(p => Number(p.id.split('-')[1]) || 0);
+    const used = loadAllPeople().filter(p => p.id.startsWith(prefix + '-')).map(p => Number(p.id.split('-')[1]) || 0);
     return `${prefix}-${String(Math.max(0, ...used) + 1).padStart(2, '0')}`;
 }
 
@@ -858,7 +858,7 @@ function getStaffCompensation(id) {
         phone: '012 345 678',
         joinedDate: '2026-01-01',
         payType: 'monthly',
-        baseSalaryUSD: id.startsWith('CAS') ? 250 : id.startsWith('MGR') ? 450 : 0,
+        baseSalaryUSD: id.startsWith('ADM') ? 0 : id.startsWith('MGR') ? 450 : id.startsWith('KIT') ? 280 : id.startsWith('DEL') ? 260 : 250,
         foodAllowanceUSD: id.startsWith('ADM') ? 0 : 30,
         attendanceBonusUSD: id.startsWith('ADM') ? 0 : 15,
         bankName: 'ABA Bank',

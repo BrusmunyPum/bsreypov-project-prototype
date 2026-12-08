@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ចូលប្រើ</title>
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) - ចូលប្រើ</title>
     <link rel="icon" type="image/png" href="shared/assets/favicon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -111,7 +111,7 @@
         <img id="topLogo" alt="" class="w-10 h-10 object-contain flex-shrink-0 rounded-[10px]">
         <span class="min-w-0">
             <span id="topName" class="block sm-card-title text-slate-900 leading-tight truncate"></span>
-            <span class="block sm-td-sub text-slate-500 truncate">ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម · <span id="branchLabel"></span></span>
+            <span class="block sm-td-sub text-slate-500 truncate">ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) · <span id="branchLabel"></span></span>
         </span>
         <span class="ml-auto text-right mr-1">
             <span id="clock" class="block text-[20px] leading-tight font-bold text-slate-900 sm-figure"></span>
@@ -130,8 +130,8 @@
             <div class="lock-art-wrap max-lg:hidden w-1/2 flex-shrink-0 relative border-r border-slate-100 flex flex-col justify-end pt-[72px]">
                 <!-- អត្ថបទនៅលើផ្ទៃទំនេរខាងលើរូបភាព -->
                 <div class="absolute inset-x-0 top-0 px-10 pt-10 z-10">
-                    <span id="greeting" class="block text-[22px] font-semibold text-slate-900 leading-tight">សូមស្វាគមន៍មកវិញ</span>
-                    <span class="block sm-td text-slate-500 mt-1.5">ចូលប្រើ រួចជ្រើសកម្មវិធី៖ លក់ ស្តុក ដឹកជញ្ជូន និងរបាយការណ៍</span>
+                    <span id="greeting" class="block text-[22px] font-semibold text-slate-900 leading-tight">សូមស្វាគមន៍មកកាន់ BMS</span>
+                    <span class="block sm-td text-slate-500 mt-1.5">ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) · ចូលប្រើដើម្បីបើកផ្ទាំងការងារតាមតួនាទី (POS · ផ្ទះបាយ · ដឹកជញ្ជូន · គ្រប់គ្រង)</span>
                     <span id="todayLine" class="mt-4 inline-flex items-center gap-2 sm-td-sub font-semibold text-slate-700 px-3 h-8 rounded-full border border-slate-200 bg-white/80"></span>
                 </div>
                 <img src="shared/assets/pos-login.jpg" alt="" class="lock-art lock-art-light block w-full h-auto">
@@ -145,8 +145,8 @@
                 <form id="loginForm" onsubmit="return submitLogin(event)" novalidate class="w-full">
                     <div class="flex items-start justify-between gap-4">
                         <div class="min-w-0">
-                            <h1 class="text-[26px] leading-tight font-semibold text-slate-900">ចូលប្រើប្រព័ន្ធ</h1>
-                            <span class="block sm-td text-slate-500 mt-2">ប្រើឈ្មោះអ្នកប្រើ អ៊ីមែល ឬលេខទូរស័ព្ទ និងពាក្យសម្ងាត់</span>
+                            <h1 class="text-[26px] leading-tight font-semibold text-slate-900">ចូលប្រើប្រព័ន្ធ BMS</h1>
+                            <span class="block sm-td text-slate-500 mt-2">វាយឈ្មោះអ្នកប្រើ អ៊ីមែល ឬលេខទូរស័ព្ទ និងពាក្យសម្ងាត់</span>
                         </div>
                         <img src="shared/assets/KH.svg" alt="ទង់ជាតិកម្ពុជា" width="32" height="24" class="mt-1.5 flex-shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgba(23,23,23,0.08)]">
                     </div>
@@ -154,7 +154,7 @@
                     <label for="ident" class="block mt-8 sm-td font-semibold text-slate-700">ឈ្មោះអ្នកប្រើ អ៊ីមែល ឬលេខទូរស័ព្ទ</label>
                     <div class="relative mt-1.5">
                         <i class="fas fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] text-slate-400 pointer-events-none"></i>
-                        <input id="ident" name="username" type="text" enterkeyhint="next" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="ឧ. makara ឬ 012 345 678"
+                        <input id="ident" name="username" type="text" enterkeyhint="next" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="ឧ. chantha, admin, vanna, makara…"
                             class="field w-full rounded-lg border border-slate-300 bg-white pl-10 pr-12 text-slate-900 transition-colors" oninput="clearError('ident'); syncClear()">
                         <button type="button" id="identClear" onclick="clearIdent()" aria-label="សម្អាត ដើម្បីប្រើគណនីផ្សេង"
                             class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 items-center justify-center">
@@ -195,9 +195,9 @@
                         <i class="fas fa-table-cells text-[14px] text-slate-500"></i> ចូលប្រើដោយលេខកូដ PIN
                     </button>
                     </div>
-                    <!-- ឧបករណ៍មិនទាន់ចុះឈ្មោះ៖ គ្មាន PIN (មិនដឹងថាជាហាងណា) -->
+                    <!-- របៀបចូលប្រើទូទៅ BMS៖ ពិនិត្យតួនាទីដោយស្វ័យប្រវត្តិ បញ្ជូនទៅផ្ទាំងការងាររបស់តួនាទីនីមួយៗ -->
                     <p id="noDeviceNote" class="hidden mt-5 rounded-lg border border-slate-200 px-3 py-2.5 sm-td-sub text-slate-500 leading-relaxed">
-                        <i class="fas fa-circle-info mr-1.5 text-slate-400"></i>កុំព្យូទ័រនេះមិនមែនបញ្ជររបស់ហាង · ម្ចាស់ហាង និងអ្នកគ្រប់គ្រងចូលបាន · អ្នកគិតលុយចូលតែលើបញ្ជរដែលម្ចាស់ហាងបានចុះឈ្មោះ
+                        <i class="fas fa-sitemap mr-1.5 text-emerald-600"></i>ចូលប្រើធម្មតាតាមគណនី · ប្រព័ន្ធពិនិត្យតួនាទីដោយស្វ័យប្រវត្តិ (ម្ចាស់អាជីវកម្ម · អ្នកគ្រប់គ្រងប្រព័ន្ធ · អ្នកគ្រប់គ្រង · POS · ផ្ទះបាយ · ដឹកជញ្ជូន)
                     </p>
                     <p class="mt-6 flex items-center justify-center gap-2 sm-td-sub text-slate-400">
                         <i class="fas fa-shield-halved text-[12px]"></i> ចាក់សោស្វ័យប្រវត្តិ ពេលវាយខុស 5 ដង
@@ -231,7 +231,7 @@
         </div>
 
         <div class="mt-6 w-full max-w-[960px] flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm-td-sub text-slate-400">
-            <span>© <span id="footYear"></span> ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្មជំនាន់ 1.0 · អភិវឌ្ឍដោយ DIGITECHKH</span>
+            <span>© <span id="footYear"></span> ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) ជំនាន់ 1.0 · អភិវឌ្ឍដោយ DIGITECHKH</span>
             <span class="text-slate-300 max-sm:hidden">·</span>
             <button onclick="toggleDemo()" type="button" class="inline-flex items-center gap-1.5 h-8 text-slate-500 hover:text-slate-800 transition-colors">
                 <i class="fas fa-flask text-[11px]"></i> ព័ត៌មានសម្រាប់គំរូសាកល្បង
@@ -250,7 +250,7 @@
             <span class="sm-td font-semibold text-slate-800">គណនីគំរូ</span>
             <button onclick="toggleDemo()" type="button" aria-label="បិទ" class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center"><i class="fas fa-xmark"></i></button>
         </div>
-        <span class="block sm-td-sub text-slate-500 mb-2">ចុចលើឈ្មោះ ដើម្បីបំពេញទម្រង់ · PIN សម្រាប់ចូលរហ័ស និងអនុម័ត</span>
+        <span class="block sm-td-sub text-slate-500 mb-2">ចុចលើគណនី ដើម្បីបំពេញទម្រង់ · ចូលប្រើរួចបញ្ជូនទៅផ្ទាំងតាមតួនាទីដោយស្វ័យប្រវត្តិ</span>
         <div id="demoAccounts" class="divide-y divide-slate-100"></div>
         <div id="demoDevice" class="mt-3 rounded-lg border border-slate-200 px-3 py-2.5 flex items-center gap-3"></div>
         <button onclick="resetDemo()" type="button"
@@ -273,8 +273,8 @@
 
         const GUARD_KEY = 'pos_login_guard';
         const DEVICE = thisDevice();   // កុំព្យូទ័របញ្ជរដែលម្ចាស់ហាងបានចុះឈ្មោះ ឬ null
-        // រូបសម្គាល់អព្យាក្រឹត (ម៉ាស៊ីនគិតលុយ) ពេលមិនទាន់ដឹងហាង
-        const GENERIC_LOGO = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#047857"/><rect x="19" y="13" width="26" height="16" rx="3.5" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="29" y="29" width="6" height="6" fill="#fff"/><rect x="12" y="35" width="40" height="16" rx="4.5" fill="#fff"/><circle cx="23" cy="43" r="2.2" fill="#047857"/><circle cx="32" cy="43" r="2.2" fill="#047857"/><circle cx="41" cy="43" r="2.2" fill="#047857"/></svg>');
+        // រូបសម្គាល់ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)
+        const GENERIC_LOGO = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#047857"/><rect x="14" y="14" width="16" height="16" rx="4" fill="#fff"/><rect x="34" y="14" width="16" height="16" rx="4" fill="#a7f3d0"/><rect x="14" y="34" width="16" height="16" rx="4" fill="#a7f3d0"/><rect x="34" y="34" width="16" height="16" rx="4" fill="#fff"/></svg>');
         const MAX_TRIES = 5;
         let lockTick = null;
 
@@ -339,15 +339,10 @@
             });
         }
 
-        /* កន្លែងដែលនឹងទៅបន្ទាប់ពីចូល */
+        /* ផ្ទាំងគោលដៅបន្ទាប់ពីចូលប្រើ (យកពី ROLE_REGISTRY ក្នុង data.js) */
         function destinationOf(p) {
             const role = roleOf(p.id);
-            if (role === 'admin') return 'ផ្ទាំងម្ចាស់ហាង';
-            if (role === 'manager') return 'ផ្ទាំងគ្រប់គ្រង';
-            const sh = liveShifts().find(s => s.status === 'open' && s.cashierId === p.id);
-            if (sh) return `${sh.templateName} លើ ${sh.register}`;
-            const asg = assignmentFor(p.id);
-            return asg ? `ការបើក${asg.template.name}` : 'ការបើកវេន';
+            return roleConfig(role).dest || 'ផ្ទាំងការងារ';
         }
 
         function submitLogin(e) {
@@ -566,11 +561,13 @@
         }
         function pickBranch(branchId) {
             posSwitchBranch(branchId);
-            location.href = APP_HOME;
+            const target = SESSION ? roleHomeOf(SESSION.control ? 'control' : roleOf(SESSION.userId)) : 'index.html';
+            location.href = target;
         }
 
         function cancelShopPick() {
-            location.href = APP_HOME;
+            const target = SESSION ? roleHomeOf(SESSION.control ? 'control' : roleOf(SESSION.userId)) : 'index.html';
+            location.href = target;
         }
 
         document.addEventListener('keydown', e => {
@@ -594,10 +591,9 @@
             sm.classList.add('invisible'); sm.inert = true;
             const next = new URLSearchParams(location.search).get('next');
             const role = roleOf(who.id);
-            const area = next && (next.match(/^(cashier|manager|admin)\/[a-z-]+\/[a-z-]+\.html$/) || [])[1];
-            /* ម្ចាស់ហាងមិនឈរបញ្ជរ · អ្នកគ្រប់គ្រងមិនចូលទំព័រម្ចាស់ហាង · អ្នកគិតលុយចូលបានតែទំព័រគិតលុយ */
-            const allowed = !!area && ({ admin: ['admin', 'manager'], manager: ['manager', 'cashier'], cashier: ['cashier'] }[role] || []).includes(area);
-            // រក្សារបារជំហាន (ជំហានទី 3 រួចរាល់) · ជំនួសតែទម្រង់ខាងក្រោម
+            const safeNext = next && /^(cashier|manager|admin|ops|control)\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(next);
+            const allowed = !!safeNext && roleCanAccessPath(role, next);
+            const target = allowed ? next : roleHomeOf(role);
             const form = document.getElementById('loginForm');
             [...form.children].forEach(el => el.remove());
             document.getElementById('altLogin').classList.add('hidden');
@@ -606,25 +602,25 @@
             emEl.classList.remove('invisible'); emEl.inert = false;
             form.insertAdjacentHTML('beforeend', `<div class="pt-10 pb-6 flex flex-col items-center text-center fade-up">
                 ${avatarHtml(who.id, 'w-20 h-20 ring-1 ring-slate-200')}
-                <span class="block mt-4 text-[22px] leading-tight font-semibold text-slate-900">សូមស្វាគមន៍ ${who.name}</span>
-                <span class="block sm-td-sub text-slate-500 mt-1">${ROLE_NAME[role]} · កំពុងបើក${allowed ? destinationOf(who) : 'ផ្ទាំងកម្មវិធី'}…</span></div>`);
-            setTimeout(() => { location.href = allowed ? next : APP_HOME; }, 650);
+                <span class="block mt-4 text-[22px] leading-tight font-semibold text-slate-900">សូមស្វាគមន៍ ${escapeText(who.name)}</span>
+                <span class="block sm-td-sub text-slate-500 mt-1">${ROLE_NAME[role]} · កំពុងបើក${destinationOf(who)}…</span></div>`);
+            setTimeout(() => { location.href = target; }, 550);
             return false;
         }
 
-        /* អ្នកគ្រប់គ្រងប្រព័ន្ធ (DIGITECHKH)៖ គ្មានហាង · ចូលតែលើកុំព្យូទ័រមិនមែនបញ្ជរ · ទៅច្រក control/* */
+        /* អ្នកគ្រប់គ្រងប្រព័ន្ធ (System Admin) → ផ្ទាំងគ្រប់គ្រងប្រព័ន្ធ control/* */
         function finishControl(who) {
             posLoginControl(who.id);
             const next = new URLSearchParams(location.search).get('next');
-            const ok = next && /^control\/[a-z-]+\/[a-z-]+\.html$/.test(next);
+            const ok = next && /^control\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(next);
             const form = document.getElementById('loginForm');
             [...form.children].forEach(el => el.remove());
             document.getElementById('altLogin').classList.add('hidden');
             form.insertAdjacentHTML('beforeend', `<div class="pt-10 pb-6 flex flex-col items-center text-center fade-up">
                 ${avatarHtml(who.id, 'w-20 h-20 ring-1 ring-slate-200')}
-                <span class="block mt-4 text-[22px] leading-tight font-semibold text-slate-900">សូមស្វាគមន៍ ${who.name}</span>
-                <span class="block sm-td-sub text-slate-500 mt-1">អ្នកគ្រប់គ្រងប្រព័ន្ធ · កំពុងបើកបញ្ជីហាង…</span></div>`);
-            setTimeout(() => { location.href = ok ? next : 'control/dashboard/dashboard.html'; }, 650);
+                <span class="block mt-4 text-[22px] leading-tight font-semibold text-slate-900">សូមស្វាគមន៍ ${escapeText(who.name)}</span>
+                <span class="block sm-td-sub text-slate-500 mt-1">${ROLE_NAME.control} · កំពុងបើក${roleConfig('control').dest}…</span></div>`);
+            setTimeout(() => { location.href = ok ? next : roleHomeOf('control'); }, 550);
             return false;
         }
 
@@ -638,6 +634,8 @@
 
         function fillDemo(id) {
             const p = personById(id);
+            if (!p) return;
+            if (!document.getElementById('pinMode').classList.contains('invisible')) showPinMode(false);
             document.getElementById('ident').value = usernameOf(p) || p.phone;
             document.getElementById('pass').value = effectivePassword(id);
             clearError('ident'); clearError('pass');
@@ -667,7 +665,10 @@
             const box = document.getElementById('demoDevice');
             box.className = 'mt-3 rounded-lg border border-slate-200 p-3 space-y-3';
             const groups = demoTills();
-            box.innerHTML = `<p class="sm-td-sub font-semibold text-slate-500">ឧបករណ៍នេះ = ទំព័រចូលរបស់</p>` + groups.map((g, gi) => {
+            box.innerHTML = `<p class="sm-td-sub font-semibold text-slate-500">របៀបឧបករណ៍</p>
+                <button type="button" onclick="demoSetDevice(-1)" class="w-full h-9 px-2.5 rounded-md border sm-td-sub inline-flex items-center gap-2 ${d ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-blue-600 bg-blue-50 text-blue-700 font-semibold'}">
+                    <i class="fas ${d ? 'fa-globe text-slate-400' : 'fa-check'} text-[12px]"></i>ចូលប្រើទូទៅ BMS (លំនាំដើម · គ្រប់តួនាទី)</button>
+                <p class="sm-td-sub text-slate-400 pt-1">ឬសាកល្បងជាម៉ាស៊ីនបញ្ជរ POS (បើក PIN)៖</p>` + groups.map((g, gi) => {
                 const multi = groups.filter(x => x.shopId === g.shopId).length > 1;
                 return `<div>
                     <p class="sm-td-sub text-slate-600 mb-1.5 truncate">${escapeText(shopById(g.shopId).nameKh)}${multi ? ` · ${escapeText(g.branch.name)}` : ''}</p>
@@ -677,8 +678,7 @@
                             <i class="fas ${on ? 'fa-check' : 'fa-cash-register'} text-[11px] ${on ? '' : 'text-slate-400'}"></i>${r}</button>`;
                     }).join('')}</div>
                 </div>`;
-            }).join('') + `<button type="button" onclick="demoSetDevice(-1)" class="w-full h-9 px-2.5 rounded-md border sm-td-sub inline-flex items-center gap-2 ${d ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-blue-600 bg-blue-50 text-blue-700 font-semibold'}">
-                    <i class="fas ${d ? 'fa-laptop text-slate-400' : 'fa-check'} text-[12px]"></i>កុំព្យូទ័រផ្ទាល់ខ្លួន (មិនមែនបញ្ជរ)</button>`;
+            }).join('');
         }
         function demoSetDevice(gi, register) {
             const g = demoTills()[gi];
@@ -707,7 +707,9 @@
             const tpl = templateAt(now);
             const h = now.getHours();
             document.getElementById('greeting').textContent = h >= 5 && h < 12 ? 'អរុណសួស្តី' : h < 17 && h >= 12 ? 'ទិវាសួស្តី' : 'សាយណ្ហសួស្តី';
-            document.getElementById('todayLine').innerHTML = (tpl ? `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>ឥឡូវ${tpl.name} ${tpl.start}–${tpl.end}` : '<i class="far fa-clock text-slate-400"></i>ក្រៅម៉ោងវេន');
+            document.getElementById('todayLine').innerHTML = DEVICE
+                ? (tpl ? `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>ឥឡូវ${tpl.name} ${tpl.start}–${tpl.end}` : '<i class="far fa-clock text-slate-400"></i>ក្រៅម៉ោងវេន')
+                : '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)';
             document.getElementById('clock').textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
             document.getElementById('dateLine').textContent = fmtKhDate(now);
         }
@@ -715,15 +717,13 @@
         document.addEventListener('DOMContentLoaded', () => {
             if (typeof initDarkMode === 'function') initDarkMode();
             document.getElementById('branchLabel').textContent = MERCHANT.branch + (DEVICE ? ` · ${DEVICE.register}` : '');
-            // ឧបករណ៍មិនមែនបញ្ជររបស់ហាងណាមួយ៖ មិនទាន់ដឹងថាជាហាងណា ដូច្នេះមិនបង្ហាញឈ្មោះ ឬឡូហ្គោហាងណាទេ
+            // របៀបចូលប្រើទូទៅ BMS៖ មិនចងជាប់នឹងហាង ឬបញ្ជរណាមួយទេ
             if (!DEVICE) {
-                document.getElementById('branchLabel').parentElement.textContent = 'ចូលប្រើ ដើម្បីបើកហាងរបស់អ្នក';
+                document.getElementById('branchLabel').parentElement.textContent = 'ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) · ចូលប្រើតាមតួនាទី';
             }
             document.getElementById('pinAlt').classList.toggle('hidden', !DEVICE);
             document.getElementById('noDeviceNote').classList.toggle('hidden', !!DEVICE);
-            // ឈ្មោះហាងនៅរបារខាងលើរួចហើយ · បន្ទះនេះប្រាប់តែបញ្ជរណា (និងសាខា ពេលមានច្រើន)
             if (DEVICE) {
-                // បញ្ជរកំពុងប្រើ៖ ប្រាប់មុនពេលវាយ PIN (មានតែម្ចាស់ថតប្រាក់ចូលបាន)
                 const openHere = liveShifts().find(x => x.status === 'open' && x.register === DEVICE.register);
                 const chip = document.getElementById('deviceChip');
                 chip.innerHTML = `<i class="fas fa-cash-register ${openHere ? 'text-amber-600' : 'text-slate-400'}"></i><span class="truncate">${shopBranches().length > 1 && !openHere ? `${escapeText(branchName(DEVICE.branchId || 'BR-01'))} · ` : ''}បញ្ជរ ${DEVICE.register}${openHere ? ` · កំពុងប្រើដោយ ${escapeText(personName(openHere.cashierId))}` : ''}</span>`;
@@ -733,31 +733,45 @@
             renderDemoDevice();
             tick();
             setInterval(tick, 10000);
-            // គណនីគំរូទាំងអស់ តាមហាង (រួមទាំងម្ចាស់ហាងដែលបង្កើតនៅច្រកអ្នកគ្រប់គ្រងប្រព័ន្ធ) · អ្នកគ្រប់គ្រងប្រព័ន្ធនៅចុងក្រោយ
-            const ROLE_ORDER = { admin: 0, manager: 1, cashier: 2 };
-            // ក្រុមតាមហាង ហើយតាមសាខា (ម្ចាស់ហាងនៅសាខាដំបូង ព្រោះធ្វើការគ្រប់សាខា)
-            const branchOf = p => p.role === 'admin' ? 'BR-01' : (p.branchId || 'BR-01');
+            // សាកល្បងរហ័សតាមតួនាទីទាំង 6 (Owner · System Admin · Manager · Cashier POS · Kitchen · Delivery)
+            const QUICK_IDS = ['ADM-01', 'SA-01', 'MGR-01', 'CAS-01', 'KIT-01', 'DEL-01'];
+            const quickHtml = `<div class="pb-3 mb-1">
+                <p class="pb-2 px-1 sm-td-sub font-semibold text-emerald-700">សាកល្បងរហ័សតាមតួនាទី</p>
+                <div class="grid grid-cols-2 gap-1.5">${QUICK_IDS.map(id => {
+                    const p = personById(id);
+                    if (!p) return '';
+                    const r = roleOf(id);
+                    const cfg = roleConfig(r);
+                    return `<button type="button" onclick="fillDemo('${id}')" class="text-left px-2.5 py-2 rounded-lg border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-colors">
+                        <span class="flex items-center gap-1.5 sm-td-sub font-semibold text-slate-800"><i class="fas ${cfg.icon} text-[11px] text-emerald-600"></i>${cfg.label}</span>
+                        <span class="block text-[11.5px] text-slate-500 truncate mt-0.5">${usernameOf(p)} → ${cfg.dest}</span>
+                    </button>`;
+                }).join('')}</div>
+            </div>`;
+            // គណនីគំរូទាំងអស់ តាមហាង និងតួនាទី (ROLE_REGISTRY.order)
+            const branchOf = p => roleConfig(p.role).allBranches ? 'BR-01' : (p.branchId || 'BR-01');
             const people = ALL_STAFF.filter(p => p.active)
                 .sort((a, b) => SHOPS.findIndex(s => s.id === (a.shopId || 'SHOP-01')) - SHOPS.findIndex(s => s.id === (b.shopId || 'SHOP-01'))
-                    || branchOf(a).localeCompare(branchOf(b)) || ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.id.localeCompare(b.id));
+                    || branchOf(a).localeCompare(branchOf(b)) || roleConfig(a.role).order - roleConfig(b.role).order || a.id.localeCompare(b.id));
             let lastGroup = null;
-            document.getElementById('demoAccounts').innerHTML = people.concat(CONTROL_ACCOUNTS).map(p => {
-                const shopId = isControlId(p.id) ? 'CONTROL' : (p.shopId || 'SHOP-01');
+            document.getElementById('demoAccounts').innerHTML = quickHtml + CONTROL_ACCOUNTS.concat(people).map(p => {
+                const isCtl = isControlId(p.id);
+                const role = isCtl ? 'control' : roleOf(p.id);
+                const shopId = isCtl ? 'CONTROL' : (p.shopId || 'SHOP-01');
                 const group = shopId === 'CONTROL' ? shopId : `${shopId}|${branchOf(p)}`;
                 const branches = shopId === 'CONTROL' ? [] : shopBranches(shopId);
                 const br = branches.length > 1 ? ` · ${escapeText((branches.find(b => b.id === branchOf(p)) || {}).name || '')}` : '';
-                const head = group !== lastGroup ? `<p class="pt-3 pb-1 px-1 sm-td-sub font-semibold text-slate-500">${shopId === 'CONTROL' ? 'អ្នកគ្រប់គ្រងប្រព័ន្ធ (DIGITECHKH)' : escapeText((shopById(shopId) || {}).nameKh || shopId) + br}</p>` : '';
+                const head = group !== lastGroup ? `<p class="pt-3 pb-1 px-1 sm-td-sub font-semibold text-slate-500">${shopId === 'CONTROL' ? 'អ្នកគ្រប់គ្រងប្រព័ន្ធ (System Admin)' : escapeText((shopById(shopId) || {}).nameKh || shopId) + br}</p>` : '';
                 lastGroup = group;
-                // គំរូ៖ បង្ហាញថាគណនីណាចូលមិនបាននៅទំព័រនេះ (ហាងផ្សេង សាខាផ្សេង ឬអ្នកគិតលុយក្រៅបញ្ជរ)
-                const why = isControlId(p.id) ? (DEVICE ? 'control' : '') : loginBlockReason(p, DEVICE) || (tillBusyFor(p, DEVICE) ? 'busy' : '');
-                const whyText = { shop: 'ហាងផ្សេង · ចូលមិនបាននៅទីនេះ', branch: 'សាខាផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ', till: 'ត្រូវចូលនៅបញ្ជរ', busy: 'បញ្ជរនេះកំពុងប្រើ · ប្រើបញ្ជរទំនេរ', control: 'ចូលតែលើកុំព្យូទ័រមិនមែនបញ្ជរ' }[why];
+                const why = isCtl ? (DEVICE ? 'control' : '') : loginBlockReason(p, DEVICE) || (tillBusyFor(p, DEVICE) ? 'busy' : '');
+                const whyText = { shop: 'ហាងផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ', branch: 'សាខាផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ', busy: 'បញ្ជរនេះកំពុងប្រើ · ប្រើបញ្ជរទំនេរ', control: 'ប្តូរទៅរបៀប BMS ទូទៅជាមុន' }[why];
                 return head + `<button type="button" onclick="fillDemo('${p.id}')" class="w-full text-left py-2 px-1 flex items-center gap-2.5 hover:bg-slate-50 rounded transition-colors ${why ? 'opacity-60' : ''}">
                     ${avatarHtml(p.id, 'w-7 h-7')}
-                    <span class="flex-1 min-w-0"><span class="block sm-td-sub font-semibold text-slate-800 truncate">${p.name}</span>
-                    <span class="block sm-td-sub text-slate-500 truncate">${whyText ? `<i class="fas fa-ban mr-1"></i>${whyText}` : `${usernameOf(p)} · ${p.phone}`}</span></span>
+                    <span class="flex-1 min-w-0"><span class="flex items-center gap-1.5 sm-td-sub font-semibold text-slate-800"><span class="truncate">${escapeText(p.name)}</span><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-medium flex-shrink-0">${ROLE_NAME[role]}</span></span>
+                    <span class="block sm-td-sub text-slate-500 truncate">${whyText ? `<i class="fas fa-ban mr-1"></i>${whyText}` : `${usernameOf(p)} → ${roleConfig(role).dest}`}</span></span>
                     <span class="text-right flex-shrink-0">
                         <span class="block sm-figure sm-td-sub text-slate-900 font-semibold">${effectivePassword(p.id)}</span>
-                        <span class="block sm-figure sm-td-sub text-slate-500">${isControlId(p.id) ? 'DIGITECHKH' : `PIN ${effectivePin(p.id)}`}</span>
+                        <span class="block sm-figure sm-td-sub text-slate-500">${isCtl ? 'BMS Admin' : `PIN ${effectivePin(p.id)}`}</span>
                     </span>
                 </button>`;
             }).join('');
@@ -783,13 +797,13 @@
             const logo = shop ? shopLogoSrc(shop, '.') : GENERIC_LOGO;
             document.getElementById('splashLogo').src = logo;
             document.getElementById('topLogo').src = logo;
-            document.getElementById('topName').textContent = shop ? shop.nameKh : 'ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម';
+            document.getElementById('topName').textContent = shop ? shop.nameKh : 'ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)';
             // ឡូហ្គោអក្សរ ឬសញ្ញាប្រព័ន្ធមានផ្ទៃរបស់វារួចហើយ · ឡូហ្គោរូបភាពដាក់លើផ្ទាំងស
             document.getElementById('splashTile').classList.toggle('plain', logo.startsWith('data:image/svg'));
-            document.getElementById('splashName').textContent = shop ? shop.nameKh : 'ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម';
+            document.getElementById('splashName').textContent = shop ? shop.nameKh : 'ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)';
             document.getElementById('splashSub').textContent = shop
                 ? `${shopBranches(DEVICE.shopId).length > 1 ? branchName(DEVICE.branchId || 'BR-01') : (shop.branch || '')} · បញ្ជរ ${DEVICE.register}`
-                : 'លក់ ស្តុក និងរបាយការណ៍ ក្នុងកន្លែងតែមួយ';
+                : 'POS · ផ្ទះបាយ · ដឹកជញ្ជូន · ស្តុក និងរបាយការណ៍ ក្នុងប្រព័ន្ធតែមួយ';
             document.getElementById('splashBrand').classList.add('ready');
             let seen = false;
             try { seen = sessionStorage.getItem('pos_splash') === '1'; sessionStorage.setItem('pos_splash', '1'); } catch (e) { /* បង្ហាញពេញ */ }

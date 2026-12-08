@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - អេក្រង់ផ្ទះបាយ</title>
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) - ផ្ទាំងផ្ទះបាយ</title>
     <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -23,12 +23,17 @@
 </head>
 <body data-role-root="../.." class="flex flex-col">
     <header class="h-[64px] px-5 flex items-center gap-4 border-b border-[#262626] flex-shrink-0">
-        <a id="backLink" href="../../index.html" class="w-10 h-10 rounded-xl border border-[#333] text-slate-300 hover:bg-[#262626] flex items-center justify-center" aria-label="ផ្ទាំងកម្មវិធី" title="ផ្ទាំងកម្មវិធី"><i class="fas fa-table-cells text-[15px]"></i></a>
-        <div class="min-w-0"><p class="text-[17px] font-semibold text-white leading-tight">អេក្រង់ផ្ទះបាយ</p><p id="shopLine" class="text-[13px] text-neutral-400 truncate"></p></div>
-        <div id="stations" class="flex gap-1.5 ml-4"></div>
-        <div class="ml-auto flex items-center gap-5">
-            <span id="counts" class="text-[14px] text-neutral-400"></span>
-            <span id="clock" class="text-[22px] font-semibold text-white tabular-nums"></span>
+        <a id="backLink" href="../../index.html" class="w-10 h-10 rounded-xl border border-[#333] text-slate-300 hover:bg-[#262626] flex items-center justify-center flex-shrink-0" aria-label="ត្រឡប់ទៅផ្ទាំងដើម" title="ត្រឡប់ទៅផ្ទាំងដើម"><i class="fas fa-table-cells text-[15px]"></i></a>
+        <div class="min-w-0"><p class="text-[17px] font-semibold text-white leading-tight">ផ្ទាំងផ្ទះបាយ (KDS)</p><p id="shopLine" class="text-[13px] text-neutral-400 truncate"></p></div>
+        <div id="stations" class="flex gap-1.5 ml-4 overflow-x-auto"></div>
+        <div class="ml-auto flex items-center gap-3 sm:gap-4 flex-shrink-0">
+            <span id="counts" class="text-[14px] text-neutral-400 hidden md:inline"></span>
+            <span id="clock" class="text-[20px] sm:text-[22px] font-semibold text-white tabular-nums"></span>
+            <span class="w-px h-6 bg-[#2a2a2a] hidden sm:inline-block"></span>
+            <div id="userChip" class="hidden sm:flex items-center gap-2"></div>
+            <button type="button" onclick="kitchenLogout()" class="h-10 px-3 rounded-xl border border-[#333] text-neutral-300 hover:text-rose-300 hover:border-rose-500/40 hover:bg-rose-500/10 inline-flex items-center gap-2 text-[14px] font-medium transition" aria-label="ចាកចេញ">
+                <i class="fas fa-right-from-bracket text-[13px]"></i><span class="hidden lg:inline">ចាកចេញ</span>
+            </button>
         </div>
     </header>
     <main class="flex-1 min-h-0 grid grid-cols-3 gap-3 p-3">
@@ -85,13 +90,30 @@
         function bump(id) { opsBumpTicket(id); render(); }
         function recall(id) { opsRecallTicket(id); render(); }
         function tick() { const d = new Date(); document.getElementById('clock').textContent = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
+        async function kitchenLogout() {
+            const ok = await showCustomConfirm({ title: 'ចាកចេញពីប្រព័ន្ធ', message: 'តើលោកអ្នកពិតជាចង់ចាកចេញពីផ្ទាំងផ្ទះបាយមែនទេ?', confirmText: 'ចាកចេញ', cancelText: 'បោះបង់', danger: true });
+            if (!ok) return;
+            posLogout();
+            location.href = '../../index.html';
+        }
         window.addEventListener('storage', render);
         document.addEventListener('DOMContentLoaded', () => {
             if (!SESSION) { location.replace(`../../index.html?next=${encodeURIComponent('cashier/display/kitchen.html')}`); return; }
-            document.getElementById('shopLine').textContent = `${MERCHANT.nameKh} · ${typeof branchName === 'function' ? branchName(ACTIVE_BRANCH_ID) : ''}`;
+            const person = personById(SESSION.userId);
             const role = roleOf(SESSION.userId);
-            document.getElementById('backLink').href = `../../${APP_HOME}`;
-            if (!opsBranchCfg().kitchen) document.querySelector('main').innerHTML = '<p class="col-span-3 text-center text-neutral-400 py-20">សាខានេះមិនប្រើអេក្រង់ផ្ទះបាយ · ម្ចាស់ហាងបើកនៅ «ប្រភេទអាជីវកម្ម និងទីតាំង»</p>';
+            document.getElementById('shopLine').textContent = `${MERCHANT.nameKh} · ${typeof branchName === 'function' ? branchName(ACTIVE_BRANCH_ID) : ''}`;
+            if (person) {
+                document.getElementById('userChip').innerHTML = `${avatarHtml(person.id, 'w-8 h-8')}<span class="leading-tight"><span class="block text-[13.5px] font-medium text-white truncate max-w-[140px]">${opsEsc(person.name)}</span><span class="block text-[11.5px] text-neutral-400">${ROLE_NAME[role]}</span></span>`;
+            }
+            const backBtn = document.getElementById('backLink');
+            if (roleConfig(role).multiApp) {
+                backBtn.href = `../../${roleHomeOf(role)}`;
+                backBtn.title = `ត្រឡប់ទៅ${roleConfig(role).dest}`;
+                backBtn.innerHTML = '<i class="fas fa-arrow-left text-[15px]"></i>';
+            } else {
+                backBtn.classList.add('hidden');
+            }
+            if (!opsBranchCfg().kitchen) document.querySelector('main').innerHTML = '<p class="col-span-3 text-center text-neutral-400 py-20">សាខានេះមិនប្រើអេក្រង់ផ្ទះបាយ · ម្ចាស់អាជីវកម្មបើកនៅ «ប្រភេទអាជីវកម្ម និងទីតាំង»</p>';
             else { render(); setInterval(render, 15000); }
             tick(); setInterval(tick, 10000);
         });

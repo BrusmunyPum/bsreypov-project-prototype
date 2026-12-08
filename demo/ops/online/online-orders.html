@@ -53,7 +53,7 @@
                         <div id="tabs"></div>
                         <div class="flex items-center gap-2">
                             <a href="../../telegram/order/order.html" target="_blank" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2"><i class="fab fa-telegram text-sky-500"></i>បើកបូតជាភ្ញៀវ</a>
-                            <a href="create-order.html" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-plus"></i>បញ្ចូលការកម្មង់</a>
+                            <a id="createOrderBtn" href="create-order.html" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-plus"></i>បញ្ចូលការកម្មង់</a>
                         </div>
                     </div>
                     <div id="list" class="divide-y divide-slate-100"></div>
@@ -81,13 +81,15 @@
             if (!ts.length) return '';
             return ts.map(t => `${KITCHEN_STATIONS[t.station].label}៖ ${TICKET_STATUS[t.status].label}`).join(' · ');
         }
-        /* ប៊ូតុងសកម្មភាពបន្ទាប់ តាមស្ថានភាព */
+        /* ប៊ូតុងសកម្មភាពបន្ទាប់ តាមស្ថានភាព និងតួនាទី */
         function nextAction(o) {
             const btn = (label, icon, act, dark) => `<button type="button" onclick="event.stopPropagation(); ${act}" class="h-10 px-4 rounded-xl ${dark ? 'bg-blue-800 hover:bg-blue-900 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'} sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas ${icon}"></i>${label}</button>`;
-            if (o.status === 'pending') return btn('ទទួល', 'fa-check', `acceptOrder('${o.id}')`);
-            if (o.status === 'accepted' || o.status === 'preparing') return btn('រៀបចំរួច', 'fa-box', `readyOrder('${o.id}')`, true);
-            if (o.status === 'ready' && o.fulfil === 'delivery') return btn('ចាត់អ្នកដឹក', 'fa-motorcycle', `assignRider('${o.id}')`);
-            if (o.status === 'ready') return btn('ភ្ញៀវមកយករួច', 'fa-hand-holding', `completeOrder('${o.id}')`);
+            const canAccept = opsCan('online.accept');
+            const canAssign = opsCan('delivery.assign');
+            if (o.status === 'pending' && canAccept) return btn('ទទួល', 'fa-check', `acceptOrder('${o.id}')`);
+            if ((o.status === 'accepted' || o.status === 'preparing') && canAccept) return btn('រៀបចំរួច', 'fa-box', `readyOrder('${o.id}')`, true);
+            if (o.status === 'ready' && o.fulfil === 'delivery' && canAssign) return btn('ចាត់អ្នកដឹក', 'fa-motorcycle', `assignRider('${o.id}')`);
+            if (o.status === 'ready' && o.fulfil !== 'delivery' && canAccept) return btn('ភ្ញៀវមកយករួច', 'fa-hand-holding', `completeOrder('${o.id}')`);
             if (o.status === 'out') return btn('ដឹកដល់', 'fa-flag-checkered', `completeOrder('${o.id}')`);
             return '';
         }
@@ -188,9 +190,12 @@
             const closed = all.filter(o => ['rejected', 'failed'].includes(o.status));
             const doneToday = done.filter(o => (o.timeline.slice(-1)[0] || o).at.slice(0, 10) === today);
             const pend = all.filter(o => o.status === 'pending');
+            const canDelivery = typeof SESSION !== 'undefined' && SESSION && roleCanAccessPath(roleOf(SESSION.userId), 'ops/delivery/delivery.html');
+            const createBtn = document.getElementById('createOrderBtn');
+            if (createBtn) createBtn.classList.toggle('hidden', !opsCan('online.accept'));
             document.getElementById('kpis').innerHTML = opsKpi('ថ្មី · រង់ចាំទទួល', pend.length, pend.length ? `ចាស់បំផុត ${Math.max(...pend.map(o => opsMinutesSince(o.at)))} នាទី` : 'គ្មាន', pend.length ? 'text-amber-700' : '')
                 + opsKpi('កំពុងរៀបចំ', all.filter(o => ['accepted', 'preparing', 'ready'].includes(o.status)).length, `រួចរាល់ ${all.filter(o => o.status === 'ready').length}`)
-                + opsKpi('កំពុងដឹក', all.filter(o => o.status === 'out').length, `ប្រាក់ពីអ្នកដឹកមិនទាន់ទទួល ${opsCodPendingCount()}`, '', '../delivery/delivery.html')
+                + opsKpi('កំពុងដឹក', all.filter(o => o.status === 'out').length, `ប្រាក់ពីអ្នកដឹកមិនទាន់ទទួល ${opsCodPendingCount()}`, '', canDelivery ? '../delivery/delivery.html' : '')
                 + opsKpi('លក់អនឡាញថ្ងៃនេះ', fmtUSD(doneToday.reduce((n, o) => n + opsOnlineSubtotal(o), 0)), `${doneToday.length} ការកម្មង់ · មិនរាប់ថ្លៃដឹក`);
             const tabs = [{ id: 'active', label: 'កំពុងដំណើរការ', count: active.length, warn: pend.length > 0 }, { id: 'done', label: 'បញ្ចប់', count: done.length }, { id: 'closed', label: 'បដិសេធ · ដឹកមិនដល់', count: closed.length }];
             document.getElementById('tabs').innerHTML = opsTabsBar(tabs, tab, 'setTab');

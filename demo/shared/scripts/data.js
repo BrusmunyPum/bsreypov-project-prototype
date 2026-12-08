@@ -171,7 +171,7 @@ const DEMO_SALT = ACTIVE_SHOP_ID === 'SHOP-01' && ACTIVE_BRANCH_ID === 'BR-01' ?
 const BRANCH_KEYS = ['pos_shifts', 'pos_shift_sales', 'pos_held_sales', 'pos_approvals', 'pos_cash_movements', 'pos_events',
     'pos_terminal_lock', 'pos_roster', 'pos_stock_opening', 'pos_stock_moves', 'pos_stock_counts', 'pos_stock_costs',
     'pos_overlay', 'pos_seed_v3', 'pos_mgr_seed_v2', 'pos_cfd', 'pos_new_shift_notice', 'pos_purchase_orders', 'pos_markdowns'];
-const GLOBAL_KEYS = ['pos_session', 'pos_devices', 'pos_device', 'pos_login_guard', 'pos_last_login', 'pos_last_shop', 'pos_last_branch',
+const GLOBAL_KEYS = ['pos_session', 'pos_devices', 'pos_device', 'pos_bms_login_v1', 'pos_login_guard', 'pos_last_login', 'pos_last_shop', 'pos_last_branch',
     'pos_staff', 'pos_pins', 'pos_passwords', 'pos_shop_profile', 'pos_shop_setup', 'pos_shops'];
 
 function storeKey(key, branchId, shopId) {
@@ -506,6 +506,8 @@ const STAFF_SEED = [
     { id: 'MGR-02', name: 'ម៉ៅ ស្រីនាង', initials: 'មស', pin: '135791', phone: '089 444 555', email: 'sreynang@digitechkh.com', password: 'sreynang2026', role: 'manager' },
     { id: 'MGR-03', name: 'នួន សុខលី', initials: 'នស', pin: '864201', phone: '011 606 275', email: 'sokly@digitechkh.com', password: 'sokly2026', role: 'manager' },
     { id: 'ADM-01', name: 'ហេង ចាន់ថា', initials: 'ហច', pin: '999999', phone: '012 999 000', email: 'chantha@digitechkh.com', password: 'chantha2026', role: 'admin' },
+    { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '313131', phone: '012 640 118', email: 'vibol@digitechkh.com', password: 'vibol2026', role: 'delivery', riderId: 'RD-01' },
+    { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '323232', phone: '096 771 205', email: 'samnang@digitechkh.com', password: 'samnang2026', role: 'delivery', riderId: 'RD-02' },
     // ម្ចាស់ហាងទីពីរ · ម្ចាស់ម្នាក់ = ហាងមួយ · ទីតាំងច្រើន = សាខា
     // DIGITECHKH សាខាទួលគោក (BR-02) និងសាខាសែនសុខ (BR-03)
     { id: 'MGR-04', name: 'ហ៊ុន សុផល', initials: 'ហស', pin: '242424', phone: '012 470 118', email: 'sophal@digitechkh.com', password: 'sophal2026', role: 'manager', branchId: 'BR-02' },
@@ -521,7 +523,9 @@ const STAFF_SEED = [
     { id: 'MGR-06', name: 'ចាន់ សុភ័ក្ត្រ', initials: 'ចស', pin: '262626', phone: '092 635 018', email: 'sopheak.coffee@gmail.com', password: 'sopheak2026', role: 'manager', shopId: 'SHOP-02' },
     { id: 'CAS-13', name: 'អ៊ុំ ស្រីពេជ្រ', initials: 'អស', pin: '181818', phone: '096 184 552', email: 'sreypich.coffee@gmail.com', password: 'sreypich2026', role: 'cashier', shopId: 'SHOP-02' },
     { id: 'CAS-14', name: 'សេង ពិសិដ្ឋ', initials: 'សព', pin: '191919', phone: '070 291 846', email: 'piseth.coffee@gmail.com', password: 'piseth2026', role: 'cashier', shopId: 'SHOP-02' },
-    { id: 'CAS-15', name: 'ណុប ម៉ានិត', initials: 'ណម', pin: '202020', phone: '081 557 903', email: 'manith.coffee@gmail.com', password: 'manith2026', role: 'cashier', shopId: 'SHOP-02' }
+    { id: 'CAS-15', name: 'ណុប ម៉ានិត', initials: 'ណម', pin: '202020', phone: '081 557 903', email: 'manith.coffee@gmail.com', password: 'manith2026', role: 'cashier', shopId: 'SHOP-02' },
+    { id: 'KIT-01', name: 'សោម ភារម្យ', initials: 'សភ', pin: '414141', phone: '016 512 889', email: 'kitchen.coffee@gmail.com', password: 'kitchen2026', role: 'kitchen', shopId: 'SHOP-02' },
+    { id: 'DEL-03', name: 'ប៉ែន ពិសាល', initials: 'បព', pin: '424242', phone: '097 823 441', email: 'delivery.coffee@gmail.com', password: 'delivery2026', role: 'delivery', shopId: 'SHOP-02', riderId: 'RD-01' }
 ];
 const STAFF_KEY = 'pos_staff';
 
@@ -621,11 +625,168 @@ const REGISTERS = branchRegisters(ACTIVE_BRANCH_ID);
 const ALL_REGISTERS = REGISTERS;
 
 
-const ROLE_NAME = {
-    cashier: 'អ្នកគិតលុយ',
-    manager: 'អ្នកគ្រប់គ្រង',
-    admin: 'ម្ចាស់ហាង'
+/* ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) — បញ្ជីតួនាទី និងផ្ទាំងគោលដៅបន្ទាប់ពីចូលប្រើ
+   បន្ថែមតួនាទីថ្មីនៅទីនេះតែម្តង៖ ការចូលប្រើ ការបញ្ជូនទៅផ្ទាំងដើម ការការពារទំព័រ និងការគ្រប់គ្រងបុគ្គលិកដំណើរការតាមនេះដោយស្វ័យប្រវត្តិ */
+const ROLE_REGISTRY = {
+    control: {
+        label: 'អ្នកគ្រប់គ្រងប្រព័ន្ធ',
+        home: 'control/dashboard/dashboard.html',
+        dest: 'ផ្ទាំងគ្រប់គ្រងប្រព័ន្ធ',
+        portal: 'controlPortal',
+        areas: ['control'],
+        allBranches: true,
+        multiApp: false,
+        order: 0,
+        prefix: 'SA',
+        icon: 'fa-server',
+        desc: 'គ្រប់គ្រងហាងដែលជាវ កញ្ចប់ និងការបង់ប្រាក់'
+    },
+    admin: {
+        label: 'ម្ចាស់អាជីវកម្ម',
+        home: 'admin/dashboard/dashboard.html',
+        dest: 'ផ្ទាំងម្ចាស់អាជីវកម្ម',
+        portal: 'adminPortal',
+        areas: ['admin', 'manager', 'stock', 'invoices', 'online', 'delivery', 'kitchen', 'display'],
+        allBranches: true,
+        multiApp: true,
+        order: 1,
+        prefix: 'ADM',
+        icon: 'fa-crown',
+        desc: 'ប្រាក់ចំណេញ បុគ្គលិក តម្លៃទំនិញ សាខា និងច្បាប់ហាង'
+    },
+    manager: {
+        label: 'អ្នកគ្រប់គ្រង',
+        home: 'manager/dashboard/dashboard.html',
+        dest: 'ផ្ទាំងអ្នកគ្រប់គ្រង',
+        portal: 'managerPortal',
+        areas: ['manager', 'stock', 'invoices', 'cashier', 'tables', 'online', 'delivery', 'kitchen', 'display'],
+        allBranches: false,
+        multiApp: true,
+        order: 2,
+        prefix: 'MGR',
+        icon: 'fa-user-shield',
+        desc: 'អនុម័ត ត្រួតពិនិត្យវេន ស្តុក កាលវិភាគ និងអត្រាប្ដូរប្រាក់'
+    },
+    cashier: {
+        label: 'អ្នកគិតលុយ',
+        home: 'cashier/terminal/pos-terminal.html',
+        dest: 'ប្រព័ន្ធគិតលុយ (POS)',
+        portal: 'posPortal',
+        areas: ['cashier', 'tables', 'online', 'kitchen', 'display'],
+        allBranches: false,
+        multiApp: true,
+        order: 3,
+        prefix: 'CAS',
+        icon: 'fa-cash-register',
+        desc: 'លក់ ទទួលប្រាក់ បើក និងបិទវេននៅប្រព័ន្ធ POS'
+    },
+    kitchen: {
+        label: 'ផ្ទះបាយ',
+        home: 'cashier/display/kitchen.html',
+        dest: 'ផ្ទាំងផ្ទះបាយ',
+        portal: 'kitchenPortal',
+        areas: ['kitchen'],
+        allBranches: false,
+        multiApp: false,
+        order: 4,
+        prefix: 'KIT',
+        icon: 'fa-fire-burner',
+        desc: 'ទទួលសំបុត្រម្ហូប និងបារភេសជ្ជៈ ប្តូរស្ថានភាពកំពុងធ្វើ និងរួចរាល់'
+    },
+    delivery: {
+        label: 'អ្នកដឹកជញ្ជូន',
+        home: 'ops/delivery/delivery.html',
+        dest: 'ផ្ទាំងដឹកជញ្ជូន',
+        portal: 'deliveryPortal',
+        areas: ['delivery', 'online'],
+        allBranches: false,
+        multiApp: false,
+        order: 5,
+        prefix: 'DEL',
+        icon: 'fa-motorcycle',
+        desc: 'ដឹកការកម្មង់ជូនភ្ញៀវ កត់ត្រាដឹកដល់ និងតាមដានប្រាក់ COD'
+    },
+    waiter: {
+        label: 'អ្នករត់តុ',
+        home: 'cashier/tables/tables.html',
+        dest: 'ផ្ទាំងតុអាហារ',
+        portal: 'posPortal',
+        areas: ['tables', 'kitchen'],
+        allBranches: false,
+        multiApp: false,
+        order: 6,
+        prefix: 'WTR',
+        icon: 'fa-utensils',
+        desc: 'បើកតុ កត់ម្ហូប និងបញ្ជូនទៅផ្ទះបាយ'
+    },
+    sales: {
+        label: 'អ្នកលក់អនឡាញ',
+        home: 'ops/online/online-orders.html',
+        dest: 'ផ្ទាំងការកម្មង់អនឡាញ',
+        portal: 'salesPortal',
+        areas: ['online', 'delivery', 'invoices'],
+        allBranches: false,
+        multiApp: true,
+        order: 7,
+        prefix: 'SLS',
+        icon: 'fa-paper-plane',
+        desc: 'ទទួលការកម្មង់អនឡាញ ចាត់អ្នកដឹក និងចេញវិក្កយបត្រលក់'
+    },
+    storekeeper: {
+        label: 'អ្នកថែឃ្លាំង',
+        home: 'manager/stock/stock.html',
+        dest: 'ផ្ទាំងស្តុកទំនិញ',
+        portal: 'stockPortal',
+        areas: ['stock'],
+        allBranches: false,
+        multiApp: false,
+        order: 8,
+        prefix: 'STK',
+        icon: 'fa-boxes-stacked',
+        desc: 'ទទួលទំនិញ រាប់ស្តុក និងផ្ទេរស្តុករវាងសាខា'
+    }
 };
+
+function normalizeRole(role) {
+    const r = String(role || '').trim().toLowerCase();
+    if (r === 'owner') return 'admin';
+    return ROLE_REGISTRY[r] ? r : 'cashier';
+}
+
+function roleConfig(role) {
+    return ROLE_REGISTRY[normalizeRole(role)] || ROLE_REGISTRY.cashier;
+}
+
+const ROLE_NAME = Object.fromEntries(Object.entries(ROLE_REGISTRY).map(([k, v]) => [k, v.label]));
+const ROLE_HOME = Object.fromEntries(Object.entries(ROLE_REGISTRY).map(([k, v]) => [k, v.home]));
+
+function roleHomeOf(roleOrId) {
+    const r = ROLE_REGISTRY[roleOrId] || roleOrId === 'owner' ? normalizeRole(roleOrId) : roleOf(roleOrId);
+    return roleConfig(r).home;
+}
+
+/* កំណត់តំបន់នៃផ្លូវទំព័រ សម្រាប់ពិនិត្យសិទ្ធិចូលប្រើតាម ROLE_REGISTRY */
+function pathAreaOf(path) {
+    const p = String(path || '').replace(/\\/g, '/').split('?')[0];
+    if (p.includes('/control/') || p.startsWith('control/')) return 'control';
+    if (p.includes('/admin/') || p.startsWith('admin/')) return 'admin';
+    if (p.includes('/cashier/display/kitchen.html') || p === 'cashier/display/kitchen.html') return 'kitchen';
+    if (p.includes('/cashier/display/') || p.startsWith('cashier/display/')) return 'display';
+    if (p.includes('/cashier/tables/') || p.startsWith('cashier/tables/')) return 'tables';
+    if (p.includes('/cashier/') || p.startsWith('cashier/')) return 'cashier';
+    if (p.includes('/ops/delivery/') || p.startsWith('ops/delivery/')) return 'delivery';
+    if (p.includes('/ops/online/') || p.startsWith('ops/online/')) return 'online';
+    if (p.includes('/manager/stock') || p.startsWith('manager/stock')) return 'stock';
+    if (p.includes('/manager/invoices/') || p.startsWith('manager/invoices/') || p.includes('/manager/customers/') || p.startsWith('manager/customers/')) return 'invoices';
+    if (p.includes('/manager/') || p.startsWith('manager/')) return 'manager';
+    return '';
+}
+
+function roleCanAccessPath(role, path) {
+    const area = pathAreaOf(path);
+    if (!area) return false;
+    return roleConfig(role).areas.includes(area);
+}
 
 function personById(id) {
     return ALL_STAFF.find(p => p.id === id) || CONTROL_ACCOUNTS.find(a => a.id === id) || null;
@@ -729,18 +890,18 @@ function verifyLogin(identifier, password, dev) {
     return { person: p };
 }
 
-/* ការចូលប្រើតឹងរ៉ឹង (ពាក្យសម្ងាត់ និង PIN)៖
-   · បញ្ជរដែលបានចុះឈ្មោះ = ទំព័រចូលរបស់ហាងមួយ៖ តែបុគ្គលិកនៃហាង និងសាខានោះ ឬម្ចាស់ហាង
-   · ឧបករណ៍ផ្សេង៖ អ្នកគ្រប់គ្រង និងម្ចាស់ហាងចូលបាន · អ្នកគិតលុយលក់តែលើបញ្ជររបស់ហាង
-   លទ្ធផល៖ '' = អនុញ្ញាត · shop · branch · till */
+/* ការចូលប្រើទូទៅនៃប្រព័ន្ធ BMS (ពាក្យសម្ងាត់ និង PIN)៖
+   · របៀបទូទៅ BMS (dev = null)៖ គ្រប់តួនាទី (ម្ចាស់អាជីវកម្ម អ្នកគ្រប់គ្រងប្រព័ន្ធ អ្នកគ្រប់គ្រង អ្នកគិតលុយ ផ្ទះបាយ អ្នកដឹក…) ចូលប្រើបានធម្មតា រួចបញ្ជូនទៅផ្ទាំងតាមតួនាទី
+   · របៀបបញ្ជរដែលបានចុះឈ្មោះ (dev != null · សម្រាប់ម៉ាស៊ីន POS)៖ ចូលបានតែបុគ្គលិកនៃហាង និងសាខានោះ ឬម្ចាស់អាជីវកម្ម
+   លទ្ធផល៖ '' = អនុញ្ញាត · shop · branch */
 function loginBlockReason(p, dev) {
     if (!p || isControlId(p.id)) return 'shop';
     if (dev) {
         if (dev.shopId !== (p.shopId || 'SHOP-01')) return 'shop';
-        if (p.role !== 'admin' && (p.branchId || 'BR-01') !== (dev.branchId || 'BR-01')) return 'branch';
+        if (!roleConfig(p.role).allBranches && (p.branchId || 'BR-01') !== (dev.branchId || 'BR-01')) return 'branch';
         return '';
     }
-    return p.role === 'cashier' ? 'till' : '';
+    return '';
 }
 
 function isManagerPage() {
@@ -3360,7 +3521,7 @@ function posLogin(userId, shopId, via, branchId) {
     const p = personById(userId) || {};
     const lastBranch = (posRead('pos_last_branch', {}) || {})[`${userId}|${shop}`];
     const branch = branchId || (dev && dev.shopId === shop && via === 'pin' ? dev.branchId || 'BR-01' : '')
-        || (p.role !== 'admin' && p.shopId === shop ? p.branchId : '') || (p.role !== 'admin' && !p.shopId && shop === 'SHOP-01' ? p.branchId : '')
+        || (!roleConfig(p.role).allBranches && p.shopId === shop ? p.branchId : '') || (!roleConfig(p.role).allBranches && !p.shopId && shop === 'SHOP-01' ? p.branchId : '')
         || lastBranch || 'BR-01';
     posWrite(SESSION_KEY, { userId, shopId: shop, branchId: branch, via: via || 'password', deviceId: dev ? dev.id : null, at: isoLocal(new Date()) });
     const last = posRead('pos_last_shop', {});
@@ -3434,11 +3595,17 @@ function verifyPinLogin(pin, shopId, branchId) {
     return ALL_STAFF.find(p => p.active && !loginBlockReason(p, dev) && verifyPin(p.id, pin)) || null;
 }
 
-/* ឧបករណ៍គំរូ៖ កម្មវិធីរុករកនេះជាបញ្ជរ POS-01 នៃហាងទីមួយ (ម្ចាស់ហាងដកចេញបាននៅការកំណត់) */
+/* ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)៖ ចាប់ផ្តើមជាទំព័រចូលប្រើទូទៅ (មិនចាក់សោជាបញ្ជរ POS-01 ទេ)
+   បញ្ជរ DEV-01 នៅតែបានចុះឈ្មោះក្នុងបញ្ជីឧបករណ៍ហាង · អាចជ្រើសរបៀបបញ្ជរក្នុងផ្ទាំងគំរូ ដើម្បីសាកល្បង PIN */
 (function seedDevice() {
-    if (posRead(DEVICES_KEY, null) !== null) return;
-    posWrite(DEVICES_KEY, [{ id: 'DEV-01', shopId: 'SHOP-01', branchId: 'BR-01', register: 'POS-01', at: isoLocal(new Date()), by: 'ADM-01' }]);
-    posWrite(THIS_DEVICE_KEY, 'DEV-01');
+    if (posRead(DEVICES_KEY, null) === null) {
+        posWrite(DEVICES_KEY, [{ id: 'DEV-01', shopId: 'SHOP-01', branchId: 'BR-01', register: 'POS-01', at: isoLocal(new Date()), by: 'ADM-01' }]);
+        posWrite(THIS_DEVICE_KEY, null);
+    }
+    if (!posRead('pos_bms_login_v1', false)) {
+        posWrite('pos_bms_login_v1', true);
+        if (posRead(THIS_DEVICE_KEY, null) === 'DEV-01') posWrite(THIS_DEVICE_KEY, null);
+    }
 })();
 
 function posLogout() {
@@ -3446,25 +3613,24 @@ function posLogout() {
 }
 
 function isManagerId(id) {
-    return MANAGERS.some(m => m.id === id);
+    const p = personById(id);
+    return p ? normalizeRole(p.role) === 'manager' : MANAGERS.some(m => m.id === id);
 }
 
 function isAdminId(id) {
-    return ADMINS.some(a => a.id === id);
+    const p = personById(id);
+    return p ? normalizeRole(p.role) === 'admin' : ADMINS.some(a => a.id === id);
 }
 
 function roleOf(id) {
+    if (isControlId(id)) return 'control';
+    const p = personById(id);
+    if (p && p.role) return normalizeRole(p.role);
     return isAdminId(id) ? 'admin' : isManagerId(id) ? 'manager' : 'cashier';
 }
 
-/* ទំព័រដើមរបស់តួនាទីនីមួយៗ (ពី src/) */
-const ROLE_HOME = {
-    admin: 'admin/dashboard/dashboard.html',
-    manager: 'manager/dashboard/dashboard.html',
-    cashier: 'cashier/terminal/pos-terminal.html'
-};
-/* ទំព័រដំបូងបន្ទាប់ពីចូលប្រើ៖ ផ្ទាំងកម្មវិធី · អ្នកប្រើជ្រើសកម្មវិធីខ្លួនឯង (គិតលុយ ស្តុក ដឹកជញ្ជូន…)
-   ROLE_HOME នៅតែជាកម្មវិធីចម្បងរបស់តួនាទីនីមួយៗ */
+/* ផ្ទាំងកម្មវិធី (ជម្រើសបន្ថែមនៅរបារខាងលើសម្រាប់តួនាទីដែលប្រើម៉ូឌុលច្រើន)
+   បន្ទាប់ពីចូលប្រើ ប្រព័ន្ធបញ្ជូនទៅផ្ទាំងដើមរបស់តួនាទីនីមួយៗដោយផ្ទាល់ (ROLE_HOME / roleHomeOf) */
 const APP_HOME = 'apps/home/home.html';
 
 /* ===== កាលវិភាគវេន =====
@@ -3738,31 +3904,25 @@ const ME_CASHIER = SESSION ? SESSION.userId : 'CAS-01';
 const ME_MANAGER = SESSION && (isManagerId(SESSION.userId) || isAdminId(SESSION.userId)) ? SESSION.userId : 'MGR-01';
 const MY_REGISTER = resolveRegister(ME_CASHIER);
 
-/* ការពារទំព័រ៖ ទំព័រអ្នកគិតលុយ = អ្នកគិតលុយ ឬអ្នកគ្រប់គ្រង (ម្ចាស់ហាងមិនឈរបញ្ជរ)
-   ទំព័រអ្នកគ្រប់គ្រង = អ្នកគ្រប់គ្រង ឬម្ចាស់ហាង · ទំព័រម្ចាស់ហាង = ម្ចាស់ហាងប៉ុណ្ណោះ */
+/* ការពារទំព័រតាមតួនាទី (ROLE_REGISTRY)៖
+   មិនទាន់ចូលប្រើ → ទំព័រចូលប្រើ BMS · ចូលប្រើរួច តែគ្មានសិទ្ធិលើទំព័រនេះ → បញ្ជូនទៅផ្ទាំងដើមនៃតួនាទីខ្លួន */
 (function guardPage() {
     const path = location.pathname;
-    const area = path.includes('/cashier/') ? 'cashier' : path.includes('/manager/') ? 'manager' : path.includes('/admin/') ? 'admin' : path.includes('/control/') ? 'control' : '';
-    if (!area) return;
-    // អ្នកគ្រប់គ្រងប្រព័ន្ធចូលបានតែ control/* · អ្នកផ្សេងចូល control/* មិនបាន
-    if (SESSION && SESSION.control) {
-        if (area !== 'control') location.replace('../../control/dashboard/dashboard.html');
+    const area = pathAreaOf(path);
+    if (!area || area === 'online' || area === 'delivery') return; // ops/* ពិនិត្យក្នុង opsSharedPage()
+    if (!SESSION) {
+        location.replace(`../../index.html?next=${encodeURIComponent(path.split('/').slice(-3).join('/'))}`);
         return;
     }
-    // ច្រកអ្នកគ្រប់គ្រងប្រព័ន្ធ៖ ចូលនៅទំព័រចូលទូទៅ (មិនមែនបញ្ជរ) · ហាងចូលទីនេះមិនបាន
-    if (area === 'control') {
-        location.replace(SESSION ? `../../${APP_HOME}` : `../../index.html?next=${encodeURIComponent(path.split('/').slice(-3).join('/'))}`);
+    const role = SESSION.control ? 'control' : roleOf(SESSION.userId);
+    if (!roleCanAccessPath(role, path)) {
+        location.replace(`../../${roleHomeOf(role)}`);
         return;
     }
-    const role = SESSION ? roleOf(SESSION.userId) : '';
-    if (area === 'cashier' && role === 'admin' && !path.includes('/display/')) {
-        location.replace(`../../${APP_HOME}`);
-        return;
+    // ហាងថ្មីដែលមិនទាន់រៀបចំ៖ ម្ចាស់អាជីវកម្មទៅជំនួយការរៀបចំមុន
+    if (area === 'admin' && !path.includes('/setup/') && !shopSetup(CURRENT_SHOP_ID).done && !setupLater()) {
+        location.replace('../../admin/setup/setup.html');
     }
-    const ok = area === 'cashier' ? !!SESSION : area === 'manager' ? role === 'manager' || role === 'admin' : role === 'admin';
-    if (!ok) location.replace(`../../index.html?next=${encodeURIComponent(path.split('/').slice(-3).join('/'))}`);
-    // ហាងថ្មីដែលមិនទាន់រៀបចំ៖ ម្ចាស់ហាងទៅជំនួយការរៀបចំមុន
-    else if (area === 'admin' && !path.includes('/setup/') && !shopSetup(CURRENT_SHOP_ID).done && !setupLater()) location.replace('../../admin/setup/setup.html');
 })();
 
 
