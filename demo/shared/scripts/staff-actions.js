@@ -314,24 +314,6 @@ async function deactivate(id) {
     else showToast(`បានផ្អាកគណនី ${p.name}`);
 }
 
-/* ដែនកំណត់កញ្ចប់ (shopLimits)៖ បុគ្គលិកសកម្មរបស់ហាងមិនអាចលើសចំនួនដែលកញ្ចប់អនុញ្ញាត
-   loadStaff() = សមាជិកនៃហាងដែលកំពុងប្រើ (data.js) */
-function shopStaffCount() {
-    return loadStaff().filter(p => p.active).length;
-}
-
-async function staffLimitReached() {
-    const limit = shopLimits(CURRENT_SHOP_ID).staff;
-    const n = shopStaffCount();
-    if (n < limit) return false;
-    const sub = shopSubscription(CURRENT_SHOP_ID) || {};
-    await showCustomConfirm({
-        title: 'លើសដែនកំណត់កញ្ចប់', confirmText: 'យល់ព្រម', hideCancel: true,
-        message: `កញ្ចប់${sub.planName || ''} អនុញ្ញាតបុគ្គលិក ${limit} នាក់ ហើយហាងមាន ${n} នាក់សកម្មរួចហើយ។ ផ្អាកគណនីដែលលែងប្រើ ឬទាក់ទង DIGITECHKH ដើម្បីប្តូរកញ្ចប់។`
-    });
-    return true;
-}
-
 /* សាខារបស់បុគ្គលិក (ម្ចាស់ហាងជាកម្មសិទ្ធិគ្រប់សាខា) */
 function staffBranchText(p) {
     if (p.role === 'admin') return 'គ្រប់សាខា';
@@ -358,7 +340,6 @@ async function changeBranch(id) {
 
 async function reactivate(id) {
     const p = findStaff(id);
-    if (await staffLimitReached()) return;
     const ok = await showCustomConfirm({ title: `បើកគណនី ${p.name} វិញ?`, message: 'គាត់អាចចូលប្រើដោយលេខសម្ងាត់ចាស់', confirmText: 'បើកវិញ', type: 'success' });
     if (!ok) return;
     const pin = posRead('pos_pins', {})[id] || p.pin;

@@ -80,8 +80,8 @@
 
         const SHOP_ID = CURRENT_SHOP_ID;
         const shop = shopById(SHOP_ID);
-        const sub = shopSubscription(SHOP_ID) || {};
-        const LIMITS = shopLimits(SHOP_ID);
+        // ចំនួនបញ្ជរអតិបរមាក្នុងការរៀបចំលើកដំបូង (បន្ថែមបាននៅទំព័រសាខាពេលក្រោយ)
+        const LIMITS = { registers: 20 };
         const HOUR_TEMPLATES = {
             day: [{ code: 'A', name: 'វេនព្រឹក', start: '07:00', end: '14:00' }, { code: 'B', name: 'វេនរសៀល', start: '14:00', end: '21:00' }],
             long: [{ code: 'A', name: 'វេនព្រឹក', start: '06:00', end: '14:00' }, { code: 'B', name: 'វេនរសៀល', start: '14:00', end: '22:00' }],
@@ -232,7 +232,7 @@
                             <span class="w-14 text-center text-[20px] font-semibold text-slate-900 sm-figure">${n}</span>
                             <button type="button" onclick="v.registers = Math.min(${LIMITS.registers}, ${n} + 1); render()" ${n >= LIMITS.registers ? 'disabled' : ''} aria-label="បន្ថែម" class="w-12 h-12 text-slate-600 hover:bg-slate-50 disabled:opacity-30"><i class="fas fa-plus"></i></button>
                         </div>
-                        <p class="sm-td-sub text-slate-500">កញ្ចប់${escapeText(sub.planName || '')} អនុញ្ញាត <span class="sm-figure">${LIMITS.registers}</span> បញ្ជរ${n >= LIMITS.registers ? ' · ត្រូវការច្រើនជាងនេះ ទាក់ទង DIGITECHKH ដើម្បីប្តូរកញ្ចប់' : ''}</p>
+                        <p class="sm-td-sub text-slate-500">អាចបន្ថែម ឬដកបញ្ជរនៅទំព័រសាខាពេលក្រោយ</p>
                     </div>
                 </div>
                 <div class="mt-6">

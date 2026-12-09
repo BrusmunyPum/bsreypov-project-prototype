@@ -87,9 +87,8 @@
         const EDIT_ID = new URLSearchParams(location.search).get('id');
         const list = shopBranches();
         const editing = EDIT_ID ? list.find(b => b.id === EDIT_ID) : null;
-        const lim = shopLimits(CURRENT_SHOP_ID);
-        const usedElsewhere = list.filter(b => !editing || b.id !== editing.id).reduce((n, b) => n + (Number(b.registers) || 1), 0);
-        const maxRegs = Math.max(1, lim.registers - usedElsewhere);
+        // ចំនួនបញ្ជរអតិបរមាក្នុងមួយសាខា (គ្មានដែនកំណត់សាខា ឬបញ្ជរសរុបទេ)
+        const maxRegs = 20;
         // បញ្ជរដែលមានឧបករណ៍ចុះឈ្មោះ មិនអាចដកចេញបាន
         const minRegs = editing ? Math.max(1, ...deviceList().filter(d => d.shopId === CURRENT_SHOP_ID && (d.branchId || 'BR-01') === editing.id)
             .map(d => branchRegisters(editing.id).indexOf(d.register) + 1)) : 1;
@@ -102,7 +101,7 @@
             document.getElementById('minus').disabled = regs <= minRegs;
             document.getElementById('plus').disabled = regs >= maxRegs;
             document.getElementById('regsNote').textContent = regs >= maxRegs
-                ? `កញ្ចប់អនុញ្ញាត ${lim.registers} បញ្ជរសរុប · ត្រូវការច្រើនជាងនេះ ទាក់ទង DIGITECHKH`
+                ? `អាចមានរហូតដល់ ${maxRegs} បញ្ជរក្នុងមួយសាខា`
                 : regs <= minRegs && editing && minRegs > 1 ? 'បញ្ជរខាងក្រោយមានឧបករណ៍ចុះឈ្មោះ · ដកឧបករណ៍ចេញជាមុន' : `អាចមានរហូតដល់ ${maxRegs} បញ្ជរ`;
         }
 
@@ -120,7 +119,6 @@
                 markRecordViewed(editing.id);
                 flashToast(`បានរក្សាទុក ${name}`);
             } else {
-                if (list.length >= lim.branches) { showToast('ដល់ដែនកំណត់កញ្ចប់', 'error'); return false; }
                 const id = `BR-${String(Math.max(0, ...list.map(b => Number(b.id.split('-')[1]) || 0)) + 1).padStart(2, '0')}`;
                 saveBranches(list.concat([{ id, name, address, phone, registers: regs, createdAt: isoLocal(new Date()) }]));
                 adminLog('settings', `បន្ថែមសាខា ${name} · ${regs} បញ្ជរ`);
@@ -133,7 +131,6 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             if (EDIT_ID && !editing) { location.replace('branches.html'); return; }
-            if (!editing && list.length >= lim.branches) { flashToast('ដល់ដែនកំណត់សាខារបស់កញ្ចប់'); location.replace('branches.html'); return; }
             if (editing) {
                 setPortalTitle(`កែ ${editing.name}`);
                 ['name', 'address', 'phone'].forEach(k => { document.getElementById(k).value = editing[k] || ''; });

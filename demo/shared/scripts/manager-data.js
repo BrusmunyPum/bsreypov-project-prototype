@@ -1460,17 +1460,6 @@ function portalNotifications() {
         note: `${t.lines.length} មុខ · ${t.lines.reduce((n, l) => n + l.qty, 0)} ឯកតា · រាប់ហើយបញ្ជាក់ការទទួល`,
         time: fmtTime(t.sentAt), href: `${root}/manager/stock-transfer/view-transfer.html?id=${t.id}`
     }));
-    // ការជាវរបស់ហាង (ម្ចាស់ហាងតែប៉ុណ្ណោះ)៖ ជិតផុតកំណត់ · ហួសកំណត់ · បង់តាមរយៈ DIGITECHKH
-    if (document.body.id === 'adminPortal' && typeof shopSubscription === 'function') {
-        const sub = shopSubscription(CURRENT_SHOP_ID);
-        const st = subscriptionStatus(sub);
-        const left = sub ? daysUntil(sub.endsOn) : 99;
-        if (st === 'overdue') list.push({ icon: 'mdi:store-alert-outline', tone: 'danger', title: `ការជាវហួសកំណត់ ${-left} ថ្ងៃ`,
-            note: `ហាងនឹងចូលប្រើមិនបានក្នុង ${SUB_GRACE_DAYS + left} ថ្ងៃ · សូមបង់ប្រាក់ទៅ DIGITECHKH`, href: `${root}/admin/subscription/subscription.html` });
-        else if (st === 'expiring') list.push({ icon: 'mdi:calendar-clock', tone: 'warning',
-            title: `ការជាវផុតកំណត់ក្នុង ${left} ថ្ងៃ`,
-            note: 'បង់ប្រាក់ដើម្បីបន្ត · មើលវិធីបង់', time: fmtDate(sub.endsOn), href: `${root}/admin/subscription/subscription.html` });
-    }
     pendingApprovals().slice(0, 4).forEach(a => list.push({
         icon: 'mdi:shield-alert-outline', tone: 'warning',
         title: `${APPROVAL_TYPE[a.type].label} · ${fmtUSD(a.amount)}`,

@@ -115,27 +115,7 @@ const PORTAL_CONFIGS = {
             { id: 'products', label: 'ទំនិញ និងតម្លៃ', icon: 'mdi:tag-outline', href: 'admin/products/products.html' },
             { id: 'discounts', label: 'ការបញ្ចុះតម្លៃ', icon: 'mdi:sale-outline', href: 'admin/discounts/discounts.html', badgeFn: 'pendingMarkdownCount', badgeTone: 'amber' },
             { id: 'settings', label: 'ច្បាប់ និងការកំណត់', icon: 'mdi:tune-variant', href: 'admin/settings/settings.html' },
-            { id: 'subscription', label: 'ការជាវ និងការបង់ប្រាក់', icon: 'mdi:card-account-details-outline', href: 'admin/subscription/subscription.html' },
             { group: 'ត្រួតពិនិត្យ', id: 'audit', label: 'កំណត់ហេតុសវនកម្ម', icon: 'mdi:clipboard-text-clock-outline', href: 'admin/audit/audit.html' }
-        ]
-    },
-    /* អ្នកគ្រប់គ្រងប្រព័ន្ធ (ក្រុម DIGITECHKH · pos_control) — ហាងដែលជាវ កញ្ចប់ និងការបង់ប្រាក់
-       badgeFn ស្ថិតក្នុង control-data.js */
-    controlPortal: {
-        sidebarV2: true,
-        title: 'អ្នកគ្រប់គ្រងប្រព័ន្ធ',
-        roleName: 'អ្នកគ្រប់គ្រងប្រព័ន្ធ',
-        roleIcon: 'mdi:server-network',
-        userInitials: 'សវ',
-        userName: 'ស៊ាន វិចិត្រ',
-        userRole: 'អ្នកគ្រប់គ្រងប្រព័ន្ធ',
-        policyNote: 'គ្រប់គ្រងហាងដែលជាវ កញ្ចប់ និងការបង់ប្រាក់ · មិនឃើញការលក់ ថ្លៃដើម ឬបុគ្គលិករបស់ហាង · ការចូលមើលដើម្បីជួយត្រូវមានមូលហេតុ ហើយម្ចាស់ហាងឃើញក្នុងកំណត់ហេតុរបស់ខ្លួន។',
-        nav: [
-            { group: 'ទិដ្ឋភាពរួម', id: 'dashboard', label: 'ផ្ទាំងគ្រប់គ្រង', icon: 'mdi:view-dashboard-outline', href: 'control/dashboard/dashboard.html', badgeFn: 'ctlRequestCount', badgeTone: 'amber' },
-            { group: 'អតិថិជន', id: 'companies', label: 'ហាងដែលជាវ', icon: 'mdi:storefront-outline', href: 'control/companies/companies.html', badgeFn: 'ctlAttentionCount', badgeTone: 'amber' },
-            { id: 'billing', label: 'ការបង់ប្រាក់', icon: 'mdi:receipt-text-outline', href: 'control/billing/billing.html', badgeFn: 'ctlDueCount', badgeTone: 'amber' },
-            { id: 'plans', label: 'កញ្ចប់ និងតម្លៃ', icon: 'mdi:package-variant', href: 'control/plans/plans.html' },
-            { group: 'ត្រួតពិនិត្យ', id: 'audit', label: 'កំណត់ហេតុ', icon: 'mdi:clipboard-text-clock-outline', href: 'control/audit/audit.html' }
         ]
     },
     deliveryPortal: {
@@ -270,7 +250,6 @@ function sessionPortalConfig(cfg, portalId) {
     const session = posSession();
     const person = session && personById(session.userId);
     if (!person) return cfg;
-    if (session.control) return Object.assign({}, cfg, { userId: person.id, userInitials: person.initials, userName: person.name, userRole: 'អ្នកគ្រប់គ្រងប្រព័ន្ធ', views: [] });
     const role = roleOf(person.id);
     const label = (typeof ROLE_NAME !== 'undefined' && ROLE_NAME[role]) || cfg.roleName || 'បុគ្គលិក';
     const out = Object.assign({}, cfg, {
@@ -291,7 +270,7 @@ function sessionPortalConfig(cfg, portalId) {
 /* កំណត់ច្រករបារចំហៀងតាមតួនាទីអ្នកចូលប្រើ៖ តួនាទីឯកទេស (Sales · Purchaser · Finance · Delivery · Storekeeper) ប្រើរបារចំហៀងផ្ទាល់របស់ខ្លួនគ្រប់ទំព័រ */
 function effectivePortalId() {
     const raw = (document.body && (document.body.dataset.portal || document.body.id)) || 'smPortal';
-    if (typeof SESSION !== 'undefined' && SESSION && !SESSION.control && typeof roleOf === 'function' && typeof roleConfig === 'function') {
+    if (typeof SESSION !== 'undefined' && SESSION && typeof roleOf === 'function' && typeof roleConfig === 'function') {
         const role = roleOf(SESSION.userId);
         if (!['admin', 'manager', 'cashier'].includes(role)) {
             const p = roleConfig(role).portal;
@@ -395,7 +374,6 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
         adminPortal: 'ម្ចាស់អាជីវកម្ម',
         managerPortal: 'អ្នកគ្រប់គ្រង',
         posPortal: 'ប្រព័ន្ធគិតលុយ (POS)',
-        controlPortal: 'អ្នកគ្រប់គ្រងប្រព័ន្ធ',
         salesPortal: 'ផ្ទាំងការលក់',
         purchaserPortal: 'ផ្ទាំងបញ្ជាទិញ',
         financePortal: 'ផ្ទាំងហិរញ្ញវត្ថុ',
@@ -404,7 +382,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
     }[portalId] || cfg.title;
     const canSwitch = (cfg.views || []).length > 1;
     // ចំណុចពណ៌ទិដ្ឋភាព៖ សម្គាល់ទិដ្ឋភាពនីមួយៗ (របារចំហៀងខ្លួនឯងនៅតែអព្យាក្រឹត)
-    const viewOf = { adminPortal: 'admin', managerPortal: 'manager', posPortal: 'cashier', controlPortal: 'control', salesPortal: 'manager', purchaserPortal: 'manager', financePortal: 'admin', deliveryPortal: 'manager', stockPortal: 'manager' };
+    const viewOf = { adminPortal: 'admin', managerPortal: 'manager', posPortal: 'cashier', salesPortal: 'manager', purchaserPortal: 'manager', financePortal: 'admin', deliveryPortal: 'manager', stockPortal: 'manager' };
     const dot = id => `<span class="sb-view-dot view-${id}" aria-hidden="true"></span>`;
     const menuItem = (icon, label, attrs, tone) => `<button type="button" ${attrs}
         class="sb-menu-item w-full flex items-center gap-3 px-3 py-2 rounded-md text-left ${tone || ''}">
@@ -416,11 +394,11 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
                 <button type="button" data-sb-menu onclick="if(${canSwitch}){openSidebarMenu(this, 'sbRoleMenu', 'down');}" aria-haspopup="${canSwitch ? 'menu' : 'false'}" aria-expanded="false"
                     class="sb-switcher relative -mx-2 px-2 py-1.5 flex-1 min-w-0 flex items-center gap-3 rounded-lg text-left transition-colors cursor-pointer" aria-label="${canSwitch ? `ប្តូរទិដ្ឋភាព · ឥឡូវ ${roleLabel}` : roleLabel}">
                     <span class="sb-logo w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <img src="${portalId === 'controlPortal' || typeof shopLogoSrc !== 'function' ? `${sharedRoot}/assets/logo-mark-transparent.png` : shopLogoSrc(MERCHANT, roleRoot)}" alt="" class="w-5 h-5 object-contain rounded">
+                        <img src="${typeof shopLogoSrc !== 'function' ? `${sharedRoot}/assets/logo-mark-transparent.png` : shopLogoSrc(MERCHANT, roleRoot)}" alt="" class="w-5 h-5 object-contain rounded">
                     </span>
                     <span class="min-w-0 flex-1 sb-brand-text">
-                        <span class="block text-[15px] font-semibold sb-strong leading-tight truncate">${portalId === 'controlPortal' ? 'DIGITECHKH' : typeof MERCHANT !== 'undefined' ? MERCHANT.nameKh : ''}</span>
-                        <span class="flex items-center gap-1.5 sb-sub sb-view truncate">${dot(viewOf[portalId] || 'cashier')}${roleLabel}${portalId !== 'controlPortal' && typeof shopBranches === 'function' && shopBranches().length > 1 ? ` · ${escapeText(MERCHANT.branch)}` : ''}</span>
+                        <span class="block text-[15px] font-semibold sb-strong leading-tight truncate">${typeof MERCHANT !== 'undefined' ? MERCHANT.nameKh : ''}</span>
+                        <span class="flex items-center gap-1.5 sb-sub sb-view truncate">${dot(viewOf[portalId] || 'cashier')}${roleLabel}${typeof shopBranches === 'function' && shopBranches().length > 1 ? ` · ${escapeText(MERCHANT.branch)}` : ''}</span>
                     </span>
                     ${canSwitch ? '<iconify-icon icon="mdi:unfold-more-horizontal" class="text-lg sb-muted flex-shrink-0"></iconify-icon>' : ''}
                 </button>
@@ -461,11 +439,11 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
                     <span class="min-w-0"><span class="block text-[14.5px] font-medium sb-strong truncate">${cfg.userName}</span><span class="block sb-sub text-[12px] mt-0.5">${cfg.userRole}</span></span>
                 </div>
                 <div class="sb-divider h-px my-1"></div>
-                ${typeof SESSION !== 'undefined' && SESSION && !SESSION.control && (typeof roleConfig !== 'function' || roleConfig(roleOf(SESSION.userId)).multiApp) ? menuItem('mdi:apps', 'ផ្ទាំងកម្មវិធី BMS', `onclick="location.href='${roleRoot}/apps/home/home.html'"`) : ''}
+                ${typeof SESSION !== 'undefined' && SESSION && (typeof roleConfig !== 'function' || roleConfig(roleOf(SESSION.userId)).multiApp) ? menuItem('mdi:apps', 'ផ្ទាំងកម្មវិធី BMS', `onclick="location.href='${roleRoot}/apps/home/home.html'"`) : ''}
                 ${(cfg.views || []).filter(v => !v.current).map(v => menuItem(v.icon, `ប្តូរទៅ${v.label}`, `onclick="location.href='${roleRoot}/${v.href}'"`)).join('')}
-                ${typeof SESSION !== 'undefined' && SESSION && !SESSION.control && typeof shopBranches === 'function' && shopBranches().length > 1 && (typeof roleConfig === 'function' ? roleConfig(roleOf(SESSION.userId)).allBranches : roleOf(SESSION.userId) === 'admin')
+                ${typeof SESSION !== 'undefined' && SESSION && typeof shopBranches === 'function' && shopBranches().length > 1 && (typeof roleConfig === 'function' ? roleConfig(roleOf(SESSION.userId)).allBranches : roleOf(SESSION.userId) === 'admin')
                     ? menuItem('mdi:source-branch', `ប្តូរសាខា · ${escapeText(MERCHANT.branch)}`, `onclick="location.href='${roleRoot}/index.html?branch=1'"`) : ''}
-                ${portalId !== 'controlPortal' ? menuItem('mdi:lifebuoy', 'ជំនួយ និងទំនាក់ទំនង', 'onclick="closeSidebarMenus(); showSupportInfo()"') : ''}
+                ${menuItem('mdi:lifebuoy', 'ជំនួយ និងទំនាក់ទំនង', 'onclick="closeSidebarMenus(); showSupportInfo()"')}
                 ${menuItem('mdi:theme-light-dark', 'ទម្រង់ភ្លឺ ឬងងឹត', 'onclick="toggleDarkMode(); closeSidebarMenus()"')}
                 ${menuItem('mdi:shield-check-outline', 'គោលការណ៍សិទ្ធិ', "onclick=\"document.getElementById('sbPolicyBody').classList.toggle('hidden')\"")}
                 <p id="sbPolicyBody" class="hidden mx-3 mb-1.5 mt-0.5 sb-sub leading-relaxed">${cfg.policyNote}</p>
@@ -655,7 +633,7 @@ function markPortalNotificationsRead() {
 /* ប៊ូតុងផ្ទាំងកម្មវិធី៖ ត្រឡប់ទៅជ្រើសកម្មវិធីផ្សេង (គិតលុយ ស្តុក ដឹកជញ្ជូន…) ពីគ្រប់ទំព័រ
    tone 'dark' សម្រាប់របារខ្មៅនៃផ្ទាំងគិតលុយ និងការបើកវេន */
 function appsButtonHtml(tone) {
-    if (typeof SESSION === 'undefined' || !SESSION || SESSION.control) return '';
+    if (typeof SESSION === 'undefined' || !SESSION) return '';
     if (typeof roleConfig === 'function' && !roleConfig(roleOf(SESSION.userId)).multiApp) return '';
     const cls = tone === 'dark'
         ? 'pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10'
@@ -807,11 +785,11 @@ function renderPortalSidebar() {
 function showSupportInfo() {
     showCustomConfirm({
         title: 'ជំនួយ និងទំនាក់ទំនង',
-        message: `ក្រុម DIGITECHKH ជួយអ្នកដំឡើង រៀនប្រើ និងដោះស្រាយបញ្ហា<br><br>
+        message: `សេវាថែទាំប្រព័ន្ធ (ប្រចាំខែ ឬប្រចាំឆ្នាំ)៖ ក្រុម DIGITECHKH ជួសជុលបញ្ហា ធ្វើបច្ចុប្បន្នភាព និងជួយបុគ្គលិករៀនប្រើ<br><br>
             <span class="block">ទូរស័ព្ទ៖ <b class="sm-figure">010 888 777</b></span>
             <span class="block">តេឡេក្រាម៖ <b>@digitechkh_pos</b></span>
             <span class="block">ម៉ោង៖ ថ្ងៃច័ន្ទ ដល់ថ្ងៃសៅរ៍ <span class="sm-figure">08:00–20:00</span></span>
-            <span class="block mt-2">ពេលទាក់ទង សូមប្រាប់ឈ្មោះហាង និងរៀបរាប់បញ្ហា។ ក្រុមការងារអាចចូលមើលដើម្បីជួយ បន្ទាប់ពីអ្នកយល់ព្រម ហើយការចូលមើលនីមួយៗលេចក្នុងកំណត់ហេតុសវនកម្មរបស់អ្នក។</span>`,
+            <span class="block mt-2">ពេលទាក់ទង សូមប្រាប់ឈ្មោះហាង សាខា និងរៀបរាប់បញ្ហា។</span>`,
         confirmText: 'យល់ព្រម',
         hideCancel: true
     });

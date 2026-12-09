@@ -864,8 +864,8 @@ function opsCloseBadge() { return opsBranchCfg().stock === 'recipeDaily' && !ops
 /* ទំព័ររួម ops/* (ការកម្មង់អនឡាញ ដឹកជញ្ជូន)៖ ពិនិត្យសិទ្ធិតាម ROLE_REGISTRY · របារចំហៀងតាមតួនាទីអ្នកចូល */
 (function opsSharedPage() {
     if (!/\/ops\//.test(location.pathname)) return;
-    if (typeof SESSION === 'undefined' || !SESSION || SESSION.control) {
-        location.replace(SESSION && SESSION.control ? '../../control/dashboard/dashboard.html' : `../../index.html?next=${encodeURIComponent(location.pathname.split('/').slice(-3).join('/'))}`);
+    if (typeof SESSION === 'undefined' || !SESSION) {
+        location.replace(`../../index.html?next=${encodeURIComponent(location.pathname.split('/').slice(-3).join('/'))}`);
         return;
     }
     const role = roleOf(SESSION.userId);

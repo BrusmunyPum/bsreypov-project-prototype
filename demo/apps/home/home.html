@@ -121,7 +121,7 @@
     <script>
         /* ផ្ទុកទិន្នន័យតាមតួនាទី (ដូច ops/*)៖ អ្នកគិតលុយមិនផ្ទុកទិន្នន័យអ្នកគ្រប់គ្រង ឬថ្លៃដើមរបស់ម្ចាស់ហាងទេ */
         (function loadRoleData() {
-            if (!SESSION || SESSION.control) return;
+            if (!SESSION) return;
             const role = roleOf(SESSION.userId);
             if (['manager', 'admin', 'sales', 'purchaser', 'finance', 'storekeeper'].includes(role)) document.write('<script src="../../shared/scripts/manager-data.js"><' + '/script>');
             if (['admin', 'finance'].includes(role)) document.write('<script src="../../shared/scripts/admin-data.js"><' + '/script>');
@@ -134,7 +134,6 @@
            ប្រព័ន្ធមួយមានកម្មវិធីច្រើន៖ លក់នៅបញ្ជរ ភោជនីយដ្ឋាន អនឡាញ ដឹកជញ្ជូន ស្តុក លក់ដុំ និងការគ្រប់គ្រងអាជីវកម្ម
            អ្នកប្រើម្នាក់ៗជ្រើសកម្មវិធីដែលចង់ប្រើ · ឃើញតែកម្មវិធីដែលតួនាទីអនុញ្ញាត ហើយសាខាបានបើក */
         if (!SESSION) location.replace('../../index.html');
-        else if (SESSION.control) location.replace('../../control/dashboard/dashboard.html');
         else if (roleOf(SESSION.userId) === 'admin' && !shopSetup(CURRENT_SHOP_ID).done && !setupLater()) location.replace('../../admin/setup/setup.html');
 
         const ROLE = SESSION ? roleOf(SESSION.userId) : 'cashier';
@@ -202,7 +201,6 @@
             { sec: 'business', id: 'telegram', label: 'Telegram', icon: 'mdi:send-circle-outline', c: '#0284c7', href: 'admin/telegram/telegram.html', roles: OWNER, kw: 'telegram bot' },
             { sec: 'business', id: 'settings', label: 'ច្បាប់ និងការកំណត់', icon: 'mdi:tune-variant', c: '#404040', href: 'admin/settings/settings.html', roles: OWNER, kw: 'settings' },
             { sec: 'business', id: 'mgr-settings', label: 'ការកំណត់សាខា', icon: 'mdi:cog-outline', c: '#404040', href: 'manager/settings/settings.html', roles: ['manager'], kw: 'settings' },
-            { sec: 'business', id: 'subscription', label: 'ការជាវ និងការបង់ប្រាក់', icon: 'mdi:card-account-details-outline', c: '#92400e', href: 'admin/subscription/subscription.html', roles: OWNER, kw: 'subscription plan' },
             { sec: 'business', id: 'audit', label: 'កំណត់ហេតុសវនកម្ម', icon: 'mdi:clipboard-text-clock-outline', c: '#374151', href: 'admin/audit/audit.html', roles: ['admin', 'finance'], kw: 'audit log' }
         ];
 
@@ -353,7 +351,7 @@
             }
         });
 
-        if (SESSION && !SESSION.control) {
+        if (SESSION) {
             renderTop();
             renderFeatures();
             renderApps();

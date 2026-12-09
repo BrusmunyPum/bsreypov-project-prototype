@@ -138,7 +138,6 @@ const POS_KEYS = {
 const ACTIVE_SHOP_ID = (() => {
     try {
         const s = JSON.parse(localStorage.getItem('pos_session') || 'null');
-        if (s && s.control) return 'SHOP-01';
         if (s && s.shopId) return s.shopId;
         const id = JSON.parse(localStorage.getItem('pos_device') || 'null');
         const dev = (JSON.parse(localStorage.getItem('pos_devices') || '[]') || []).find(d => d.id === id);
@@ -158,7 +157,6 @@ const ACTIVE_BRANCH_ID = (() => {
         const q = new URLSearchParams(location.search).get('summaryBranch');
         if (q && /\/admin\/branches\/branch-summary\.html$/.test(location.pathname)) return q;
         const s = JSON.parse(localStorage.getItem('pos_session') || 'null');
-        if (s && s.control) return 'BR-01';
         if (s && s.branchId) return s.branchId;
         const id = JSON.parse(localStorage.getItem('pos_device') || 'null');
         const dev = (JSON.parse(localStorage.getItem('pos_devices') || '[]') || []).find(d => d.id === id);
@@ -181,7 +179,7 @@ const GLOBAL_KEYS = ['pos_session', 'pos_devices', 'pos_device', 'pos_bms_login_
     'pos_staff', 'pos_pins', 'pos_passwords', 'pos_shop_profile', 'pos_shop_setup', 'pos_shops'];
 
 function storeKey(key, branchId, shopId) {
-    if (!key.startsWith('pos_') || key.startsWith('pos_ctl_') || GLOBAL_KEYS.includes(key)) return key;
+    if (!key.startsWith('pos_') || GLOBAL_KEYS.includes(key)) return key;
     const shop = shopId || ACTIVE_SHOP_ID;
     const b = branchId || ACTIVE_BRANCH_ID;
     return key + (shop === 'SHOP-01' ? '' : `@${shop}`) + (BRANCH_KEYS.includes(key) && b !== 'BR-01' ? `#${b}` : '');
@@ -293,11 +291,6 @@ const SHOPS = [
     { id: 'SHOP-02', nameKh: 'ភោជនីយដ្ឋាន និងកាហ្វេ សុគន្ធា', name: 'SOKUNTHEA RESTAURANT', branch: 'សាខាបឹងកេងកង ភ្នំពេញ', tin: 'K001-907654321', phone: '023 777 666', account: 'sokuntheacoffee@aclb', city: 'PHNOM PENH' }
 ];
 
-/* ហាងដែលអ្នកគ្រប់គ្រងប្រព័ន្ធបង្កើត (control-data.js ctlCreateCompany → pos_shops) */
-(function addCreatedShops() {
-    (posRead('pos_shops', []) || []).forEach(sh => { if (!SHOPS.some(x => x.id === sh.id)) SHOPS.push(Object.assign({}, sh)); });
-})();
-
 function shopById(id) {
     return SHOPS.find(s => s.id === id) || null;
 }
@@ -399,13 +392,7 @@ function setupLater() {
     try { return sessionStorage.getItem('pos_setup_later') === '1'; } catch (e) { return false; }
 }
 
-/* ===== ការជាវរបស់ហាង =====
-   DIGITECHKH គ្រប់គ្រងការជាវនៅច្រកអ្នកគ្រប់គ្រងប្រព័ន្ធ (control/* · control-data.js) ហើយសរសេរស្ថានភាពទៅ pos_ctl_status។
-   ទំព័រហាងអានតែស្ថានភាពហាងខ្លួនឯង៖ ផ្អាក ឬផុតកំណត់ = ចូលប្រើមិនបាន · ជិតផុតកំណត់ = ម្ចាស់ហាងឃើញការជូនដំណឹង
-   ហួសកំណត់បង់ = នៅប្រើបាន SUB_GRACE_DAYS ថ្ងៃទៀត មុនផុតកំណត់ (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេបដិសេធ) */
-const SUB_GRACE_DAYS = 7;
-const SUB_WARN_DAYS = 7;
-
+/* ថ្ងៃខែ៖ បន្ថែមថ្ងៃ (YYYY-MM-DD) · ចំនួនថ្ងៃរហូតដល់កាលបរិច្ឆេទ */
 function addDaysIso(n, from) {
     const d = from ? new Date(from + 'T12:00') : new Date();
     d.setDate(d.getDate() + n);
@@ -416,137 +403,47 @@ function daysUntil(dateStr) {
     return Math.round((new Date(dateStr + 'T12:00') - new Date(isoDate(new Date()) + 'T12:00')) / 86400000);
 }
 
-/* limits = ដែនកំណត់កញ្ចប់ដែលហាងត្រូវដឹង (ច្រកអ្នកគ្រប់គ្រងប្រព័ន្ធសរសេរជាមួយស្ថានភាព) */
-const DEFAULT_SHOP_SUBS = {
-    'SHOP-01': { plan: 'multi', planName: 'ច្រើនសាខា', cycle: 'month', endsOn: addDaysIso(23), suspended: false, limits: { registers: 10, staff: 50, branches: 3 } },
-    'SHOP-02': { plan: 'standard', planName: 'ស្តង់ដារ', cycle: 'month', endsOn: addDaysIso(12), suspended: false, limits: { registers: 3, staff: 15, branches: 1 } }
-};
-
-function shopLimits(shopId) {
-    const sub = shopSubscription(shopId);
-    return (sub && sub.limits) || { registers: 3, staff: 99, branches: 1 };
-}
-
-function shopSubscription(shopId) {
-    return (posRead('pos_ctl_status', {}) || {})[shopId] || DEFAULT_SHOP_SUBS[shopId] || null;
-}
-
-/* active · expiring (ជិតផុត) · overdue (ផុតហើយ តែក្នុងរយៈពេលអនុគ្រោះ) · expired · suspended · គ្មានសាកល្បង */
-function subscriptionStatus(sub) {
-    if (!sub) return 'active';
-    if (sub.suspended) return 'suspended';
-    const left = daysUntil(sub.endsOn);
-    if (left < -SUB_GRACE_DAYS) return 'expired';
-    if (left < 0) return 'overdue';
-    return left <= SUB_WARN_DAYS ? 'expiring' : 'active';
-}
-
-/* ===== កញ្ចប់ និងការបង់ប្រាក់ជាមួយ DIGITECHKH (ម្ចាស់ហាងមើលនៅ admin/subscription) =====
-   តម្លៃកញ្ចប់ និងការបង់ប្រាក់របស់ហាងខ្លួនឯង · ច្រកអ្នកគ្រប់គ្រងប្រព័ន្ធប្រើបញ្ជីកញ្ចប់ដដែល (control-data.js)
-   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេផ្តល់តែវិក្កយបត្ររបស់ហាងនេះ */
-const SUB_PLANS_DEFAULT = [
-    { id: 'basic', name: 'ចាប់ផ្តើម', price: 15, branches: 1, registers: 1, staff: 5, note: 'ហាងតូច បញ្ជរមួយ' },
-    { id: 'standard', name: 'ស្តង់ដារ', price: 29, branches: 1, registers: 3, staff: 15, note: 'ហាងមធ្យម បញ្ជរច្រើន' },
-    { id: 'multi', name: 'ច្រើនសាខា', price: 59, branches: 3, registers: 10, staff: 50, note: 'ហាងមានសាខាច្រើន' }
-];
-const PLAN_YEAR_MONTHS = 10;   // ប្រចាំឆ្នាំ = តម្លៃ 10 ខែ
-/* គណនីទទួលប្រាក់របស់ DIGITECHKH (គំរូ) */
-const VENDOR_PAY = { khqr: 'digitechkh@aclb', bank: 'ABA', account: '002 345 678', accountName: 'DIGITECHKH' };
-
-function subPlans() {
-    return posRead('pos_ctl_plans', SUB_PLANS_DEFAULT) || SUB_PLANS_DEFAULT;
-}
-
-function subPlan(id) {
-    return subPlans().find(p => p.id === id) || subPlans()[0];
-}
-
-/* កញ្ចប់របស់ហាងនេះ៖ កញ្ចប់ធម្មតា ឬកញ្ចប់ផ្ទាល់ខ្លួន (តម្លៃ និងដែនកំណត់ដែល DIGITECHKH កំណត់ឱ្យហាងនេះ មកជាមួយស្ថានភាព) */
-function shopPlan(sub) {
-    if (sub && sub.plan === 'custom') return Object.assign({ id: 'custom', name: 'ផ្ទាល់ខ្លួន', price: Number(sub.price) || 0 }, sub.limits || {});
-    return subPlan(sub && sub.plan);
-}
-
-/* plan = កញ្ចប់ (វត្ថុ ឧ. shopPlan(sub)) ឬលេខសម្គាល់ */
-function subPrice(plan, months) {
-    const p = typeof plan === 'string' ? subPlan(plan) : plan;
-    return Math.floor(months / 12) * p.price * PLAN_YEAR_MONTHS + (months % 12) * p.price;
-}
-
-function shopSubPayments(shopId) {
-    return (posRead('pos_ctl_payments', []) || []).filter(p => p.companyId === shopId).sort((a, b) => b.at.localeCompare(a.at));
-}
-
-/* សំណើពីម្ចាស់ហាងទៅ DIGITECHKH៖ claim = ខ្ញុំបានបង់ប្រាក់ (រង់ចាំផ្ទៀងផ្ទាត់) · plan = ស្នើប្តូរកញ្ចប់
-   { id, shopId, type, status: pending|done|rejected, by, at, months, method, amount, ref, planId, note, doneAt, doneBy, answer } */
-function subRequests(shopId) {
-    return (posRead('pos_ctl_requests', []) || []).filter(r => !shopId || r.shopId === shopId).sort((a, b) => b.at.localeCompare(a.at));
-}
-
-function addSubRequest(req) {
-    const list = posRead('pos_ctl_requests', []) || [];
-    const r = Object.assign({ id: newId('RQ'), shopId: ACTIVE_SHOP_ID, status: 'pending', by: (posRead('pos_session', {}) || {}).userId || '', at: isoLocal(new Date()) }, req);
-    list.push(r);
-    posWrite('pos_ctl_requests', list);
-    return r;
-}
-
-function shopBlocked(shopId) {
-    const st = subscriptionStatus(shopSubscription(shopId));
-    return st === 'suspended' || st === 'expired';
-}
-
 /* បុគ្គលិក៖ តួនាទី 3 — ម្ចាស់ហាង (admin) · អ្នកគ្រប់គ្រង (manager) · អ្នកគិតលុយ (cashier)
    លេខសម្ងាត់សម្រាប់គំរូសាកល្បងប៉ុណ្ណោះ — ប្រព័ន្ធពិតរក្សាទុកជាសញ្ញាកូដនៅម៉ាស៊ីនមេ។
    ម្ចាស់ហាងបន្ថែមបុគ្គលិក ប្តូរតួនាទី ឬផ្អាកគណនីនៅទំព័រ «បុគ្គលិក» (រក្សាក្នុង pos_staff)។
    គណនីដែលផ្អាកមិនអាចចូលប្រើបាន ប៉ុន្តែឈ្មោះនៅតែបង្ហាញក្នុងប្រវត្តិ (personById រកឃើញជានិច្ច)។ */
 /* គណនីចូលប្រើ៖ អ៊ីមែល ឬលេខទូរស័ព្ទ + ពាក្យសម្ងាត់ (ទំព័រចូលប្រើ) · pin = លេខកូដ 6 ខ្ទង់សម្រាប់អនុម័ត និងដោះសោផ្ទាំងគិតលុយ */
 const STAFF_SEED = [
-    { id: 'CAS-01', name: 'ចន្ទ មករា', initials: 'ចម', pin: '111111', phone: '012 345 678', email: 'makara@digitechkh.com', password: 'makara2026', role: 'cashier' },
-    { id: 'CAS-02', name: 'សុខ ដារ៉ា', initials: 'សដ', pin: '222222', phone: '098 765 432', email: 'dara@digitechkh.com', password: 'dara2026', role: 'cashier' },
-    { id: 'CAS-03', name: 'លី សុភា', initials: 'លស', pin: '333333', phone: '015 888 999', email: 'sophea@digitechkh.com', password: 'sophea2026', role: 'cashier' },
-    { id: 'CAS-04', name: 'ពេជ្រ សុវណ្ណារី', initials: 'ពស', pin: '444444', phone: '016 727 340', email: 'sovannary@digitechkh.com', password: 'sovannary2026', role: 'cashier' },
-    { id: 'CAS-05', name: 'គឹម វិសាល', initials: 'គវ', pin: '555555', phone: '070 515 662', email: 'visal@digitechkh.com', password: 'visal2026', role: 'cashier' },
-    { id: 'CAS-06', name: 'ឈឹម រតនា', initials: 'ឈរ', pin: '666666', phone: '096 330 184', email: 'ratana@digitechkh.com', password: 'ratana2026', role: 'cashier' },
-    { id: 'MGR-01', name: 'សុខ វណ្ណា', initials: 'សវ', pin: '246810', phone: '077 222 333', email: 'vanna@digitechkh.com', password: 'vanna2026', role: 'manager' },
-    { id: 'MGR-02', name: 'ម៉ៅ ស្រីនាង', initials: 'មស', pin: '135791', phone: '089 444 555', email: 'sreynang@digitechkh.com', password: 'sreynang2026', role: 'manager' },
-    { id: 'MGR-03', name: 'នួន សុខលី', initials: 'នស', pin: '864201', phone: '011 606 275', email: 'sokly@digitechkh.com', password: 'sokly2026', role: 'manager' },
-    { id: 'ADM-01', name: 'ហេង ចាន់ថា', initials: 'ហច', pin: '999999', phone: '012 999 000', email: 'chantha@digitechkh.com', password: 'chantha2026', role: 'admin' },
-    { id: 'SLS-01', name: 'លឹម ស្រីមុំ', initials: 'លស', pin: '515151', phone: '012 710 225', email: 'sales@digitechkh.com', password: 'sales2026', role: 'sales' },
-    { id: 'PUR-01', name: 'គង់ ប៊ុនធឿន', initials: 'គប', pin: '616161', phone: '017 620 334', email: 'purchaser@digitechkh.com', password: 'purchaser2026', role: 'purchaser' },
-    { id: 'FIN-01', name: 'សុខ សុវណ្ណា', initials: 'សស', pin: '717171', phone: '011 830 445', email: 'finance@digitechkh.com', password: 'finance2026', role: 'finance' },
-    { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '313131', phone: '012 640 118', email: 'vibol@digitechkh.com', password: 'vibol2026', role: 'delivery', riderId: 'RD-01' },
-    { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '323232', phone: '096 771 205', email: 'samnang@digitechkh.com', password: 'samnang2026', role: 'delivery', riderId: 'RD-02' },
+    { id: 'CAS-01', name: 'ចន្ទ មករា', initials: 'ចម', pin: '111111', phone: '012 345 678', email: 'makara@digitechkh.com', password: '111111', role: 'cashier' },
+    { id: 'CAS-02', name: 'សុខ ដារ៉ា', initials: 'សដ', pin: '222222', phone: '098 765 432', email: 'dara@digitechkh.com', password: '111111', role: 'cashier' },
+    { id: 'CAS-03', name: 'លី សុភា', initials: 'លស', pin: '333333', phone: '015 888 999', email: 'sophea@digitechkh.com', password: '111111', role: 'cashier' },
+    { id: 'CAS-04', name: 'ពេជ្រ សុវណ្ណារី', initials: 'ពស', pin: '444444', phone: '016 727 340', email: 'sovannary@digitechkh.com', password: '111111', role: 'cashier' },
+    { id: 'CAS-05', name: 'គឹម វិសាល', initials: 'គវ', pin: '555555', phone: '070 515 662', email: 'visal@digitechkh.com', password: '111111', role: 'cashier' },
+    { id: 'CAS-06', name: 'ឈឹម រតនា', initials: 'ឈរ', pin: '666666', phone: '096 330 184', email: 'ratana@digitechkh.com', password: '111111', role: 'cashier' },
+    { id: 'MGR-01', name: 'សុខ វណ្ណា', initials: 'សវ', pin: '246810', phone: '077 222 333', email: 'vanna@digitechkh.com', password: '111111', role: 'manager' },
+    { id: 'MGR-02', name: 'ម៉ៅ ស្រីនាង', initials: 'មស', pin: '135791', phone: '089 444 555', email: 'sreynang@digitechkh.com', password: '111111', role: 'manager' },
+    { id: 'MGR-03', name: 'នួន សុខលី', initials: 'នស', pin: '864201', phone: '011 606 275', email: 'sokly@digitechkh.com', password: '111111', role: 'manager' },
+    { id: 'ADM-01', name: 'ហេង ចាន់ថា', initials: 'ហច', pin: '999999', phone: '012 999 000', email: 'chantha@digitechkh.com', password: '111111', role: 'admin' },
+    { id: 'SLS-01', name: 'លឹម ស្រីមុំ', initials: 'លស', pin: '515151', phone: '012 710 225', email: 'sales@digitechkh.com', password: '111111', role: 'sales' },
+    { id: 'PUR-01', name: 'គង់ ប៊ុនធឿន', initials: 'គប', pin: '616161', phone: '017 620 334', email: 'purchaser@digitechkh.com', password: '111111', role: 'purchaser' },
+    { id: 'FIN-01', name: 'សុខ សុវណ្ណា', initials: 'សស', pin: '717171', phone: '011 830 445', email: 'finance@digitechkh.com', password: '111111', role: 'finance' },
+    { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '313131', phone: '012 640 118', email: 'vibol@digitechkh.com', password: '111111', role: 'delivery', riderId: 'RD-01' },
+    { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '323232', phone: '096 771 205', email: 'samnang@digitechkh.com', password: '111111', role: 'delivery', riderId: 'RD-02' },
     // ម្ចាស់ហាងទីពីរ · ម្ចាស់ម្នាក់ = ហាងមួយ · ទីតាំងច្រើន = សាខា
     // DIGITECHKH សាខាទួលគោក (BR-02) និងសាខាសែនសុខ (BR-03)
-    { id: 'MGR-04', name: 'ហ៊ុន សុផល', initials: 'ហស', pin: '242424', phone: '012 470 118', email: 'sophal@digitechkh.com', password: 'sophal2026', role: 'manager', branchId: 'BR-02' },
-    { id: 'CAS-07', name: 'ស៊ាង ស្រីល័ក្ខ', initials: 'សស', pin: '121212', phone: '093 210 447', email: 'sreyleak@digitechkh.com', password: 'sreyleak2026', role: 'cashier', branchId: 'BR-02' },
-    { id: 'CAS-08', name: 'ម៉ី ច័ន្ទរ៉ា', initials: 'មច', pin: '131313', phone: '097 556 120', email: 'chanra@digitechkh.com', password: 'chanra2026', role: 'cashier', branchId: 'BR-02' },
-    { id: 'CAS-09', name: 'ឡុង សុខា', initials: 'ឡស', pin: '141414', phone: '010 338 905', email: 'sokha@digitechkh.com', password: 'sokha2026', role: 'cashier', branchId: 'BR-02' },
-    { id: 'CAS-10', name: 'ទូច បញ្ញា', initials: 'ទប', pin: '151515', phone: '086 702 331', email: 'panha@digitechkh.com', password: 'panha2026', role: 'cashier', branchId: 'BR-02' },
-    { id: 'MGR-05', name: 'កែវ ចិន្តា', initials: 'កច', pin: '252525', phone: '017 845 209', email: 'chenda@digitechkh.com', password: 'chenda2026', role: 'manager', branchId: 'BR-03' },
-    { id: 'CAS-11', name: 'ផល ស្រីនិច', initials: 'ផស', pin: '161616', phone: '088 913 274', email: 'sreynich@digitechkh.com', password: 'sreynich2026', role: 'cashier', branchId: 'BR-03' },
-    { id: 'CAS-12', name: 'រស់ វិចិត្រ', initials: 'រវ', pin: '171717', phone: '069 420 583', email: 'vichet@digitechkh.com', password: 'vichet2026', role: 'cashier', branchId: 'BR-03' },
+    { id: 'MGR-04', name: 'ហ៊ុន សុផល', initials: 'ហស', pin: '242424', phone: '012 470 118', email: 'sophal@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-02' },
+    { id: 'CAS-07', name: 'ស៊ាង ស្រីល័ក្ខ', initials: 'សស', pin: '121212', phone: '093 210 447', email: 'sreyleak@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
+    { id: 'CAS-08', name: 'ម៉ី ច័ន្ទរ៉ា', initials: 'មច', pin: '131313', phone: '097 556 120', email: 'chanra@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
+    { id: 'CAS-09', name: 'ឡុង សុខា', initials: 'ឡស', pin: '141414', phone: '010 338 905', email: 'sokha@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
+    { id: 'CAS-10', name: 'ទូច បញ្ញា', initials: 'ទប', pin: '151515', phone: '086 702 331', email: 'panha@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
+    { id: 'MGR-05', name: 'កែវ ចិន្តា', initials: 'កច', pin: '252525', phone: '017 845 209', email: 'chenda@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-03' },
+    { id: 'CAS-11', name: 'ផល ស្រីនិច', initials: 'ផស', pin: '161616', phone: '088 913 274', email: 'sreynich@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-03' },
+    { id: 'CAS-12', name: 'រស់ វិចិត្រ', initials: 'រវ', pin: '171717', phone: '069 420 583', email: 'vichet@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-03' },
     // ហាងទីពីរ «កាហ្វេ សុគន្ធា» · ម្ចាស់ម្នាក់ = ហាងមួយ · ទីតាំងច្រើន = សាខា
-    { id: 'ADM-02', name: 'លឹម សុគន្ធា', initials: 'លស', pin: '777777', phone: '012 888 111', email: 'sokunthea@gmail.com', password: 'sokunthea2026', role: 'admin', shopId: 'SHOP-02' },
-    { id: 'MGR-06', name: 'ចាន់ សុភ័ក្ត្រ', initials: 'ចស', pin: '262626', phone: '092 635 018', email: 'sopheak.coffee@gmail.com', password: 'sopheak2026', role: 'manager', shopId: 'SHOP-02' },
-    { id: 'CAS-13', name: 'អ៊ុំ ស្រីពេជ្រ', initials: 'អស', pin: '181818', phone: '096 184 552', email: 'sreypich.coffee@gmail.com', password: 'sreypich2026', role: 'cashier', shopId: 'SHOP-02' },
-    { id: 'CAS-14', name: 'សេង ពិសិដ្ឋ', initials: 'សព', pin: '191919', phone: '070 291 846', email: 'piseth.coffee@gmail.com', password: 'piseth2026', role: 'cashier', shopId: 'SHOP-02' },
-    { id: 'CAS-15', name: 'ណុប ម៉ានិត', initials: 'ណម', pin: '202020', phone: '081 557 903', email: 'manith.coffee@gmail.com', password: 'manith2026', role: 'cashier', shopId: 'SHOP-02' },
-    { id: 'KIT-01', name: 'សោម ភារម្យ', initials: 'សភ', pin: '414141', phone: '016 512 889', email: 'kitchen.coffee@gmail.com', password: 'kitchen2026', role: 'kitchen', shopId: 'SHOP-02' },
-    { id: 'DEL-03', name: 'ប៉ែន ពិសាល', initials: 'បព', pin: '424242', phone: '097 823 441', email: 'delivery.coffee@gmail.com', password: 'delivery2026', role: 'delivery', shopId: 'SHOP-02', riderId: 'RD-01' }
+    { id: 'ADM-02', name: 'លឹម សុគន្ធា', initials: 'លស', pin: '777777', phone: '012 888 111', email: 'sokunthea@gmail.com', password: '111111', role: 'admin', shopId: 'SHOP-02' },
+    { id: 'MGR-06', name: 'ចាន់ សុភ័ក្ត្រ', initials: 'ចស', pin: '262626', phone: '092 635 018', email: 'sopheak.coffee@gmail.com', password: '111111', role: 'manager', shopId: 'SHOP-02' },
+    { id: 'CAS-13', name: 'អ៊ុំ ស្រីពេជ្រ', initials: 'អស', pin: '181818', phone: '096 184 552', email: 'sreypich.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
+    { id: 'CAS-14', name: 'សេង ពិសិដ្ឋ', initials: 'សព', pin: '191919', phone: '070 291 846', email: 'piseth.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
+    { id: 'CAS-15', name: 'ណុប ម៉ានិត', initials: 'ណម', pin: '202020', phone: '081 557 903', email: 'manith.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
+    { id: 'KIT-01', name: 'សោម ភារម្យ', initials: 'សភ', pin: '414141', phone: '016 512 889', email: 'kitchen.coffee@gmail.com', password: '111111', role: 'kitchen', shopId: 'SHOP-02' },
+    { id: 'DEL-03', name: 'ប៉ែន ពិសាល', initials: 'បព', pin: '424242', phone: '097 823 441', email: 'delivery.coffee@gmail.com', password: '111111', role: 'delivery', shopId: 'SHOP-02', riderId: 'RD-01' }
 ];
 const STAFF_KEY = 'pos_staff';
-
-/* អ្នកគ្រប់គ្រងប្រព័ន្ធ (ក្រុម DIGITECHKH)៖ មិនមែនបុគ្គលិកហាង គ្មានសមាជិកភាពហាង · ចូលទៅច្រក control/* តែប៉ុណ្ណោះ
-   មិនឃើញការលក់ ថ្លៃដើម ឬបុគ្គលិករបស់ហាង (មើល control-data.js) */
-const CONTROL_ACCOUNTS = [
-    { id: 'SA-01', name: 'ស៊ាន វិចិត្រ', initials: 'សវ', phone: '010 888 777', email: 'admin@digitechkh.com', password: 'control2026' }
-];
-
-function isControlId(id) {
-    return CONTROL_ACCOUNTS.some(a => a.id === id);
-}
 
 function staffStore() {
     return posRead(STAFF_KEY, { added: [], changes: {} });
@@ -584,14 +481,14 @@ function shopBranches(shopId) {
     const list = shop === ACTIVE_SHOP_ID ? posRead(BRANCHES_KEY, null) : posReadAt(BRANCHES_KEY, null, 'BR-01', shop);
     if (list && list.length) return list;
     const sh = shopById(shop) || {};
-    // ហាងគំរូ DIGITECHKH មានបីសាខា (កញ្ចប់ច្រើនសាខា · 6/10 បញ្ជរ)
+    // ហាងគំរូ DIGITECHKH មានបីសាខា (6 បញ្ជរ)
     if (shop === 'SHOP-01') return [
         { id: 'BR-01', name: sh.branch || 'សាខាកណ្តាល ភ្នំពេញ', address: 'ផ្លូវ 271 សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ', phone: sh.phone || '023 999 888', registers: 3 },
         { id: 'BR-02', name: 'សាខាទួលគោក', address: 'ផ្លូវ 516 សង្កាត់បឹងកក់ 1 ខណ្ឌទួលគោក', phone: '023 999 777', registers: 2, shiftCodes: ['A', 'B'] },
         { id: 'BR-03', name: 'សាខាសែនសុខ', address: 'ផ្លូវ 1986 សង្កាត់ភ្នំពេញថ្មី ខណ្ឌសែនសុខ', phone: '023 999 666', registers: 1, shiftCodes: ['A', 'B'] }
     ];
     return [{ id: 'BR-01', name: sh.branch || 'សាខាទី 1', address: '', phone: sh.phone || '',
-        registers: shop === 'SHOP-01' ? 3 : Math.max(1, Math.min(shopLimits(shop).registers, shopSetup(shop).registers || 1)) }];
+        registers: shop === 'SHOP-01' ? 3 : Math.max(1, shopSetup(shop).registers || 1) }];
 }
 
 function saveBranches(list) {
@@ -637,19 +534,6 @@ const ALL_REGISTERS = REGISTERS;
 /* ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) — បញ្ជីតួនាទី និងផ្ទាំងគោលដៅបន្ទាប់ពីចូលប្រើ
    បន្ថែមតួនាទីថ្មីនៅទីនេះតែម្តង៖ ការចូលប្រើ ការបញ្ជូនទៅផ្ទាំងដើម ការការពារទំព័រ និងការគ្រប់គ្រងបុគ្គលិកដំណើរការតាមនេះដោយស្វ័យប្រវត្តិ */
 const ROLE_REGISTRY = {
-    control: {
-        label: 'អ្នកគ្រប់គ្រងប្រព័ន្ធ',
-        home: 'control/dashboard/dashboard.html',
-        dest: 'ផ្ទាំងគ្រប់គ្រងប្រព័ន្ធ',
-        portal: 'controlPortal',
-        areas: ['control'],
-        allBranches: true,
-        multiApp: false,
-        order: 0,
-        prefix: 'SA',
-        icon: 'fa-server',
-        desc: 'គ្រប់គ្រងហាងដែលជាវ កញ្ចប់ និងការបង់ប្រាក់'
-    },
     admin: {
         label: 'ម្ចាស់អាជីវកម្ម',
         home: 'admin/dashboard/dashboard.html',
@@ -803,7 +687,6 @@ function roleHomeOf(roleOrId) {
 /* កំណត់តំបន់នៃផ្លូវទំព័រ សម្រាប់ពិនិត្យសិទ្ធិចូលប្រើតាម ROLE_REGISTRY */
 function pathAreaOf(path) {
     const p = String(path || '').replace(/\\/g, '/').split('?')[0];
-    if (p.includes('/control/') || p.startsWith('control/')) return 'control';
     if (p.includes('/admin/bills/') || p.startsWith('admin/bills/')) return 'bills';
     if (p.includes('/admin/stock/') || p.startsWith('admin/stock/')) return 'cost_stock';
     if (p.includes('/admin/audit/') || p.startsWith('admin/audit/')) return 'audit';
@@ -838,11 +721,11 @@ function canOpenPage(href) {
     if (typeof SESSION === 'undefined' || !SESSION) return false;
     const path = new URL(href, location.href).pathname;
     if (!pathAreaOf(path)) return true; // ទំព័រក្រៅតំបន់តួនាទី (ឧ. apps/home) · មិនការពារ
-    return roleCanAccessPath(SESSION.control ? 'control' : roleOf(SESSION.userId), path);
+    return roleCanAccessPath(roleOf(SESSION.userId), path);
 }
 
 function personById(id) {
-    return ALL_STAFF.find(p => p.id === id) || CONTROL_ACCOUNTS.find(a => a.id === id) || null;
+    return ALL_STAFF.find(p => p.id === id) || null;
 }
 
 function personName(id) {
@@ -853,7 +736,7 @@ function personName(id) {
 /* សមាជិកភាព៖ ហាងតែមួយដែលគណនីនេះជាកម្មសិទ្ធិ ឬធ្វើការ */
 function membershipsOf(personId) {
     const p = personById(personId);
-    if (!p || !p.active || isControlId(personId)) return [];
+    if (!p || !p.active) return [];
     return [{ personId, shopId: p.shopId || 'SHOP-01', role: p.role }];
 }
 
@@ -923,7 +806,7 @@ function usernameOf(p) {
 function findAccount(identifier) {
     const q = String(identifier || '').trim();
     if (!q) return null;
-    const all = ALL_STAFF.concat(CONTROL_ACCOUNTS);
+    const all = ALL_STAFF;
     if (q.includes('@')) return all.find(p => (p.email || '').toLowerCase() === q.toLowerCase()) || null;
     const d = normPhone(q);
     if (/^[\d\s+()-]+$/.test(q)) return d.length >= 9 ? all.find(p => p.phone && normPhone(p.phone) === d) || null : null;
@@ -932,23 +815,20 @@ function findAccount(identifier) {
 }
 
 /* ត្រឡប់ { person } ពេលត្រឹមត្រូវ · { error: 'bad' } មិនប្រាប់ថាខុសត្រង់ណា · { error: 'inactive' } គណនីផ្អាក */
-/* ការចូលប្រើដោយពាក្យសម្ងាត់ · dev = បញ្ជរដែលបានចុះឈ្មោះលើកុំព្យូទ័រនេះ ឬ null
-   អ្នកគ្រប់គ្រងប្រព័ន្ធ (DIGITECHKH) ចូលបានតែនៅទំព័រចូលទូទៅ (កុំព្យូទ័រមិនមែនបញ្ជរ)
-   នៅទំព័រចូលរបស់ហាង (បញ្ជរ) គណនីនេះចាត់ទុកដូចពាក្យសម្ងាត់ខុស (មិនប្រាប់ថាមានគណនី) */
+/* ការចូលប្រើដោយពាក្យសម្ងាត់ · dev = បញ្ជរដែលបានចុះឈ្មោះលើកុំព្យូទ័រនេះ ឬ null */
 function verifyLogin(identifier, password, dev) {
     const p = findAccount(identifier);
     if (!p || !effectivePassword(p.id) || effectivePassword(p.id) !== String(password)) return { error: 'bad' };
-    if (isControlId(p.id)) return dev ? { error: 'bad' } : { control: p };
     if (!p.active) return { error: 'inactive', person: p };
     return { person: p };
 }
 
 /* ការចូលប្រើទូទៅនៃប្រព័ន្ធ BMS (ពាក្យសម្ងាត់ និង PIN)៖
-   · របៀបទូទៅ BMS (dev = null)៖ គ្រប់តួនាទី (ម្ចាស់អាជីវកម្ម អ្នកគ្រប់គ្រងប្រព័ន្ធ អ្នកគ្រប់គ្រង អ្នកគិតលុយ ផ្ទះបាយ អ្នកដឹក…) ចូលប្រើបានធម្មតា រួចបញ្ជូនទៅផ្ទាំងតាមតួនាទី
+   · របៀបទូទៅ BMS (dev = null)៖ គ្រប់តួនាទី (ម្ចាស់អាជីវកម្ម អ្នកគ្រប់គ្រង អ្នកគិតលុយ ផ្ទះបាយ អ្នកដឹក…) ចូលប្រើបានធម្មតា រួចបញ្ជូនទៅផ្ទាំងតាមតួនាទី
    · របៀបបញ្ជរដែលបានចុះឈ្មោះ (dev != null · សម្រាប់ម៉ាស៊ីន POS)៖ ចូលបានតែបុគ្គលិកនៃហាង និងសាខានោះ ឬម្ចាស់អាជីវកម្ម
    លទ្ធផល៖ '' = អនុញ្ញាត · shop · branch */
 function loginBlockReason(p, dev) {
-    if (!p || isControlId(p.id)) return 'shop';
+    if (!p) return 'shop';
     if (dev) {
         if (dev.shopId !== (p.shopId || 'SHOP-01')) return 'shop';
         if (!roleConfig(p.role).allBranches && (p.branchId || 'BR-01') !== (dev.branchId || 'BR-01')) return 'branch';
@@ -3570,16 +3450,11 @@ const SESSION_KEY = 'pos_session';
 function posSession() {
     const s = posRead(SESSION_KEY, null);
     if (!s || !s.userId) return null;
-    if (s.control) return isControlId(s.userId) ? s : null;
-    // ហាងត្រូវបានផ្អាក ឬការជាវផុតកំណត់ពេលកំពុងប្រើ → ចេញពីប្រព័ន្ធនៅទំព័របន្ទាប់
-    if (!isMemberOf(s.userId, s.shopId || 'SHOP-01') || shopBlocked(s.shopId || 'SHOP-01')) return null;
+    // គណនីផ្អាក ឬលែងជាបុគ្គលិកហាង → ចេញពីប្រព័ន្ធនៅទំព័របន្ទាប់
+    if (!isMemberOf(s.userId, s.shopId || 'SHOP-01')) return null;
     // ច្បាប់ចូលប្រើដដែលគ្រប់ទំព័រ៖ បញ្ជរត្រូវបានដកចេញ ឬប្តូរហាង → អ្នកគិតលុយត្រូវចូលម្តងទៀត
     const p = personById(s.userId);
     return loginBlockReason(p, thisDevice()) || tillBusyFor(p, thisDevice()) ? null : s;
-}
-
-function posLoginControl(userId) {
-    posWrite(SESSION_KEY, { userId, control: true, via: 'password', at: isoLocal(new Date()) });
 }
 
 /* សាខានៃវគ្គចូលប្រើ៖ បញ្ជរដែលបានចុះឈ្មោះ → សាខារបស់បុគ្គលិក → សាខាចុងក្រោយដែលម្ចាស់ហាងប្រើ → BR-01 */
@@ -3691,7 +3566,6 @@ function isAdminId(id) {
 }
 
 function roleOf(id) {
-    if (isControlId(id)) return 'control';
     const p = personById(id);
     if (p && p.role) return normalizeRole(p.role);
     return isAdminId(id) ? 'admin' : isManagerId(id) ? 'manager' : 'cashier';
@@ -3969,7 +3843,7 @@ if (CURRENT_SHOP_ID === ACTIVE_SHOP_ID) {
 }
 const ME_CASHIER = SESSION ? SESSION.userId : 'CAS-01';
 // ម្ចាស់អាជីវកម្ម អ្នកគ្រប់គ្រង និងតួនាទីឯកទេស (Sales · Purchaser · Finance) កត់ត្រាសកម្មភាពក្នុងនាមខ្លួនឯង
-const ME_MANAGER = SESSION && !SESSION.control ? SESSION.userId : 'MGR-01';
+const ME_MANAGER = SESSION ? SESSION.userId : 'MGR-01';
 let MY_REGISTER = resolveRegister(ME_CASHIER); // គណនាឡើងវិញក្រោយ ensurePosSeed() ខាងក្រោម
 
 /* ការពារទំព័រតាមតួនាទី (ROLE_REGISTRY)៖
@@ -3982,7 +3856,7 @@ let MY_REGISTER = resolveRegister(ME_CASHIER); // គណនាឡើងវិញ
         location.replace(`../../index.html?next=${encodeURIComponent(path.split('/').slice(-3).join('/'))}`);
         return;
     }
-    const role = SESSION.control ? 'control' : roleOf(SESSION.userId);
+    const role = roleOf(SESSION.userId);
     if (!roleCanAccessPath(role, path)) {
         location.replace(`../../${roleHomeOf(role)}`);
         return;

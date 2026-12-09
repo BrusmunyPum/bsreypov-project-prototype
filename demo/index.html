@@ -964,11 +964,7 @@
 
         setBusy(true);
         const res = verifyLogin(ident, pass, DEVICE);
-        if (!res.person && !res.control) setTimeout(() => setBusy(false), 0);
-        if (res.control) {
-          posWrite(GUARD_KEY, { fails: 0, lockedUntil: 0 });
-          return finishControl(res.control);
-        }
+        if (!res.person) setTimeout(() => setBusy(false), 0);
         if (res.person) {
           posWrite(GUARD_KEY, { fails: 0, lockedUntil: 0 });
           // ទំព័រចូលនេះជារបស់ហាង (បញ្ជរ) ឬអ្នកគិតលុយនៅក្រៅបញ្ជរ → មិនអនុញ្ញាត
@@ -1164,13 +1160,6 @@
       }
       function submitPin() {
         if (pin.length !== POS_PIN_LEN || lockedFor() || !DEVICE) return;
-        if (shopBlocked(DEVICE.shopId)) {
-          pin = "";
-          renderPinPad(
-            `${escapeText(shopById(DEVICE.shopId).nameKh)} មិនអាចប្រើបានបណ្តោះអាសន្ន · សូមទាក់ទងម្ចាស់ហាង`,
-          );
-          return;
-        }
         // ឧបករណ៍ស្គាល់ហាងរបស់ខ្លួន ដូច្នេះ PIN រកតែក្នុងចំណោមសមាជិកហាងនោះ
         const who = verifyPinLogin(pin, DEVICE.shopId, DEVICE.branchId);
         if (who) {
@@ -1211,11 +1200,6 @@
       let pickFor = null;
       function afterPassword(p) {
         const m = membershipsOf(p.id)[0];
-        if (shopBlocked(m.shopId)) {
-          setBusy(false);
-          showMsg(blockedMsg(m), "warn");
-          return false;
-        }
         return finishLogin(p, m.shopId, "password");
       }
       /* ពាក្យសម្ងាត់ត្រូវ តែមិនអាចចូលនៅទីនេះ (loginBlockReason) · ប្រាប់ពីអ្វីដែលត្រូវធ្វើ */
@@ -1237,13 +1221,6 @@
         }`;
       }
 
-      /* ហាងផ្អាក ឬការជាវផុតកំណត់៖ ម្ចាស់ហាងទាក់ទង DIGITECHKH · បុគ្គលិកទាក់ទងម្ចាស់ហាង */
-      function blockedMsg(m) {
-        const sh = shopById(m.shopId);
-        const st = subscriptionStatus(shopSubscription(m.shopId));
-        const what = st === "suspended" ? "ត្រូវបានផ្អាក" : "ការជាវបានផុតកំណត់";
-        return `<i class="fas fa-store-slash mr-1.5"></i>${escapeText(sh.nameKh)} ${what} · ${m.role === "admin" ? "សូមទាក់ទង DIGITECHKH ដើម្បីបន្តការជាវ" : "សូមទាក់ទងម្ចាស់ហាង"}`;
-      }
       /* ម្ចាស់ហាងប្តូរសាខា (index.html?branch=1)៖ សាខានៃហាងក្នុងវគ្គចូលប្រើ · ការលក់ថ្ងៃនេះតាមសាខា */
       function showBranchPicker() {
         const p = personById(SESSION.userId);
@@ -1287,14 +1264,14 @@
       function pickBranch(branchId) {
         posSwitchBranch(branchId);
         const target = SESSION
-          ? roleHomeOf(SESSION.control ? "control" : roleOf(SESSION.userId))
+          ? roleHomeOf(roleOf(SESSION.userId))
           : "index.html";
         location.href = target;
       }
 
       function cancelShopPick() {
         const target = SESSION
-          ? roleHomeOf(SESSION.control ? "control" : roleOf(SESSION.userId))
+          ? roleHomeOf(roleOf(SESSION.userId))
           : "index.html";
         location.href = target;
       }
@@ -1327,7 +1304,7 @@
         const role = roleOf(who.id);
         const safeNext =
           next &&
-          /^(cashier|manager|admin|ops|control)\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(
+          /^(cashier|manager|admin|ops)\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(
             next,
           );
         const allowed = !!safeNext && roleCanAccessPath(role, next);
@@ -1350,28 +1327,6 @@
         );
         setTimeout(() => {
           location.href = target;
-        }, 550);
-        return false;
-      }
-
-      /* អ្នកគ្រប់គ្រងប្រព័ន្ធ (System Admin) → ផ្ទាំងគ្រប់គ្រងប្រព័ន្ធ control/* */
-      function finishControl(who) {
-        posLoginControl(who.id);
-        const next = new URLSearchParams(location.search).get("next");
-        const ok =
-          next && /^control\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(next);
-        const form = document.getElementById("loginForm");
-        [...form.children].forEach((el) => el.remove());
-        document.getElementById("altLogin").classList.add("hidden");
-        form.insertAdjacentHTML(
-          "beforeend",
-          `<div class="pt-10 pb-6 flex flex-col items-center text-center fade-up">
-                ${avatarHtml(who.id, "w-20 h-20 ring-1 ring-slate-200")}
-                <span class="block mt-4 text-[22px] leading-tight font-semibold text-slate-900">សូមស្វាគមន៍ ${escapeText(who.name)}</span>
-                <span class="block sm-td-sub text-slate-500 mt-1">${ROLE_NAME.control} · កំពុងបើក${roleConfig("control").dest}…</span></div>`,
-        );
-        setTimeout(() => {
-          location.href = ok ? next : roleHomeOf("control");
         }, 550);
         return false;
       }
@@ -1521,10 +1476,9 @@
         renderDemoDevice();
         tick();
         setInterval(tick, 10000);
-        // សាកល្បងរហ័សតាមតួនាទីទាំង 9 (Owner · System Admin · Manager · Cashier POS · Sales · Purchaser · Finance · Kitchen · Delivery)
+        // សាកល្បងរហ័សតាមតួនាទីទាំង 8 (Owner · Manager · Cashier POS · Sales · Purchaser · Finance · Kitchen · Delivery)
         const QUICK_IDS = [
           "ADM-01",
-          "SA-01",
           "MGR-01",
           "CAS-01",
           "SLS-01",
@@ -1560,34 +1514,28 @@
         let lastGroup = null;
         document.getElementById("demoAccounts").innerHTML =
           quickHtml +
-          CONTROL_ACCOUNTS.concat(people)
+          people
             .map((p) => {
-              const isCtl = isControlId(p.id);
-              const role = isCtl ? "control" : roleOf(p.id);
-              const shopId = isCtl ? "CONTROL" : p.shopId || "SHOP-01";
-              const group =
-                shopId === "CONTROL" ? shopId : `${shopId}|${branchOf(p)}`;
-              const branches = shopId === "CONTROL" ? [] : shopBranches(shopId);
+              const role = roleOf(p.id);
+              const shopId = p.shopId || "SHOP-01";
+              const group = `${shopId}|${branchOf(p)}`;
+              const branches = shopBranches(shopId);
               const br =
                 branches.length > 1
                   ? ` · ${escapeText((branches.find((b) => b.id === branchOf(p)) || {}).name || "")}`
                   : "";
               const head =
                 group !== lastGroup
-                  ? `<p class="pt-3 pb-1 px-1 sm-td-sub font-semibold text-slate-500">${shopId === "CONTROL" ? "អ្នកគ្រប់គ្រងប្រព័ន្ធ (System Admin)" : escapeText((shopById(shopId) || {}).nameKh || shopId) + br}</p>`
+                  ? `<p class="pt-3 pb-1 px-1 sm-td-sub font-semibold text-slate-500">${escapeText((shopById(shopId) || {}).nameKh || shopId) + br}</p>`
                   : "";
               lastGroup = group;
-              const why = isCtl
-                ? DEVICE
-                  ? "control"
-                  : ""
-                : loginBlockReason(p, DEVICE) ||
-                  (tillBusyFor(p, DEVICE) ? "busy" : "");
+              const why =
+                loginBlockReason(p, DEVICE) ||
+                (tillBusyFor(p, DEVICE) ? "busy" : "");
               const whyText = {
                 shop: "ហាងផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ",
                 branch: "សាខាផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ",
                 busy: "បញ្ជរនេះកំពុងប្រើ · ប្រើបញ្ជរទំនេរ",
-                control: "ប្តូរទៅរបៀប BMS ទូទៅជាមុន",
               }[why];
               return (
                 head +
@@ -1597,7 +1545,7 @@
                     <span class="block sm-td-sub text-slate-500 truncate">${whyText ? `<i class="fas fa-ban mr-1"></i>${whyText}` : `${usernameOf(p)} → ${roleConfig(role).dest}`}</span></span>
                     <span class="text-right flex-shrink-0">
                         <span class="block sm-figure sm-td-sub text-slate-900 font-semibold">${effectivePassword(p.id)}</span>
-                        <span class="block sm-figure sm-td-sub text-slate-500">${isCtl ? "BMS Admin" : `PIN ${effectivePin(p.id)}`}</span>
+                        <span class="block sm-figure sm-td-sub text-slate-500">PIN ${effectivePin(p.id)}</span>
                     </span>
                 </button>`
               );

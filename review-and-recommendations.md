@@ -424,7 +424,7 @@ You said "no accounting or finance". Then also remove these from version 1:
 | -------------------------------------------------------- | --------------------------------------------------------------------- |
 | General ledger, journals, tax filing                     | Agreed: accounting                                                    |
 | **Payroll** (the POS prototype has it)                   | HR/finance; large and law-dependent                                   |
-| SaaS super-admin billing console (prototype `control/*`) | Only needed if you will sell this to many companies — **decide this** |
+| SaaS super-admin billing console (prototype `control/*`) | **Decided:** removed. Sold to one business with source code + maintenance |
 | Offline mode                                             | Phase 4                                                               |
 | Loyalty points, CRM, customer website                    | Later                                                                 |
 | Quotes                                                   | Only if the client sells B2B                                          |

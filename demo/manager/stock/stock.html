@@ -351,7 +351,7 @@
                 const sg = suggestOrderQty(p, levels, onOrder);
                 const cases = orderQtyText(p, sg.qty);
                 const pieces = cases.startsWith(`${sg.qty} `) ? '' : `${sg.qty} ${p.unit} · `;
-                return `<a onclick="markRecordViewed('${p.sku}')" href="${orderHref(p.sku)}" class="font-semibold text-blue-700 hover:underline">ទិញ ${cases}</a><span class="block text-xs text-slate-400 font-normal">${pieces}${suggestNote(sg, p.unit)}</span>`;
+                return `${canOpenPage(orderHref(p.sku)) ? `<a onclick="markRecordViewed('${p.sku}')" href="${orderHref(p.sku)}" class="font-semibold text-blue-700 hover:underline">ទិញ ${cases}</a>` : `<span class="font-semibold text-slate-700">ទិញ ${cases}</span>`}<span class="block text-xs text-slate-400 font-normal">${pieces}${suggestNote(sg, p.unit)}</span>`;
             };
             const badge = status => status === 'low' || status === 'out'
                 ? `<span class="sm-badge px-2.5 py-0.5 rounded-full border text-xs font-medium ${statusMeta(status).cls}">${statusMeta(status).label}</span>`
@@ -385,19 +385,19 @@
                             <i class="fas fa-ellipsis-vertical text-sm"></i>
                         </button>
                         <div id="${menuId}" class="hidden absolute right-4 top-10 w-44 bg-white rounded-2xl shadow-2xl border border-slate-200 p-1.5 text-left z-50">
-                            <button onclick="markRecordViewed('${p.sku}'); location.href='../stock-history/stock-history.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
+                            ${canOpenPage('../stock-history/stock-history.html') ? `<button onclick="markRecordViewed('${p.sku}'); location.href='../stock-history/stock-history.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
                                 <i class="fas fa-history text-slate-400 text-xs w-4"></i>ប្រវត្តិស្តុក
-                            </button>
-                            <button onclick="markRecordViewed('${p.sku}'); location.href='create-adjustment.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
+                            </button>` : ''}
+                            ${opsCan('stock.adjust') && canOpenPage('create-adjustment.html') ? `<button onclick="markRecordViewed('${p.sku}'); location.href='create-adjustment.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
                                 <i class="fas fa-sliders text-slate-400 text-xs w-4"></i>កែតម្រូវស្តុក
-                            </button>
-                            <button onclick="markRecordViewed('${p.sku}'); location.href='create-stock-in.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
+                            </button>` : ''}
+                            ${opsCan('stock.receive') && canOpenPage('create-stock-in.html') ? `<button onclick="markRecordViewed('${p.sku}'); location.href='create-stock-in.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
                                 <i class="fas fa-truck-ramp-box text-slate-400 text-xs w-4"></i>ទទួលទំនិញ
-                            </button>
-                            <button onclick="markRecordViewed('${p.sku}'); location.href='${orderHref(p.sku)}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
+                            </button>` : ''}
+                            ${opsCan('po.create') && canOpenPage(orderHref(p.sku)) ? `<button onclick="markRecordViewed('${p.sku}'); location.href='${orderHref(p.sku)}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
                                 <i class="fas fa-cart-shopping text-slate-400 text-xs w-4"></i>បញ្ជាទិញ
-                            </button>
-                            ${p.ingredient ? '' : `<button onclick="markRecordViewed('${p.sku}'); location.href='../discounts/create-discount.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
+                            </button>` : ''}
+                            ${p.ingredient || !canOpenPage('../discounts/create-discount.html') ? '' : `<button onclick="markRecordViewed('${p.sku}'); location.href='../discounts/create-discount.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
                                 <i class="fas fa-percent text-slate-400 text-xs w-4"></i>បញ្ចុះតម្លៃ
                             </button>`}
                             ${p.ingredient ? '' : `<button onclick="markRecordViewed('${p.sku}'); location.href='print-labels.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">

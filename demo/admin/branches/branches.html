@@ -39,7 +39,7 @@
             <div class="w-full space-y-5">
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
                     <p id="usage" class="sm-td text-slate-600 px-3"></p>
-                    <div class="flex items-center gap-2"><span id="limitNote" class="sm-td-sub text-slate-500 max-md:hidden"></span><span id="addHost"></span></div>
+                    <div class="flex items-center gap-2"><span id="addHost"></span></div>
                 </div>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                     <div class="max-md:hidden overflow-x-auto"><table class="w-full">
@@ -100,15 +100,9 @@
 
         function render() {
             const list = shopBranches();
-            const lim = shopLimits(CURRENT_SHOP_ID);
-            const sub = shopSubscription(CURRENT_SHOP_ID) || {};
             const regsUsed = list.reduce((n, b) => n + (Number(b.registers) || 1), 0);
-            const full = list.length >= lim.branches;
-            document.getElementById('usage').innerHTML = `<span class="sm-figure font-semibold text-slate-800">${list.length} / ${lim.branches}</span> សាខា · <span class="sm-figure font-semibold text-slate-800">${regsUsed} / ${lim.registers}</span> បញ្ជរ · កញ្ចប់${escapeText(sub.planName || '')}`;
-            document.getElementById('limitNote').textContent = full ? 'ដល់ដែនកំណត់កញ្ចប់ · ទាក់ទង DIGITECHKH ដើម្បីប្តូរកញ្ចប់' : '';
-            document.getElementById('addHost').innerHTML = full
-                ? '<button type="button" disabled class="sm-badge h-9 px-3.5 rounded-xl bg-slate-100 text-slate-400 font-semibold inline-flex items-center gap-2 cursor-not-allowed whitespace-nowrap"><i class="fas fa-plus"></i> បន្ថែមសាខា</button>'
-                : '<button type="button" onclick="location.href=\'create-branch.html\'" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> បន្ថែមសាខា</button>';
+            document.getElementById('usage').innerHTML = `<span class="sm-figure font-semibold text-slate-800">${list.length}</span> សាខា · <span class="sm-figure font-semibold text-slate-800">${regsUsed}</span> បញ្ជរ`;
+            document.getElementById('addHost').innerHTML = '<button type="button" onclick="location.href=\'create-branch.html\'" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> បន្ថែមសាខា</button>';
             const here = b => b.id === ACTIVE_BRANCH_ID ? '<span class="ml-2 sm-td-sub font-semibold text-slate-500 border border-slate-200 rounded-full px-2 py-0.5">កំពុងមើល</span>' : '';
             const rows = list.map(b => ({ b, s: stats(b) }));
             document.getElementById('rows').innerHTML = rows.map(({ b, s }) => `<tr data-row-id="${b.id}" class="hover:bg-slate-50 transition">

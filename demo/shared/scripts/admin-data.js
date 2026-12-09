@@ -698,7 +698,7 @@ function accountTaken(field, value, exceptId) {
     if (!value) return false;
     const norm = field === 'phone' ? normPhone : v => String(v).trim().toLowerCase();
     // មនុស្សម្នាក់ គណនីមួយ៖ ពិនិត្យទូទាំងប្រព័ន្ធ មិនមែនតែហាងនេះ (P0-09)
-    return loadAllPeople().concat(CONTROL_ACCOUNTS).some(p => p.id !== exceptId && p.active !== false && p[field] && norm(p[field]) === norm(value));
+    return loadAllPeople().some(p => p.id !== exceptId && p.active !== false && p[field] && norm(p[field]) === norm(value));
 }
 
 function pinTaken(pin, exceptId) {

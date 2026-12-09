@@ -41,7 +41,8 @@
         <section class="col rounded-2xl flex flex-col min-h-0"><h2 class="px-4 py-3 text-[15px] font-semibold text-neutral-300 border-b border-[#262626]">កំពុងធ្វើ <span id="nCooking" class="text-neutral-500"></span></h2><div id="colCooking" class="flex-1 overflow-y-auto p-3 space-y-3"></div></section>
         <section class="col rounded-2xl flex flex-col min-h-0"><h2 class="px-4 py-3 text-[15px] font-semibold text-neutral-300 border-b border-[#262626]">រួចរាល់ · រង់ចាំយក <span id="nReady" class="text-neutral-500"></span></h2><div id="colReady" class="flex-1 overflow-y-auto p-3 space-y-3"></div></section>
     </main>
-    <footer class="px-5 py-2 text-[12.5px] text-neutral-500 border-t border-[#262626] flex-shrink-0">ចុចប៊ូតុងដើម្បីប្តូរស្ថានភាព · ម្ហូបលើស 10 នាទី = លឿង · លើស 20 នាទី = ក្រហម · ប្រព័ន្ធពិត៖ ធ្វើបច្ចុប្បន្នភាពភ្លាមៗតាម WebSocket</footer>
+    <footer class="px-5 py-2 text-[12.5px] text-neutral-500 border-t border-[#262626] flex-shrink-0">ចុចប៊ូតុងដើម្បីប្តូរស្ថានភាព · ម្ហូបលើស 10 នាទី = លឿង · លើស 20 នាទី = ក្រហម</footer>
+    <!-- ប្រព័ន្ធពិត៖ ធ្វើបច្ចុប្បន្នភាពភ្លាមៗតាម WebSocket (គំរូនេះ៖ ព្រឹត្តិការណ៍ storage + ផ្ទុកឡើងវិញរៀងរាល់ 15 វិនាទី) -->
 
     <script src="../../shared/scripts/ui-components.js"></script>
     <script src="../../shared/scripts/data.js"></script>
@@ -51,10 +52,13 @@
            ការលក់នៅបញ្ជរ (បង់មុន) ការបញ្ជូនពីតុ និងការទទួលការកម្មង់អនឡាញ បង្កើតសំបុត្រដោយស្វ័យប្រវត្ត */
         let station = new URLSearchParams(location.search).get('station') || '';
         const SRC_ICON = { table: 'fa-chair', counter: 'fa-cash-register', online: 'fa-paper-plane' };
+        // កម្រិតយឺតតែមួយ សម្រាប់ពណ៌សំបុត្រ ចំនួន «យឺត» លើក្បាល និងពន្យល់ខាងក្រោម
+        const LATE_MIN = 10, VERY_LATE_MIN = 20;
+        const lateness = t => { const m = opsMinutesSince(t.at); return t.status === 'ready' ? '' : m >= VERY_LATE_MIN ? 'very-late' : m >= LATE_MIN ? 'late' : ''; };
 
         function card(t) {
             const mins = opsMinutesSince(t.at);
-            const late = t.status !== 'ready' && mins >= 20 ? 'very-late' : t.status !== 'ready' && mins >= 10 ? 'late' : '';
+            const late = lateness(t);
             const st = TICKET_STATUS[t.status];
             return `<div class="ticket ${late} rounded-xl overflow-hidden">
                 <div class="px-3.5 py-2.5 flex items-center gap-2 border-b border-[#333]">
@@ -67,8 +71,8 @@
                     <p class="text-[16px] ${l.cancelled ? '' : 'text-white'}"><span class="font-bold tabular-nums">${l.qty}×</span> ${opsEsc(p.name)}</p>
                     ${l.note ? `<p class="text-[13.5px] ${l.cancelled ? '' : 'text-amber-300'}">${opsEsc(l.note)}</p>` : ''}</div>`; }).join('')}</div>
                 <div class="px-3 pb-3 flex gap-2">
-                    ${st.next ? `<button type="button" onclick="bump('${t.id}')" class="flex-1 h-11 rounded-lg ${t.status === 'cooking' ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-[#2a2a2a] hover:bg-[#333] text-white'} font-semibold text-[15px]">${st.action}</button>` : ''}
-                    ${t.status !== 'new' ? `<button type="button" onclick="recall('${t.id}')" class="w-11 h-11 rounded-lg bg-[#2a2a2a] hover:bg-[#333] text-neutral-400" aria-label="ត្រឡប់ក្រោយ"><i class="fas fa-rotate-left"></i></button>` : ''}
+                    ${st.next ? `<button type="button" onclick="bump('${t.id}')" class="flex-1 h-11 rounded-lg ${t.status === 'cooking' ? 'bg-blue-600 hover:bg-blue-700 text-white' : t.status === 'new' ? 'border border-blue-500 text-emerald-300 hover:bg-blue-600 hover:text-white' : 'bg-[#2a2a2a] hover:bg-[#333] text-white'} font-semibold text-[15px] transition">${st.action}</button>` : ''}
+                    ${t.status !== 'new' ? `<button type="button" onclick="recall('${t.id}')" class="w-11 h-11 rounded-lg bg-[#2a2a2a] hover:bg-[#333] text-neutral-400 transition" aria-label="ត្រឡប់ទៅស្ថានភាពមុន" title="ត្រឡប់ទៅស្ថានភាពមុន"><i class="fas fa-rotate-left"></i></button>` : ''}
                 </div></div>`;
         }
         function render() {
@@ -82,9 +86,9 @@
             const all = opsKitchenQueue();
             document.getElementById('stations').innerHTML = [['', 'ទាំងអស់']].concat(Object.entries(KITCHEN_STATIONS).map(([k, v]) => [k, v.label])).map(([k, label]) => {
                 const n = all.filter(t => !k || t.station === k).length;
-                return `<button type="button" onclick="station='${k}'; render()" class="h-10 px-4 rounded-xl text-[14px] font-semibold ${station === k ? 'bg-white text-black' : 'bg-[#1f1f1f] text-neutral-300 hover:bg-[#2a2a2a]'}">${label} <span class="${station === k ? 'text-neutral-500' : 'text-neutral-500'}">${n}</span></button>`;
+                return `<button type="button" onclick="station='${k}'; render()" class="h-10 px-4 rounded-xl text-[14px] border transition whitespace-nowrap ${station === k ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-transparent border-white/10 text-neutral-300 hover:border-white/25 hover:text-white font-medium'}">${label} <span class="${station === k ? 'text-white/70' : 'text-neutral-500'}">${n}</span></button>`;
             }).join('');
-            const late = opsKitchenLateCount();
+            const late = opsKitchenQueue().filter(t => lateness(t)).length;
             document.getElementById('counts').innerHTML = late ? `<span class="text-amber-400 font-semibold">យឺត ${late}</span>` : 'ទាន់ពេលទាំងអស់';
         }
         function bump(id) { opsBumpTicket(id); render(); }

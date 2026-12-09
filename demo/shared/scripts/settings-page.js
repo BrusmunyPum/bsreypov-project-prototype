@@ -745,10 +745,6 @@ function shopDevices() {
         .sort((a, b) => REGISTERS.indexOf(a.register) - REGISTERS.indexOf(b.register));
 }
 
-function allShopDevices() {
-    return deviceList().filter(d => d.shopId === CURRENT_SHOP_ID);
-}
-
 function renderDevices(s) {
     const here = thisDevice();
     const list = shopDevices();
@@ -773,7 +769,6 @@ function renderDevices(s) {
 
 async function registerDeviceUi() {
     const taken = shopDevices();
-    const limit = shopLimits(CURRENT_SHOP_ID).registers;
     const reg = await showOptionDialog({
         title: 'ចុះឈ្មោះឧបករណ៍នេះជាបញ្ជរ',
         message: 'ជ្រើសបញ្ជរដែលកុំព្យូទ័រនេះនៅ · បន្ទាប់មក អ្នកគិតលុយចូលលើឧបករណ៍នេះដោយលេខកូដ PIN',
@@ -783,13 +778,6 @@ async function registerDeviceUi() {
         })
     });
     if (!reg) return;
-    // ដែនកំណត់កញ្ចប់៖ បញ្ជរថ្មី (មិនមែនជំនួសឧបករណ៍លើបញ្ជរដដែល) មិនអាចលើសចំនួនដែលកញ្ចប់អនុញ្ញាត
-    if (!taken.some(d => d.register === reg) && allShopDevices().length >= limit) {
-        const sub = shopSubscription(CURRENT_SHOP_ID) || {};
-        await showCustomConfirm({ title: 'លើសដែនកំណត់កញ្ចប់', confirmText: 'យល់ព្រម', hideCancel: true,
-            message: `កញ្ចប់${sub.planName || ''} អនុញ្ញាត ${limit} បញ្ជរ ហើយហាងប្រើគ្រប់ហើយ។ ដកបញ្ជរមួយចេញ ឬទាក់ទង DIGITECHKH ដើម្បីប្តូរកញ្ចប់។` });
-        return;
-    }
     const ok = await showPinConfirm({ title: 'ចុះឈ្មោះបញ្ជរ', message: `ឧបករណ៍នេះ → បញ្ជរ ${reg}`, userId: ME_MANAGER, confirmText: 'ចុះឈ្មោះ' });
     if (!ok) return;
     registerThisDevice(CURRENT_SHOP_ID, reg, ME_MANAGER, ACTIVE_BRANCH_ID);

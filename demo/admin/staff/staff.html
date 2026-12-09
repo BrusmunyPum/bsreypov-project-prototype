@@ -164,12 +164,10 @@
         function renderAll() {
             renderTabs();
             renderList();
-            const sub = shopSubscription(CURRENT_SHOP_ID) || {};
-            document.getElementById('planUsage').innerHTML = `កញ្ចប់${sub.planName || ''}៖ បុគ្គលិកសកម្ម <span class="sm-figure">${shopStaffCount()} / ${shopLimits(CURRENT_SHOP_ID).staff}</span> · `;
+            document.getElementById('planUsage').innerHTML = `បុគ្គលិកសកម្ម <span class="sm-figure">${loadStaff().filter(p => p.active).length}</span> នាក់ · `;
         }
 
         async function addPerson() {
-            if (await staffLimitReached()) return;
             const role = await showOptionDialog({
                 title: 'បន្ថែមបុគ្គលិក',
                 message: 'ជ្រើសតួនាទី · អាចប្តូរនៅពេលក្រោយ',
