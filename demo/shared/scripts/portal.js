@@ -74,6 +74,7 @@ const PORTAL_CONFIGS = {
             { group: 'លក់ដុំ និងបំណុល', id: 'invoices', label: 'វិក្កយបត្រលក់', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
             { id: 'customers', label: 'អតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html', ops: 'invoices' },
             { group: 'ស្តុក', id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', badgeFn: 'mgrLowStockCount', badgeTone: 'amber' },
+            { id: 'catalog', label: 'ទំនិញ និងតម្លៃសាខា', icon: 'mdi:tag-outline', href: 'ops/catalog/catalog.html?tab=branch' },
             { id: 'discounts', label: 'បញ្ចុះតម្លៃទំនិញ', icon: 'mdi:tag-outline', href: 'manager/discounts/discounts.html', badgeFn: 'mgrMarkdownBadge', badgeTone: 'amber' },
             { id: 'purchase', label: 'បញ្ជាទិញ', icon: 'mdi:cart-arrow-down', href: 'manager/purchase/purchase-orders.html', badgeFn: 'lateOrderCount', badgeTone: 'amber' },
             { id: 'stock-transfer', label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', href: 'manager/stock-transfer/transfers.html', badgeFn: 'mgrIncomingTransferCount', badgeTone: 'amber', multiBranch: true },
@@ -113,6 +114,7 @@ const PORTAL_CONFIGS = {
             { id: 'staff', label: 'បុគ្គលិក និងតួនាទី', icon: 'mdi:account-group-outline', href: 'admin/staff/staff.html' },
             { id: 'payroll', label: 'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍', icon: 'mdi:cash-multiple', href: 'admin/reports/payroll.html' },
             { id: 'products', label: 'ទំនិញ និងតម្លៃ', icon: 'mdi:tag-outline', href: 'admin/products/products.html' },
+            { id: 'catalog', label: 'ទំនិញក្រុមហ៊ុន និងកាតាឡុក', icon: 'mdi:layers-outline', href: 'ops/catalog/catalog.html' },
             { id: 'discounts', label: 'ការបញ្ចុះតម្លៃ', icon: 'mdi:sale-outline', href: 'admin/discounts/discounts.html', badgeFn: 'pendingMarkdownCount', badgeTone: 'amber' },
             { id: 'settings', label: 'ច្បាប់ និងការកំណត់', icon: 'mdi:tune-variant', href: 'admin/settings/settings.html' },
             { group: 'ត្រួតពិនិត្យ', id: 'audit', label: 'កំណត់ហេតុសវនកម្ម', icon: 'mdi:clipboard-text-clock-outline', href: 'admin/audit/audit.html' }

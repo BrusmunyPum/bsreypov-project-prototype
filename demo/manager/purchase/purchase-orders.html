@@ -37,6 +37,7 @@
              data-subtitle="ទំនិញដែលបានបញ្ជាទិញពីអ្នកផ្គត់ផ្គង់ · ទទួលនៅពេលដឹកមកដល់"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full space-y-5">
+                <section id="lowBySupplier" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm"></section>
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
                     <div id="tabs" class="flex flex-wrap gap-1"></div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -131,6 +132,8 @@
         }
         window.onStoreChanged = render;
         document.addEventListener('DOMContentLoaded', () => {
+            // ម្ចាស់ហាង និងអ្នកបញ្ជាទិញ (វិសាលភាពគ្រប់សាខា) ឃើញទំនិញជិតអស់ទូទាំងក្រុមហ៊ុន
+            if ((myRole() || {}).scope === 'all') renderLowBySupplierCard('lowBySupplier');
             const saved = loadListState('purchase') || {};
             const url = new URLSearchParams(location.search).get('tab');
             tab = TABS.some(x => x.id === url) ? url : TABS.some(x => x.id === saved.tab) ? saved.tab : 'open';

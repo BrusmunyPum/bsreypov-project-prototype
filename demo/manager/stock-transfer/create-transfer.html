@@ -73,18 +73,23 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
-        /* បង្កើតការផ្ទេរស្តុក — ទំព័រពេញ (.ai/ui-rules §2) · ស្តុកចេញពីសាខានេះភ្លាម · សាខាទទួលរាប់ ហើយបញ្ជាក់ */
+        /* បង្កើតការផ្ទេរស្តុក — ទំព័រពេញ (.ai/ui-rules §2) · ស្តុកចេញពីសាខានេះភ្លាម · សាខាទទួលរាប់ ហើយបញ្ជាក់
+           ផ្ទេរបានរវាងសាខាណាក៏ដោយក្នុងក្រុមហ៊ុន (ឧ. ឃ្លាំង → ម៉ាត ឬភោជនីយដ្ឋាន) · តែទំនិញ និងគ្រឿងផ្សំ (មិនមែនម្ហូប ឬសេវា)
+           វាយជាកេស → បម្លែងជាឯកតាមូលដ្ឋាន (1 កេស = 24 កំប៉ុង) · ស្តុករក្សាជាឯកតាមូលដ្ឋានជានិច្ច · តម្លៃលក់មិនពាក់ព័ន្ធ
+           ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យស្តុក សិទ្ធិ stock.transfer និងថាសាខាទទួលកាន់ទំនិញនោះ */
         const others = shopBranches().filter(b => b.id !== ACTIVE_BRANCH_ID);
+        const carries = (branchId, sku) => catalogFor(branchId).some(x => x.sku === sku);
+        const lineQty = l => { const pk = packOf(getProduct(l.sku)); return l.mode === 'pack' && pk ? l.n * pk.qty : l.n; };
         let to = others.length === 1 ? others[0].id : '';
         let lines = [];
         const LEVELS = onHandLevels();
         const avail = sku => Math.max(0, LEVELS[sku] || 0);
 
         function renderTo() {
-            document.getElementById('toPick').innerHTML = others.map(b => `<button type="button" onclick="to='${b.id}'; renderTo(); renderSummary()"
+            document.getElementById('toPick').innerHTML = others.map(b => { const biz = businessOf(b.id) || {}; return `<button type="button" onclick="to='${b.id}'; renderTo(); renderLines(); renderSummary()"
                 class="text-left px-4 py-3 rounded-xl border transition flex items-start gap-3 ${to === b.id ? 'border-blue-600 ring-1 ring-blue-600' : 'border-slate-200 hover:border-slate-300'}">
-                <i class="fas fa-code-branch mt-1 ${to === b.id ? 'text-blue-600' : 'text-slate-400'}"></i>
-                <span class="min-w-0"><span class="block sm-td font-semibold text-slate-800">${escapeText(b.name)}</span><span class="block sm-td-sub text-slate-500">${escapeText(b.address || '—')}</span></span></button>`).join('');
+                <i class="fas ${(typeof BUSINESS_TYPES !== 'undefined' && BUSINESS_TYPES[biz.type] || {}).icon || 'fa-code-branch'} mt-1 ${to === b.id ? 'text-blue-600' : 'text-slate-400'}"></i>
+                <span class="min-w-0"><span class="block sm-td font-semibold text-slate-800">${escapeText(b.name)}</span><span class="block sm-td-sub text-slate-500">${escapeText(biz.name || '')} · ${escapeText(b.address || '—')}</span></span></button>`; }).join('');
         }
 
         function renderResults() {
@@ -103,19 +108,32 @@
 
         function addLine(sku) {
             const p = getProduct(sku);
-            lines.push({ sku, qty: Math.min(avail(sku), p.reorderQty || 12) || 1 });
+            const pk = packOf(p);
+            // មានកេសពេញ → លំនាំដើមផ្ញើជាកេស
+            if (pk && avail(sku) >= pk.qty) lines.push({ sku, mode: 'pack', n: 1 });
+            else lines.push({ sku, mode: 'unit', n: Math.min(avail(sku), p.reorderQty || 12) || 1 });
             document.getElementById('search').value = '';
             renderResults(); renderLines(); renderSummary();
             document.getElementById('search').focus();
         }
 
-        function setQty(i, v) {
-            lines[i].qty = Math.max(0, parseInt(v, 10) || 0);
-            renderSummary();
-            const over = lines[i].qty > avail(lines[i].sku);
-            document.getElementById('q' + i).classList.toggle('is-error', over || !lines[i].qty);
-            document.getElementById('qe' + i).textContent = over ? `មានតែ ${avail(lines[i].sku)}` : !lines[i].qty ? 'យ៉ាងតិច 1' : '';
+        function lineError(l) {
+            const q = lineQty(l);
+            if (!q) return 'យ៉ាងតិច 1';
+            if (q > avail(l.sku)) return `មានតែ ${avail(l.sku)} ${getProduct(l.sku).unit}`;
+            if (to && !carries(to, l.sku)) return 'សាខាទទួលមិនកាន់ទំនិញនេះ';
+            return '';
         }
+        function setQty(i, v) {
+            lines[i].n = Math.max(0, parseInt(v, 10) || 0);
+            renderSummary();
+            const err = lineError(lines[i]);
+            document.getElementById('q' + i).classList.toggle('is-error', !!err);
+            document.getElementById('qe' + i).textContent = err;
+            document.getElementById('qc' + i).textContent = convText(lines[i]);
+        }
+        function setMode(i, mode) { lines[i].mode = mode; renderLines(); renderSummary(); }
+        function convText(l) { const p = getProduct(l.sku); const pk = packOf(p); return l.mode === 'pack' && pk ? `= ${lineQty(l)} ${p.unit} (1 ${pk.unit} = ${pk.qty})` : ''; }
 
         function removeLine(i) { lines.splice(i, 1); renderLines(); renderSummary(); }
 
@@ -124,8 +142,9 @@
                 const p = getProduct(l.sku);
                 return `<div class="px-3 py-2.5 flex items-center gap-3">
                     <span class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(p)}</span>
-                    <span class="flex-1 min-w-0"><span class="block sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</span><span class="block sm-td-sub text-slate-500 sm-figure">មាន ${avail(l.sku)} ${p.unit}</span></span>
-                    <span class="w-24 flex-shrink-0"><input id="q${i}" type="text" inputmode="numeric" value="${l.qty}" oninput="setQty(${i}, this.value)" aria-label="ចំនួនផ្ញើ" class="f-input text-right sm-figure" style="height:44px"><span id="qe${i}" class="block sm-td-sub text-rose-600 text-right"></span></span>
+                    <span class="flex-1 min-w-0"><span class="block sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</span><span class="block sm-td-sub text-slate-500 sm-figure">មាន ${avail(l.sku)} ${p.unit}${packText(p, avail(l.sku)) ? ` (${packText(p, avail(l.sku))})` : ''}</span><span id="qc${i}" class="block sm-td-sub text-blue-700 sm-figure">${convText(l)}</span></span>
+                    ${packOf(p) ? `<span class="flex rounded-lg border border-slate-200 overflow-hidden flex-shrink-0">${[['pack', packOf(p).unit], ['unit', p.unit]].map(([m, lb]) => `<button type="button" onclick="setMode(${i}, '${m}')" class="px-2.5 h-11 sm-td-sub ${l.mode === m ? 'bg-blue-600 text-white font-semibold' : 'bg-white text-slate-600'}">${escapeText(lb)}</button>`).join('')}</span>` : ''}
+                    <span class="w-24 flex-shrink-0"><input id="q${i}" type="text" inputmode="numeric" value="${l.n}" oninput="setQty(${i}, this.value)" aria-label="ចំនួនផ្ញើ" class="f-input text-right sm-figure ${lineError(l) ? 'is-error' : ''}" style="height:44px"><span id="qe${i}" class="block sm-td-sub text-rose-600 text-right">${lineError(l)}</span></span>
                     <button type="button" onclick="removeLine(${i})" aria-label="ដកចេញ" class="w-10 h-10 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center flex-shrink-0"><i class="fas fa-xmark"></i></button>
                 </div>`;
             }).join('')}</div>` : emptyState('fa-boxes-stacked', 'មិនទាន់មានទំនិញ', 'ស្វែងរកខាងលើ ហើយចុចដើម្បីបន្ថែម');
@@ -134,18 +153,18 @@
         function renderSummary() {
             const row = (l, v) => `<div class="flex justify-between gap-3"><span class="sm-td-sub text-slate-500">${l}</span><span class="sm-td font-semibold text-slate-800 text-right">${v}</span></div>`;
             document.getElementById('summary').innerHTML = row('ពី', escapeText(MERCHANT.branch)) + row('ទៅ', to ? escapeText(branchName(to)) : '<span class="text-slate-400 font-normal">ជ្រើសសាខា</span>')
-                + row('ទំនិញ', `<span class="sm-figure">${lines.length} មុខ · ${lines.reduce((n, l) => n + l.qty, 0)} ឯកតា</span>`);
+                + row('ទំនិញ', `<span class="sm-figure">${lines.length} មុខ · ${lines.reduce((n, l) => n + lineQty(l), 0)} ឯកតា</span>`);
         }
 
         async function submitForm(e) {
             e.preventDefault();
             if (!to) { showToast('សូមជ្រើសសាខាដែលទទួល', 'warning'); return false; }
             if (!lines.length) { showToast('សូមបន្ថែមទំនិញយ៉ាងហោចណាស់ 1 មុខ', 'warning'); document.getElementById('search').focus(); return false; }
-            const bad = lines.findIndex(l => !l.qty || l.qty > avail(l.sku));
-            if (bad >= 0) { setQty(bad, lines[bad].qty); document.getElementById('q' + bad).focus(); return false; }
+            const bad = lines.findIndex(l => lineError(l));
+            if (bad >= 0) { setQty(bad, lines[bad].n); document.getElementById('q' + bad).focus(); return false; }
             const ok = await showPinConfirm({ title: 'បញ្ជាក់ការផ្ទេរស្តុក', message: `${escapeText(MERCHANT.branch)} → ${escapeText(branchName(to))} · ${lines.length} មុខ`, userId: ME_MANAGER, confirmText: 'ផ្ញើ' });
             if (!ok) return false;
-            const t = sendTransfer(to, lines, document.getElementById('note').value.trim());
+            const t = sendTransfer(to, lines.map(l => { const pk = packOf(getProduct(l.sku)); return Object.assign({ sku: l.sku, qty: lineQty(l) }, l.mode === 'pack' && pk ? { packs: l.n, packUnit: pk.unit, packQty: pk.qty } : {}); }), document.getElementById('note').value.trim());
             markRecordViewed(t.id);
             flashToast(`បានផ្ញើ ${t.lines.length} មុខទៅ ${branchName(to)} · កំពុងរង់ចាំអ្នកទទួលបញ្ជាក់`);
             location.href = 'transfers.html?tab=out';

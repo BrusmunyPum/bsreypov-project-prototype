@@ -553,7 +553,13 @@ const SUPPLIER_SEED = (() => {
         { id: 'SUP-03', name: 'ក្រុមហ៊ុន ចែកចាយអាហារសម្រន់ ភ្នំពេញ', phone: '012 660 303', telegram: '', leadDays: 3, skus: by('snack'), active: true },
         { id: 'SUP-04', name: 'ហាងលក់ដុំ របស់ប្រើប្រាស់ ស្រីមុំ', phone: '096 440 404', telegram: '@sreymom_ws', leadDays: 3, skus: by('household'), active: true },
         { id: 'SUP-05', name: 'ហាងលក់ដុំ សម្ភារសិក្សា ចំណេះ', phone: '081 550 505', telegram: '', leadDays: 2, skus: by('stationery'), active: true },
-        { id: 'SUP-06', name: 'ក្រុមហ៊ុន អេឡិចត្រូនិក រស្មី', phone: '010 770 606', telegram: '@rasmey_elec', leadDays: 5, skus: by('electronic'), active: true }
+        { id: 'SUP-06', name: 'ក្រុមហ៊ុន អេឡិចត្រូនិក រស្មី', phone: '010 770 606', telegram: '@rasmey_elec', leadDays: 5, skus: by('electronic'), active: true },
+        // អ្នកផ្គត់ផ្គង់ភោជនីយដ្ឋាន និងហាងអនឡាញ (បញ្ជីតែមួយទូទាំងក្រុមហ៊ុន · ការបញ្ជាទិញនីមួយៗសម្រាប់សាខាមួយ ឬឃ្លាំង)
+        { id: 'SUP-07', name: 'រោងកិនកាហ្វេ មណ្ឌលគិរី', phone: '012 735 410', telegram: '@mondulkiri_beans', leadDays: 3, skus: ['2001'], active: true },
+        { id: 'SUP-08', name: 'ហាងលក់ដុំ តែ និងទឹកដោះគោ សុខា', phone: '096 520 337', telegram: '', leadDays: 2, skus: ['2002', '2003', '2004', '2005', '2006', '2007', '2008', '2009', '2010', '2011', '2012', '2023'], active: true },
+        { id: 'SUP-09', name: 'អ្នកលក់សាច់ និងបន្លែ ផ្សារដើមគរ', phone: '011 902 554', telegram: '@deumkor_fresh', leadDays: 1, skus: ['2013', '2014', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022'], active: true },
+        { id: 'SUP-10', name: 'ហាងនំ ប៉ាន់ឌីស', phone: '017 448 902', telegram: '@pandis_bakery', leadDays: 1, skus: ['1201', '1202', '1203', '1204', '1205', '1302'], active: true },
+        { id: 'SUP-11', name: 'រោងចក្រកាត់ដេរ ស្រីពេជ្រ', phone: '088 610 911', telegram: '@sreypich_garment', leadDays: 7, skus: ['8900101', '8900102', '8900103'], active: true }
     ];
 })();
 /* អ្នកផ្គត់ផ្គង់គំរូរបស់ហាងកាហ្វេ */
@@ -1818,3 +1824,195 @@ function weekGaps(weekStart) {
     return gaps;
 }
 
+
+/* ===== របាយការណ៍តាមក្រុមហ៊ុន · អាជីវកម្ម · សាខា (ដំណាក់កាលទី 2) =====
+   សាខានីមួយៗគណនាលទ្ធផលរបស់ខ្លួន (branchSummaryHere) · សាខាផ្សេងតាម iframe លាក់ admin/branches/branch-summary.html
+   រួចបូកតាមអាជីវកម្ម និងក្រុមហ៊ុន · ថ្លៃដើម/ចំណេញមានតែពេលមាន cost.view
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេបូកសរុប (GROUP BY company, business, branch) ហើយត្រងសាខាតាមវិសាលភាពតួនាទី */
+function branchSummaryHere(range) {
+    const today = businessDate();
+    const sales = mgrAllSales().filter(s => s.time && !isVoided(s));
+    const todays = sales.filter(s => s.time.startsWith(today));
+    const inR = range ? sales.filter(s => inRange(s.time, range)) : [];
+    const withCost = typeof costAt === 'function';
+    let gross = 0, net = 0, cost = 0;
+    inR.forEach(s => {
+        const keep = 1 - (Number(s.discountPercent) || 0) / 100;
+        s.items.forEach(l => {
+            const qn = l.qty - returnedQty(s, l);
+            if (qn <= 0) return;
+            const g = linePrice(l) * qn * keep;
+            gross += g;
+            net += g / 1.1;
+            if (withCost) cost += costAt(l.sku, s.time) * qn;
+        });
+    });
+    const lv = onHandLevels();
+    const bySku = {};
+    let stockValue = 0, stockRetail = 0, units = 0;
+    stockItems().forEach(p => {
+        const qty = Math.max(0, lv[p.sku] || 0);
+        if (!qty) return;
+        const c = withCost ? costOf(p.sku) : 0;
+        bySku[p.sku] = { qty, value: qty * c, retail: qty * (p.price || 0) };
+        stockValue += qty * c;
+        stockRetail += qty * (p.price || 0);
+        units += qty;
+    });
+    const shrink = withCost && range && typeof shrinkageStats === 'function' ? shrinkageStats(range) : null;
+    return {
+        branchId: ACTIVE_BRANCH_ID, businessId: ACTIVE_BUSINESS_ID,
+        count: todays.length, total: todays.reduce((n, s) => n + saleTotals(s.items, s.discountPercent).gross, 0),
+        open: mgrAllShifts().filter(s => s.status === 'open').length,
+        range: { gross, net, cost, count: inR.length, withCost },
+        stock: { value: stockValue, retail: stockRetail, units, bySku },
+        shrink: shrink ? { value: shrink.totalValue, net: shrink.netValue } : null,
+        // ទំនិញត្រូវបញ្ជាទិញ (មិនទាន់មានការបញ្ជាទិញ) → ក្រុមតាមអ្នកផ្គត់ផ្គង់ទូទាំងក្រុមហ៊ុន
+        low: shopSuppliers().filter(x => x.active !== false).flatMap(sup => lowStockForSupplier(sup).map(p => ({ sku: p.sku, supplierId: sup.id, qty: lv[p.sku] || 0, min: p.minStock, reorder: roundUpToPack(p, p.reorderQty) })))
+    };
+}
+
+/* សាខាដែលអ្នកប្រើនេះមើលបាន (ម្ចាស់៖ ទាំងអស់ · អ្នកគ្រប់គ្រងតំបន់៖ សាខាដែលបានចាត់) */
+function reportBranches() {
+    const me = personById(sessionUserId());
+    const mine = me ? branchesOf(me) : [ACTIVE_BRANCH_ID];
+    return shopBranches().filter(b => mine.includes(b.id));
+}
+let SCOPE_DATA = {};
+let SCOPE_KEY = '';
+const SCOPE_RENDERERS = {};
+function loadScopeSummaries(range, id, onUpdate) {
+    SCOPE_RENDERERS[id] = onUpdate;
+    const key = range && range.start ? `${toIsoDateStr(range.start)}|${toIsoDateStr(range.end || range.start)}` : 'none';
+    if (key === SCOPE_KEY) return;
+    SCOPE_KEY = key;
+    SCOPE_DATA = {};
+    SCOPE_DATA[ACTIVE_BRANCH_ID] = branchSummaryHere(range);
+    if (!window.__scopeListener) {
+        window.__scopeListener = true;
+        window.addEventListener('message', e => {
+            if (e.origin !== location.origin || !e.data || e.data.type !== 'branchSummary' || !e.data.range) return;
+            SCOPE_DATA[e.data.branchId] = e.data;
+            Object.values(SCOPE_RENDERERS).forEach(fn => fn());
+        });
+    }
+    const root = (document.body && document.body.dataset.roleRoot) || '../..';
+    const [from, to] = key.split('|');
+    reportBranches().filter(b => b.id !== ACTIVE_BRANCH_ID).forEach(b => {
+        const f = document.createElement('iframe');
+        f.src = `${root}/admin/branches/branch-summary.html?summaryBranch=${encodeURIComponent(b.id)}${from && from !== 'none' ? `&from=${from}&to=${to}` : ''}`;
+        f.setAttribute('aria-hidden', 'true');
+        f.tabIndex = -1;
+        f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
+        f.onload = () => setTimeout(() => f.remove(), 0);
+        document.body.appendChild(f);
+    });
+}
+
+/* កាតរបាយការណ៍តាមវិសាលភាព៖ kind = sales | profit | stock | shrink · ជ្រើស ក្រុមហ៊ុន / អាជីវកម្ម / សាខា */
+let SCOPE_FILTER = 'company';
+function renderScopeCard(hostId, kind, range) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    const branches = reportBranches();
+    if (branches.length < 2) { host.classList.add('hidden'); return; }
+    host.classList.remove('hidden');
+    loadScopeSummaries(range, hostId, () => renderScopeCard(hostId, kind, range));
+    const bizList = shopBusinesses().filter(z => branches.some(b => branchBusinessId(b) === z.id));
+    const inScope = b => SCOPE_FILTER === 'company' || SCOPE_FILTER === `biz:${branchBusinessId(b)}` || SCOPE_FILTER === `br:${b.id}`;
+    const showCost = can('cost.view');
+    const val = d => {
+        if (!d) return null;
+        if (kind === 'sales') return [d.range.gross, d.range.count];
+        if (kind === 'profit') return [d.range.net, d.range.net - d.range.cost];
+        if (kind === 'stock') return [showCost ? d.stock.value : d.stock.retail, d.stock.units];
+        return [d.shrink ? d.shrink.value : 0, d.shrink ? d.shrink.net : 0];
+    };
+    const cols = { sales: ['ការលក់ (រួមអាករ)', 'វិក្កយបត្រ'], profit: ['ចំណូលសុទ្ធ', 'ចំណេញដុល'], stock: [showCost ? 'តម្លៃស្តុក (ថ្លៃដើម)' : 'តម្លៃស្តុក (តម្លៃលក់)', 'ឯកតា'], shrink: ['ខាតបង់', 'ខាតបង់សុទ្ធ'] }[kind];
+    const fmt2 = (i, v) => (kind === 'sales' && i === 1) || (kind === 'stock' && i === 1) ? Math.round(v).toLocaleString('en-US') : fmtUSD(v);
+    const rows = [];
+    let company = [0, 0], loaded = 0, need = 0;
+    bizList.forEach(z => {
+        const brs = branches.filter(b => branchBusinessId(b) === z.id && inScope(b));
+        if (!brs.length) return;
+        const sub = [0, 0];
+        const brRows = brs.map(b => {
+            need++;
+            const v = val(SCOPE_DATA[b.id]);
+            if (v) { loaded++; sub[0] += v[0]; sub[1] += v[1]; }
+            return { label: b.name, v, indent: true };
+        });
+        company[0] += sub[0]; company[1] += sub[1];
+        rows.push({ label: z.name, v: sub, biz: true, type: z.type });
+        brRows.forEach(r => rows.push(r));
+    });
+    const opts = [['company', 'ក្រុមហ៊ុនទាំងមូល']].concat(bizList.map(z => [`biz:${z.id}`, `អាជីវកម្ម · ${z.name}`])).concat(branches.map(b => [`br:${b.id}`, `សាខា · ${b.name}`]));
+    host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0"><p class="sm-card-title text-slate-800">តាមក្រុមហ៊ុន · អាជីវកម្ម · សាខា</p><p class="sm-card-sub text-slate-500">${loaded < need ? `កំពុងគណនា ${loaded}/${need} សាខា…` : `${need} សាខា · តារាងលម្អិតខាងក្រោមជារបស់ ${escapeText(MERCHANT.branch)}`}</p></div>
+            <select onchange="SCOPE_FILTER=this.value; renderScopeCard('${hostId}', '${kind}', getSelectedRange ? getSelectedRange() : null)" class="f-input" style="height:38px;max-width:320px">${opts.map(([v, l]) => `<option value="${v}" ${v === SCOPE_FILTER ? 'selected' : ''}>${escapeText(l)}</option>`).join('')}</select></div>
+        <div class="overflow-x-auto"><table class="w-full min-w-[520px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
+            <th class="sm-th py-2.5 px-5 text-left text-slate-500"></th><th class="sm-th py-2.5 px-3 text-right text-slate-500">${cols[0]}</th><th class="sm-th py-2.5 px-5 text-right text-slate-500">${kind === 'profit' && !showCost ? '' : cols[1]}</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+            ${SCOPE_FILTER === 'company' ? `<tr class="bg-slate-50/60"><td class="py-2.5 px-5 sm-td font-semibold text-slate-900">${escapeText(MERCHANT.nameKh || 'ក្រុមហ៊ុន')} · សរុប</td><td class="py-2.5 px-3 text-right sm-value sm-figure">${fmt2(0, company[0])}</td><td class="py-2.5 px-5 text-right sm-value sm-figure">${kind === 'profit' && !showCost ? '' : fmt2(1, company[1])}</td></tr>` : ''}
+            ${rows.map(r => `<tr><td class="py-2 ${r.indent ? 'pl-10' : 'pl-5'} pr-3 sm-td ${r.biz ? 'font-semibold text-slate-800' : 'text-slate-600'}">${r.biz ? `<i class="fas ${(typeof BUSINESS_TYPES !== 'undefined' && BUSINESS_TYPES[r.type] || {}).icon || 'fa-store'} mr-2 text-slate-400"></i>` : ''}${escapeText(r.label)}</td>
+                <td class="py-2 px-3 text-right sm-td sm-figure ${r.biz ? 'font-semibold' : ''}">${r.v ? fmt2(0, r.v[0]) : '<span class="text-slate-300">…</span>'}</td>
+                <td class="py-2 px-5 text-right sm-td sm-figure ${r.biz ? 'font-semibold' : ''}">${kind === 'profit' && !showCost ? '' : r.v ? fmt2(1, r.v[1]) : ''}</td></tr>`).join('')}
+            </tbody></table></div>`;
+}
+
+/* ទំនិញដដែលនៅអាជីវកម្មផ្សេងៗ (របាយការណ៍តម្លៃស្តុក) */
+function renderSameItemCard(hostId) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    const branches = reportBranches();
+    if (branches.length < 2) { host.classList.add('hidden'); return; }
+    host.classList.remove('hidden');
+    loadScopeSummaries(typeof getSelectedRange === 'function' ? getSelectedRange() : null, hostId, () => renderSameItemCard(hostId));
+    const bizList = shopBusinesses().filter(z => branches.some(b => branchBusinessId(b) === z.id));
+    const per = {};
+    branches.forEach(b => {
+        const d = SCOPE_DATA[b.id];
+        if (!d) return;
+        Object.entries(d.stock.bySku).forEach(([sku, x]) => {
+            const r = per[sku] = per[sku] || { sku, biz: {}, qty: 0, value: 0 };
+            const z = branchBusinessId(b);
+            r.biz[z] = (r.biz[z] || 0) + x.qty;
+            r.qty += x.qty;
+            r.value += can('cost.view') ? x.value : x.retail;
+        });
+    });
+    const rows = Object.values(per).filter(r => Object.keys(r.biz).length > 1).sort((a, b) => b.value - a.value).slice(0, 25);
+    host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100"><p class="sm-card-title text-slate-800">ទំនិញដដែលនៅអាជីវកម្មផ្សេងៗ</p><p class="sm-card-sub text-slate-500">មុខទំនិញក្រុមហ៊ុនមួយ ស្តុកនៅច្រើនអាជីវកម្ម (ឧ. កូកា-កូឡា នៅម៉ាត ភោជនីយដ្ឋាន និងឃ្លាំង)</p></div>
+        <div class="overflow-x-auto"><table class="w-full min-w-[640px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
+            <th class="sm-th py-2.5 px-5 text-left text-slate-500">ទំនិញ</th>${bizList.map(z => `<th class="sm-th py-2.5 px-3 text-right text-slate-500">${escapeText(z.name)}</th>`).join('')}<th class="sm-th py-2.5 px-5 text-right text-slate-500">តម្លៃសរុប</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">${rows.map(r => { const p = getProduct(r.sku) || { name: r.sku, unit: '' }; return `<tr class="sm-td"><td class="py-2 px-5 text-slate-800">${escapeText((companyItem(r.sku) || p).name)}</td>
+                ${bizList.map(z => `<td class="py-2 px-3 text-right sm-figure ${r.biz[z.id] ? 'text-slate-700' : 'text-slate-300'}">${r.biz[z.id] ? `${r.biz[z.id]}` : '—'}</td>`).join('')}
+                <td class="py-2 px-5 text-right sm-figure font-semibold">${fmtUSD(r.value)}</td></tr>`; }).join('') || `<tr><td colspan="${bizList.length + 2}" class="py-6 text-center sm-td-sub text-slate-400">កំពុងគណនា…</td></tr>`}</tbody></table></div>`;
+}
+
+/* ទំនិញជិតអស់ទូទាំងក្រុមហ៊ុន ក្រុមតាមអ្នកផ្គត់ផ្គង់ (ម្ចាស់ហាង · អ្នកបញ្ជាទិញ) · ការបញ្ជាទិញនីមួយៗនៅតែសម្រាប់សាខាមួយ ឬឃ្លាំង */
+function renderLowBySupplierCard(hostId) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    const branches = reportBranches();
+    if (branches.length < 2) { host.classList.add('hidden'); return; }
+    host.classList.remove('hidden');
+    loadScopeSummaries(null, hostId, () => renderLowBySupplierCard(hostId));
+    const groups = {};
+    let loaded = 0;
+    branches.forEach(b => {
+        const d = SCOPE_DATA[b.id];
+        if (!d) return;
+        loaded++;
+        (d.low || []).forEach(x => { (groups[x.supplierId] = groups[x.supplierId] || []).push(Object.assign({ branchId: b.id }, x)); });
+    });
+    const sups = shopSuppliers().filter(s => groups[s.id]).sort((a, b) => groups[b.id].length - groups[a.id].length);
+    host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100"><p class="sm-card-title text-slate-800">ត្រូវបញ្ជាទិញទូទាំងក្រុមហ៊ុន · តាមអ្នកផ្គត់ផ្គង់</p>
+            <p class="sm-card-sub text-slate-500">${loaded < branches.length ? `កំពុងគណនា ${loaded}/${branches.length} សាខា…` : `${branches.length} សាខា · ការបញ្ជាទិញមួយសម្រាប់សាខាមួយ ឬឃ្លាំង`}</p></div>
+        <div class="divide-y divide-slate-100">${sups.map(sup => { const rows = groups[sup.id]; const brs = [...new Set(rows.map(r => r.branchId))]; return `<div class="px-5 py-3">
+            <p class="sm-td font-semibold text-slate-800">${escapeText(sup.name)} <span class="sm-td-sub font-normal text-slate-500">· ${rows.length} មុខ · ${brs.length} សាខា</span></p>
+            ${brs.map(bid => `<div class="mt-1.5 flex flex-wrap items-center gap-2"><span class="sm-td-sub font-semibold text-slate-600 w-44 truncate">${escapeText(branchName(bid))}</span>
+                <span class="flex-1 sm-td-sub text-slate-500">${rows.filter(r => r.branchId === bid).map(r => `${escapeText((companyItem(r.sku) || {}).name || r.sku)} <span class="sm-figure">${r.qty}/${r.min}</span>`).join(' · ')}</span>
+                ${bid === ACTIVE_BRANCH_ID ? `<a href="create-order.html?supplier=${sup.id}" class="sm-td-sub font-semibold text-blue-700 hover:underline">បញ្ជាទិញ</a>` : `<button type="button" onclick="posSwitchBranch('${bid}'); location.href='create-order.html?supplier=${sup.id}'" class="sm-td-sub font-semibold text-blue-700 hover:underline">ប្តូរសាខា ហើយបញ្ជាទិញ</button>`}</div>`).join('')}
+        </div>`; }).join('') || `<p class="px-5 py-6 text-center sm-td-sub text-slate-400">${loaded < branches.length ? 'កំពុងគណនា…' : 'គ្មានទំនិញត្រូវបញ្ជាទិញ'}</p>`}</div>`;
+}

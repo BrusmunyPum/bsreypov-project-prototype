@@ -40,6 +40,7 @@
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
 
             <div class="w-full space-y-5">
+                <section id="scopeCard" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm"></section>
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
                     <div id="viewTabs" class="flex flex-wrap gap-1"></div>
                     <div class="flex items-center gap-2">
@@ -140,6 +141,7 @@
         }
 
         function renderAll() {
+            renderScopeCard('scopeCard', 'profit', typeof getSelectedRange === 'function' ? getSelectedRange() : null);
             const range = getSelectedRange();
             const sales = salesInRange(range, {});
             const all = lines(sales);

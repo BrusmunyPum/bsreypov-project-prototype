@@ -80,7 +80,7 @@
                             const r = receiving ? Number(got[l.sku]) || 0 : l.received;
                             return `<div class="px-5 py-3 flex items-center gap-3">
                                 <span class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(p)}</span>
-                                <span class="flex-1 min-w-0"><span class="block sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</span><span class="block sm-td-sub text-slate-500 sm-figure">ផ្ញើ ${l.qty} ${p.unit}</span></span>
+                                <span class="flex-1 min-w-0"><span class="block sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</span><span class="block sm-td-sub text-slate-500 sm-figure">ផ្ញើ ${l.qty} ${p.unit}${l.packs ? ` (${l.packs} ${escapeText(l.packUnit)} × ${l.packQty})` : ''}</span></span>
                                 ${receiving ? `<span class="w-28 flex-shrink-0"><input type="text" inputmode="numeric" value="${r}" oninput="got['${l.sku}'] = Math.max(0, parseInt(this.value, 10) || 0); renderShort()" aria-label="ចំនួនទទួល" class="f-input text-right sm-figure" style="height:44px"></span>`
                                     : t.status === 'received' ? `<span class="sm-td sm-figure text-right ${r < l.qty ? 'text-rose-600 font-semibold' : 'text-slate-700'}">ទទួល ${r}${r > l.qty ? ` · លើស ${r - l.qty}` : ''}</span>` : ''}
                             </div>`;

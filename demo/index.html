@@ -1315,7 +1315,7 @@
           /^(cashier|manager|admin|ops)\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(
             next,
           );
-        const allowed = !!safeNext && canOpenPathFor(who.id, next);
+        const allowed = !!safeNext && canOpenPathFor(who.id, next, sessionBranchFor(who.id));
         const target = allowed ? next : homeOf(who.id);
         const form = document.getElementById("loginForm");
         [...form.children].forEach((el) => el.remove());

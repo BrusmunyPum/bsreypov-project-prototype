@@ -441,21 +441,23 @@
                 return {
                     b, total: t.total, count: t.count, open: t.open, regs: branchRegisters(b.id).length,
                     devices: deviceList().filter(d => d.shopId === CURRENT_SHOP_ID && (d.branchId || 'BR-01') === b.id).length,
-                    staff: SHOP_STAFF.filter(p => p.active && p.role !== 'admin' && (p.branchId || 'BR-01') === b.id).length
+                    staff: SHOP_STAFF.filter(p => p.active && p.role !== 'admin' && branchesOf(p).includes(b.id)).length
                 };
             });
             const sum = rows.reduce((n, r) => n + r.total, 0);
             box.innerHTML = `<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <div class="min-w-0"><p class="sm-card-title text-slate-800">សាខាទាំងអស់ · ថ្ងៃនេះ</p><p class="sm-card-sub text-slate-500">សរុប <span class="sm-figure">${fmtUSD(sum)}</span> · ${rows.length} សាខា · កំពុងមើល ${escapeText(MERCHANT.branch)}</p></div>
+                    <div class="min-w-0"><p class="sm-card-title text-slate-800">ក្រុមហ៊ុន · អាជីវកម្ម · សាខា · ថ្ងៃនេះ</p><p class="sm-card-sub text-slate-500">ក្រុមហ៊ុនសរុប <span class="sm-figure">${fmtUSD(sum)}</span> · ${shopBusinesses().length} អាជីវកម្ម · ${rows.length} សាខា · កំពុងមើល ${escapeText(MERCHANT.branch)}</p></div>
                     <a href="../branches/branches.html" class="sm-td-sub font-semibold text-blue-700 hover:underline whitespace-nowrap">គ្រប់គ្រងសាខា</a>
                 </div>
-                <div class="divide-y divide-slate-100">${rows.map(r => `<div class="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <div class="divide-y divide-slate-100">${shopBusinesses().map(z => { const rs = rows.filter(r => branchBusinessId(r.b) === z.id); if (!rs.length) return ''; const zt = rs.reduce((n, r) => n + r.total, 0); return `<div class="px-5 py-2.5 bg-slate-50/70 flex items-center justify-between gap-3">
+                    <p class="sm-td font-semibold text-slate-700"><i class="fas ${(BUSINESS_TYPES[z.type] || {}).icon || 'fa-store'} mr-2 text-slate-400"></i>${escapeText(z.name)} <span class="sm-td-sub font-normal text-slate-500">· ${(BUSINESS_TYPES[z.type] || {}).label || ''} · ${rs.length} សាខា</span></p>
+                    <p class="sm-td font-semibold sm-figure text-slate-800">${fmtUSD(zt)} <span class="sm-td-sub font-normal text-slate-500">${rs.reduce((n, r) => n + r.count, 0)} វិក្កយបត្រ</span></p></div>` + rs.map(r => `<div class="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
                     <div class="min-w-0 flex-1 basis-[200px]"><p class="sm-td font-semibold text-slate-800 truncate">${escapeText(r.b.name)}${r.b.id === ACTIVE_BRANCH_ID ? '<span class="ml-2 sm-td-sub font-semibold text-slate-500 border border-slate-200 rounded-full px-2 py-0.5">កំពុងមើល</span>' : ''}</p>
                         <p class="sm-td-sub text-slate-500">${r.open ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>${r.open} វេនកំពុងបើក` : 'គ្មានវេនបើក'} · ${r.devices}/${r.regs} បញ្ជរ · ${r.staff} បុគ្គលិក</p></div>
                     <div class="text-right"><p class="sm-value sm-figure text-slate-800">${fmtUSD(r.total)}</p><p class="sm-td-sub text-slate-500">${r.count} វិក្កយបត្រ</p></div>
                     <div class="w-28 hidden sm:!block"><div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-blue-600" style="width:${sum ? (r.total / sum * 100).toFixed(1) : 0}%"></div></div></div>
                     ${r.b.id === ACTIVE_BRANCH_ID ? '<span class="w-[72px]"></span>' : `<button type="button" onclick="posSwitchBranch('${r.b.id}'); location.reload()" class="sm-badge h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold whitespace-nowrap">បើកមើល</button>`}
-                </div>`).join('')}</div>`;
+                </div>`).join(''); }).join('')}</div>`;
         }
 
         document.addEventListener('DOMContentLoaded', () => { renderSetupBanner(); renderBranchCompare(); renderAll(); if (shopBranches().length > 1) loadBranchSummaries('../..', renderBranchCompare); });

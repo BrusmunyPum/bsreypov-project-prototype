@@ -12,6 +12,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
     <script>
+        /* អាជីវកម្មដែលទទួលទំនិញថ្មីក្នុងកាតាឡុក (?biz=) · លំនាំដើម = អាជីវកម្មនៃសាខាដែលកំពុងប្រើ */
+        const TARGET_BIZ = () => { const q = new URLSearchParams(location.search).get('biz'); return businessById(q) ? q : ACTIVE_BUSINESS_ID; };
         tailwind.config = {
             theme: {
                 extend: {
@@ -111,31 +113,7 @@
         }
 
         /* CSV ឬ tab · គាំទ្រ "..." ដែលមានក្បៀស ឬបន្ទាត់ថ្មី */
-        function parseDelimited(text) {
-            text = text.replace(/^﻿/, '');
-            const first = text.split('\n')[0] || '';
-            const sep = first.includes('\t') ? '\t' : ',';
-            const out = [];
-            let row = [], cell = '', quoted = false;
-            for (let i = 0; i < text.length; i++) {
-                const ch = text[i];
-                if (quoted) {
-                    if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-                    else if (ch === '"') quoted = false;
-                    else cell += ch;
-                } else if (ch === '"' && cell === '') quoted = true;
-                else if (ch === sep) { row.push(cell); cell = ''; }
-                else if (ch === '\n' || ch === '\r') {
-                    if (ch === '\r' && text[i + 1] === '\n') i++;
-                    row.push(cell); cell = '';
-                    if (row.some(c => c.trim())) out.push(row);
-                    row = [];
-                } else cell += ch;
-            }
-            row.push(cell);
-            if (row.some(c => c.trim())) out.push(row);
-            return out.map(r => r.map(c => c.trim()));
-        }
+        // parseDelimited ផ្លាស់ទៅ data.js (ប្រើរួមជាមួយការនាំចូលកាតាឡុក)
 
         function readFile(f) {
             if (!f) return;
@@ -151,7 +129,7 @@
         function nextCode(used) {
             let n = Math.max(1000, ...PRODUCTS.concat([...used].map(sku => ({ sku }))).filter(p => /^8801\d{3}$/.test(p.sku)).map(p => Number(p.sku.slice(3))));
             let code;
-            do { code = `880${++n}`; } while (used.has(code) || PRODUCTS.some(p => p.sku === code));
+            do { code = `880${++n}`; } while (used.has(code) || companyItems().some(p => p.sku === code));
             return code;
         }
 
@@ -183,7 +161,7 @@
                 if (x.qty != null && !(Number.isInteger(x.qty) && x.qty >= 0)) e.push('ស្តុកត្រូវជាលេខគត់');
                 if (x.packQty != null && !(Number.isInteger(x.packQty) && x.packQty > 1)) e.push('ចំនួនក្នុងកេសត្រូវ 2 ឡើងទៅ');
                 if (x.barcode && !/^\d{6,14}$/.test(x.barcode)) e.push('បាកូដត្រូវជាលេខ 6 ដល់ 14 ខ្ទង់');
-                else if (x.barcode && (PRODUCTS.some(p => p.sku === x.barcode || p.barcode === x.barcode) || usedCodes.has(x.barcode))) e.push('បាកូដនេះមានរួចហើយ');
+                else if (x.barcode && (companyItems().some(p => p.sku === x.barcode || p.barcode === x.barcode) || usedCodes.has(x.barcode))) e.push('បាកូដនេះមានរួចហើយ');
                 if (!e.length) { x.code = x.barcode || nextCode(usedCodes); usedCodes.add(x.code); usedNames.add(x.name); }
                 return x;
             });
@@ -237,7 +215,7 @@
             const products = ok.map(r => Object.assign({ sku: r.code, barcode: r.code, name: r.name, category: r.cat, price: r.price, unit: r.unit, opening: 0,
                 icon: r.ingredient ? 'fa-flask' : (CATEGORIES.find(c => c.id === r.cat) || {}).icon || 'fa-box', tone: 'slate', addedAt: at },
                 r.ingredient ? { ingredient: true } : {}, r.packQty > 1 ? { packUnit: r.packUnit || 'កេស', packQty: r.packQty } : {}));
-            posWrite(PRODUCTS_KEY, (posRead(PRODUCTS_KEY, []) || []).concat(products));
+            addCompanyItems(products, TARGET_BIZ());  // ទំនិញក្រុមហ៊ុន + កាតាឡុកអាជីវកម្ម (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេ)
             ok.forEach(r => { if (r.cost != null) setCost(r.code, r.cost, `នាំចូលទំនិញ ${r.name} · ថ្លៃដើម $${Number(r.cost.toFixed(4))}`); });
             saveStockMoves(ok.filter(r => r.qty > 0).map(r => stockMove({ type: 'count', sku: r.code, qty: r.qty, note: 'ស្តុកដំបូងពេលនាំចូលទំនិញ' })));
             adminLog('catalog', `នាំចូលទំនិញ ${ok.length} មុខពីឯកសារ`);

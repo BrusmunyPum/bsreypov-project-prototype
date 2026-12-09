@@ -12,6 +12,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
     <script>
+        /* អាជីវកម្មដែលទទួលទំនិញថ្មីក្នុងកាតាឡុក (?biz=) · លំនាំដើម = អាជីវកម្មនៃសាខាដែលកំពុងប្រើ */
+        const TARGET_BIZ = () => { const q = new URLSearchParams(location.search).get('biz'); return businessById(q) ? q : ACTIVE_BUSINESS_ID; };
         tailwind.config = {
             theme: {
                 extend: {
@@ -176,7 +178,7 @@
             const out = [];
             let code = suggestBarcode(cat);
             while (out.length < n) {
-                if (!PRODUCTS.some(p => p.sku === code) && !out.includes(code)) out.push(code);
+                if (!companyItems().some(p => p.sku === code) && !out.includes(code)) out.push(code);
                 code = String(Number(code) + 1);
             }
             return out;
@@ -194,7 +196,7 @@
         function addVariant() {
             const used = variants.map(v => v.barcode);
             let code = String(Math.max(...used.map(Number).filter(isFinite), Number(suggestBarcode(cat))) + 1);
-            while (PRODUCTS.some(p => p.sku === code) || used.includes(code)) code = String(Number(code) + 1);
+            while (companyItems().some(p => p.sku === code) || used.includes(code)) code = String(Number(code) + 1);
             variants.push({ label: '', price: '', barcode: code, qty: '' });
             renderVariants();
             document.querySelector(`#variantRows [data-v="${variants.length - 1}"]`).focus();
@@ -244,7 +246,7 @@
             let bad = 0;
             bad += setErr('name', name.length < 2 ? 'សូមវាយឈ្មោះទំនិញ' : PRODUCTS.some(p => p.name === name) ? 'មានទំនិញឈ្មោះនេះរួចហើយ' : '');
             bad += setErr('unit', !unit ? 'សូមវាយឯកតា' : '');
-            bad += variants ? 0 : setErr('barcode', !/^\d{6,14}$/.test(code) ? 'លេខកូដត្រូវជាលេខ 6 ដល់ 14 ខ្ទង់' : PRODUCTS.some(p => p.sku === code || p.barcode === code) ? 'លេខកូដនេះមានទំនិញប្រើរួចហើយ' : '');
+            bad += variants ? 0 : setErr('barcode', !/^\d{6,14}$/.test(code) ? 'លេខកូដត្រូវជាលេខ 6 ដល់ 14 ខ្ទង់' : companyItems().some(p => p.sku === code || p.barcode === code) ? 'លេខកូដនេះមានទំនិញប្រើរួចហើយ' : '');
             const ownPrices = variants && variants.every(v => money(v.price) > 0);   // ប្រភេទរងមានតម្លៃផ្ទាល់គ្រប់ → តម្លៃខាងលើមិនចាំបាច់
             bad += isIng() || ownPrices ? 0 : setErr('price', !(price > 0) ? 'សូមបញ្ចូលតម្លៃលក់' : price > 1000 ? 'តម្លៃខ្ពស់ពេក · សូមពិនិត្យម្តងទៀត' : '');
             bad += useRecipe && !isIng() ? 0 : setErr('cost', !(cost >= 0) ? 'សូមបញ្ចូលថ្លៃដើម (0 បើមិនដឹង)' : '');
@@ -262,7 +264,7 @@
                 else if (new Set(labels).size < labels.length) vErr = 'ឈ្មោះប្រភេទរងស្ទួនគ្នា';
                 else if (variants.some(v => !((v.price === '' ? price : money(v.price)) > 0))) vErr = 'តម្លៃលក់ប្រភេទរងមិនត្រឹមត្រូវ';
                 else if (codes.some(c => !/^\d{6,14}$/.test(c))) vErr = 'បាកូដត្រូវជាលេខ 6 ដល់ 14 ខ្ទង់';
-                else if (new Set(codes).size < codes.length || codes.some(c => PRODUCTS.some(p => p.sku === c || p.barcode === c))) vErr = 'បាកូដប្រភេទរងស្ទួន ឬមានទំនិញប្រើរួចហើយ';
+                else if (new Set(codes).size < codes.length || codes.some(c => companyItems().some(p => p.sku === c || p.barcode === c))) vErr = 'បាកូដប្រភេទរងស្ទួន ឬមានទំនិញប្រើរួចហើយ';
                 else if (variants.some(v => v.qty !== '' && !(Number.isInteger(Number(v.qty)) && Number(v.qty) >= 0))) vErr = 'ស្តុកត្រូវជាលេខគត់ 0 ឡើងទៅ';
                 document.getElementById('variantErr').textContent = vErr;
                 if (vErr) bad++;
@@ -273,7 +275,7 @@
                 icon: (CATEGORIES.find(c => c.id === cat) || {}).icon || 'fa-box', tone: 'slate', addedAt: isoLocal(new Date()) };
             if (packQty > 1 && !(useRecipe && !isIng())) Object.assign(product, { packUnit, packQty });
             if (isIng()) Object.assign(product, { ingredient: true, icon: 'fa-flask' });
-            posWrite(PRODUCTS_KEY, (posRead(PRODUCTS_KEY, []) || []).concat([product]));
+            addCompanyItems([product], TARGET_BIZ());  // ទំនិញក្រុមហ៊ុន + កាតាឡុកអាជីវកម្ម (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេ)
             if (isIng()) setCost(code, cost, `បន្ថែមគ្រឿងផ្សំ ${name} · ថ្លៃដើម $${cost} ក្នុងមួយ${unit}`);
             else if (!useRecipe) setCost(code, cost, `បន្ថែមទំនិញ ${name} · ${fmtUSD(price)} · ថ្លៃដើម ${fmtUSD(cost)}`);
             else adminLog('catalog', `បន្ថែមទំនិញ ${name} · ${fmtUSD(price)} · ធ្វើពីគ្រឿងផ្សំ`, { target: code });
@@ -292,7 +294,7 @@
             const list = variants.map(v => Object.assign({ sku: v.barcode.trim(), barcode: v.barcode.trim(), name: `${name} ${v.label.trim()}`, category: cat,
                 price: v.price === '' ? price : money(v.price), unit, opening: 0, icon: (CATEGORIES.find(c => c.id === cat) || {}).icon || 'fa-box', tone: 'slate', addedAt: at,
                 group, groupName: name, variant: v.label.trim() }, packQty > 1 ? { packUnit, packQty } : {}));
-            posWrite(PRODUCTS_KEY, (posRead(PRODUCTS_KEY, []) || []).concat(list));
+            addCompanyItems(list, TARGET_BIZ());  // ទំនិញក្រុមហ៊ុន + កាតាឡុកអាជីវកម្ម (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេ)
             list.forEach(p => setCost(p.sku, cost, `បន្ថែមទំនិញ ${p.name} · ${fmtUSD(p.price)} · ថ្លៃដើម ${fmtUSD(cost)}`));
             saveStockMoves(variants.map((v, i) => ({ v, p: list[i] })).filter(x => Number(x.v.qty) > 0)
                 .map(x => stockMove({ type: 'count', sku: x.p.sku, qty: Number(x.v.qty), note: 'ស្តុកដំបូងពេលបន្ថែមទំនិញ' })));

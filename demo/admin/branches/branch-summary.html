@@ -5,20 +5,18 @@
     <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - សង្ខេបសាខា</title>
 </head>
 <body data-role-root="../..">
-    <!-- មិនមែនទំព័រសម្រាប់មើល៖ ផ្ទាំងម្ចាស់ហាងបើកវាក្នុង iframe លាក់ ដើម្បីគណនាការលក់ថ្ងៃនេះនៃសាខាផ្សេង
-         (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាតាមសាខា) -->
+    <!-- មិនមែនទំព័រសម្រាប់មើល៖ ផ្ទាំងម្ចាស់ហាង និងរបាយការណ៍បើកវាក្នុង iframe លាក់ ដើម្បីគណនាសាខាផ្សេង
+         (ការលក់ថ្ងៃនេះ · ការលក់ ចំណេញ ការខាតបង់ក្នុងចន្លោះកាលបរិច្ឆេទ · តម្លៃស្តុក)
+         ថ្លៃដើមគណនាតែពេលអ្នកមើលមានសិទ្ធិ cost.view · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាតាមសាខា ហើយត្រងតាមសិទ្ធិ -->
     <script src="../../shared/scripts/ui-components.js"></script>
     <script src="../../shared/scripts/data.js"></script>
     <script src="../../shared/scripts/manager-data.js"></script>
+    <script>if (can('cost.view')) document.write('<script src="../../shared/scripts/admin-data.js"><' + '/script>');</script>
     <script>
         (function () {
-            const today = businessDate();
-            const sales = mgrAllSales().filter(s => s.time && s.time.startsWith(today) && !isVoided(s));
-            parent.postMessage({
-                type: 'branchSummary', branchId: ACTIVE_BRANCH_ID, count: sales.length,
-                total: sales.reduce((n, s) => n + saleTotals(s.items, s.discountPercent).gross, 0),
-                open: mgrAllShifts().filter(s => s.status === 'open').length
-            }, location.origin);
+            if (!PAGE_ALLOWED) return;
+            const q = new URLSearchParams(location.search);
+            parent.postMessage(Object.assign({ type: 'branchSummary' }, branchSummaryHere(q.get('from') && { start: new Date(q.get('from') + 'T12:00'), end: new Date((q.get('to') || q.get('from')) + 'T12:00') })), location.origin);
         })();
     </script>
 </body>

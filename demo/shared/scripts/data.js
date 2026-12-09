@@ -156,6 +156,9 @@ const ACTIVE_BRANCH_ID = (() => {
         // សង្ខេបសាខា (iframe លាក់នៅផ្ទាំងម្ចាស់ហាង)៖ អានសាខាផ្សេងដោយមិនប្តូរវគ្គចូលប្រើ
         const q = new URLSearchParams(location.search).get('summaryBranch');
         if (q && /\/admin\/branches\/branch-summary\.html$/.test(location.pathname)) return q;
+        // Telegram Mini App៖ តំណបូតនាំសាខាមកជាមួយ (?branch=BR-05) · ភ្ញៀវមិនមានវគ្គចូលប្រើ
+        const tb = new URLSearchParams(location.search).get('branch');
+        if (tb && /\/telegram\/order\/order\.html$/.test(location.pathname)) return tb;
         const s = JSON.parse(localStorage.getItem('pos_session') || 'null');
         if (s && s.branchId) return s.branchId;
         const id = JSON.parse(localStorage.getItem('pos_device') || 'null');
@@ -167,7 +170,7 @@ const ACTIVE_BRANCH_ID = (() => {
 })();
 /* ទិន្នន័យគំរូ (ប្រវត្តិ 14 ថ្ងៃ វេនបើក ការលក់)៖ សាខាទាំងបីនៃ DIGITECHKH និងហាងកាហ្វេ
    តម្លៃ = ទំហំការលក់ និងស្តុកធៀបនឹងសាខាកណ្តាល · ហាង ឬសាខាផ្សេងទៀតចាប់ផ្តើមទទេ */
-const DEMO_SCOPES = { 'SHOP-01|BR-01': 1, 'SHOP-01|BR-02': 0.6, 'SHOP-01|BR-03': 0.4, 'SHOP-02|BR-01': 0.8 };
+const DEMO_SCOPES = { 'SHOP-01|BR-01': 1, 'SHOP-01|BR-02': 0.6, 'SHOP-01|BR-03': 0.4, 'SHOP-01|BR-04': 0.8, 'SHOP-01|BR-05': 0.5, 'SHOP-01|BR-06': 1, 'SHOP-02|BR-01': 0.8 };
 const DEMO_SCALE = DEMO_SCOPES[`${ACTIVE_SHOP_ID}|${ACTIVE_BRANCH_ID}`] || 0;
 const IS_DEMO_DATA = DEMO_SCALE > 0;
 // គ្រាប់ពូជចៃដន្យដាច់តាមសាខា (សាខាកណ្តាលរក្សាប្រវត្តិដដែល)
@@ -434,6 +437,17 @@ const STAFF_SEED = [
     { id: 'MGR-05', name: 'កែវ ចិន្តា', initials: 'កច', pin: '111111', phone: '017 845 209', email: 'chenda@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-03' },
     { id: 'CAS-11', name: 'ផល ស្រីនិច', initials: 'ផស', pin: '111111', phone: '088 913 274', email: 'sreynich@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-03' },
     { id: 'CAS-12', name: 'រស់ វិចិត្រ', initials: 'រវ', pin: '111111', phone: '069 420 583', email: 'vichet@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-03' },
+    // អាជីវកម្មថ្មីរបស់ DIGITECHKH (ដំណាក់កាលទី 2)៖ ភោជនីយដ្ឋាន BR-04 · អនឡាញ BR-05 · ឃ្លាំង BR-06 · អ្នកគ្រប់គ្រងតំបន់ (BR-01 + BR-04)
+    { id: 'MGR-07', name: 'ទេព សុជាតា', initials: 'ទស', pin: '111111', phone: '012 515 707', email: 'resto.manager@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-04' },
+    { id: 'CAS-16', name: 'យឹម សុខណា', initials: 'យស', pin: '111111', phone: '093 515 716', email: 'resto.cashier1@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-04' },
+    { id: 'CAS-17', name: 'ខៀវ ពិសី', initials: 'ខព', pin: '111111', phone: '093 515 717', email: 'resto.cashier2@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-04' },
+    { id: 'KIT-02', name: 'មាស វុទ្ធី', initials: 'មវ', pin: '111111', phone: '016 515 702', email: 'resto.kitchen@digitechkh.com', password: '111111', role: 'kitchen', branchId: 'BR-04' },
+    { id: 'WAI-01', name: 'សួង ដាលីន', initials: 'សដ', pin: '111111', phone: '070 515 701', email: 'resto.waiter@digitechkh.com', password: '111111', role: 'waiter', branchId: 'BR-04' },
+    { id: 'MGR-08', name: 'អ៊ុក ចាន់ធី', initials: 'អច', pin: '111111', phone: '012 525 808', email: 'online.manager@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-05' },
+    { id: 'DEL-04', name: 'ហ៊ាង រ៉ូហ្សា', initials: 'ហរ', pin: '111111', phone: '096 525 804', email: 'online.rider@digitechkh.com', password: '111111', role: 'delivery', branchId: 'BR-05', riderId: 'RD-04' },
+    { id: 'MGR-09', name: 'ជា វិរៈ', initials: 'ជវ', pin: '111111', phone: '012 535 909', email: 'wh.manager@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-06' },
+    { id: 'STK-01', name: 'ប៊ុន សារ៉េត', initials: 'បស', pin: '111111', phone: '017 535 901', email: 'wh.store@digitechkh.com', password: '111111', role: 'storekeeper', branchId: 'BR-06' },
+    { id: 'MGR-10', name: 'លី សុវត្ថិ', initials: 'លស', pin: '111111', phone: '012 545 010', email: 'area.manager@digitechkh.com', password: '111111', roleId: 'area_manager', branchId: 'BR-01', branchIds: ['BR-01', 'BR-04'] },
     // ហាងទីពីរ «កាហ្វេ សុគន្ធា» · ម្ចាស់ម្នាក់ = ហាងមួយ · ទីតាំងច្រើន = សាខា
     { id: 'ADM-02', name: 'លឹម សុគន្ធា', initials: 'លស', pin: '111111', phone: '012 888 111', email: 'sokunthea@gmail.com', password: '111111', role: 'admin', shopId: 'SHOP-02' },
     { id: 'MGR-06', name: 'ចាន់ សុភ័ក្ត្រ', initials: 'ចស', pin: '111111', phone: '092 635 018', email: 'sopheak.coffee@gmail.com', password: '111111', role: 'manager', shopId: 'SHOP-02' },
@@ -493,9 +507,9 @@ function shopBranches(shopId) {
     if (shop === 'SHOP-01') return [
         { id: 'BR-01', name: sh.branch || 'សាខាកណ្តាល ភ្នំពេញ', address: 'ផ្លូវ 271 សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ', phone: sh.phone || '023 999 888', registers: 3 },
         { id: 'BR-02', name: 'សាខាទួលគោក', address: 'ផ្លូវ 516 សង្កាត់បឹងកក់ 1 ខណ្ឌទួលគោក', phone: '023 999 777', registers: 2, shiftCodes: ['A', 'B'] },
-        { id: 'BR-03', name: 'សាខាសែនសុខ', address: 'ផ្លូវ 1986 សង្កាត់ភ្នំពេញថ្មី ខណ្ឌសែនសុខ', phone: '023 999 666', registers: 1, shiftCodes: ['A', 'B'] }
-    ];
-    return [{ id: 'BR-01', name: sh.branch || 'សាខាទី 1', address: '', phone: sh.phone || '',
+        { id: 'BR-03', name: 'សាខាសែនសុខ', address: 'ផ្លូវ 1986 សង្កាត់ភ្នំពេញថ្មី ខណ្ឌសែនសុខ', phone: '023 999 666', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-MART' }
+    ].map(b => Object.assign({ businessId: 'BIZ-MART' }, b)).concat(EXTRA_BRANCH_SEED.map(b => Object.assign({}, b)));
+    return [{ id: 'BR-01', name: sh.branch || 'សាខាទី 1', address: '', phone: sh.phone || '', businessId: shopBusinesses(shop)[0].id,
         registers: shop === 'SHOP-01' ? 3 : Math.max(1, shopSetup(shop).registers || 1) }];
 }
 
@@ -515,16 +529,66 @@ function currentBranch() {
     return branchById(ACTIVE_BRANCH_ID) || shopBranches()[0];
 }
 
-/* បញ្ជរដែលធ្លាប់ប្រើក្នុងហាង (ដើម្បីកុំឱ្យលេខបញ្ជរសាខាថ្មីជាន់លេខចាស់) */
+/* បញ្ជរដែលធ្លាប់ប្រើក្នុងហាង (ដើម្បីកុំឱ្យលេខបញ្ជរសាខាថ្មីជាន់លេខចាស់) · សាខាគ្មានបញ្ជរ (till: false) = គ្មាន */
 function branchRegisters(branchId) {
     const list = shopBranches();
     let offset = 0;
     for (const b of list) {
-        const n = Math.max(1, Number(b.registers) || 1);
+        const n = b.till === false ? 0 : Math.max(1, Number(b.registers) || 1);
         if (b.id === branchId) return Array.from({ length: n }, (_, i) => `POS-${String(offset + i + 1).padStart(2, '0')}`);
         offset += n;
     }
     return ['POS-01'];
+}
+
+/* ===== ក្រុមហ៊ុន → អាជីវកម្ម → សាខា → ទីតាំង (ដំណាក់កាលទី 2) =====
+   ហាង (SHOP-NN) = ក្រុមហ៊ុន៖ ម្ចាស់មួយ បុគ្គលិកមួយឈុត ទំនិញក្រុមហ៊ុនមួយបញ្ជី អ្នកផ្គត់ផ្គង់មួយបញ្ជី
+   អាជីវកម្ម = ម៉ាត · ភោជនីយដ្ឋាន · អនឡាញ · ឃ្លាំង (កាតាឡុក តម្លៃ ប្រភេទ និងមុខងារផ្ទាល់ខ្លួន) · ដឹកជញ្ជូនជាមុខងារ មិនមែនប្រភេទ
+   សាខា = ទីតាំងមួយនៃអាជីវកម្មមួយ (មាន ឬគ្មានបញ្ជរ) · ទីតាំងក្នុងសាខា (ធ្នើរ ផ្ទះបាយ បារ) មានតែរចនាសម្ព័ន្ធ · ស្តុកនៅតែរាប់តាមសាខា
+   ហាងតូច (SHOP-02) = ក្រុមហ៊ុនមួយ អាជីវកម្មមួយ
+   ប្រព័ន្ធពិត៖ តារាង companies · businesses · branches · locations (tenant_id លើគ្រប់តារាង) */
+const BUSINESSES_KEY = 'pos_businesses';
+const BUSINESS_SEED = {
+    'SHOP-01': [
+        { id: 'BIZ-MART', name: 'DIGITECHKH ម៉ាត', type: 'mart', delivery: true },
+        { id: 'BIZ-REST', name: 'ភោជនីយដ្ឋាន និងកាហ្វេ DIGITECHKH', type: 'restaurant', delivery: true },
+        { id: 'BIZ-ONLINE', name: 'ហាងអនឡាញ DIGITECHKH', type: 'online', delivery: true },
+        { id: 'BIZ-WH', name: 'ឃ្លាំងកណ្តាល DIGITECHKH', type: 'warehouse', delivery: false }
+    ],
+    'SHOP-02': [{ id: 'BIZ-01', name: 'ភោជនីយដ្ឋាន និងកាហ្វេ សុគន្ធា', type: 'restaurant', delivery: true }]
+};
+/* សាខាថ្មីរបស់អាជីវកម្មផ្សេងៗរបស់ DIGITECHKH (បន្ថែមលើបីសាខាម៉ាត) */
+const EXTRA_BRANCH_SEED = [
+    { id: 'BR-04', name: 'ភោជនីយដ្ឋាន បឹងកេងកង', address: 'ផ្លូវ 57 សង្កាត់បឹងកេងកង 1 ខណ្ឌបឹងកេងកង', phone: '023 999 555', registers: 2, businessId: 'BIZ-REST',
+        locations: [{ id: 'kitchen', name: 'ផ្ទះបាយ' }, { id: 'bar', name: 'បារភេសជ្ជៈ' }, { id: 'dry', name: 'បន្ទប់ស្តុកស្ងួត' }] },
+    { id: 'BR-05', name: 'ហាងអនឡាញ (Telegram)', address: 'ផ្លូវ 271 សង្កាត់ទឹកថ្លា (ក្រោយសាខាកណ្តាល)', phone: '023 999 444', registers: 0, till: false, businessId: 'BIZ-ONLINE',
+        locations: [{ id: 'pack', name: 'កន្លែងវេចខ្ចប់' }] },
+    { id: 'BR-06', name: 'ឃ្លាំងកណ្តាល ចោមចៅ', address: 'ផ្លូវជាតិលេខ 4 សង្កាត់ចោមចៅ ខណ្ឌពោធិ៍សែនជ័យ', phone: '023 999 333', registers: 0, till: false, businessId: 'BIZ-WH',
+        locations: [{ id: 'main', name: 'ឃ្លាំងធំ' }, { id: 'cold', name: 'បន្ទប់ត្រជាក់' }] }
+];
+
+function shopBusinesses(shopId) {
+    const shop = shopId || ACTIVE_SHOP_ID;
+    const list = shop === ACTIVE_SHOP_ID ? posRead(BUSINESSES_KEY, null) : posReadAt(BUSINESSES_KEY, null, 'BR-01', shop);
+    if (list && list.length) return list;
+    return BUSINESS_SEED[shop] || [{ id: 'BIZ-01', name: (shopById(shop) || {}).nameKh || 'អាជីវកម្ម', type: 'mart', delivery: false }];
+}
+function saveBusinesses(list) { posWrite(BUSINESSES_KEY, list); }
+function businessById(id, shopId) { return shopBusinesses(shopId).find(b => b.id === id) || null; }
+/* សាខាគ្មាន businessId (ទិន្នន័យចាស់ ឬហាងតូច) = អាជីវកម្មទីមួយ */
+function branchBusinessId(branch, shopId) {
+    const list = shopBusinesses(shopId);
+    return branch && branch.businessId && list.some(b => b.id === branch.businessId) ? branch.businessId : list[0].id;
+}
+function businessOf(branchId, shopId) {
+    const b = shopBranches(shopId).find(x => x.id === (branchId || ACTIVE_BRANCH_ID));
+    return businessById(branchBusinessId(b, shopId), shopId) || shopBusinesses(shopId)[0];
+}
+function businessBranches(bizId, shopId) { return shopBranches(shopId).filter(b => branchBusinessId(b, shopId) === bizId); }
+function businessName(id) { return (businessById(id) || {}).name || '—'; }
+function branchHasTill(branchOrId) {
+    const b = typeof branchOrId === 'string' ? shopBranches().find(x => x.id === branchOrId) : branchOrId;
+    return !!b && b.till !== false;
 }
 
 /* ===== តួនាទី និងសិទ្ធិ — ប្រភពតែមួយ (ដំណាក់កាលទី 1) =====
@@ -625,6 +689,55 @@ SCHEMA_MIGRATIONS[1] = function migrateRolesV1() {
             delete r.staffRole;
         });
         lsSet(key, list);
+    });
+};
+/* v2៖ ទំនិញបីស្រទាប់ · pos_catalog (កែតម្លៃ ផ្អាក ដែនស្តុក កេស រូបមន្ត) និង pos_products (ទំនិញបន្ថែម) ក្នុងហាង
+   → ទំនិញក្រុមហ៊ុន (pos_items) · កាតាឡុកអាជីវកម្មទីមួយ (pos_biz_catalog) · ការកំណត់សាខា (pos_branch_items)
+   សាខាដែលរក្សាទុក → businessId · DIGITECHKH បន្ថែមសាខាភោជនីយដ្ឋាន អនឡាញ និងឃ្លាំង */
+const ITEMS_KEY = 'pos_items';
+const BIZ_CATALOG_KEY = 'pos_biz_catalog';
+const BRANCH_ITEMS_KEY = 'pos_branch_items';
+SCHEMA_MIGRATIONS[2] = function migrateCatalogV2() {
+    const pickKeys = (o, keys) => { const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return Object.keys(r).length ? r : null; };
+    schemaShops().forEach(shop => {
+        const k = key => storeKey(key, 'BR-01', shop);
+        const first = (BUSINESS_SEED[shop] || [{ id: 'BIZ-01' }])[0].id;
+        const branches = lsGet(k('pos_branches'), null);
+        if (branches) {
+            branches.forEach(b => { if (!b.businessId) b.businessId = first; });
+            if (shop === 'SHOP-01') EXTRA_BRANCH_SEED.forEach(nb => { if (!branches.some(b => b.id === nb.id)) branches.push(Object.assign({}, nb)); });
+            lsSet(k('pos_branches'), branches);
+        }
+        const firstBranches = (branches || [{ id: 'BR-01' }, ...(shop === 'SHOP-01' ? [{ id: 'BR-02' }, { id: 'BR-03' }] : [])])
+            .filter(b => (b.businessId || first) === first).map(b => b.id);
+        const edits = lsGet(k('pos_catalog'), null);
+        const added = lsGet(k('pos_products'), null);
+        if (!edits && !added) return;
+        const items = lsGet(k(ITEMS_KEY), null) || { edits: {}, added: [] };
+        const cat = lsGet(k(BIZ_CATALOG_KEY), null) || {};
+        const br = lsGet(k(BRANCH_ITEMS_KEY), null) || {};
+        const bz = cat[first] = cat[first] || { items: {} };
+        bz.items = bz.items || {};
+        (added || []).forEach(p => {
+            const kind = p.ingredient ? 'ingredient' : (Array.isArray(p.recipe) && p.recipe.length ? 'recipe' : 'goods');
+            if (!items.added.some(x => x.sku === p.sku)) items.added.push(Object.assign({}, p, { kind }));
+            bz.items[p.sku] = Object.assign({ price: Number(p.price) || 0, seedPrice: Number(p.price) || 0, category: p.category || '' }, bz.items[p.sku] || {});
+        });
+        Object.entries(edits || {}).forEach(([sku, e]) => {
+            const ip = pickKeys(e, ['recipe', 'packQty', 'packUnit']);
+            if (ip) {
+                if (ip.recipe) ip.kind = ip.recipe.length ? 'recipe' : 'goods';
+                items.edits[sku] = Object.assign(items.edits[sku] || {}, ip);
+            }
+            const bp = pickKeys(e, ['price', 'active']);
+            if (bp) bz.items[sku] = Object.assign(bz.items[sku] || {}, bp);
+            const sp = pickKeys(e, ['minStock', 'reorderQty']);
+            if (sp) firstBranches.forEach(id => { br[id] = br[id] || {}; br[id][sku] = Object.assign(br[id][sku] || {}, sp); });
+        });
+        lsSet(k(ITEMS_KEY), items);
+        lsSet(k(BIZ_CATALOG_KEY), cat);
+        lsSet(k(BRANCH_ITEMS_KEY), br);
+        try { localStorage.removeItem(k('pos_catalog')); localStorage.removeItem(k('pos_products')); } catch (e) { /* */ }
     });
 };
 function runSchemaMigrations() {
@@ -754,7 +867,8 @@ const PAGE_PERMS = {
     'ops/online/create-order.html': ['online.accept'],
     'ops/online/': ['online.view', 'online.accept', 'delivery.assign'],
     'ops/delivery/settle-cod.html': ['cod.settle'],
-    'ops/delivery/': ['delivery.deliver', 'delivery.assign', 'cod.settle']
+    'ops/delivery/': ['delivery.deliver', 'delivery.assign', 'cod.settle'],
+    'ops/catalog/': ['product.manage', 'price.override']
 };
 // ផ្ទាំងដើមបម្រុង ពេលផ្ទាំងដើមនៃតួនាទីមិនមានសិទ្ធិ (តួនាទីថ្មីដែលម្ចាស់ហាងបង្កើត)
 const HOME_FALLBACKS = ['admin/dashboard/dashboard.html', 'manager/dashboard/dashboard.html', 'cashier/terminal/pos-terminal.html', 'cashier/tables/tables.html',
@@ -796,11 +910,18 @@ function canOpenPage(href) {
 function roleCanAccessPath(roleOrId, path) { return canOpenPathFor(personById(roleOrId) ? roleOrId : sessionUserId(), path); }
 
 /* ផ្ទាំងដើមរបស់បុគ្គលិកម្នាក់៖ ផ្ទាំងដើមនៃតួនាទី → ទំព័របម្រុងដំបូងដែលមានសិទ្ធិ → ផ្ទាំងកម្មវិធី */
-function homeOf(personId) {
+/* សាខារបស់វគ្គចូលប្រើ (អានស្រស់ ព្រោះទំព័រចូលប្រើមានសាខាឧបករណ៍) → សាខាដំបូងក្នុងវិសាលភាព */
+function sessionBranchFor(personId) {
+    const s = lsGet('pos_session', null);
+    if (s && s.userId === personId && s.branchId) return s.branchId;
+    return branchesOf(personById(personId))[0] || '';
+}
+function homeOf(personId, branchId) {
     const r = roleOfPerson(personById(personId));
     if (!r) return 'index.html';
+    const b = branchId || sessionBranchFor(personId);
     const list = [r.home].concat(HOME_FALLBACKS).filter(Boolean);
-    return list.find(h => canOpenPathFor(personId, h)) || 'apps/home/home.html';
+    return list.find(h => canOpenPathFor(personId, h, b)) || 'apps/home/home.html';
 }
 
 function normalizeRole(role) {
@@ -1277,18 +1398,30 @@ function capFor(personId, dateStr, startTime) {
     return { capTime, remainHours: Math.round(remainHours * 10) / 10, partialAllowed, workedHours: worked };
 }
 
-/* ===== កាតាឡុកទំនិញ — មានតែតម្លៃលក់រាយ គ្មានថ្លៃដើមទិញឡើយ ===== */
+/* ===== ទំនិញបីស្រទាប់ (ដំណាក់កាលទី 2) =====
+   1. ទំនិញក្រុមហ៊ុន (pos_items)៖ មុខទំនិញនីមួយៗមានតែម្តង — sku បាកូដ ឈ្មោះ kind (goods | ingredient | recipe | service)
+      ឯកតាមូលដ្ឋាន កេស (packUnit · packQty) ថ្លៃដើម អ្នកផ្គត់ផ្គង់លំនាំដើម រូបមន្ត
+   2. កាតាឡុកអាជីវកម្ម (pos_biz_catalog)៖ តម្លៃលក់ ប្រភេទ ឈ្មោះបង្ហាញ ឯកតាលក់ រូប សកម្ម
+   3. ការកំណត់សាខា (pos_branch_items)៖ លក់/មិនលក់នៅទីនេះ អស់ តម្លៃផ្ទាល់សាខា អប្បបរមា ចំនួនបញ្ជាទិញ
+   តម្លៃ = សាខា → អាជីវកម្ម → តម្លៃលំនាំដើមក្រុមហ៊ុន (priceAt)
+   PRODUCTS = កាតាឡុកដែលបានដោះស្រាយរួចសម្រាប់សាខាដែលកំពុងប្រើ (catalogFor(ACTIVE_BRANCH_ID)) · CATEGORIES = categoriesFor(អាជីវកម្មនេះ)
+   ដូច្នេះម៉ាតមិនឃើញម្ហូប ហើយភោជនីយដ្ឋានមិនឃើញអាវយឺត · ទំនិញក្រុមហ៊ុនផ្សេងទៀតរកឃើញតាម getProduct (ការផ្ទេរ របាយការណ៍រួម)
+   ប្រព័ន្ធពិត៖ តារាង items · business_items · branch_items · ម៉ាស៊ីនមេគណនាតម្លៃ (មិនទុកចិត្តតម្លៃដែលកម្មវិធីផ្ញើមក) */
 
-const CATEGORIES = [
-    { id: 'all', label: 'ទាំងអស់', icon: 'fa-border-all' },
+const MART_CATEGORIES = [
     { id: 'drink', label: 'ភេសជ្ជៈ', icon: 'fa-bottle-water' },
     { id: 'snack', label: 'អាហារសម្រន់', icon: 'fa-cookie-bite' },
     { id: 'household', label: 'របស់ប្រើប្រាស់', icon: 'fa-basket-shopping' },
     { id: 'stationery', label: 'សម្ភារសិក្សា', icon: 'fa-pen-ruler' },
     { id: 'electronic', label: 'អេឡិចត្រូនិក', icon: 'fa-plug' }
 ];
+const CATEGORIES = [{ id: 'all', label: 'ទាំងអស់', icon: 'fa-border-all' }];
+const PRODUCTS = [];
+const INGREDIENT_CATEGORY = { id: 'ingredient', label: 'គ្រឿងផ្សំ', icon: 'fa-flask' };
+const FASHION_CATEGORY = { id: 'fashion', label: 'សម្លៀកបំពាក់', icon: 'fa-shirt' };
 
-const PRODUCTS = [
+/* ទំនិញម៉ាត (ស្តុកបើក = សាខាកណ្តាល) */
+const MART_SEED = [
     { sku: '8850001', barcode: '8850001', name: 'ទឹកសុទ្ធ វិតាល 500 មីលីលីត្រ', category: 'drink', price: 0.50, unit: 'ដប', opening: 240, icon: 'fa-bottle-water', tone: 'sky' },
     { sku: '8850002', barcode: '8850002', name: 'កាហ្វេកំប៉ុង នេស្ការ្វេ', category: 'drink', price: 1.25, unit: 'កំប៉ុង', opening: 96, icon: 'fa-mug-hot', tone: 'amber' },
     { sku: '8850003', barcode: '8850003', name: 'ទឹកក្រូច មីរិនដា 1.5 លីត្រ', category: 'drink', price: 1.75, unit: 'ដប', opening: 64, icon: 'fa-wine-bottle', tone: 'orange' },
@@ -1347,6 +1480,17 @@ const PRODUCTS = [
     { sku: '8890009', barcode: '8890009', name: 'ឧបករណ៍ផ្ទុកទិន្នន័យ 32 ជីកាបៃ', category: 'electronic', price: 6.00, unit: 'គ្រឿង', opening: 20, icon: 'fa-hard-drive', tone: 'slate' }
 ];
 
+/* ហាងអនឡាញ៖ អាវយឺត (ប្រភេទរងទំហំ S M L) · គ្រឿងអេឡិចត្រូនិកប្រើមុខទំនិញដដែលនឹងម៉ាត */
+const ONLINE_SEED = [
+    { sku: '8900101', barcode: '8900101', name: 'អាវយឺត DIGITECHKH ទំហំ S', category: 'fashion', price: 6.50, unit: 'អាវ', opening: 30, icon: 'fa-shirt', tone: 'slate', group: 'TSHIRT', groupName: 'អាវយឺត DIGITECHKH', variant: 'S', cost: 3.20 },
+    { sku: '8900102', barcode: '8900102', name: 'អាវយឺត DIGITECHKH ទំហំ M', category: 'fashion', price: 6.50, unit: 'អាវ', opening: 40, icon: 'fa-shirt', tone: 'slate', group: 'TSHIRT', groupName: 'អាវយឺត DIGITECHKH', variant: 'M', cost: 3.20 },
+    { sku: '8900103', barcode: '8900103', name: 'អាវយឺត DIGITECHKH ទំហំ L', category: 'fashion', price: 7.00, unit: 'អាវ', opening: 30, icon: 'fa-shirt', tone: 'slate', group: 'TSHIRT', groupName: 'អាវយឺត DIGITECHKH', variant: 'L', cost: 3.40 }
+];
+const ONLINE_ELECTRONICS = ['8890002', '8890004', '8890005', '8890007', '8890009'];
+/* ថ្លៃដឹកជញ្ជូន = ទំនិញប្រភេទសេវា (មិនតាមដានស្តុក · មិនបង្ហាញលើក្រឡាលក់) */
+const DELIVERY_SKU = 'SVC-DELIVERY';
+const DELIVERY_FEE_DEFAULT = 1;
+
 /* ទម្ងន់លក់ដាច់របស់ទំនិញនីមួយៗ (ទិន្នន័យគំរូ និងកម្រិតស្តុកលំនាំដើម) */
 const PRODUCT_WEIGHT = {
     '8850001': 10, '8850002': 7, '8850003': 3, '8850004': 3,
@@ -1359,20 +1503,18 @@ const PRODUCT_WEIGHT = {
     '8880005': 1, '8880006': 0.7, '8890004': 0.3, '8890005': 0.3, '8890006': 0.3,
     '8850009': 4, '8850010': 2, '8850011': 3, '8850012': 4, '8860009': 2.5, '8860010': 1,
     '8860011': 1.2, '8860012': 1, '8870008': 0.8, '8870009': 0.5, '8870010': 1, '8880007': 0.6,
-    '8880008': 1, '8880009': 0.3, '8890007': 0.2, '8890008': 0.2, '8890009': 0.25
+    '8880008': 1, '8880009': 0.3, '8890007': 0.2, '8890008': 0.2, '8890009': 0.25,
+    '8900101': 2, '8900102': 3, '8900103': 2.5
 };
 
-/* ការកែកាតាឡុកដោយម្ចាស់ហាង (pos_catalog)៖ តម្លៃថ្មី ការផ្អាកលក់ កម្រិតស្តុកអប្បបរមា និងចំនួនបញ្ជាទិញ
-   basePrice = តម្លៃដើមពេលបង្កើតទិន្នន័យគំរូ · ការលក់នីមួយៗរក្សាតម្លៃពេលលក់ (line.price)
-   ដូច្នេះការប្តូរតម្លៃមិនប៉ះពាល់វិក្កយបត្រ ឬរបាយការណ៍ចាស់ឡើយ។
-   opening = ស្តុកបើកពេលចាប់ផ្តើមកត់ត្រាស្តុក (មិនមែនស្តុកបច្ចុប្បន្នទេ — មើល onHandLevels)។
-   លំនាំដើម៖ អប្បបរមា ≈ ការលក់ពាក់កណ្តាលថ្ងៃ · បញ្ជាទិញ ≈ ការលក់ 3 ទៅ 4 ថ្ងៃ (តាមទម្ងន់លក់ដាច់) */
-/* ទំនិញគំរូ (ប្រើសម្រាប់អ្នកផ្គត់ផ្គង់គំរូ) — រក្សាទុកមុនពេលហាងថ្មីសម្អាតបញ្ជីទំនិញគំរូ */
-const PRODUCTS_SEED_SKUS = PRODUCTS.map(p => ({ sku: p.sku, cat: p.category }));
+/* ទំនិញគំរូរបស់ម៉ាត (អ្នកផ្គត់ផ្គង់គំរូ) */
+const PRODUCTS_SEED_SKUS = MART_SEED.map(p => ({ sku: p.sku, cat: p.category }));
+/* គ្រាប់ចុចចាស់ (មុន v2) · migration v2 ផ្ទេរទៅ pos_items · pos_biz_catalog · pos_branch_items */
 const CATALOG_KEY = 'pos_catalog';
 const PRODUCTS_KEY = 'pos_products';
 
-/* ហាងគំរូទីពីរ «កាហ្វេ សុគន្ធា»៖ ប្រភេទ និងមុខទំនិញផ្ទាល់ខ្លួន (ភេសជ្ជៈឆុង រាប់ជាកែវ) */
+/* ភោជនីយដ្ឋាន និងកាហ្វេ៖ ហាង SHOP-02 «សុគន្ធា» ហើយក៏ជាគំរូនៃអាជីវកម្មភោជនីយដ្ឋានរបស់ DIGITECHKH (BR-04)
+   ក្នុង DIGITECHKH ទឹកសុទ្ធ 1301 = មុខទំនិញក្រុមហ៊ុន 8850001 (មិនបង្កើតពីរដង) */
 const SHOP_CATALOG_SEED = {
     'SHOP-02': {
         categories: [
@@ -1459,29 +1601,10 @@ const SHOP_CATALOG_SEED = {
         }
     }
 };
-const SHOP_CATALOG = SHOP_CATALOG_SEED[ACTIVE_SHOP_ID] || null;
-// ថ្លៃដើមគំរូរបស់ហាងនេះ (admin-data.js បញ្ចូលទៅក្នុង COST_SEED)
+const RESTO_SEED = SHOP_CATALOG_SEED['SHOP-02'];
+function restoSku(shopId, sku) { return shopId === 'SHOP-01' && sku === '1301' ? '8850001' : sku; }
+// ថ្លៃដើមគំរូនៃទំនិញដែលមិនមាននៅ COST_SEED (admin-data.js បញ្ចូល)
 const SHOP_COST_SEED = {};
-if (SHOP_CATALOG) {
-    CATEGORIES.splice(1, CATEGORIES.length - 1, ...SHOP_CATALOG.categories);
-    SHOP_CATALOG.products.forEach(([sku, name, category, price, unit, opening, weight, short, cost]) => {
-        PRODUCT_WEIGHT[sku] = weight;
-        if (!(SHOP_CATALOG.recipes || {})[sku]) SHOP_COST_SEED[sku] = cost;   // ថ្លៃដើមកាហ្វេ = ថ្លៃគ្រឿងផ្សំ
-    });
-    (SHOP_CATALOG.ingredients || []).forEach(x => { SHOP_COST_SEED[x[0]] = x[7]; });
-}
-
-(function loadShopProducts() {
-    if (!IS_DEMO_SHOP) PRODUCTS.length = 0;
-    if (SHOP_CATALOG) SHOP_CATALOG.products.forEach(([sku, name, category, price, unit, opening]) => {
-        const recipe = (SHOP_CATALOG.recipes || {})[sku];
-        PRODUCTS.push(recipe ? { sku, barcode: sku, name, category, price, unit, opening: 0, recipe: recipe.map(([s, qty]) => ({ sku: s, qty })) }
-            : { sku, barcode: sku, name, category, price, unit, opening });
-    });
-    if (SHOP_CATALOG) (SHOP_CATALOG.ingredients || []).forEach(([sku, name, unit, opening, min, packUnit, packQty]) =>
-        PRODUCTS.push({ sku, barcode: sku, name, category: 'ingredient', price: 0, unit, opening, ingredient: true, seedMin: min, packUnit, packQty }));
-    (posRead(PRODUCTS_KEY, []) || []).forEach(p => PRODUCTS.push(Object.assign({}, p)));
-})();
 // ភេសជ្ជៈមានរូបមន្ត ជិតអស់ពេលគ្រឿងផ្សំធ្វើបានតែប៉ុណ្ណេះកែវ
 const RECIPE_LOW_CUPS = 10;
 /* កេសគំរូ sku → [ឈ្មោះកេស, ចំនួនក្នុងកេស] · ទំនិញស្រស់ និងគ្រឿងអេឡិចត្រូនិកទិញរាយ */
@@ -1496,23 +1619,272 @@ const PACK_SEED = {
     '8870008': ['កេស', 12], '8870009': ['កេស', 6], '8870010': ['បាច់', 10], '8880001': ['បាច់', 10],
     '8880002': ['ប្រអប់', 12], '8880004': ['ប្រអប់', 20], '8880008': ['ប្រអប់', 12], '1301': ['កេស', 24]
 };
-(function applyCatalogEdits() {
-    const edits = posRead(CATALOG_KEY, {});
-    PRODUCTS.forEach(p => {
-        const w = PRODUCT_WEIGHT[p.sku] || 1;
-        p.basePrice = p.price;
-        p.active = true;
-        p.minStock = p.seedMin || (isRecipe(p) ? RECIPE_LOW_CUPS : Math.max(5, Math.ceil(w * 4)));
-        p.reorderQty = p.ingredient && p.packQty > 1 ? p.packQty * 2 : Math.max(12, Math.ceil(w * 24 / 6) * 6);
-        const pk = PACK_SEED[p.sku];
-        if (pk) { p.packUnit = pk[0]; p.packQty = pk[1]; }
-        Object.assign(p, edits[p.sku] || {});
+
+/* ស្រទាប់ទី 1 (គំរូ)៖ ទំនិញក្រុមហ៊ុន */
+function companyItemSeed(shopId) {
+    const out = [];
+    const seen = new Set();
+    const add = it => { if (seen.has(it.sku)) return; seen.add(it.sku); out.push(it); };
+    if (shopId === 'SHOP-01') {
+        MART_SEED.forEach(p => add(Object.assign({ kind: 'goods' }, p)));
+        ONLINE_SEED.forEach(p => add(Object.assign({ kind: 'goods' }, p)));
+    }
+    if (shopId === 'SHOP-01' || shopId === 'SHOP-02') {
+        const R = RESTO_SEED;
+        R.products.forEach(([sku, name, category, price, unit, opening, weight, short, cost]) => {
+            if (restoSku(shopId, sku) !== sku) return;
+            const recipe = (R.recipes || {})[sku];
+            add(recipe ? { sku, barcode: sku, name, kind: 'recipe', category, price, unit, opening: 0, recipe: recipe.map(([s, qty]) => ({ sku: s, qty })) }
+                : { sku, barcode: sku, name, kind: 'goods', category, price, unit, opening, cost });
+        });
+        (R.ingredients || []).forEach(([sku, name, unit, opening, min, packUnit, packQty, cost]) =>
+            add({ sku, barcode: sku, name, kind: 'ingredient', category: 'ingredient', price: 0, unit, opening, seedMin: min, packUnit, packQty, cost }));
+    }
+    add({ sku: DELIVERY_SKU, barcode: '', name: 'សេវាដឹកជញ្ជូន', kind: 'service', category: 'service', price: DELIVERY_FEE_DEFAULT, unit: 'ដង', opening: 0 });
+    out.forEach(it => { const pk = PACK_SEED[it.sku]; if (pk && !it.packQty) { it.packUnit = pk[0]; it.packQty = pk[1]; } });
+    return out;
+}
+
+/* ស្រទាប់ទី 2 (គំរូ)៖ កាតាឡុកអាជីវកម្ម { [bizId]: { categories, items: { sku: { price, category, name?, opening } } } }
+   opening = ស្តុកបើកនៃសាខាទីមួយរបស់អាជីវកម្ម (គំរូ) · តម្លៃកូកា-កូឡា៖ ម៉ាត $0.60 · ភោជនីយដ្ឋាន $1.00 */
+function bizCatalogSeed(shopId) {
+    const R = RESTO_SEED;
+    const restoItems = shop => {
+        const items = {};
+        R.products.forEach(([sku, name, category, price, unit, opening]) => {
+            const s = restoSku(shop, sku);
+            items[s] = Object.assign({ price, category, opening: (R.recipes || {})[sku] ? 0 : opening }, s !== sku ? { name } : {});
+        });
+        (R.ingredients || []).forEach(x => { items[x[0]] = { price: 0, category: 'ingredient', opening: x[3] }; });
+        items[DELIVERY_SKU] = { price: DELIVERY_FEE_DEFAULT };
+        return items;
+    };
+    if (shopId === 'SHOP-02') return { 'BIZ-01': { categories: R.categories, items: restoItems('SHOP-02') } };
+    if (shopId !== 'SHOP-01') return {};
+    const mart = {};
+    MART_SEED.forEach(p => { mart[p.sku] = { price: p.price, category: p.category, opening: p.opening }; });
+    mart['8850005'].price = 0.60;
+    mart[DELIVERY_SKU] = { price: DELIVERY_FEE_DEFAULT };
+    const rest = restoItems('SHOP-01');
+    rest['8850005'] = { price: 1.00, category: 'bottle', name: 'កូកា-កូឡា កំប៉ុង', opening: 72 };
+    const online = {};
+    ONLINE_SEED.forEach(p => { online[p.sku] = { price: p.price, category: 'fashion', opening: p.opening }; });
+    ONLINE_ELECTRONICS.forEach(sku => { const p = MART_SEED.find(x => x.sku === sku); online[sku] = { price: p.price, category: 'electronic', opening: Math.round(p.opening / 2) }; });
+    online[DELIVERY_SKU] = { price: DELIVERY_FEE_DEFAULT };
+    // ឃ្លាំងមិនលក់ (តម្លៃ = តម្លៃម៉ាត សម្រាប់តែតម្លៃស្តុកតាមតម្លៃលក់) · ទទួលពីអ្នកផ្គត់ផ្គង់ ហើយផ្ទេរទៅសាខា
+    const wh = {};
+    MART_SEED.forEach(p => { wh[p.sku] = { price: p.price, category: p.category, opening: p.opening * 3 }; });
+    ONLINE_SEED.forEach(p => { wh[p.sku] = { price: p.price, category: 'fashion', opening: p.opening * 3 }; });
+    (R.ingredients || []).forEach(x => { wh[x[0]] = { price: 0, category: 'ingredient', opening: x[3] * 2 }; });
+    return {
+        'BIZ-MART': { categories: MART_CATEGORIES, items: mart },
+        'BIZ-REST': { categories: R.categories, items: rest },
+        'BIZ-ONLINE': { categories: [FASHION_CATEGORY, MART_CATEGORIES.find(c => c.id === 'electronic')], items: online },
+        'BIZ-WH': { categories: MART_CATEGORIES.concat([FASHION_CATEGORY]), items: wh }
+    };
+}
+
+/* អានគ្រាប់ចុចកម្រិតហាង (ហាងនេះ ឬហាងផ្សេង) */
+function readShopKey(key, fallback, shopId) {
+    const shop = shopId || ACTIVE_SHOP_ID;
+    const v = shop === ACTIVE_SHOP_ID ? posRead(key, null) : posReadAt(key, null, 'BR-01', shop);
+    return v || fallback;
+}
+let ITEMS_CACHE = {};
+let BIZCAT_CACHE = {};
+let CATALOG_CACHE = {};
+function invalidateCatalog() { ITEMS_CACHE = {}; BIZCAT_CACHE = {}; CATALOG_CACHE = {}; }
+
+/* ទំនិញក្រុមហ៊ុនទាំងអស់ (គំរូ + បន្ថែម + ការកែ) */
+function companyItems(shopId) {
+    const shop = shopId || ACTIVE_SHOP_ID;
+    if (ITEMS_CACHE[shop]) return ITEMS_CACHE[shop];
+    const st = readShopKey(ITEMS_KEY, { edits: {}, added: [] }, shop);
+    const list = companyItemSeed(shop).concat((st.added || []).map(x => Object.assign({}, x)))
+        .map(it => Object.assign({}, it, (st.edits || {})[it.sku] || {}))
+        .filter(it => !it.deleted);
+    list.forEach(it => {
+        if (!it.kind) it.kind = it.ingredient ? 'ingredient' : (Array.isArray(it.recipe) && it.recipe.length ? 'recipe' : 'goods');
+        if (it.kind === 'recipe' && !(Array.isArray(it.recipe) && it.recipe.length)) it.kind = 'goods';
+        if (it.kind === 'ingredient') it.ingredient = true;
     });
+    return (ITEMS_CACHE[shop] = list);
+}
+function companyItem(sku, shopId) { return companyItems(shopId).find(x => x.sku === sku) || null; }
+
+/* កាតាឡុកអាជីវកម្ម (គំរូ + ការកែ) · ធាតុ removed = ដកចេញពីកាតាឡុក */
+function bizCatalog(bizId, shopId) {
+    const shop = shopId || ACTIVE_SHOP_ID;
+    const key = `${shop}|${bizId}`;
+    if (BIZCAT_CACHE[key]) return BIZCAT_CACHE[key];
+    const seed = bizCatalogSeed(shop)[bizId] || { categories: [], items: {} };
+    const stored = (readShopKey(BIZ_CATALOG_KEY, {}, shop) || {})[bizId] || {};
+    const items = {};
+    Object.entries(seed.items).forEach(([sku, e]) => { items[sku] = Object.assign({ seedPrice: e.price }, e); });
+    Object.entries(stored.items || {}).forEach(([sku, e]) => { items[sku] = Object.assign({}, items[sku] || { seedPrice: e.price }, e); });
+    Object.keys(items).forEach(sku => { if (items[sku].removed) delete items[sku]; });
+    return (BIZCAT_CACHE[key] = { categories: (stored.categories || seed.categories || []).slice(), items });
+}
+function branchItemSettings(branchId, shopId) {
+    return (readShopKey(BRANCH_ITEMS_KEY, {}, shopId) || {})[branchId || ACTIVE_BRANCH_ID] || {};
+}
+
+/* ទំនិញក្រុមហ៊ុន + ធាតុកាតាឡុក + ការកំណត់សាខា → ទម្រង់ទំនិញដែលទំព័រទាំងអស់ប្រើ (p.price p.category p.active p.minStock …) */
+function resolveItem(it, b, s) {
+    if (!b) return null;
+    s = s || {};
+    const bizPrice = b.price != null && b.price !== '' ? Number(b.price) : Number(it.price) || 0;
+    const p = Object.assign({}, it, {
+        itemName: it.name,
+        name: b.name || it.name,
+        category: it.kind === 'ingredient' ? 'ingredient' : (b.category || it.category || 'other'),
+        bizPrice,
+        price: s.price != null && s.price !== '' ? Number(s.price) : bizPrice,
+        priceOverride: s.price != null && s.price !== '',
+        basePrice: b.seedPrice != null ? Number(b.seedPrice) : bizPrice,
+        opening: b.opening != null ? Number(b.opening) : (Number(it.opening) || 0),
+        bizActive: b.active !== false,
+        branchActive: s.active !== false,
+        active: b.active !== false && s.active !== false,
+        soldOut: !!s.soldOut,
+        sellUnit: b.sellUnit || '',
+        sellQty: Number(b.sellQty) || 1,
+        photo: b.photo || it.photo || ''
+    });
+    if (it.kind === 'ingredient') p.ingredient = true; else delete p.ingredient;
+    if (it.kind !== 'recipe') delete p.recipe;
+    const w = PRODUCT_WEIGHT[p.sku] || 1;
+    const defMin = it.seedMin || (isRecipe(p) ? RECIPE_LOW_CUPS : Math.max(5, Math.ceil(w * 4)));
+    const defReorder = p.ingredient && p.packQty > 1 ? p.packQty * 2 : Math.max(12, Math.ceil(w * 24 / 6) * 6);
+    p.minStock = s.minStock != null ? Number(s.minStock) : b.minStock != null ? Number(b.minStock) : defMin;
+    p.reorderQty = s.reorderQty != null ? Number(s.reorderQty) : b.reorderQty != null ? Number(b.reorderQty) : defReorder;
+    return p;
+}
+
+/* កាតាឡុកនៃសាខាមួយ (រួមទាំងទំនិញផ្អាក · គ្មានសេវា) */
+function catalogFor(branchId, opts) {
+    const id = branchId || ACTIVE_BRANCH_ID;
+    const withServices = !!(opts && opts.services);
+    const key = `${id}|${withServices ? 1 : 0}`;
+    if (CATALOG_CACHE[key]) return CATALOG_CACHE[key];
+    const branch = shopBranches().find(b => b.id === id);
+    const cat = bizCatalog(branchBusinessId(branch));
+    const br = branchItemSettings(id);
+    const list = companyItems().map(it => (withServices || it.kind !== 'service') ? resolveItem(it, cat.items[it.sku], br[it.sku]) : null).filter(Boolean);
+    return (CATALOG_CACHE[key] = list);
+}
+/* លក់បាននៅសាខានេះ (គ្មានគ្រឿងផ្សំ សេវា ឬទំនិញផ្អាក) */
+function sellableAt(branchId) { return catalogFor(branchId).filter(p => p.active !== false && !p.ingredient && p.kind !== 'service'); }
+/* ទំនិញមានស្តុកពិតនៅសាខានេះ (ទំនិញធម្មតា + គ្រឿងផ្សំ · គ្មានម្ហូបតាមរូបមន្ត និងសេវា) */
+function stockItemsAt(branchId) { return catalogFor(branchId).filter(p => p.active !== false && !isRecipe(p) && p.kind !== 'service'); }
+/* តម្លៃនៅសាខា៖ សាខា → អាជីវកម្ម → ក្រុមហ៊ុន · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាតម្លៃពេលលក់ */
+function priceAt(sku, branchId) {
+    const p = catalogFor(branchId, { services: true }).find(x => x.sku === sku);
+    return p ? p.price : Number((companyItem(sku) || {}).price) || 0;
+}
+/* ប្រភេទលក់នៃអាជីវកម្ម (+ គ្រឿងផ្សំ ពេលកាតាឡុកមានគ្រឿងផ្សំ) */
+function categoriesFor(bizId) {
+    const cat = bizCatalog(bizId || ACTIVE_BUSINESS_ID);
+    const list = cat.categories.slice();
+    const hasIng = Object.keys(cat.items).some(sku => (companyItem(sku) || {}).kind === 'ingredient');
+    if (hasIng && !list.some(c => c.id === 'ingredient')) list.push(INGREDIENT_CATEGORY);
+    return list;
+}
+
+/* ===== កែទំនិញ (ស្រទាប់នីមួយៗ) — ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ product.manage / price.override ហើយកត់សវនកម្ម ===== */
+function updateItem(sku, patch) {
+    const st = posRead(ITEMS_KEY, null) || { edits: {}, added: [] };
+    const i = (st.added || []).findIndex(x => x.sku === sku);
+    if (i >= 0) st.added[i] = Object.assign({}, st.added[i], patch);
+    else st.edits[sku] = Object.assign({}, st.edits[sku] || {}, patch);
+    posWrite(ITEMS_KEY, st);
+    invalidateCatalog();
+}
+/* ទំនិញថ្មីរបស់ក្រុមហ៊ុន + ដាក់ក្នុងកាតាឡុកអាជីវកម្ម (entries៖ { sku: { price, category } }) */
+function addCompanyItems(items, bizId, entries) {
+    const st = posRead(ITEMS_KEY, null) || { edits: {}, added: [] };
+    items.forEach(it => {
+        const kind = it.kind || (it.ingredient ? 'ingredient' : (Array.isArray(it.recipe) && it.recipe.length ? 'recipe' : 'goods'));
+        if (!companyItem(it.sku)) st.added.push(Object.assign({}, it, { kind }));
+    });
+    posWrite(ITEMS_KEY, st);
+    invalidateCatalog();
+    if (bizId) items.forEach(it => updateBizItem(bizId, it.sku, Object.assign({ price: Number(it.price) || 0, seedPrice: Number(it.price) || 0, category: it.ingredient ? 'ingredient' : it.category }, (entries || {})[it.sku] || {})));
+}
+function updateBizItem(bizId, sku, patch) {
+    const all = posRead(BIZ_CATALOG_KEY, null) || {};
+    const bz = all[bizId] = all[bizId] || { items: {} };
+    bz.items = bz.items || {};
+    bz.items[sku] = Object.assign({}, bz.items[sku] || {}, patch);
+    posWrite(BIZ_CATALOG_KEY, all);
+    invalidateCatalog();
+}
+function saveBizCategories(bizId, categories) {
+    const all = posRead(BIZ_CATALOG_KEY, null) || {};
+    all[bizId] = Object.assign(all[bizId] || { items: {} }, { categories });
+    posWrite(BIZ_CATALOG_KEY, all);
+    invalidateCatalog();
+}
+function updateBranchItem(branchId, sku, patch) {
+    const all = posRead(BRANCH_ITEMS_KEY, null) || {};
+    const br = all[branchId] = all[branchId] || {};
+    const next = Object.assign({}, br[sku] || {}, patch);
+    Object.keys(next).forEach(k => { if (next[k] === null || next[k] === '') delete next[k]; });
+    br[sku] = next;
+    posWrite(BRANCH_ITEMS_KEY, all);
+    invalidateCatalog();
+}
+/* តម្លៃផ្ទាល់សាខា៖ ក្នុង ±10% នៃតម្លៃអាជីវកម្ម ហើយត្រូវមានសិទ្ធិ price.override (ម្ចាស់ហាងគ្មានដែន) */
+const PRICE_OVERRIDE_PCT = 10;
+function branchPriceError(sku, price, branchId) {
+    const p = catalogFor(branchId).find(x => x.sku === sku);
+    if (!p) return 'សាខានេះមិនលក់ទំនិញនេះ';
+    if (typeof can === 'function' && can('product.manage')) return '';
+    if (typeof can === 'function' && !can('price.override', { branchId })) return 'គ្មានសិទ្ធិប្តូរតម្លៃសាខា';
+    const lo = p.bizPrice * (1 - PRICE_OVERRIDE_PCT / 100), hi = p.bizPrice * (1 + PRICE_OVERRIDE_PCT / 100);
+    return price < lo - 1e-9 || price > hi + 1e-9 ? `តម្លៃត្រូវនៅចន្លោះ ${fmtUSD(lo)} – ${fmtUSD(hi)} (±${PRICE_OVERRIDE_PCT}%)` : '';
+}
+
+const ACTIVE_BUSINESS_ID = branchBusinessId(shopBranches().find(b => b.id === ACTIVE_BRANCH_ID));
+const ACTIVE_BUSINESS = businessById(ACTIVE_BUSINESS_ID) || shopBusinesses()[0];
+function activeBusinessType() { return (ACTIVE_BUSINESS || {}).type || 'mart'; }
+
+/* សេវា (ថ្លៃដឹក) របស់សាខានេះ · មិនមែនក្នុង PRODUCTS ព្រោះមិនលក់លើក្រឡា និងមិនមានស្តុក */
+const SERVICE_ITEMS = [];
+(function loadBranchCatalog() {
+    catalogFor(ACTIVE_BRANCH_ID).forEach(p => PRODUCTS.push(p));
+    catalogFor(ACTIVE_BRANCH_ID, { services: true }).filter(p => p.kind === 'service').forEach(p => SERVICE_ITEMS.push(p));
+    categoriesFor(ACTIVE_BUSINESS_ID).forEach(c => CATEGORIES.push(c));
+    companyItems().forEach(it => { if (it.cost != null && it.kind !== 'recipe') SHOP_COST_SEED[it.sku] = it.cost; });
 })();
-// ប្រភេទ «គ្រឿងផ្សំ» សម្រាប់ទំព័រស្តុក · បញ្ជរមិនបង្ហាញ (SALE_CATEGORIES)
-const INGREDIENT_CATEGORY = { id: 'ingredient', label: 'គ្រឿងផ្សំ', icon: 'fa-flask' };
-if (PRODUCTS.some(p => p.ingredient)) CATEGORIES.push(INGREDIENT_CATEGORY);
 function saleCategories() { return CATEGORIES.filter(c => c.id !== 'ingredient'); }
+
+/* CSV ឬជួរពី Excel (tab) → [[cell]] · គាំទ្រសញ្ញាដកស្រង់ "…" */
+function parseDelimited(text) {
+    text = text.replace(/^﻿/, '');
+    const first = text.split('\n')[0] || '';
+    const sep = first.includes('\t') ? '\t' : ',';
+    const out = [];
+    let row = [], cell = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+            if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+            else if (ch === '"') quoted = false;
+            else cell += ch;
+        } else if (ch === '"' && cell === '') quoted = true;
+        else if (ch === sep) { row.push(cell); cell = ''; }
+        else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && text[i + 1] === '\n') i++;
+            row.push(cell); cell = '';
+            if (row.some(c => c.trim())) out.push(row);
+            row = [];
+        } else cell += ch;
+    }
+    row.push(cell);
+    if (row.some(c => c.trim())) out.push(row);
+    return out.map(r => r.map(c => c.trim()));
+}
 
 /* ===== ទិញជាកេស លក់ជាដុំ =====
    ទំនិញមួយមានកេសមួយប្រភេទ (packUnit + packQty: 1 កេស = N ឯកតាលក់) · ម្ចាស់ហាងកែនៅទំព័រទំនិញ (កម្រិតស្តុក)
@@ -1538,7 +1910,7 @@ function roundUpToPack(p, qty) {
 
 /* លក់នៅបញ្ជរ (គ្មានគ្រឿងផ្សំ) */
 function sellableProducts() {
-    return PRODUCTS.filter(p => p.active !== false && !p.ingredient);
+    return sellableAt(ACTIVE_BRANCH_ID);
 }
 
 /* ===== ប្រភេទរង (ទំហំ រសជាតិ ពណ៌) =====
@@ -1558,7 +1930,7 @@ function isIngredient(p) { return !!(p && p.ingredient); }
 
 /* ទំនិញដែលមានស្តុកពិត (ទំនិញធម្មតា + គ្រឿងផ្សំ) · ទំព័រស្តុក ការរាប់ ការទទួល ការបញ្ជាទិញប្រើបញ្ជីនេះ */
 function stockItems() {
-    return PRODUCTS.filter(p => p.active !== false && !isRecipe(p));
+    return stockItemsAt(ACTIVE_BRANCH_ID);
 }
 
 function canMake(p, lv) {
@@ -1580,8 +1952,18 @@ function expandLine(sku, qty) {
 const USD_NOTES = [100, 50, 20, 10, 5, 1];
 const KHR_NOTES = [100000, 50000, 20000, 10000, 5000, 1000, 500, 100];
 
+/* ទំនិញនៃសាខានេះ → សេវា → ទំនិញក្រុមហ៊ុនដែលអាជីវកម្មនេះមិនលក់ (ការផ្ទេរ របាយការណ៍រួម · active: false) */
+const OFF_CATALOG = {};
 function getProduct(sku) {
-    return PRODUCTS.find(p => p.sku === sku);
+    return PRODUCTS.find(p => p.sku === sku) || SERVICE_ITEMS.find(p => p.sku === sku) || offCatalogProduct(sku);
+}
+function offCatalogProduct(sku) {
+    if (OFF_CATALOG[sku] !== undefined) return OFF_CATALOG[sku] || undefined;
+    const it = companyItem(sku);
+    const p = it ? resolveItem(it, { price: it.price, category: it.category }, {}) : null;
+    if (p) Object.assign(p, { active: false, offCatalog: true });
+    OFF_CATALOG[sku] = p;
+    return p || undefined;
 }
 
 function categoryLabel(id) {
@@ -1617,7 +1999,8 @@ const PRODUCT_SHORT = {
 };
 const CATEGORY_TILE = { drink: '#3f6f8f', snack: '#9a6a3a', household: '#4f7a68', stationery: '#5a6690', electronic: '#7a5f80',
     coffee: '#6b4f3a', tea: '#4f7a68', bakery: '#9a6a3a', bottle: '#3f6f8f' };
-if (SHOP_CATALOG) SHOP_CATALOG.products.forEach(x => { PRODUCT_SHORT[x[0]] = x[7]; });
+RESTO_SEED.products.forEach(x => { PRODUCT_SHORT[x[0]] = x[7]; });
+CATEGORY_TILE.fashion = '#5a6690';
 
 function productImageSrc(p) {
     const root = (document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
@@ -2677,7 +3060,7 @@ function sendTransfer(to, lines, note) {
     const list = posRead(TRANSFERS_KEY, []) || [];
     const d = isoDate(new Date()).replace(/-/g, '').slice(2);
     const seq = list.filter(t => t.id.includes(d)).length + 1;
-    const t = { id: `TR-${d}-${pad2(seq)}`, from: ACTIVE_BRANCH_ID, to, lines: lines.map(l => ({ sku: l.sku, qty: Number(l.qty) })),
+    const t = { id: `TR-${d}-${pad2(seq)}`, from: ACTIVE_BRANCH_ID, to, lines: lines.map(l => Object.assign({ sku: l.sku, qty: Number(l.qty) }, l.packs ? { packs: l.packs, packUnit: l.packUnit, packQty: l.packQty } : {})),
         status: 'sent', note: note || '', sentBy: currentActorId(), sentAt: isoLocal(new Date()) };
     list.push(t);
     posWrite(TRANSFERS_KEY, list);
@@ -2813,9 +3196,10 @@ function liveStockMoves() {
         .sort((a, b) => b.at.localeCompare(a.at));
 }
 
-/* ស្តុកបើក៖ សាខាដំបូង = p.opening · សាខាគំរូផ្សេងតាមទំហំ · សាខាថ្មីគ្មាន */
+/* ស្តុកបើក៖ សាខាទីមួយនៃអាជីវកម្ម = p.opening (កាតាឡុកអាជីវកម្ម) · សាខាគំរូផ្សេងតាមទំហំ · សាខាថ្មីគ្មាន */
 function openingQty(p) {
-    if (ACTIVE_BRANCH_ID === 'BR-01') return p.opening || 0;
+    const first = businessBranches(ACTIVE_BUSINESS_ID)[0];
+    if (ACTIVE_BRANCH_ID === 'BR-01' || (IS_DEMO_DATA && first && first.id === ACTIVE_BRANCH_ID)) return p.opening || 0;
     return IS_DEMO_DATA ? Math.round((p.opening || 0) * DEMO_SCALE) : 0;
 }
 
@@ -2855,6 +3239,7 @@ function stockTracked() {
 
 function stockStatus(sku, levels) {
     const p = getProduct(sku);
+    if (p && p.soldOut) return 'out';   // សាខាសម្គាល់ «អស់» ដោយដៃ
     if (!p || !stockTracked()) return 'ok';
     return stockStatusOf(p, (levels || onHandLevels())[sku] || 0);
 }
@@ -4018,6 +4403,11 @@ const PAGE_ALLOWED = (function guardPage() {
         return false;
     }
     if (!canOpenPathFor(SESSION.userId, path)) {
+        // iframe (សង្ខេបសាខា)៖ គ្មានសិទ្ធិលើសាខានោះ → ឈប់ស្ងាត់ៗ កុំបញ្ជូនទៅទំព័រដើមក្នុង iframe (ជៀសវាង iframe ជាន់គ្នាគ្មានទីបញ្ចប់)
+        if (window !== window.top || /\/admin\/branches\/branch-summary\.html$/.test(path)) {
+            document.documentElement.innerHTML = '';
+            return false;
+        }
         const f = pageFeature(path);
         const off = f && typeof featureOn === 'function' && !featureOn(f);
         flashToast(off ? 'មុខងារនេះមិនបានបើកនៅសាខានេះទេ' : `លោកអ្នកគ្មានសិទ្ធិបើកទំព័រនេះ · ត្រូវការសិទ្ធិ «${perms.map(permLabel).join(' ឬ ')}»`, 'error');

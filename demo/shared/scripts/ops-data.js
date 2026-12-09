@@ -81,17 +81,35 @@ const OPS_FEATURES = {
     invoices: 'វិក្កយបត្រលក់ឱ្យអតិថិជនជំពាក់'
 };
 
-function opsIsRestaurantShop() { return PRODUCTS.some(p => isRecipe(p) && p.category === 'food'); }
+/* ប្រភេទសាខា = ប្រភេទអាជីវកម្មរបស់វា (ដំណាក់កាលទី 2) · ហាងថ្មីគ្មានអាជីវកម្មកំណត់ → មើលទំនិញ (ម្ហូបតាមរូបមន្ត = ភោជនីយដ្ឋាន) */
+function opsBranchType(branchId) {
+    const biz = businessOf(branchId || ACTIVE_BRANCH_ID);
+    if (BUSINESS_SEED[ACTIVE_SHOP_ID] || (biz && biz.type !== 'mart')) return (biz || {}).type || 'mart';
+    return PRODUCTS.some(p => isRecipe(p) && p.category === 'food') ? 'restaurant' : 'mart';
+}
+/* សាខាដែល Mini App លក់ជំនួស៖ សាខានេះបើកការកម្មង់អនឡាញ → វា · បើមិនដូច្នោះ សាខាទីមួយនៃអាជីវកម្មអនឡាញ */
+function miniAppBranch() {
+    if (opsBranchCfg().online) return ACTIVE_BRANCH_ID;
+    const z = shopBusinesses().find(b => b.type === 'online');
+    return (z && businessBranches(z.id)[0] || {}).id || ACTIVE_BRANCH_ID;
+}
+function opsIsRestaurantShop() { return opsBranchType() === 'restaurant'; }
 
-function opsDefaultCfg() {
-    return opsIsRestaurantShop()
-        ? { type: 'restaurant', service: 'payLast', stock: 'recipeDaily', tables: true, kitchen: true, online: true, delivery: true, invoices: false }
-        : { type: 'mart', service: 'payFirst', stock: 'perpetual', tables: false, kitchen: false, online: true, delivery: true, invoices: true };
+function opsDefaultCfg(branchId) {
+    const type = opsBranchType(branchId);
+    const biz = businessOf(branchId || ACTIVE_BRANCH_ID) || {};
+    const dlv = biz.delivery !== false;
+    if (type === 'restaurant') return { type, service: 'payLast', stock: 'recipeDaily', tables: true, kitchen: true, online: true, delivery: dlv, invoices: false };
+    if (type === 'online') return { type, service: 'payFirst', stock: 'perpetual', tables: false, kitchen: false, online: true, delivery: true, invoices: false };
+    if (type === 'warehouse') return { type, service: 'payFirst', stock: 'perpetual', tables: false, kitchen: false, online: false, delivery: false, invoices: false };
+    return { type: 'mart', service: 'payFirst', stock: 'perpetual', tables: false, kitchen: false, online: true, delivery: dlv, invoices: true };
 }
 
 function opsBranchCfg(branchId) {
     const all = posRead(OPS_KEYS.cfg, {}) || {};
-    return Object.assign(opsDefaultCfg(), all[branchId || ACTIVE_BRANCH_ID] || {});
+    const id = branchId || ACTIVE_BRANCH_ID;
+    // ប្រភេទតាមអាជីវកម្មជានិច្ច (ការកំណត់ចាស់អាចមាន type ខុស)
+    return Object.assign(opsDefaultCfg(id), all[id] || {}, { type: opsBranchType(id) });
 }
 
 function saveOpsBranchCfg(branchId, patch) {
@@ -466,7 +484,8 @@ function opsRecordSale(items, pay, channel, ref) {
 const OPS_RIDERS = [
     { id: 'RD-01', name: 'ស៊ុន វិបុល', phone: '012 640 118', type: 'own', typeLabel: 'អ្នកដឹករបស់ហាង' },
     { id: 'RD-02', name: 'កែវ សំណាង', phone: '096 771 205', type: 'own', typeLabel: 'អ្នកដឹករបស់ហាង' },
-    { id: 'RD-03', name: 'ក្រុមហ៊ុនដឹកជញ្ជូនទៅខេត្ត', phone: '023 990 880', type: 'courier', typeLabel: 'ក្រុមហ៊ុនដឹកជញ្ជូន' }
+    { id: 'RD-03', name: 'ក្រុមហ៊ុនដឹកជញ្ជូនទៅខេត្ត', phone: '023 990 880', type: 'courier', typeLabel: 'ក្រុមហ៊ុនដឹកជញ្ជូន' },
+    { id: 'RD-04', name: 'ហ៊ាង រ៉ូហ្សា', phone: '096 525 804', type: 'own', typeLabel: 'អ្នកដឹករបស់ហាងអនឡាញ' }
 ];
 function opsRider(id) { return OPS_RIDERS.find(r => r.id === id) || { id, name: '—', phone: '', typeLabel: '' }; }
 
@@ -723,10 +742,21 @@ function opsTg(kind, text, to, ref) {
 
 function seedOpsBranch() {
     const resto = opsIsRestaurantShop();
+    const type = opsBranchType();
+    // ទិន្នន័យគំរូនៅសាខាទីមួយនៃអាជីវកម្មនីមួយៗ (ម៉ាត BR-01 · ភោជនីយដ្ឋាន BR-04 ឬ SHOP-02 BR-01 · អនឡាញ BR-05)
+    const here = (businessBranches(ACTIVE_BUSINESS_ID)[0] || {}).id === ACTIVE_BRANCH_ID;
+    const R = sku => restoSku(ACTIVE_SHOP_ID, sku);
     const mk = (min, status, o) => Object.assign({ id: newId('ORD'), at: opsMinutesAgo(min), channel: 'telegram', fulfil: 'delivery', fee: DELIVERY_FEE, pay: 'cod', status, timeline: [{ at: opsMinutesAgo(min), status: 'pending', by: '', note: 'Telegram' }] }, o);
-    const it = (sku, qty, note) => ({ sku, qty, note: note || '', price: (getProduct(sku) || {}).price || 0 });
+    const it = (sku, qty, note) => ({ sku: R(sku), qty, note: note || '', price: (getProduct(R(sku)) || {}).price || 0 });
     let orders = [];
-    if (resto && ACTIVE_BRANCH_ID === 'BR-01') {
+    if (type === 'online' && here) {
+        orders = [
+            mk(5, 'pending', { no: 12, customer: { name: 'សុខ ស្រីល័ក្ខ', phone: '093 221 845', address: 'ផ្លូវ 155 ទួលទំពូង', pin: '11.5402, 104.9180' }, items: [it('8900102', 2), it('8890002', 1)] }),
+            mk(18, 'accepted', { no: 11, pay: 'paid', payRef: 'ABA 9901223', customer: { name: 'ម៉េង ហួរ', phone: '017 554 302', address: 'បុរីប៉េងហួត ផ្ទះ C7', pin: '' }, items: [it('8890007', 1)] }),
+            mk(45, 'out', { no: 10, customer: { name: 'ចាន់ ដាវី', phone: '012 660 913', address: 'ផ្សារទួលគោក', pin: '' }, items: [it('8900101', 1), it('8900103', 1)], riderId: 'RD-04' }),
+            mk(160, 'delivered', { no: 8, customer: { name: 'វិច្ឆិកា', phone: '096 880 417', address: 'ផ្លូវ 2004', pin: '' }, items: [it('8890005', 1), it('8890009', 2)], riderId: 'RD-04', seeded: true })
+        ];
+    } else if (resto && here) {
         orders = [
             mk(4, 'pending', { no: 7, customer: { name: 'ស្រី នីតា', phone: '093 551 207', address: 'ផ្ទះ 23 ផ្លូវ 360 បឹងកេងកង', pin: '11.5512, 104.9285' }, items: [it('1402', 1), it('1004', 2, 'ស្ករ 50%')], pay: 'paid', payRef: 'ABA 8841207' }),
             mk(11, 'preparing', { no: 6, customer: { name: 'វណ្ណៈ', phone: '012 337 664', address: 'អគារ ស៊ីធី ជាន់ទី 5 ផ្លូវ 51', pin: '' }, items: [it('1401', 2), it('1403', 1, 'មិនហឹរ'), it('1001', 3)] }),
@@ -734,7 +764,7 @@ function seedOpsBranch() {
             mk(95, 'delivered', { no: 3, customer: { name: 'ម៉ារី', phone: '096 223 450', address: 'ផ្លូវ 294', pin: '' }, items: [it('1401', 1), it('1101', 1)], riderId: 'RD-01', seeded: true }),
             mk(130, 'picked', { no: 2, fulfil: 'pickup', fee: 0, pay: 'paid', payRef: 'ACLEDA 220934', customer: { name: 'សុភ័ក្រ', phone: '070 118 554', address: '', pin: '' }, items: [it('1004', 4)], seeded: true })
         ];
-    } else if (!resto && ACTIVE_BRANCH_ID === 'BR-01') {
+    } else if (type === 'mart' && ACTIVE_BRANCH_ID === 'BR-01') {
         orders = [
             mk(6, 'pending', { no: 9, customer: { name: 'ចាន់ ស្រីនាង', phone: '092 446 810', address: 'បុរីពិភពថ្មី ផ្ទះ B12 សែនសុខ', pin: '11.5880, 104.8800' }, items: [it('8850001', 24), it('8850005', 12)] }),
             mk(14, 'pending', { no: 8, channel: 'facebook', fulfil: 'pickup', fee: 0, pay: 'paid', payRef: 'ABA 7731025', customer: { name: 'ហេង ពិសី', phone: '011 873 220', address: '', pin: '' }, items: [it('8850004', 2), it('8860001', 3)] }),
@@ -750,8 +780,8 @@ function seedOpsBranch() {
     });
     saveOpsOnline(orders);
 
-    if (resto && ACTIVE_BRANCH_ID === 'BR-01') {
-        const by = 'CAS-13';
+    if (resto && here) {
+        const by = ACTIVE_SHOP_ID === 'SHOP-01' ? 'CAS-16' : 'CAS-13';
         const tabs = [
             { id: newId('TAB'), tableId: 'T2', guests: 4, openedAt: opsMinutesAgo(38), openedBy: by, status: 'open', rounds: [
                 { at: opsMinutesAgo(36), by, items: [it('1402', 2), it('1401', 1, 'មិនហឹរ'), it('1001', 2)] },
@@ -791,7 +821,7 @@ function seedOpsBranch() {
                 const diff = rng() < 0.35 ? -Math.max(1, Math.round(used * (0.02 + rng() * 0.06))) : 0;
                 return { sku: p.sku, opening, received, used, waste, other: 0, expected, counted: expected + diff, diff };
             });
-            closes.push({ id: newId('DC'), date: addDaysIso(-d), at: opsDaysAgo(d, '21:40'), by: 'MGR-06', lines, seeded: true });
+            closes.push({ id: newId('DC'), date: addDaysIso(-d), at: opsDaysAgo(d, '21:40'), by: ACTIVE_SHOP_ID === 'SHOP-01' ? 'MGR-07' : 'MGR-06', lines, seeded: true });
         }
         posWrite(OPS_KEYS.closes, closes);
     }

@@ -41,6 +41,7 @@
 
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full space-y-5">
+                <section id="scopeCard" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm"></section>
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
                     <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                         <div id="registerFilter" data-bms-select data-onchange="renderAll()" class="w-[46%] sm:w-[150px] h-9"></div>
@@ -218,6 +219,7 @@
         }
 
         function renderAll() {
+            renderScopeCard('scopeCard', 'sales', typeof getSelectedRange === 'function' ? getSelectedRange() : null);
             document.getElementById('printHead').textContent = MERCHANT.nameKh + ' · របាយការណ៍លក់';
             const list = sales();
             renderTabs();

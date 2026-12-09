@@ -706,10 +706,25 @@ function pinTaken(pin, exceptId) {
     return loadStaff().some(p => p.id !== exceptId && p.active && (custom[p.id] || p.pin) === pin);
 }
 
-function updateCatalog(sku, patch, note) {
-    const edits = posRead(CATALOG_KEY, {});
-    edits[sku] = Object.assign({}, edits[sku] || {}, patch);
-    posWrite(CATALOG_KEY, edits);
+/* កែទំនិញតាមស្រទាប់ (ដំណាក់កាលទី 2)៖ រូបមន្ត កេស ឯកតា → ទំនិញក្រុមហ៊ុន · តម្លៃ ប្រភេទ ឈ្មោះបង្ហាញ ផ្អាក → កាតាឡុកអាជីវកម្ម
+   ដែនស្តុក អស់ → ការកំណត់សាខា · opts.bizId / opts.branchId = អាជីវកម្ម/សាខាផ្សេងពីសាខាដែលកំពុងប្រើ
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ product.manage ហើយកត់សវនកម្មមុន/ក្រោយ */
+const ITEM_FIELDS = ['recipe', 'packQty', 'packUnit', 'unit', 'barcode', 'kind', 'supplierId', 'itemName'];
+const BIZ_FIELDS = ['price', 'active', 'category', 'name', 'sellUnit', 'sellQty', 'photo', 'removed'];
+const BRANCH_FIELDS = ['minStock', 'reorderQty', 'soldOut'];
+function updateCatalog(sku, patch, note, opts) {
+    opts = opts || {};
+    const pick = keys => { const r = {}; keys.forEach(k => { if (patch[k] !== undefined) r[k] = patch[k]; }); return Object.keys(r).length ? r : null; };
+    const ip = pick(ITEM_FIELDS);
+    if (ip) {
+        if (ip.recipe) ip.kind = ip.recipe.length ? 'recipe' : 'goods';
+        if (ip.itemName) { ip.name = ip.itemName; delete ip.itemName; }
+        updateItem(sku, ip);
+    }
+    const bp = pick(BIZ_FIELDS);
+    if (bp) updateBizItem(opts.bizId || ACTIVE_BUSINESS_ID, sku, bp);
+    const sp = pick(BRANCH_FIELDS);
+    if (sp) updateBranchItem(opts.branchId || ACTIVE_BRANCH_ID, sku, sp);
     adminLog('catalog', note, { target: sku });
 }
 
@@ -1230,7 +1245,9 @@ function loadBranchSummaries(root, onUpdate) {
         BRANCH_SUMMARIES[e.data.branchId] = e.data;
         onUpdate();
     });
-    shopBranches().filter(b => b.id !== ACTIVE_BRANCH_ID).forEach(b => {
+    // តែសាខាក្នុងវិសាលភាពរបស់អ្នកមើល (អ្នកគ្រប់គ្រងតំបន់មិនឃើញសាខាផ្សេង)
+    const mine = branchesOf(personById(sessionUserId()));
+    shopBranches().filter(b => b.id !== ACTIVE_BRANCH_ID && mine.includes(b.id)).forEach(b => {
         const f = document.createElement('iframe');
         f.src = `${root}/admin/branches/branch-summary.html?summaryBranch=${encodeURIComponent(b.id)}`;
         f.setAttribute('aria-hidden', 'true');

@@ -28,9 +28,16 @@ The system is sold to **one business** (one Owner, many branches). There is no S
 | Multi-app switcher | Multi-module roles (Owner, Manager, Cashier, Sales) keep an optional **កម្មវិធី (Apps)** button in the header (`apps/home/home.html`). Dedicated roles (Kitchen, Delivery) stay focused in their own dashboard. |
 | Wrong password 5 times | The form locks for 60 seconds. |
 
-## Shop 1: DIGITECHKH (mini-mart, 3 branches)
+## Shop 1: DIGITECHKH (one company, 4 businesses, 6 branches)
 
-Tills: សាខាកណ្តាល ភ្នំពេញ POS-01 to POS-03 · សាខាទួលគោក POS-04 and POS-05 · សាខាសែនសុខ POS-06
+| Business | Type | Branches |
+|---|---|---|
+| DIGITECHKH ម៉ាត | Mini-mart | BR-01 សាខាកណ្តាល ភ្នំពេញ (POS-01 to POS-03) · BR-02 សាខាទួលគោក (POS-04, POS-05) · BR-03 សាខាសែនសុខ (POS-06) |
+| ភោជនីយដ្ឋាន និងកាហ្វេ DIGITECHKH | Restaurant | BR-04 ភោជនីយដ្ឋាន បឹងកេងកង (2 tills, tables, kitchen screen) |
+| ហាងអនឡាញ DIGITECHKH | Online shop | BR-05 ហាងអនឡាញ (Telegram) (no till) |
+| ឃ្លាំងកណ្តាល DIGITECHKH | Warehouse | BR-06 ឃ្លាំងកណ្តាល ចោមចៅ (no till) |
+
+The company keeps one item list. Each business has its own catalog and prices (for example, Coca-Cola can is $0.60 in the mart and $1.00 in the restaurant), and each branch can turn items on/off, mark them sold out, or move the price by up to ±10%.
 
 ### Owner
 
@@ -65,6 +72,36 @@ Tills: សាខាកណ្តាល ភ្នំពេញ POS-01 to POS-03 · 
 | ផល ស្រីនិច | `sreynich` | sreynich@digitechkh.com | 088 913 274 | `111111` | `111111` | សាខាសែនសុខ |
 | រស់ វិចិត្រ | `vichet` | vichet@digitechkh.com | 069 420 583 | `111111` | `111111` | សាខាសែនសុខ |
 
+### Area manager (several branches)
+
+| Name | Username | Email | Phone | Password | PIN | Branches |
+|---|---|---|---|---|---|---|
+| លី សុវត្ថិ | `area.manager` | area.manager@digitechkh.com | 012 545 010 | `111111` | `111111` | BR-01 សាខាកណ្តាល + BR-04 ភោជនីយដ្ឋាន (switch branch in the header) |
+
+### Restaurant (BR-04)
+
+| Role | Name | Username | Email | Phone | Password | PIN |
+|---|---|---|---|---|---|---|
+| Manager | ទេព សុជាតា | `resto.manager` | resto.manager@digitechkh.com | 012 515 707 | `111111` | `111111` |
+| Cashier | យឹម សុខណា | `resto.cashier1` | resto.cashier1@digitechkh.com | 093 515 716 | `111111` | `111111` |
+| Cashier | ខៀវ ពិសី | `resto.cashier2` | resto.cashier2@digitechkh.com | 093 515 717 | `111111` | `111111` |
+| Kitchen | មាស វុទ្ធី | `resto.kitchen` | resto.kitchen@digitechkh.com | 016 515 702 | `111111` | `111111` |
+| Waiter | សួង ដាលីន | `resto.waiter` | resto.waiter@digitechkh.com | 070 515 701 | `111111` | `111111` |
+
+### Online shop (BR-05)
+
+| Role | Name | Username | Email | Phone | Password | PIN |
+|---|---|---|---|---|---|---|
+| Manager | អ៊ុក ចាន់ធី | `online.manager` | online.manager@digitechkh.com | 012 525 808 | `111111` | `111111` |
+| Rider | ហ៊ាង រ៉ូហ្សា | `online.rider` | online.rider@digitechkh.com | 096 525 804 | `111111` | `111111` |
+
+### Warehouse (BR-06)
+
+| Role | Name | Username | Email | Phone | Password | PIN |
+|---|---|---|---|---|---|---|
+| Manager | ជា វិរៈ | `wh.manager` | wh.manager@digitechkh.com | 012 535 909 | `111111` | `111111` |
+| Storekeeper | ប៊ុន សារ៉េត | `wh.store` | wh.store@digitechkh.com | 017 535 901 | `111111` | `111111` |
+
 ### Sales, Purchasing & Finance
 
 | Role | Name | Username | Email | Phone | Password | PIN | Scope |
@@ -96,6 +133,24 @@ Branch សាខាបឹងកេងកង ភ្នំពេញ · tills POS-0
 
 All Shop 2 roles can sign in directly from the default BMS login screen.
 
+## Test every role
+
+One account per role. All use password `111111` and PIN `111111`.
+
+| Role (roleId) | Sign in as | Lands on | Try this |
+|---|---|---|---|
+| Owner (`owner`) | `chantha` (or `sokunthea` for Shop 2) | `admin/dashboard/dashboard.html` | Branch compare grouped by business + company total; Products → company items / business catalogs / branch settings; CSV import |
+| Area manager (`area_manager`) | `area.manager` | `manager/dashboard/dashboard.html` | Sees only BR-01 and BR-04; reports filter by business or branch |
+| Branch manager (`branch_manager`) | `vanna` (mart) · `resto.manager` · `online.manager` · `wh.manager` | `manager/dashboard/dashboard.html` | Approvals, branch prices (±10%), transfers (warehouse sends cases → counted in cans) |
+| Cashier (`cashier`) | `makara` (mart) · `resto.cashier1` (restaurant) | `cashier/terminal/pos-terminal.html` | Mart till shows no dishes; restaurant till shows no T-shirts |
+| Waiter (`waiter`) | `resto.waiter` | `cashier/tables/tables.html` | Open table, add dishes, send to kitchen; cancelling a sent dish needs a manager PIN |
+| Kitchen (`kitchen`) | `resto.kitchen` (or `kitchen.coffee`) | `cashier/display/kitchen.html` | Tickets, waste, daily count |
+| Storekeeper (`storekeeper`) | `wh.store` | `manager/stock/stock.html` | Receive stock, count, transfers |
+| Purchaser (`purchaser`) | `purchaser` | `manager/purchase/purchase-orders.html` | Low stock grouped by supplier; cannot receive own PO when separation is on |
+| Sales (`sales`) | `sales` | `manager/invoices/invoices.html` | Invoices, customers, online orders |
+| Rider (`rider`) | `vibol` (mart) · `online.rider` (online) | `ops/delivery/delivery.html` | Sees only own deliveries and own COD |
+| Finance (`finance`) | `finance` | `admin/bills/bills.html` | Supplier bills, COD settlement, reports |
+
 ## Quick picks for a client meeting
 
 | Role / Destination | Sign in as | Lands on |
@@ -106,7 +161,7 @@ All Shop 2 roles can sign in directly from the default BMS login screen.
 | 4. Sales (`អ្នកលក់`) | `sales` / `111111` | Sales Dashboard (`manager/invoices/invoices.html`) |
 | 5. Purchaser (`អ្នកបញ្ជាទិញ`) | `purchaser` / `111111` | Purchasing Dashboard (`manager/purchase/purchase-orders.html`) |
 | 6. Finance (`ហិរញ្ញវត្ថុ`) | `finance` / `111111` | Finance Dashboard (`admin/bills/bills.html`) |
-| 7. Kitchen (`ផ្ទះបាយ`) | `kitchen.coffee` / `111111` | Kitchen Dashboard (`cashier/display/kitchen.html`) |
+| 7. Kitchen (`ផ្ទះបាយ`) | `resto.kitchen` / `111111` (or `kitchen.coffee` / `111111`) | Kitchen Dashboard (`cashier/display/kitchen.html`) |
 | 8. Delivery (`អ្នកដឹកជញ្ជូន`) | `vibol` / `111111` (or `delivery.coffee` / `111111`) | Delivery Dashboard (`ops/delivery/delivery.html`) |
 
 If the owner or a staff member changes a password or PIN inside the demo, the new value is used. To get back to the values above, click "ទិន្នន័យថ្មី" (reset data) on the guide page.
