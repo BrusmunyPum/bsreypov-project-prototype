@@ -76,7 +76,7 @@
             document.getElementById('kpis').innerHTML = opsKpi('តុមានភ្ញៀវ', `${tabs.length} / ${tables.length}`, `${tabs.reduce((n, t) => n + t.guests, 0)} នាក់`)
                 + opsKpi('សុំគិតលុយ', billed.length, billed.length ? billed.map(t => opsTable(t.tableId).name).join(' · ') : 'គ្មាន', billed.length ? 'text-amber-700' : '')
                 + opsKpi('ទឹកប្រាក់លើតុ', fmtUSD(tabs.reduce((n, t) => n + opsTabTotal(t), 0)), 'មិនទាន់គិតលុយ')
-                + opsKpi('ផ្ទះបាយ', `${opsKitchenQueue().length} សំបុត្រ`, opsKitchenLateCount() ? `យឺត ${opsKitchenLateCount()}` : 'ទាន់ពេល', opsKitchenLateCount() ? 'text-amber-700' : '', '../display/kitchen.html');
+                + opsKpi('ផ្ទះបាយ', `${opsKitchenQueue().length} សំបុត្រ`, opsKitchenLateCount() ? `យឺត ${opsKitchenLateCount()}` : 'ទាន់ពេល', opsKitchenLateCount() ? 'text-amber-700' : '', '../../ops/kitchen/kitchen.html');
             const zones = [...new Set(tables.map(t => t.zone))];
             document.getElementById('zones').innerHTML = zones.map(z => `<section>
                 <h3 class="sm-card-title text-slate-700 mb-2">${z}</h3>

@@ -52,13 +52,10 @@
            ការលក់នៅបញ្ជរ (បង់មុន) ការបញ្ជូនពីតុ និងការទទួលការកម្មង់អនឡាញ បង្កើតសំបុត្រដោយស្វ័យប្រវត្ត */
         let station = new URLSearchParams(location.search).get('station') || '';
         const SRC_ICON = { table: 'fa-chair', counter: 'fa-cash-register', online: 'fa-paper-plane' };
-        // កម្រិតយឺតតែមួយ សម្រាប់ពណ៌សំបុត្រ ចំនួន «យឺត» លើក្បាល និងពន្យល់ខាងក្រោម
-        const LATE_MIN = 10, VERY_LATE_MIN = 20;
-        const lateness = t => { const m = opsMinutesSince(t.at); return t.status === 'ready' ? '' : m >= VERY_LATE_MIN ? 'very-late' : m >= LATE_MIN ? 'late' : ''; };
 
         function card(t) {
             const mins = opsMinutesSince(t.at);
-            const late = lateness(t);
+            const late = opsTicketLateness(t);
             const st = TICKET_STATUS[t.status];
             return `<div class="ticket ${late} rounded-xl overflow-hidden">
                 <div class="px-3.5 py-2.5 flex items-center gap-2 border-b border-[#333]">
@@ -88,7 +85,7 @@
                 const n = all.filter(t => !k || t.station === k).length;
                 return `<button type="button" onclick="station='${k}'; render()" class="h-10 px-4 rounded-xl text-[14px] border transition whitespace-nowrap ${station === k ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-transparent border-white/10 text-neutral-300 hover:border-white/25 hover:text-white font-medium'}">${label} <span class="${station === k ? 'text-white/70' : 'text-neutral-500'}">${n}</span></button>`;
             }).join('');
-            const late = opsKitchenQueue().filter(t => lateness(t)).length;
+            const late = opsKitchenLateCount();
             document.getElementById('counts').innerHTML = late ? `<span class="text-amber-400 font-semibold">យឺត ${late}</span>` : 'ទាន់ពេលទាំងអស់';
         }
         function bump(id) { opsBumpTicket(id); render(); }

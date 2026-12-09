@@ -309,7 +309,14 @@ function opsTicketsDoneFor(source) {
 function opsKitchenQueue(station) {
     return opsTickets().filter(t => t.status !== 'done' && (!station || t.station === station)).sort((a, b) => a.at.localeCompare(b.at));
 }
-function opsKitchenLateCount() { return opsKitchenQueue().filter(t => t.status !== 'ready' && opsMinutesSince(t.at) >= 15).length; }
+/* កម្រិតយឺតតែមួយ សម្រាប់អេក្រង់ផ្ទះបាយ ទំព័រផ្ទះបាយក្នុងច្រក និងផ្ទាំងតុ៖ លើស 10 នាទី = លឿង · លើស 20 នាទី = ក្រហម */
+const KITCHEN_LATE_MIN = 10, KITCHEN_VERY_LATE_MIN = 20;
+function opsTicketLateness(t) {
+    if (t.status === 'ready' || t.status === 'done') return '';
+    const m = opsMinutesSince(t.at);
+    return m >= KITCHEN_VERY_LATE_MIN ? 'very-late' : m >= KITCHEN_LATE_MIN ? 'late' : '';
+}
+function opsKitchenLateCount() { return opsKitchenQueue().filter(t => opsTicketLateness(t)).length; }
 
 /* ===== ម្ហូប និងគ្រឿងផ្សំខូច =====
    ម្ហូប (រូបមន្ត) → កាត់គ្រឿងផ្សំនីមួយៗ · គ្រឿងផ្សំ → កាត់ផ្ទាល់ · ចលនា adjust ដូចការកែតម្រូវស្តុកធម្មតា */

@@ -45,7 +45,7 @@ const PORTAL_CONFIGS = {
             { id: 'pos', label: 'ផ្ទាំងគិតលុយ', icon: 'mdi:point-of-sale', href: 'cashier/terminal/pos-terminal.html' },
             { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', ops: 'tables', badgeFn: 'opsTablesBadge', badgeTone: 'amber' },
             { id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
-            { id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'cashier/display/kitchen.html', ops: 'kitchen', badgeFn: 'opsKitchenBadge' },
+            { id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', ops: 'kitchen', badgeFn: 'opsKitchenBadge' },
             { id: 'receipts', label: 'វិក្កយបត្រក្នុងវេន', icon: 'mdi:receipt-text-outline', href: 'cashier/receipts/receipts.html', badge: true },
             { id: 'close-shift', label: 'បិទវេន និងរាប់សាច់ប្រាក់', icon: 'mdi:lock-outline', href: 'cashier/shift/close-shift.html' }
         ]
@@ -68,7 +68,7 @@ const PORTAL_CONFIGS = {
             { id: 'cash', label: 'ចលនាសាច់ប្រាក់', icon: 'mdi:safe', href: 'manager/cash/cash.html', badgeFn: 'mgrPendingDropCount', badgeTone: 'amber' },
             { group: 'ការកម្មង់ និងដឹកជញ្ជូន', id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
             { id: 'delivery', label: 'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
-            { group: 'ភោជនីយដ្ឋាន', id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'cashier/display/kitchen.html', ops: 'kitchen', badgeFn: 'opsKitchenBadge' },
+            { group: 'ភោជនីយដ្ឋាន', id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', ops: 'kitchen', badgeFn: 'opsKitchenBadge' },
             { id: 'daily-close', label: 'បិទស្តុកប្រចាំថ្ងៃ', icon: 'mdi:weather-night', href: 'manager/daily-close/daily-close.html', ops: 'restaurant', badgeFn: 'opsCloseBadge', badgeTone: 'amber' },
             { id: 'waste', label: 'ម្ហូប និងគ្រឿងផ្សំខូច', icon: 'mdi:delete-variant', href: 'manager/waste/waste.html', ops: 'restaurant' },
             { group: 'លក់ដុំ និងបំណុល', id: 'invoices', label: 'វិក្កយបត្រលក់', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },

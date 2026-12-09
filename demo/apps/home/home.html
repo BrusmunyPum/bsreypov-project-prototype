@@ -156,7 +156,7 @@
         const APPS = [
             { sec: 'front', id: 'pos', label: 'ប្រព័ន្ធគិតលុយ (POS)', icon: 'mdi:point-of-sale', c: '#047857', href: 'cashier/terminal/pos-terminal.html', roles: FLOOR, kw: 'pos លក់ បញ្ជរ', note: posNote },
             { sec: 'front', id: 'tables', label: 'តុ', icon: 'mdi:table-chair', c: '#b45309', href: 'cashier/tables/tables.html', roles: ['cashier', 'manager', 'waiter'], ops: 'tables', badgeFn: 'opsTablesBadge', kw: 'table' },
-            { sec: 'front', id: 'kitchen', label: 'ផ្ទាំងផ្ទះបាយ', icon: 'mdi:chef-hat', c: '#be123c', href: 'cashier/display/kitchen.html', roles: ['cashier', 'manager', 'admin', 'kitchen', 'waiter'], ops: 'kitchen', badgeFn: 'opsKitchenBadge', kw: 'kitchen kds ម្ហូប' },
+            { sec: 'front', id: 'kitchen', label: 'ផ្ទាំងផ្ទះបាយ', icon: 'mdi:chef-hat', c: '#be123c', href: 'ops/kitchen/kitchen.html', roles: ['cashier', 'manager', 'admin', 'kitchen', 'waiter'], ops: 'kitchen', badgeFn: 'opsKitchenBadge', kw: 'kitchen kds ម្ហូប' },
             { sec: 'front', id: 'receipts', label: 'វិក្កយបត្រក្នុងវេន', icon: 'mdi:receipt-text-outline', c: '#475569', href: 'cashier/receipts/receipts.html', roles: ['cashier'], kw: 'receipt' },
             { sec: 'front', id: 'close-shift', label: 'បិទវេន និងរាប់ប្រាក់', icon: 'mdi:lock-outline', c: '#334155', href: 'cashier/shift/close-shift.html', roles: ['cashier'], kw: 'shift close', when: () => !!myOpenShift() },
 

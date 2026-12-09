@@ -410,38 +410,38 @@ function daysUntil(dateStr) {
 /* គណនីចូលប្រើ៖ អ៊ីមែល ឬលេខទូរស័ព្ទ + ពាក្យសម្ងាត់ (ទំព័រចូលប្រើ) · pin = លេខកូដ 6 ខ្ទង់សម្រាប់អនុម័ត និងដោះសោផ្ទាំងគិតលុយ */
 const STAFF_SEED = [
     { id: 'CAS-01', name: 'ចន្ទ មករា', initials: 'ចម', pin: '111111', phone: '012 345 678', email: 'makara@digitechkh.com', password: '111111', role: 'cashier' },
-    { id: 'CAS-02', name: 'សុខ ដារ៉ា', initials: 'សដ', pin: '222222', phone: '098 765 432', email: 'dara@digitechkh.com', password: '111111', role: 'cashier' },
-    { id: 'CAS-03', name: 'លី សុភា', initials: 'លស', pin: '333333', phone: '015 888 999', email: 'sophea@digitechkh.com', password: '111111', role: 'cashier' },
-    { id: 'CAS-04', name: 'ពេជ្រ សុវណ្ណារី', initials: 'ពស', pin: '444444', phone: '016 727 340', email: 'sovannary@digitechkh.com', password: '111111', role: 'cashier' },
-    { id: 'CAS-05', name: 'គឹម វិសាល', initials: 'គវ', pin: '555555', phone: '070 515 662', email: 'visal@digitechkh.com', password: '111111', role: 'cashier' },
-    { id: 'CAS-06', name: 'ឈឹម រតនា', initials: 'ឈរ', pin: '666666', phone: '096 330 184', email: 'ratana@digitechkh.com', password: '111111', role: 'cashier' },
-    { id: 'MGR-01', name: 'សុខ វណ្ណា', initials: 'សវ', pin: '246810', phone: '077 222 333', email: 'vanna@digitechkh.com', password: '111111', role: 'manager' },
-    { id: 'MGR-02', name: 'ម៉ៅ ស្រីនាង', initials: 'មស', pin: '135791', phone: '089 444 555', email: 'sreynang@digitechkh.com', password: '111111', role: 'manager' },
-    { id: 'MGR-03', name: 'នួន សុខលី', initials: 'នស', pin: '864201', phone: '011 606 275', email: 'sokly@digitechkh.com', password: '111111', role: 'manager' },
-    { id: 'ADM-01', name: 'ហេង ចាន់ថា', initials: 'ហច', pin: '999999', phone: '012 999 000', email: 'chantha@digitechkh.com', password: '111111', role: 'admin' },
-    { id: 'SLS-01', name: 'លឹម ស្រីមុំ', initials: 'លស', pin: '515151', phone: '012 710 225', email: 'sales@digitechkh.com', password: '111111', role: 'sales' },
-    { id: 'PUR-01', name: 'គង់ ប៊ុនធឿន', initials: 'គប', pin: '616161', phone: '017 620 334', email: 'purchaser@digitechkh.com', password: '111111', role: 'purchaser' },
-    { id: 'FIN-01', name: 'សុខ សុវណ្ណា', initials: 'សស', pin: '717171', phone: '011 830 445', email: 'finance@digitechkh.com', password: '111111', role: 'finance' },
-    { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '313131', phone: '012 640 118', email: 'vibol@digitechkh.com', password: '111111', role: 'delivery', riderId: 'RD-01' },
-    { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '323232', phone: '096 771 205', email: 'samnang@digitechkh.com', password: '111111', role: 'delivery', riderId: 'RD-02' },
+    { id: 'CAS-02', name: 'សុខ ដារ៉ា', initials: 'សដ', pin: '111111', phone: '098 765 432', email: 'dara@digitechkh.com', password: '111111', role: 'cashier' },
+    { id: 'CAS-03', name: 'លី សុភា', initials: 'លស', pin: '111111', phone: '015 888 999', email: 'sophea@digitechkh.com', password: '111111', role: 'cashier' },
+    { id: 'CAS-04', name: 'ពេជ្រ សុវណ្ណារី', initials: 'ពស', pin: '111111', phone: '016 727 340', email: 'sovannary@digitechkh.com', password: '111111', role: 'cashier' },
+    { id: 'CAS-05', name: 'គឹម វិសាល', initials: 'គវ', pin: '111111', phone: '070 515 662', email: 'visal@digitechkh.com', password: '111111', role: 'cashier' },
+    { id: 'CAS-06', name: 'ឈឹម រតនា', initials: 'ឈរ', pin: '111111', phone: '096 330 184', email: 'ratana@digitechkh.com', password: '111111', role: 'cashier' },
+    { id: 'MGR-01', name: 'សុខ វណ្ណា', initials: 'សវ', pin: '111111', phone: '077 222 333', email: 'vanna@digitechkh.com', password: '111111', role: 'manager' },
+    { id: 'MGR-02', name: 'ម៉ៅ ស្រីនាង', initials: 'មស', pin: '111111', phone: '089 444 555', email: 'sreynang@digitechkh.com', password: '111111', role: 'manager' },
+    { id: 'MGR-03', name: 'នួន សុខលី', initials: 'នស', pin: '111111', phone: '011 606 275', email: 'sokly@digitechkh.com', password: '111111', role: 'manager' },
+    { id: 'ADM-01', name: 'ហេង ចាន់ថា', initials: 'ហច', pin: '111111', phone: '012 999 000', email: 'chantha@digitechkh.com', password: '111111', role: 'admin' },
+    { id: 'SLS-01', name: 'លឹម ស្រីមុំ', initials: 'លស', pin: '111111', phone: '012 710 225', email: 'sales@digitechkh.com', password: '111111', role: 'sales' },
+    { id: 'PUR-01', name: 'គង់ ប៊ុនធឿន', initials: 'គប', pin: '111111', phone: '017 620 334', email: 'purchaser@digitechkh.com', password: '111111', role: 'purchaser' },
+    { id: 'FIN-01', name: 'សុខ សុវណ្ណា', initials: 'សស', pin: '111111', phone: '011 830 445', email: 'finance@digitechkh.com', password: '111111', role: 'finance' },
+    { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '111111', phone: '012 640 118', email: 'vibol@digitechkh.com', password: '111111', role: 'delivery', riderId: 'RD-01' },
+    { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '111111', phone: '096 771 205', email: 'samnang@digitechkh.com', password: '111111', role: 'delivery', riderId: 'RD-02' },
     // ម្ចាស់ហាងទីពីរ · ម្ចាស់ម្នាក់ = ហាងមួយ · ទីតាំងច្រើន = សាខា
     // DIGITECHKH សាខាទួលគោក (BR-02) និងសាខាសែនសុខ (BR-03)
-    { id: 'MGR-04', name: 'ហ៊ុន សុផល', initials: 'ហស', pin: '242424', phone: '012 470 118', email: 'sophal@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-02' },
-    { id: 'CAS-07', name: 'ស៊ាង ស្រីល័ក្ខ', initials: 'សស', pin: '121212', phone: '093 210 447', email: 'sreyleak@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
-    { id: 'CAS-08', name: 'ម៉ី ច័ន្ទរ៉ា', initials: 'មច', pin: '131313', phone: '097 556 120', email: 'chanra@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
-    { id: 'CAS-09', name: 'ឡុង សុខា', initials: 'ឡស', pin: '141414', phone: '010 338 905', email: 'sokha@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
-    { id: 'CAS-10', name: 'ទូច បញ្ញា', initials: 'ទប', pin: '151515', phone: '086 702 331', email: 'panha@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
-    { id: 'MGR-05', name: 'កែវ ចិន្តា', initials: 'កច', pin: '252525', phone: '017 845 209', email: 'chenda@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-03' },
-    { id: 'CAS-11', name: 'ផល ស្រីនិច', initials: 'ផស', pin: '161616', phone: '088 913 274', email: 'sreynich@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-03' },
-    { id: 'CAS-12', name: 'រស់ វិចិត្រ', initials: 'រវ', pin: '171717', phone: '069 420 583', email: 'vichet@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-03' },
+    { id: 'MGR-04', name: 'ហ៊ុន សុផល', initials: 'ហស', pin: '111111', phone: '012 470 118', email: 'sophal@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-02' },
+    { id: 'CAS-07', name: 'ស៊ាង ស្រីល័ក្ខ', initials: 'សស', pin: '111111', phone: '093 210 447', email: 'sreyleak@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
+    { id: 'CAS-08', name: 'ម៉ី ច័ន្ទរ៉ា', initials: 'មច', pin: '111111', phone: '097 556 120', email: 'chanra@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
+    { id: 'CAS-09', name: 'ឡុង សុខា', initials: 'ឡស', pin: '111111', phone: '010 338 905', email: 'sokha@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
+    { id: 'CAS-10', name: 'ទូច បញ្ញា', initials: 'ទប', pin: '111111', phone: '086 702 331', email: 'panha@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
+    { id: 'MGR-05', name: 'កែវ ចិន្តា', initials: 'កច', pin: '111111', phone: '017 845 209', email: 'chenda@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-03' },
+    { id: 'CAS-11', name: 'ផល ស្រីនិច', initials: 'ផស', pin: '111111', phone: '088 913 274', email: 'sreynich@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-03' },
+    { id: 'CAS-12', name: 'រស់ វិចិត្រ', initials: 'រវ', pin: '111111', phone: '069 420 583', email: 'vichet@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-03' },
     // ហាងទីពីរ «កាហ្វេ សុគន្ធា» · ម្ចាស់ម្នាក់ = ហាងមួយ · ទីតាំងច្រើន = សាខា
-    { id: 'ADM-02', name: 'លឹម សុគន្ធា', initials: 'លស', pin: '777777', phone: '012 888 111', email: 'sokunthea@gmail.com', password: '111111', role: 'admin', shopId: 'SHOP-02' },
-    { id: 'MGR-06', name: 'ចាន់ សុភ័ក្ត្រ', initials: 'ចស', pin: '262626', phone: '092 635 018', email: 'sopheak.coffee@gmail.com', password: '111111', role: 'manager', shopId: 'SHOP-02' },
-    { id: 'CAS-13', name: 'អ៊ុំ ស្រីពេជ្រ', initials: 'អស', pin: '181818', phone: '096 184 552', email: 'sreypich.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
-    { id: 'CAS-14', name: 'សេង ពិសិដ្ឋ', initials: 'សព', pin: '191919', phone: '070 291 846', email: 'piseth.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
-    { id: 'CAS-15', name: 'ណុប ម៉ានិត', initials: 'ណម', pin: '202020', phone: '081 557 903', email: 'manith.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
-    { id: 'KIT-01', name: 'សោម ភារម្យ', initials: 'សភ', pin: '414141', phone: '016 512 889', email: 'kitchen.coffee@gmail.com', password: '111111', role: 'kitchen', shopId: 'SHOP-02' },
-    { id: 'DEL-03', name: 'ប៉ែន ពិសាល', initials: 'បព', pin: '424242', phone: '097 823 441', email: 'delivery.coffee@gmail.com', password: '111111', role: 'delivery', shopId: 'SHOP-02', riderId: 'RD-01' }
+    { id: 'ADM-02', name: 'លឹម សុគន្ធា', initials: 'លស', pin: '111111', phone: '012 888 111', email: 'sokunthea@gmail.com', password: '111111', role: 'admin', shopId: 'SHOP-02' },
+    { id: 'MGR-06', name: 'ចាន់ សុភ័ក្ត្រ', initials: 'ចស', pin: '111111', phone: '092 635 018', email: 'sopheak.coffee@gmail.com', password: '111111', role: 'manager', shopId: 'SHOP-02' },
+    { id: 'CAS-13', name: 'អ៊ុំ ស្រីពេជ្រ', initials: 'អស', pin: '111111', phone: '096 184 552', email: 'sreypich.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
+    { id: 'CAS-14', name: 'សេង ពិសិដ្ឋ', initials: 'សព', pin: '111111', phone: '070 291 846', email: 'piseth.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
+    { id: 'CAS-15', name: 'ណុប ម៉ានិត', initials: 'ណម', pin: '111111', phone: '081 557 903', email: 'manith.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
+    { id: 'KIT-01', name: 'សោម ភារម្យ', initials: 'សភ', pin: '111111', phone: '016 512 889', email: 'kitchen.coffee@gmail.com', password: '111111', role: 'kitchen', shopId: 'SHOP-02' },
+    { id: 'DEL-03', name: 'ប៉ែន ពិសាល', initials: 'បព', pin: '111111', phone: '097 823 441', email: 'delivery.coffee@gmail.com', password: '111111', role: 'delivery', shopId: 'SHOP-02', riderId: 'RD-01' }
 ];
 const STAFF_KEY = 'pos_staff';
 
@@ -693,6 +693,7 @@ function pathAreaOf(path) {
     if ((p.includes('/admin/reports/') || p.startsWith('admin/reports/')) && !p.endsWith('/payroll.html')) return 'fin_reports';
     if (p.includes('/admin/') || p.startsWith('admin/')) return 'admin';
     if (p.includes('/cashier/display/kitchen.html') || p === 'cashier/display/kitchen.html') return 'kitchen';
+    if (p.includes('/ops/kitchen/') || p.startsWith('ops/kitchen/')) return 'kitchen';
     if (p.includes('/cashier/display/') || p.startsWith('cashier/display/')) return 'display';
     if (p.includes('/cashier/tables/') || p.startsWith('cashier/tables/')) return 'tables';
     if (p.includes('/cashier/') || p.startsWith('cashier/')) return 'cashier';
