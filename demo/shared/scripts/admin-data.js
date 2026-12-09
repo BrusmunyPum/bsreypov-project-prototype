@@ -78,7 +78,8 @@ function costTimelines() {
     const events = {};
     const push = (sku, e) => (events[sku] = events[sku] || []).push(e);
     allStockMovesList().forEach(m => {
-        const c = m.type === 'stock_in' && stockCosts[m.id];
+        // ទទួលស្តុក (ថ្លៃដើមបញ្ជាក់) ឬទទួលពីការផ្ទេរ (ថ្លៃដើមមធ្យមរបស់សាខាផ្ញើ) → មធ្យមថ្មី
+        const c = m.type === 'stock_in' ? stockCosts[m.id] : m.type === 'transfer_in' && m.cost != null ? { cost: m.cost } : null;
         if (!c || c.cost == null) return;
         const qty = Number(m.qty) || 0;
         push(m.sku, { at: m.at, kind: 'in', qty, before: m.balanceAfter != null ? m.balanceAfter - qty : 0, cost: Number(c.cost) });
@@ -711,7 +712,7 @@ function pinTaken(pin, exceptId) {
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ product.manage ហើយកត់សវនកម្មមុន/ក្រោយ */
 const ITEM_FIELDS = ['recipe', 'packQty', 'packUnit', 'unit', 'barcode', 'kind', 'supplierId', 'itemName'];
 const BIZ_FIELDS = ['price', 'active', 'category', 'name', 'sellUnit', 'sellQty', 'photo', 'removed'];
-const BRANCH_FIELDS = ['minStock', 'reorderQty', 'soldOut'];
+const BRANCH_FIELDS = ['minStock', 'maxStock', 'reorderQty', 'soldOut', 'buyDirect'];
 function updateCatalog(sku, patch, note, opts) {
     opts = opts || {};
     const pick = keys => { const r = {}; keys.forEach(k => { if (patch[k] !== undefined) r[k] = patch[k]; }); return Object.keys(r).length ? r : null; };

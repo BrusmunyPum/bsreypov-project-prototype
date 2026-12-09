@@ -1459,7 +1459,7 @@ function totalPending() {
 
 /* ការផ្ទេរស្តុកដែលរង់ចាំសាខានេះទទួល (ផ្លាកលេខ · ការជូនដំណឹង) */
 function mgrIncomingTransferCount() {
-    return typeof incomingTransfers === 'function' ? incomingTransfers().length : 0;
+    return typeof incomingTransfers === 'function' ? incomingTransfers().length + transferVariancesToConfirm().length : 0;
 }
 
 function portalNotifications() {
@@ -1860,12 +1860,21 @@ function branchSummaryHere(range) {
         units += qty;
     });
     const shrink = withCost && range && typeof shrinkageStats === 'function' ? shrinkageStats(range) : null;
+    // ការប្រើ 14 ថ្ងៃចុងក្រោយ (លក់ ឬផ្ញើចេញ) → ថ្ងៃស្តុកនៅសល់ · ចេញចុងក្រោយ → ស្តុកយឺតនៅឃ្លាំង
+    const since = isoLocal(addDays(new Date(), -14));
+    const used14 = {}, lastOut = {};
+    liveStockMoves().forEach(m => {
+        if (m.qty >= 0 || !['sale', 'invoice', 'transfer_out', 'kitchen'].includes(m.type)) return;
+        if (m.at >= since) used14[m.sku] = (used14[m.sku] || 0) - m.qty;
+        if (!lastOut[m.sku] || m.at > lastOut[m.sku]) lastOut[m.sku] = m.at;
+    });
     return {
         branchId: ACTIVE_BRANCH_ID, businessId: ACTIVE_BUSINESS_ID,
         count: todays.length, total: todays.reduce((n, s) => n + saleTotals(s.items, s.discountPercent).gross, 0),
         open: mgrAllShifts().filter(s => s.status === 'open').length,
         range: { gross, net, cost, count: inR.length, withCost },
         stock: { value: stockValue, retail: stockRetail, units, bySku },
+        used14, lastOut, type: typeof branchTypeOf === 'function' ? branchTypeOf() : 'mart',
         shrink: shrink ? { value: shrink.totalValue, net: shrink.netValue } : null,
         // ទំនិញត្រូវបញ្ជាទិញ (មិនទាន់មានការបញ្ជាទិញ) → ក្រុមតាមអ្នកផ្គត់ផ្គង់ទូទាំងក្រុមហ៊ុន
         low: shopSuppliers().filter(x => x.active !== false).flatMap(sup => lowStockForSupplier(sup).map(p => ({ sku: p.sku, supplierId: sup.id, qty: lv[p.sku] || 0, min: p.minStock, reorder: roundUpToPack(p, p.reorderQty) })))
@@ -1881,7 +1890,7 @@ function reportBranches() {
 let SCOPE_DATA = {};
 let SCOPE_KEY = '';
 const SCOPE_RENDERERS = {};
-function loadScopeSummaries(range, id, onUpdate) {
+function loadScopeSummaries(range, id, onUpdate, branchList) {
     SCOPE_RENDERERS[id] = onUpdate;
     const key = range && range.start ? `${toIsoDateStr(range.start)}|${toIsoDateStr(range.end || range.start)}` : 'none';
     if (key === SCOPE_KEY) return;
@@ -1898,7 +1907,7 @@ function loadScopeSummaries(range, id, onUpdate) {
     }
     const root = (document.body && document.body.dataset.roleRoot) || '../..';
     const [from, to] = key.split('|');
-    reportBranches().filter(b => b.id !== ACTIVE_BRANCH_ID).forEach(b => {
+    (branchList || reportBranches()).filter(b => b.id !== ACTIVE_BRANCH_ID).forEach(b => {
         const f = document.createElement('iframe');
         f.src = `${root}/admin/branches/branch-summary.html?summaryBranch=${encodeURIComponent(b.id)}${from && from !== 'none' ? `&from=${from}&to=${to}` : ''}`;
         f.setAttribute('aria-hidden', 'true');
@@ -2016,3 +2025,7 @@ function renderLowBySupplierCard(hostId) {
                 ${bid === ACTIVE_BRANCH_ID ? `<a href="create-order.html?supplier=${sup.id}" class="sm-td-sub font-semibold text-blue-700 hover:underline">បញ្ជាទិញ</a>` : `<button type="button" onclick="posSwitchBranch('${bid}'); location.href='create-order.html?supplier=${sup.id}'" class="sm-td-sub font-semibold text-blue-700 hover:underline">ប្តូរសាខា ហើយបញ្ជាទិញ</button>`}</div>`).join('')}
         </div>`; }).join('') || `<p class="px-5 py-6 text-center sm-td-sub text-slate-400">${loaded < branches.length ? 'កំពុងគណនា…' : 'គ្មានទំនិញត្រូវបញ្ជាទិញ'}</p>`}</div>`;
 }
+
+/* ===== សំណើស្តុក (ផ្លាកលេខម៉ឺនុយ) ===== */
+function myOpenRequestCount() { return typeof openRequestsFrom === 'function' ? openRequestsFrom().filter(r => r.status === 'in_transit').length : 0; }
+function whRequestBadge() { return typeof requestsToApprove === 'function' ? requestsToApprove().length + requestsToPick().length : 0; }

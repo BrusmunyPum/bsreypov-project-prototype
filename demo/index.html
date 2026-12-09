@@ -809,6 +809,15 @@
            ចងចាំអ៊ីមែល ឬលេខទូរស័ព្ទចុងក្រោយលើឧបករណ៍នេះ (pos_last_login) ដើម្បីវាយតែពាក្យសម្ងាត់
            គ្មានម៉ាស៊ីនមេទេ ដូច្នេះផ្ទៀងផ្ទាត់ក្នុងកម្មវិធីរុករក (គំរូសាកល្បងប៉ុណ្ណោះ) */
 
+      // ក្រោយចូលប្រើទៅហាង/សាខាផ្សេង (finishLogin) → ទំព័រនេះផ្ទុកក្នុងបរិបទថ្មីហើយ · បញ្ជូនទៅទំព័រត្រឹមត្រូវ
+      (() => {
+        const q = new URLSearchParams(location.search);
+        if (!q.get("land") || !SESSION) return;
+        const next = q.get("next");
+        const ok = next && /^(cashier|manager|admin|ops)\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(next) && canOpenPathFor(SESSION.userId, next, sessionBranchFor(SESSION.userId));
+        location.replace(ok ? next : homeOf(SESSION.userId));
+      })();
+
       const GUARD_KEY = "pos_login_guard";
       const DEVICE = thisDevice(); // កុំព្យូទ័របញ្ជរដែលម្ចាស់ហាងបានចុះឈ្មោះ ឬ null
       // រូបសម្គាល់ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)
@@ -1315,8 +1324,14 @@
           /^(cashier|manager|admin|ops)\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(
             next,
           );
-        const allowed = !!safeNext && canOpenPathFor(who.id, next, sessionBranchFor(who.id));
-        const target = allowed ? next : homeOf(who.id);
+        // ហាង/សាខាថ្មីខុសពីបរិបទដែលទំព័រនេះបានផ្ទុក (លេខសាខាដូចគ្នាអាចមាននៅហាងផ្សេង) →
+        // ផ្ទុកទំព័រឡើងវិញម្តងក្នុងបរិបទថ្មី ទើបគណនាទំព័រដើមតាមមុខងារសាខាពិត
+        const fresh = posSession() || {};
+        const ctxChanged = fresh.shopId !== ACTIVE_SHOP_ID || (fresh.branchId && fresh.branchId !== ACTIVE_BRANCH_ID);
+        const allowed = !ctxChanged && !!safeNext && canOpenPathFor(who.id, next, sessionBranchFor(who.id));
+        const target = ctxChanged
+          ? "index.html?land=1" + (safeNext ? "&next=" + encodeURIComponent(next) : "")
+          : allowed ? next : homeOf(who.id);
         const form = document.getElementById("loginForm");
         [...form.children].forEach((el) => el.remove());
         document.getElementById("altLogin").classList.add("hidden");

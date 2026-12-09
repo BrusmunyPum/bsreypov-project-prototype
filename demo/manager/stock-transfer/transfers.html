@@ -69,16 +69,17 @@
     <script>
         /* ផ្ទេរស្តុក (អ្នកគ្រប់គ្រង · ម្ចាស់ហាង)៖ ត្រូវទទួល · បានផ្ញើ · ទាំងអស់ · ⋮ តែមួយក្នុងជួរ */
         function statusChip(t) {
-            if (t.status === 'sent') return `<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap bg-amber-50 text-amber-800 border-amber-200">${t.to === ACTIVE_BRANCH_ID ? 'រង់ចាំអ្នកទទួល' : 'កំពុងដឹក'}</span>`;
-            const short = transferShort(t);
-            return short ? `<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap bg-rose-50 text-rose-700 border-rose-200">ទទួលខ្វះ ${short}</span>`
-                : '<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap bg-slate-50 text-slate-700 border-slate-200">បានទទួល</span>';
+            const c = (label, tone) => `<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap ${tone === 'amber' ? 'bg-amber-50 text-amber-800 border-amber-200' : tone === 'rose' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-50 text-slate-700 border-slate-200'}">${label}</span>`;
+            if (t.status === 'sent') return c(t.to === ACTIVE_BRANCH_ID ? 'កំពុងដឹក · រង់ចាំអ្នកទទួល' : 'កំពុងដឹក', 'amber');
+            if (t.status === 'received_diff') return c(t.variance && t.variance.status === 'pending' ? (t.from === ACTIVE_BRANCH_ID ? 'ខុសចំនួន · ត្រូវបញ្ជាក់' : 'ខុសចំនួន · រង់ចាំសាខាផ្ញើ') : 'ខុសចំនួន · បានបញ្ជាក់', 'rose');
+            return c('បានទទួល');
         }
         function units(t, key) { return t.lines.reduce((n, l) => n + (Number(l[key]) || 0), 0); }
         const TABS = [
             { id: 'incoming', label: 'ត្រូវទទួល', test: t => t.to === ACTIVE_BRANCH_ID && t.status === 'sent' },
             { id: 'out', label: 'បានផ្ញើ', test: t => t.from === ACTIVE_BRANCH_ID },
-            { id: 'in', label: 'បានទទួល', test: t => t.to === ACTIVE_BRANCH_ID && t.status === 'received' },
+            { id: 'in', label: 'បានទទួល', test: t => t.to === ACTIVE_BRANCH_ID && transferReceived(t) },
+            { id: 'variance', label: 'ភាពខុសគ្នាត្រូវបញ្ជាក់', test: t => t.from === ACTIVE_BRANCH_ID && t.variance && t.variance.status === 'pending' },
             { id: 'all', label: 'ទាំងអស់', test: t => t.from === ACTIVE_BRANCH_ID || t.to === ACTIVE_BRANCH_ID }
         ];
         let tab = 'incoming';

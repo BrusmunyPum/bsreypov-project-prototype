@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - សំណើពីសាខា</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    </style>
+    <style>@media print { #sidebarHost, #portalSidebar, #headerHost, .print\:hidden { display: none !important; } .print\:inline { display: inline !important; } body { overflow: visible !important; height: auto !important; } main { overflow: visible !important; } }</style>
+</head>
+<body id="managerPortal" data-role-root="../.." data-active="wh-requests" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="សំណើពីសាខា"
+             data-subtitle="" data-back="requests.html"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+            <div id="page" class="w-full grid gap-5 xl:grid-cols-3"></div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script>
+        // អ្នកថែឃ្លាំង ឬម្ចាស់ហាង៖ ម៉ឺនុយតាមតួនាទី (ទំព័ររួម)
+        if (typeof SESSION !== 'undefined' && SESSION && typeof roleConfig === 'function') { const pid = roleConfig(roleOf(SESSION.userId)).portal; if (pid) document.body.id = pid; }
+    </script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        const chip = (label, tone) => `<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap ${tone === 'amber' ? 'bg-amber-50 text-amber-800 border-amber-200' : tone === 'rose' ? 'bg-rose-50 text-rose-700 border-rose-200' : tone === 'green' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-700 border-slate-200'}">${label}</span>`;
+        const reqChip = r => chip((REQUEST_STATUS[r.status] || { label: r.status }).label, (REQUEST_STATUS[r.status] || {}).tone);
+        const units = r => r.lines.reduce((n, l) => n + l.qty, 0);
+        const qtyText = (sku, q) => { const p = getProduct(sku) || { unit: '' }; const pt = packText(p, q); return `${q} ${escapeText(p.unit || '')}${pt ? ` <span class="text-slate-400">(${pt})</span>` : ''}`; };
+        /* សំណើមួយនៅឃ្លាំង៖ requested → សម្រេចតាមជួរ · approved/picking → បញ្ជីយកទំនិញ (បោះពុម្ព ស្កេន ចាស់មុន) → ផ្ញើ
+           ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យចំនួនមាន ចាក់សោស្តុក ហើយបង្កើតការផ្ទេរក្នុង transaction តែមួយ */
+        const ID = new URLSearchParams(location.search).get('id');
+        const dec = {};
+        const picked = {};
+        /* ស្តុកចាស់មុន៖ ស្តុកដែលនៅសល់សន្មតថាមកពីការទទួលចុងក្រោយ → ការទទួលចាស់បំផុតដែលនៅសល់ = យកមុន */
+        function oldestBatch(sku, onHand) {
+            const ins = liveStockMoves().filter(m => m.sku === sku && (m.type === 'stock_in' || m.type === 'transfer_in') && m.qty > 0).sort((a, b) => b.at.localeCompare(a.at));
+            let left = onHand, last = null;
+            for (const m of ins) { if (left <= 0) break; last = m; left -= m.qty; }
+            return last;
+        }
+        function decide(sku, d) { const r = stockRequestById(ID); const l = r.lines.find(x => x.sku === sku); const av = Math.max(0, warehouseAvailable(ID)[sku] || 0);
+            dec[sku] = d === 'reject' ? { decision: 'reject', qty: 0 } : d === 'approve' ? { decision: 'approve', qty: Math.min(l.qty, av) } : { decision: 'reduce', qty: Math.min(dec[sku] ? dec[sku].qty : l.qty, av) }; render(); }
+        function setDecQty(sku, v) { const r = stockRequestById(ID); const l = r.lines.find(x => x.sku === sku); const q = Math.max(0, parseInt(v, 10) || 0); dec[sku] = { decision: q === 0 ? 'reject' : q < l.qty ? 'reduce' : 'approve', qty: q }; render(); }
+        function render() {
+            const r = stockRequestById(ID);
+            const host = document.getElementById('page');
+            if (!r) { host.innerHTML = notFoundCard('fa-clipboard-list', 'រកមិនឃើញសំណើនេះ', '', 'requests.html', 'ទៅបញ្ជីសំណើ'); return; }
+            markRecordViewed(r.id);
+            setPortalTitle(`${branchName(r.from)} · ${r.id}`);
+            setPortalSubtitle(`ស្នើដោយ ${personName(r.requestedBy)} · ${fmtDate(r.requestedAt)} ${fmtTime(r.requestedAt)}${r.note ? ` · ${r.note}` : ''}`);
+            if (r.status === 'requested') return renderApprove(r, host);
+            if (r.status === 'approved' || r.status === 'picking') return renderPick(r, host);
+            const t = r.transferId ? transferById(r.transferId) : null;
+            host.innerHTML = `<section class="xl:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3"><h3 class="sm-card-title text-slate-800">ទំនិញ</h3>${reqChip(r)}</div>
+                <div class="divide-y divide-slate-100">${r.lines.map(l => `<div class="px-5 py-2.5 flex justify-between gap-3 sm-td"><span>${escapeText(getProduct(l.sku).name)}</span><span class="sm-figure text-slate-600">ស្នើ ${l.qty} · អនុម័ត ${l.approvedQty != null ? l.approvedQty : '—'} · ផ្ញើ ${l.picked != null ? l.picked : '—'}</span></div>`).join('')}</div>
+                ${t ? `<div class="px-5 py-4 border-t border-slate-100"><a class="text-blue-700 underline sm-td" href="../stock-transfer/view-transfer.html?id=${t.id}">មើលការផ្ទេរ ${t.id}</a>${r.driver ? ` <span class="sm-td-sub text-slate-500">· អ្នកបើកឡាន ${escapeText(r.driver)}</span>` : ''}</div>` : ''}</section>`;
+        }
+        function renderApprove(r, host) {
+            const avail = warehouseAvailable(ID);
+            r.lines.forEach(l => { if (!dec[l.sku]) { const av = Math.max(0, avail[l.sku] || 0); const q = Math.min(l.qty, av); dec[l.sku] = { decision: q === 0 ? 'reject' : q < l.qty ? 'reduce' : 'approve', qty: q }; } });
+            const may = can('stock.request.approve');
+            const b = (sku, d, label) => `<button type="button" ${may ? `onclick="decide('${sku}', '${d}')"` : 'disabled'} class="sm-badge h-8 px-3 rounded-full border ${dec[sku].decision === d ? (d === 'reject' ? 'bg-rose-600 text-white border-rose-600' : d === 'reduce' ? 'bg-amber-500 text-white border-amber-500' : 'bg-blue-600 text-white border-blue-600') : 'bg-white text-slate-600 border-slate-200'}">${label}</button>`;
+            host.innerHTML = `<section class="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">សម្រេចតាមជួរ</h3><p class="sm-card-sub text-slate-500">មិនអាចអនុម័តលើសចំនួនដែលឃ្លាំងមាន (បានដកចំនួនដែលអនុម័តឱ្យសំណើផ្សេងរួច)</p></div>
+                <div class="divide-y divide-slate-100">${r.lines.map(l => { const p = getProduct(l.sku); const av = Math.max(0, avail[l.sku] || 0); return `<div class="px-5 py-3 flex flex-wrap items-center gap-3">
+                    <span class="flex-1 min-w-[200px]"><span class="block sm-td font-medium text-slate-800">${escapeText(p.name)}</span><span class="block sm-td-sub text-slate-500 sm-figure">ស្នើ ${qtyText(l.sku, l.qty)} · <span class="${av < l.qty ? 'text-rose-600 font-semibold' : ''}">ឃ្លាំងមាន ${av}</span></span></span>
+                    <span class="flex gap-1.5">${b(l.sku, 'approve', 'អនុម័ត')}${b(l.sku, 'reduce', 'បន្ថយ')}${b(l.sku, 'reject', 'បដិសេធ')}</span>
+                    <input type="text" inputmode="numeric" value="${dec[l.sku].qty}" ${may ? '' : 'disabled'} onchange="setDecQty('${l.sku}', this.value)" aria-label="ចំនួនអនុម័ត" class="f-input text-right sm-figure ${dec[l.sku].qty > av ? 'is-error' : ''}" style="height:36px;width:80px"></div>`; }).join('')}</div></section>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm h-fit p-5 space-y-3">
+                    <p class="sm-td text-slate-700">${Object.values(dec).filter(d => d.decision !== 'reject').length} មុខអនុម័ត · ${Object.values(dec).reduce((n, d) => n + d.qty, 0)} ឯកតា</p>
+                    <input id="dnote" type="text" placeholder="ចំណាំទៅសាខា (មិនចាំបាច់)" class="f-input">
+                    ${may ? `<button type="button" onclick="approve()" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-check"></i> រក្សាទុកការសម្រេច</button>`
+                        : '<p class="sm-td-sub text-slate-500">រង់ចាំអ្នកគ្រប់គ្រងឃ្លាំងអនុម័ត (សិទ្ធិ stock.request.approve)</p>'}</section>`;
+        }
+        async function approve() {
+            const res = decideStockRequest(ID, dec, document.getElementById('dnote').value.trim());
+            if (!res || res.error) { showToast((res && res.error) || 'មិនអាចរក្សាទុក', 'error'); return; }
+            showToast(res.status === 'rejected' ? 'បានបដិសេធសំណើទាំងមូល' : 'បានអនុម័ត · ត្រូវរៀបចំ និងផ្ញើ');
+            render();
+        }
+        function renderPick(r, host) {
+            const lv = onHandLevels();
+            const lines = r.lines.filter(l => l.decision !== 'reject');
+            lines.forEach(l => { if (picked[l.sku] == null) picked[l.sku] = 0; });
+            const done = lines.every(l => picked[l.sku] === requestQty(l));
+            host.innerHTML = `<section id="pickList" class="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <div><h3 class="sm-card-title text-slate-800">បញ្ជីយកទំនិញ</h3><p class="sm-card-sub text-slate-500">${escapeText(branchName(r.from))} · ${r.id} · យកស្តុកចាស់មុន</p></div>
+                    <div class="flex items-center gap-2 print:hidden"><input id="scan" type="text" placeholder="ស្កេនបាកូដ ឬ SKU" onkeydown="if(event.key==='Enter'){scan(this.value); this.value=''}" class="f-input" style="height:38px;width:200px">
+                        <button type="button" onclick="window.print()" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold inline-flex items-center gap-2"><i class="fas fa-print"></i>បោះពុម្ព</button></div></div>
+                <div class="divide-y divide-slate-100">${lines.map(l => { const p = getProduct(l.sku); const need = requestQty(l); const got = picked[l.sku]; const ob = oldestBatch(l.sku, Math.max(0, lv[l.sku] || 0)); const ok = got === need; return `<div class="px-5 py-3 flex flex-wrap items-center gap-3 ${ok ? 'bg-emerald-50/50' : ''}">
+                    <i class="fas ${ok ? 'fa-circle-check text-emerald-600' : 'fa-circle text-slate-200'}"></i>
+                    <span class="flex-1 min-w-[200px]"><span class="block sm-td font-medium text-slate-800">${escapeText(p.name)} <span class="sm-figure text-slate-400 font-normal">${p.barcode || p.sku}</span></span>
+                        <span class="block sm-td-sub text-slate-500">យក ${qtyText(l.sku, need)}${ob ? ` · ចាស់មុន៖ ទទួល ${fmtDate(ob.at)}${ob.expiry ? ` · ផុត ${fmtDate(ob.expiry)}` : ''}` : ''}</span></span>
+                    <span class="inline-flex items-center gap-1 print:hidden"><button type="button" onclick="bump('${l.sku}', -1)" class="w-9 h-9 rounded-lg border border-slate-200" aria-label="បន្ថយ">−</button>
+                        <input type="text" inputmode="numeric" value="${got}" onchange="picked['${l.sku}'] = Math.max(0, parseInt(this.value, 10) || 0); render()" aria-label="បានយក" class="f-input text-right sm-figure ${got > need ? 'is-error' : ''}" style="height:36px;width:72px">
+                        <button type="button" onclick="bump('${l.sku}', 1)" class="w-9 h-9 rounded-lg border border-slate-200" aria-label="បន្ថែម">+</button>
+                        <button type="button" onclick="picked['${l.sku}'] = ${need}; render()" class="sm-badge h-9 px-2.5 rounded-lg border border-slate-200 text-slate-600">គ្រប់</button></span>
+                    <span class="hidden print:inline sm-td">☐ ${need}</span></div>`; }).join('')}</div></section>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm h-fit p-5 space-y-3 print:hidden">
+                    ${r.status === 'approved' ? `<button type="button" onclick="startPicking(ID); render()" class="w-full h-11 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold">ចាប់ផ្តើមរៀបចំ</button>` : `<p class="sm-td-sub text-slate-500">កំពុងរៀបចំដោយ ${personName(r.pickedBy)}</p>`}
+                    <p class="sm-td ${done ? 'text-emerald-700' : 'text-slate-700'}">${done ? 'យកគ្រប់ហើយ' : `យករួច ${lines.filter(l => picked[l.sku] === requestQty(l)).length}/${lines.length} មុខ`}</p>
+                    <label class="block"><span class="sm-td-sub text-slate-500">អ្នកបើកឡាន (ឡានក្រុមហ៊ុន)</span><input id="driver" type="text" placeholder="ឧ. សុខ ចាន់" class="f-input mt-1"></label>
+                    <button type="button" onclick="send()" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-truck-fast"></i> ផ្ញើ (ស្តុកចេញ · កំពុងដឹក)</button></section>`;
+            const sc = document.getElementById('scan'); if (sc && !document.activeElement.closest('input')) sc.focus();
+        }
+        function bump(sku, d) { picked[sku] = Math.max(0, (picked[sku] || 0) + d); render(); }
+        function scan(code) {
+            const c = String(code || '').trim();
+            if (!c) return;
+            const r = stockRequestById(ID);
+            const l = r.lines.find(x => x.decision !== 'reject' && (x.sku === c || (getProduct(x.sku).barcode || '') === c));
+            if (!l) { showToast(`${c} មិននៅក្នុងសំណើនេះ`, 'error'); return; }
+            const pk = packOf(getProduct(l.sku));
+            picked[l.sku] = (picked[l.sku] || 0) + 1;
+            if (picked[l.sku] > requestQty(l)) showToast(`${getProduct(l.sku).name}៖ យកលើស ${picked[l.sku] - requestQty(l)}`, 'warning');
+            render();
+            document.getElementById('scan').focus();
+        }
+        async function send() {
+            const r = stockRequestById(ID);
+            const lines = r.lines.filter(l => l.decision !== 'reject');
+            const short = lines.filter(l => (picked[l.sku] || 0) < requestQty(l));
+            const over = lines.filter(l => (picked[l.sku] || 0) > requestQty(l));
+            if (over.length) { showToast('យកលើសចំនួនអនុម័ត · សូមកែ', 'error'); return; }
+            const driver = document.getElementById('driver').value.trim();
+            if (!driver) { showToast('សូមបញ្ចូលឈ្មោះអ្នកបើកឡាន', 'warning'); document.getElementById('driver').focus(); return; }
+            const ok = await showCustomConfirm({ title: `ផ្ញើទៅ ${escapeText(branchName(r.from))}`, message: `${lines.length} មុខ${short.length ? ` · ${short.length} មុខយកមិនគ្រប់ (ផ្ញើតាមចំនួនបានយក)` : ''} · ស្តុកចេញពីឃ្លាំងភ្លាម ហើយបង្ហាញ «កំពុងដឹក» រហូតសាខាទទួល`, confirmText: 'ផ្ញើ' });
+            if (!ok) return;
+            const t = sendStockRequest(ID, picked, driver);
+            if (!t || t.error) { showToast((t && t.error) || 'មិនអាចផ្ញើបាន', 'error'); return; }
+            flashToast(`បានផ្ញើ ${t.id} · កំពុងដឹកទៅ ${branchName(r.from)}`);
+            location.href = 'requests.html?tab=transit';
+        }
+        window.onStoreChanged = render;
+        document.addEventListener('DOMContentLoaded', render);
+    </script>
+</body>
+</html>

@@ -73,13 +73,8 @@ const STOCK_MODES = {
     recipeDaily: { label: 'កាត់គ្រឿងផ្សំតាមរូបមន្ត · បិទស្តុករាល់ល្ងាច', note: 'ភោជនីយដ្ឋាន កាហ្វេ' },
     none: { label: 'មិនតាមដានស្តុក', note: 'សេវាកម្ម' }
 };
-const OPS_FEATURES = {
-    tables: 'តុ និងបញ្ជូនម្ហូបច្រើនដង',
-    kitchen: 'អេក្រង់ផ្ទះបាយ និងបារភេសជ្ជៈ',
-    online: 'ការកម្មង់តាម Telegram',
-    delivery: 'ដឹកជញ្ជូន និងប្រមូលប្រាក់ពេលដឹកដល់',
-    invoices: 'វិក្កយបត្រលក់ឱ្យអតិថិជនជំពាក់'
-};
+/* មុខងារដែលម្ចាស់ហាងបិទ/បើកតាមសាខា (FEATURE_TAGS ក្នុង data.js) */
+const OPS_FEATURES = FEATURE_TAGS;
 
 /* ប្រភេទសាខា = ប្រភេទអាជីវកម្មរបស់វា (ដំណាក់កាលទី 2) · ហាងថ្មីគ្មានអាជីវកម្មកំណត់ → មើលទំនិញ (ម្ហូបតាមរូបមន្ត = ភោជនីយដ្ឋាន) */
 function opsBranchType(branchId) {
@@ -97,23 +92,22 @@ function opsIsRestaurantShop() { return opsBranchType() === 'restaurant'; }
 
 function opsDefaultCfg(branchId) {
     const type = opsBranchType(branchId);
-    const biz = businessOf(branchId || ACTIVE_BRANCH_ID) || {};
-    const dlv = biz.delivery !== false;
-    if (type === 'restaurant') return { type, service: 'payLast', stock: 'recipeDaily', tables: true, kitchen: true, online: true, delivery: dlv, invoices: false };
-    if (type === 'online') return { type, service: 'payFirst', stock: 'perpetual', tables: false, kitchen: false, online: true, delivery: true, invoices: false };
-    if (type === 'warehouse') return { type, service: 'payFirst', stock: 'perpetual', tables: false, kitchen: false, online: false, delivery: false, invoices: false };
-    return { type: 'mart', service: 'payFirst', stock: 'perpetual', tables: false, kitchen: false, online: true, delivery: dlv, invoices: true };
+    const f = featurePreset(branchId);
+    const base = { type, service: type === 'restaurant' ? 'payLast' : 'payFirst', stock: f.recipe ? 'recipeDaily' : 'perpetual' };
+    return Object.assign(base, f);
 }
 
 function opsBranchCfg(branchId) {
     const all = posRead(OPS_KEYS.cfg, {}) || {};
     const id = branchId || ACTIVE_BRANCH_ID;
     // ប្រភេទតាមអាជីវកម្មជានិច្ច (ការកំណត់ចាស់អាចមាន type ខុស)
-    return Object.assign(opsDefaultCfg(id), all[id] || {}, { type: opsBranchType(id) });
+    return Object.assign(opsDefaultCfg(id), all[id] || {}, branchFeatures(id), { type: opsBranchType(id) });
 }
 
 function saveOpsBranchCfg(branchId, patch) {
     const all = posRead(OPS_KEYS.cfg, {}) || {};
+    if (patch.stock && patch.recipe === undefined) patch = Object.assign({}, patch, { recipe: patch.stock === 'recipeDaily' });
+    if (patch.recipe !== undefined && !patch.stock) patch = Object.assign({}, patch, { stock: patch.recipe ? 'recipeDaily' : 'perpetual' });
     all[branchId] = Object.assign(opsBranchCfg(branchId), patch);
     posWrite(OPS_KEYS.cfg, all);
 }
@@ -131,9 +125,7 @@ function opsLocations(branchId) {
 
 /* ធាតុម៉ឺនុយ ops (portal.js) · បង្ហាញតែពេលសាខាបើកមុខងារនោះ */
 function opsNavOn(flag) {
-    const cfg = opsBranchCfg();
-    if (flag === 'restaurant') return cfg.stock === 'recipeDaily';
-    return !!cfg[flag];
+    return featureOn(flag);
 }
 
 /* ===== ស្ថានីយផ្ទះបាយ =====

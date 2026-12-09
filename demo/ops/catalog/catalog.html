@@ -193,8 +193,8 @@
                 <select onchange="branchId=this.value; render()" class="f-input" style="height:40px;max-width:360px">${MY_BRANCHES.map(b => `<option value="${b.id}" ${b.id === branchId ? 'selected' : ''}>${escapeText(b.name)} · ${escapeText(businessName(branchBusinessId(b)))}</option>`).join('')}</select>
                 <span class="sm-td-sub text-slate-500">${OWNER ? 'ម្ចាស់ហាង៖ កំណត់តម្លៃសាខាបានគ្មានដែន' : `តម្លៃសាខាត្រូវនៅក្នុង ±${PRICE_OVERRIDE_PCT}% នៃតម្លៃ ${escapeText(biz.name)}`}</span></div>`;
             const num = (sku, k, v) => `<input type="text" inputmode="numeric" value="${v}" onchange="setBranchNum('${sku}', '${k}', this.value)" class="f-input text-right sm-figure" style="height:36px;width:76px">`;
-            document.getElementById('table').innerHTML = `<table class="w-full min-w-[900px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
-                ${th('ទំនិញ')}${th('តម្លៃអាជីវកម្ម', 1)}${th('តម្លៃសាខា', 1)}${th('លក់នៅសាខានេះ')}${th('អស់')}${th('អប្បបរមា', 1)}${th('ស្នើទិញ', 1)}</tr></thead>
+            document.getElementById('table').innerHTML = `<table class="w-full min-w-[1080px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
+                ${th('ទំនិញ')}${th('តម្លៃអាជីវកម្ម', 1)}${th('តម្លៃសាខា', 1)}${th('លក់នៅសាខានេះ')}${th('អស់')}${th('អប្បបរមា', 1)}${th('អតិបរមា', 1)}${th('ស្នើទិញ', 1)}${th('ទិញផ្ទាល់')}</tr></thead>
                 <tbody class="divide-y divide-slate-100">${list.map(p => `<tr class="sm-td ${p.active === false ? 'bg-slate-50/60' : ''}">
                     <td class="py-2 px-3"><span class="block font-medium text-slate-800">${escapeText(p.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(p.sku)}${p.bizActive ? '' : ' · អាជីវកម្មបានផ្អាក'}</span></td>
                     <td class="py-2 px-3 text-right sm-figure text-slate-600">${p.ingredient ? '—' : fmtUSD(p.bizPrice)}</td>
@@ -202,8 +202,10 @@
                     <td class="py-2 px-3">${btn(p.branchActive ? 'លក់' : 'មិនលក់', `setBranch('${p.sku}', { active: ${p.branchActive ? 'false' : 'null'} }, '${p.branchActive ? 'បិទនៅសាខា' : 'បើកនៅសាខា'}')`, p.branchActive ? 'primary' : '')}</td>
                     <td class="py-2 px-3">${p.ingredient ? '' : btn(p.soldOut ? 'អស់' : '—', `setBranch('${p.sku}', { soldOut: ${p.soldOut ? 'null' : 'true'} }, '${p.soldOut ? 'លែងអស់' : 'សម្គាល់អស់'}')`, p.soldOut ? 'danger' : '')}</td>
                     <td class="py-2 px-3 text-right">${num(p.sku, 'minStock', p.minStock)}</td>
-                    <td class="py-2 px-3 text-right">${num(p.sku, 'reorderQty', p.reorderQty)}</td></tr>`).join('')}</tbody></table>`;
-            document.getElementById('note').innerHTML = '<i class="fas fa-circle-info mr-1 text-slate-400"></i>តម្លៃទទេ = តម្លៃអាជីវកម្ម · លំដាប់តម្លៃ៖ សាខា → អាជីវកម្ម → ក្រុមហ៊ុន · «អស់» បង្ហាញអស់លើផ្ទាំងគិតលុយ និង Mini App ភ្លាម';
+                    <td class="py-2 px-3 text-right">${num(p.sku, 'maxStock', p.maxStock)}</td>
+                    <td class="py-2 px-3 text-right">${num(p.sku, 'reorderQty', p.reorderQty)}</td>
+                    <td class="py-2 px-3">${p.kind === 'service' || branchTypeOf(branchId) === 'warehouse' ? '' : btn(p.buyDirect ? 'ទិញផ្ទាល់' : 'ពីឃ្លាំង', `setBranch('${p.sku}', { buyDirect: ${p.buyDirect ? 'false' : 'true'} }, '${p.buyDirect ? 'ស្នើពីឃ្លាំង' : 'ទិញផ្ទាល់'}')`, p.buyDirect ? 'primary' : '')}</td></tr>`).join('')}</tbody></table>`;
+            document.getElementById('note').innerHTML = '<i class="fas fa-circle-info mr-1 text-slate-400"></i>តម្លៃទទេ = តម្លៃអាជីវកម្ម · លំដាប់តម្លៃ៖ សាខា → អាជីវកម្ម → ក្រុមហ៊ុន · «អស់» បង្ហាញអស់លើផ្ទាំងគិតលុយភ្លាម · «អតិបរមា» = សំណើស្តុកណែនាំ (អតិបរមា − នៅក្នុងស្តុក) · «ទិញផ្ទាល់» = ទំនិញស្រស់ដែលសាខាទិញខ្លួនឯង មិនស្នើពីឃ្លាំង';
         }
         function setBranch(sku, patch, label) {
             updateBranchItem(branchId, sku, patch);
@@ -213,7 +215,7 @@
         function setBranchNum(sku, k, v) {
             const n = parseInt(v, 10);
             if (!(n >= 0)) { showToast('ត្រូវជាលេខគត់ 0 ឡើងទៅ', 'error'); render(); return; }
-            setBranch(sku, { [k]: n }, k === 'minStock' ? `កែអប្បបរមា ${n}` : `កែចំនួនស្នើទិញ ${n}`);
+            setBranch(sku, { [k]: n }, { minStock: `កែអប្បបរមា ${n}`, maxStock: `កែអតិបរមា ${n}`, reorderQty: `កែចំនួនស្នើទិញ ${n}` }[k]);
         }
         function setBranchPrice(sku, v) {
             if (String(v).trim() === '') { setBranch(sku, { price: null }, 'ប្រើតម្លៃអាជីវកម្ម'); return; }

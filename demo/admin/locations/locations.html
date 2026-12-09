@@ -39,7 +39,7 @@
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
 
             <div class="w-full space-y-5">
-                <div class="rounded-2xl border border-slate-200 bg-white px-5 py-4 sm-td text-slate-600"><i class="fas fa-circle-info text-slate-400 mr-2"></i>ប្រព័ន្ធមួយ ប្រើបានទាំងម៉ាត ភោជនីយដ្ឋាន និងលក់អនឡាញ · បិទមុខងារដែលសាខាមិនប្រើ ដើម្បីកុំឱ្យបុគ្គលិកច្រឡំ</div>
+                <div class="rounded-2xl border border-slate-200 bg-white px-5 py-4 sm-td text-slate-600"><i class="fas fa-circle-info text-slate-400 mr-2"></i>ប្រព័ន្ធមួយ ប្រើបានទាំងម៉ាត ភោជនីយដ្ឋាន និងឃ្លាំងកណ្តាល · បិទមុខងារដែលសាខាមិនប្រើ ដើម្បីកុំឱ្យបុគ្គលិកច្រឡំ · ហាងអនឡាញ និងដឹកជញ្ជូន = ពេលក្រោយ</div>
                 <div id="branches" class="grid gap-5 xl:grid-cols-2"></div>
             </div>
         </main>
@@ -60,6 +60,14 @@
         function row(label, value, act) {
             return `<button type="button" onclick="${act}" class="w-full text-left px-5 py-3 flex items-center gap-3 hover:bg-slate-50/70"><span class="sm-td-sub text-slate-500 w-36 flex-shrink-0">${label}</span><span class="flex-1 sm-td font-medium text-slate-800">${value}</span><i class="fas fa-chevron-right text-[11px] text-slate-300"></i></button>`;
         }
+        /* មុខងារដែលម្ចាស់ហាងមិនអាចប្តូរ៖ ពេលក្រោយ (អនឡាញ ដឹកជញ្ជូន) · ឃ្លាំង (តាមប្រភេទ) · បញ្ជរ (សាខាគ្មានម៉ាស៊ីនគិតលុយ) */
+        function featureLock(b, k) {
+            if (LATER_FEATURES.includes(k)) return 'ពេលក្រោយ · មិនទាន់បើកក្នុងកំណែនេះ';
+            if (k === 'warehouse') return 'កំណត់តាមប្រភេទ «ឃ្លាំងកណ្តាល»';
+            if (k === 'stockRequest' && branchTypeOf(b.id) === 'warehouse') return 'ឃ្លាំងកណ្តាលអនុម័តសំណើ មិនស្នើទេ';
+            if (k === 'till' && !branchHasTill(b)) return 'សាខានេះគ្មានម៉ាស៊ីនគិតលុយ';
+            return '';
+        }
         function card(b) {
             const cfg = opsBranchCfg(b.id);
             const t = BUSINESS_TYPES[cfg.type];
@@ -67,12 +75,12 @@
                 <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-3"><span class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fas ${t.icon}"></i></span>
                     <div class="flex-1 min-w-0"><h3 class="sm-card-title text-slate-800">${escapeText(b.name)}</h3><p class="sm-card-sub text-slate-500">${escapeText(b.address || '')}</p></div>${b.id === ACTIVE_BRANCH_ID ? opsChip('កំពុងមើល', 'green') : ''}</div>
                 <div class="divide-y divide-slate-100">
-                    ${row('ប្រភេទ', t.label, `edit('${b.id}', 'type')`)}
+                    <div class="px-5 py-3 flex items-center gap-3"><span class="sm-td-sub text-slate-500 w-36 flex-shrink-0">ប្រភេទ</span><span class="flex-1 sm-td font-medium text-slate-800">${t.label}<span class="block sm-td-sub text-slate-500 font-normal">តាមអាជីវកម្ម «${escapeText((businessOf(b.id) || {}).name || '')}» · មុខងារខាងក្រោមចាប់ផ្តើមពីលំនាំដើមនៃប្រភេទនេះ</span></span></div>
                     ${row('ពេលបង់ប្រាក់', `${SERVICE_MODES[cfg.service].label}<span class="block sm-td-sub text-slate-500 font-normal">${SERVICE_MODES[cfg.service].note}</span>`, `edit('${b.id}', 'service')`)}
                     ${row('តាមដានស្តុក', `${STOCK_MODES[cfg.stock].label}<span class="block sm-td-sub text-slate-500 font-normal">${STOCK_MODES[cfg.stock].note}</span>`, `edit('${b.id}', 'stock')`)}
                 </div>
                 <div class="px-5 py-3 border-t border-slate-100"><p class="sm-td font-semibold text-slate-700 mb-1">មុខងារ</p>
-                    ${Object.entries(OPS_FEATURES).map(([k, label]) => `<div class="flex items-center justify-between gap-3 py-2"><span class="sm-td text-slate-700">${label}</span>${sw(!!cfg[k], `toggle('${b.id}', '${k}')`)}</div>`).join('')}</div>
+                    ${Object.entries(OPS_FEATURES).map(([k, label]) => { const lock = featureLock(b, k); return `<div class="flex items-center justify-between gap-3 py-2"><span class="sm-td text-slate-700">${label}${lock ? `<span class="block sm-td-sub text-slate-400">${lock}</span>` : ''}</span>${sw(!!cfg[k], `toggle('${b.id}', '${k}')`, !!lock)}</div>`; }).join('')}</div>
                 <div class="px-5 py-3 border-t border-slate-100"><p class="sm-td font-semibold text-slate-700 mb-2">ទីតាំងស្តុកក្នុងសាខា</p><div class="flex flex-wrap gap-2">${opsLocations(b.id).map(l => `<span class="px-3 py-2 rounded-xl border border-slate-200"><span class="sm-td font-medium text-slate-800 block">${l.name}${l.till ? ' <i class="fas fa-cash-register text-[11px] text-slate-400"></i>' : ''}</span><span class="sm-td-sub text-slate-500">${l.note}</span></span>`).join('')}</div>
                     <p class="sm-td-sub text-slate-400 mt-2">គំរូនេះរាប់ស្តុកតាមសាខា · ប្រព័ន្ធពិតរាប់តាមទីតាំង ហើយផ្ទេរពីឃ្លាំងទៅផ្ទះបាយ/បារ</p></div>
             </section>`;
@@ -87,7 +95,11 @@
             if (key === 'type' && v === 'mart') Object.assign(patch, { service: 'payFirst', stock: 'perpetual', tables: false, kitchen: false });
             save(bid, patch);
         }
-        function toggle(bid, k) { save(bid, { [k]: !opsBranchCfg(bid)[k] }); }
+        function toggle(bid, k) {
+            const b = shopBranches().find(x => x.id === bid);
+            if (featureLock(b, k)) return; // ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេបដិសេធដូចគ្នា
+            save(bid, { [k]: !opsBranchCfg(bid)[k] });
+        }
         function save(bid, patch) {
             saveOpsBranchCfg(bid, patch);
             if (bid === ACTIVE_BRANCH_ID) { showToast('បានរក្សាទុក · ម៉ឺនុយកំពុងប្តូរ'); setTimeout(() => location.reload(), 700); }

@@ -57,8 +57,10 @@
                         <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">សង្ខេប</h3><p class="sm-card-sub text-slate-500">ពិនិត្យមុនផ្ញើ</p></div>
                         <div class="px-5 py-4 space-y-3">
                             <div id="summary" class="space-y-2"></div>
+                            <label class="block"><span class="sm-td font-semibold text-slate-700">អ្នកបើកឡាន <span class="font-normal text-slate-400">ឡានក្រុមហ៊ុន</span></span>
+                                <input id="driver" type="text" placeholder="ឧ. សុខ ចាន់" class="f-input mt-1.5"></label>
                             <label class="block"><span class="sm-td font-semibold text-slate-700">ចំណាំ <span class="font-normal text-slate-400">មិនចាំបាច់</span></span>
-                                <input id="note" type="text" placeholder="ឧ. អ្នកដឹក៖ សុខ ចាន់" class="f-input mt-1.5"></label>
+                                <input id="note" type="text" placeholder="ឧ. ស្តុកមុនបុណ្យ" class="f-input mt-1.5"></label>
                             <button type="submit" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-truck-fast"></i> ផ្ញើស្តុក</button>
                         </div>
                     </section>
@@ -164,7 +166,7 @@
             if (bad >= 0) { setQty(bad, lines[bad].n); document.getElementById('q' + bad).focus(); return false; }
             const ok = await showPinConfirm({ title: 'បញ្ជាក់ការផ្ទេរស្តុក', message: `${escapeText(MERCHANT.branch)} → ${escapeText(branchName(to))} · ${lines.length} មុខ`, userId: ME_MANAGER, confirmText: 'ផ្ញើ' });
             if (!ok) return false;
-            const t = sendTransfer(to, lines.map(l => { const pk = packOf(getProduct(l.sku)); return Object.assign({ sku: l.sku, qty: lineQty(l) }, l.mode === 'pack' && pk ? { packs: l.n, packUnit: pk.unit, packQty: pk.qty } : {}); }), document.getElementById('note').value.trim());
+            const t = sendTransfer(to, lines.map(l => { const pk = packOf(getProduct(l.sku)); return Object.assign({ sku: l.sku, qty: lineQty(l) }, l.mode === 'pack' && pk ? { packs: l.n, packUnit: pk.unit, packQty: pk.qty } : {}); }), document.getElementById('note').value.trim(), { driver: document.getElementById('driver').value.trim() });
             markRecordViewed(t.id);
             flashToast(`បានផ្ញើ ${t.lines.length} មុខទៅ ${branchName(to)} · កំពុងរង់ចាំអ្នកទទួលបញ្ជាក់`);
             location.href = 'transfers.html?tab=out';

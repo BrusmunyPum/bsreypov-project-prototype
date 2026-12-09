@@ -69,6 +69,7 @@ const PORTAL_CONFIGS = {
             { group: 'ការកម្មង់ និងដឹកជញ្ជូន', id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
             { id: 'delivery', label: 'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
             { group: 'ភោជនីយដ្ឋាន', id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', ops: 'kitchen', badgeFn: 'opsKitchenBadge' },
+            { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', ops: 'tables', badgeFn: 'opsTablesBadge', badgeTone: 'amber' },
             { id: 'daily-close', label: 'បិទស្តុកប្រចាំថ្ងៃ', icon: 'mdi:weather-night', href: 'manager/daily-close/daily-close.html', ops: 'restaurant', badgeFn: 'opsCloseBadge', badgeTone: 'amber' },
             { id: 'waste', label: 'ម្ហូប និងគ្រឿងផ្សំខូច', icon: 'mdi:delete-variant', href: 'manager/waste/waste.html', ops: 'restaurant' },
             { group: 'លក់ដុំ និងបំណុល', id: 'invoices', label: 'វិក្កយបត្រលក់', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
@@ -78,6 +79,9 @@ const PORTAL_CONFIGS = {
             { id: 'discounts', label: 'បញ្ចុះតម្លៃទំនិញ', icon: 'mdi:tag-outline', href: 'manager/discounts/discounts.html', badgeFn: 'mgrMarkdownBadge', badgeTone: 'amber' },
             { id: 'purchase', label: 'បញ្ជាទិញ', icon: 'mdi:cart-arrow-down', href: 'manager/purchase/purchase-orders.html', badgeFn: 'lateOrderCount', badgeTone: 'amber' },
             { id: 'stock-transfer', label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', href: 'manager/stock-transfer/transfers.html', badgeFn: 'mgrIncomingTransferCount', badgeTone: 'amber', multiBranch: true },
+            { id: 'stock-requests', label: 'សំណើស្តុកពីឃ្លាំង', icon: 'mdi:clipboard-arrow-down-outline', href: 'manager/stock-request/requests.html', ops: 'stockRequest', badgeFn: 'myOpenRequestCount', badgeTone: 'amber' },
+            { id: 'wh-requests', label: 'សំណើពីសាខា', icon: 'mdi:clipboard-arrow-up-outline', href: 'manager/warehouse/requests.html', ops: 'warehouse', badgeFn: 'whRequestBadge', badgeTone: 'amber' },
+            { id: 'stock-places', label: 'ស្តុកតាមទីតាំង', icon: 'mdi:map-marker-radius-outline', href: 'manager/reports/stock-places.html', ops: 'warehouse' },
             { id: 'stock-history', label: 'ប្រវត្តិស្តុក', icon: 'mdi:history', href: 'manager/stock-history/stock-history.html' },
             { id: 'stock-count', label: 'រាប់ស្តុក', icon: 'mdi:clipboard-check-outline', href: 'manager/stock-count/stock-count.html' },
             { group: 'បុគ្គលិក', id: 'roster', label: 'កាលវិភាគវេន', icon: 'mdi:calendar-account-outline', href: 'manager/roster/roster.html' },
@@ -105,6 +109,7 @@ const PORTAL_CONFIGS = {
             { id: 'bills', label: 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់', icon: 'mdi:file-document-multiple-outline', href: 'admin/bills/bills.html', badgeFn: 'opsBillDueCount', badgeTone: 'amber' },
             { group: 'ស្តុក', id: 'stock-in', label: 'បញ្ជាក់ថ្លៃដើមស្តុកចូល', icon: 'mdi:truck-delivery-outline', href: 'admin/stock/stock-in.html', badgeFn: 'unconfirmedStockInCount', badgeTone: 'amber' },
             { id: 'stock-value', label: 'តម្លៃស្តុកសរុប', icon: 'mdi:chart-pie', href: 'admin/reports/stock-value.html' },
+            { id: 'stock-places', label: 'ស្តុកតាមទីតាំង', icon: 'mdi:map-marker-radius-outline', href: 'manager/reports/stock-places.html' },
             { id: 'shrinkage', label: 'ការខាតបង់ស្តុក', icon: 'mdi:package-variant-closed-remove', href: 'admin/reports/shrinkage.html' },
             { id: 'daily-variance', label: 'ស្តុកខ្វះប្រចាំថ្ងៃ', icon: 'mdi:scale-unbalanced', href: 'admin/reports/daily-variance.html', ops: 'restaurant' },
             { group: 'គ្រប់គ្រង', id: 'branches', label: 'សាខា', icon: 'mdi:source-branch', href: 'admin/branches/branches.html' },
@@ -223,10 +228,62 @@ const PORTAL_CONFIGS = {
             { group: 'ស្តុក', id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', badgeFn: 'mgrLowStockCount', badgeTone: 'amber' },
             { id: 'stock-count', label: 'រាប់ស្តុក', icon: 'mdi:clipboard-check-outline', href: 'manager/stock-count/stock-count.html' },
             { id: 'stock-transfer', label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', href: 'manager/stock-transfer/transfers.html', multiBranch: true, badgeFn: 'mgrIncomingTransferCount', badgeTone: 'amber' },
+            { id: 'wh-requests', label: 'សំណើពីសាខា · រៀបចំ', icon: 'mdi:clipboard-arrow-up-outline', href: 'manager/warehouse/requests.html', ops: 'warehouse', badgeFn: 'whRequestBadge', badgeTone: 'amber' },
             { id: 'stock-history', label: 'ប្រវត្តិស្តុក', icon: 'mdi:history', href: 'manager/stock-history/stock-history.html' }
         ]
     }
 };
+
+/* ប្តូរសាខា (ដំណាក់កាលទី 3)៖ អ្នកគ្រប់គ្រងតំបន់ និងម្ចាស់ហាង ដែលមានសាខាច្រើន ប្តូរពីក្បាលម៉ឺនុយ
+   ម៉ឺនុយ ផ្ទាំងគ្រប់គ្រង និងទំព័រ ប្តូរតាមប្រភេទសាខាថ្មី · ទំព័របច្ចុប្បន្នមិនមាននៅសាខាថ្មី → ទៅទំព័រដើម
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យថាសាខាថ្មីនៅក្នុងវិសាលភាពតួនាទី មុនចេញ token ថ្មី */
+function branchSwitcherHtml() {
+    if (typeof SESSION === 'undefined' || !SESSION || typeof branchesOf !== 'function') return '';
+    const mine = branchesOf(personById(SESSION.userId));
+    const list = shopBranches().filter(b => mine.includes(b.id));
+    if (list.length < 2) return '';
+    const groups = shopBusinesses().map(z => [z, list.filter(b => branchBusinessId(b) === z.id)]).filter(([, bs]) => bs.length);
+    const typeLabel = typeof BUSINESS_TYPES !== 'undefined' ? (BUSINESS_TYPES[branchTypeOf()] || {}).label || '' : '';
+    return `<label class="block mx-3 mt-3">
+        <span class="block sb-group px-1 pb-1">សាខាកំពុងមើល${typeLabel ? ` · ${escapeText(typeLabel)}` : ''}</span>
+        <select id="sbBranchSwitch" onchange="switchBranch(this.value)" aria-label="ប្តូរសាខា" class="f-input w-full" style="height:40px">
+            ${groups.map(([z, bs]) => `<optgroup label="${escapeText(z.name)}">${bs.map(b => `<option value="${b.id}" ${b.id === ACTIVE_BRANCH_ID ? 'selected' : ''}>${escapeText(b.name)}</option>`).join('')}</optgroup>`).join('')}
+        </select></label>`;
+}
+function switchBranch(branchId) {
+    const me = SESSION.userId;
+    if (!branchesOf(personById(me)).includes(branchId)) { showToast('សាខានេះនៅក្រៅវិសាលភាពរបស់លោកអ្នក', 'error'); return; }
+    const sess = lsGet('pos_session', null);
+    if (!sess) return;
+    sess.branchId = branchId;
+    lsSet('pos_session', sess);
+    const last = posRead('pos_last_branch', {}) || {};
+    last[`${me}|${sess.shopId}`] = branchId;
+    posWrite('pos_last_branch', last);
+    const root = (document.body && document.body.dataset.roleRoot) || '../..';
+    const here = location.pathname.replace(/^.*?\/((?:admin|manager|cashier|ops|apps)\/.*)$/, '$1');
+    flashToast(`បានប្តូរទៅ ${branchName(branchId)}`);
+    location.href = `${root}/${canOpenPathFor(me, location.pathname, branchId) ? here + location.search : homeOf(me, branchId)}`;
+}
+
+/* ម៉ឺនុយអ្នកគ្រប់គ្រងតាមប្រភេទសាខា (ដំណាក់កាលទី 3)៖ ការងារចម្បងនៃប្រភេទនោះឡើងលើគេ
+   ឧ. ឃ្លាំង៖ សំណើពីសាខា ផ្ទេរស្តុក និងបញ្ជាទិញមុន · ភោជនីយដ្ឋាន៖ តុ និងផ្ទះបាយ */
+const NAV_PRIORITY = {
+    warehouse: ['wh-requests', 'stock-transfer', 'purchase', 'stock'],
+    restaurant: ['tables', 'kitchen', 'daily-close'],
+    mart: []
+};
+function navForBranch(nav, portalId) {
+    let g = null;
+    const list = nav.map(item => { g = item.group || g; return Object.assign({}, item, { group: g }); });
+    if (portalId !== 'managerPortal' || typeof branchTypeOf !== 'function') return list;
+    const ids = NAV_PRIORITY[branchTypeOf()] || [];
+    if (!ids.length) return list;
+    const top = ids.map(id => list.find(i => i.id === id)).filter(Boolean).map(i => Object.assign({}, i, { group: 'ការងារចម្បង' }));
+    const rest = list.filter(i => !ids.includes(i.id));
+    const at = rest.findIndex(i => i.id === 'dashboard') + 1;
+    return rest.slice(0, at).concat(top, rest.slice(at));
+}
 
 const NAV_ACTIVE_CLASS = 'flex items-center justify-between p-3 bg-white/15 text-white rounded-xl shadow-sm transition-all whitespace-nowrap border border-white/10';
 const NAV_IDLE_CLASS = 'flex items-center justify-between p-3 text-blue-100 hover:bg-white/10 hover:text-white rounded-xl transition-all whitespace-nowrap';
@@ -369,7 +426,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
     const multi = typeof shopBranches === 'function' && shopBranches().length > 1;
     // ops = បង្ហាញតែពេលសាខាបើកមុខងារនោះ (ops-data.js opsNavOn)
     // បង្ហាញតែធាតុដែលមុខងារសាខាបើក ហើយអ្នកចូលមានសិទ្ធិបើកទំព័រ (can + PAGE_PERMS)
-    const navHtml = cfg.nav.filter(item => (!item.multiBranch || multi) && (!item.ops || (typeof opsNavOn === 'function' && opsNavOn(item.ops)))
+    const navHtml = navForBranch(cfg.nav, portalId).filter(item => (!item.multiBranch || multi) && (!item.ops || (typeof opsNavOn === 'function' && opsNavOn(item.ops)))
         && (typeof canOpenPage !== 'function' || canOpenPage(item.href))).map(item => {
         let groupHtml = '';
         const group = item.group || (portalId === 'posPortal' ? 'វេនរបស់ខ្ញុំ' : lastGroup);
@@ -436,6 +493,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
                     : `<button type="button" role="menuitem" onclick="location.href='${roleRoot}/${v.href}'" class="sb-menu-item w-full flex items-center gap-3 px-3 py-2 rounded-md text-left">${dot(v.id)}<span class="flex-1">${v.label}</span><iconify-icon icon="mdi:arrow-right" class="text-[16px] opacity-60"></iconify-icon></button>`).join('')}
             </div>` : ''}
 
+            ${branchSwitcherHtml()}
             <div id="sbStatus" class="mx-3 mt-3 px-3 py-2.5 rounded-lg"></div>
 
             <nav aria-label="ម៉ឺនុយរុករក" class="flex-1 overflow-y-auto px-3 py-3 space-y-0.5 scrollbar-hide">

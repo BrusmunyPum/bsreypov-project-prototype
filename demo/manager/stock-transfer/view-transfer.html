@@ -46,18 +46,18 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
-        /* មើល ឬទទួលការផ្ទេរស្តុក — សាខាទទួលរាប់ទំនិញដែលមកដល់ ហើយបញ្ជាក់ (ចូលស្តុកតែចំនួនដែលទទួល) */
+        /* មើល ឬទទួលការផ្ទេរស្តុក (ដំណាក់កាលទី 4)
+           ផ្ញើ → កំពុងដឹក → ទទួល ឬ «ទទួល · ខុសចំនួន» · ជួរខុសត្រូវមានមូលហេតុ · សាខាផ្ញើបញ្ជាក់ភាពខុសគ្នា
+           ស្តុកសាខាផ្ញើមិនប្តូរដោយស្វ័យប្រវត្តិ · ក្រោយបញ្ជាក់៖ ខ្វះ = បាត់តាមផ្លូវ · លើស = កែតម្រូវ */
+        const chip = (label, tone) => `<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap ${tone === 'amber' ? 'bg-amber-50 text-amber-800 border-amber-200' : tone === 'rose' ? 'bg-rose-50 text-rose-700 border-rose-200' : tone === 'green' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-700 border-slate-200'}">${label}</span>`;
         function statusChip(t) {
-            if (t.status === 'sent') return `<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap bg-amber-50 text-amber-800 border-amber-200">${t.to === ACTIVE_BRANCH_ID ? 'រង់ចាំអ្នកទទួល' : 'កំពុងដឹក'}</span>`;
-            const short = transferShort(t);
-            const over = transferOver(t);
-            if (!short && over) return `<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap bg-amber-50 text-amber-800 border-amber-200">ទទួលលើស ${over}</span>`;
-            return short ? `<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap bg-rose-50 text-rose-700 border-rose-200">ទទួលខ្វះ ${short}</span>`
-                : '<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap bg-slate-50 text-slate-700 border-slate-200">បានទទួល</span>';
+            if (t.status === 'sent') return chip(t.to === ACTIVE_BRANCH_ID ? 'កំពុងដឹក · រង់ចាំអ្នកទទួល' : 'កំពុងដឹក', 'amber');
+            if (t.status === 'received_diff') return chip(t.variance && t.variance.status === 'confirmed' ? 'ខុសចំនួន · បានបញ្ជាក់' : 'ខុសចំនួន · រង់ចាំសាខាផ្ញើបញ្ជាក់', 'rose');
+            return chip('ទទួលរួច', 'green');
         }
-        function units(t, key) { return t.lines.reduce((n, l) => n + (Number(l[key]) || 0), 0); }
         const ID = new URLSearchParams(location.search).get('id');
         let got = {};
+        const why = {};
 
         function render() {
             const t = transferById(ID);
@@ -69,23 +69,36 @@
             const receiving = t.status === 'sent' && t.to === ACTIVE_BRANCH_ID;
             if (receiving && !Object.keys(got).length) t.lines.forEach(l => { got[l.sku] = l.qty; });
             const kv = (l, v) => `<div class="flex justify-between gap-4 py-2"><span class="sm-td-sub text-slate-500">${l}</span><span class="sm-td text-slate-800 text-right">${v}</span></div>`;
-            const short = receiving ? t.lines.reduce((n, l) => n + Math.max(0, l.qty - (Number(got[l.sku]) || 0)), 0) : transferShort(t);
+            const v = t.variance;
+            const canConfirm = v && v.status === 'pending' && t.from === ACTIVE_BRANCH_ID && (can('stock.transfer') || can('stock.request.approve'));
             host.innerHTML = `
                 <div class="xl:col-span-2 space-y-5">
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
                         <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                            <div><h3 class="sm-card-title text-slate-800">ទំនិញ</h3><p class="sm-card-sub text-slate-500">${receiving ? 'រាប់ទំនិញដែលមកដល់ពិតប្រាកដ · ខុសពីចំនួនផ្ញើ សូមកែលេខ' : `${t.lines.length} មុខ`}</p></div>${statusChip(t)}</div>
+                            <div><h3 class="sm-card-title text-slate-800">ទំនិញ</h3><p class="sm-card-sub text-slate-500">${receiving ? 'រាប់ទំនិញដែលមកដល់ពិតប្រាកដ · ចំនួនខុសពីផ្ញើ ត្រូវជ្រើសមូលហេតុ' : `${t.lines.length} មុខ`}</p></div>${statusChip(t)}</div>
                         <div class="divide-y divide-slate-100">${t.lines.map(l => {
                             const p = getProduct(l.sku) || { name: l.sku, unit: '' };
                             const r = receiving ? Number(got[l.sku]) || 0 : l.received;
-                            return `<div class="px-5 py-3 flex items-center gap-3">
+                            const diff = receiving && r !== l.qty;
+                            return `<div class="px-5 py-3">
+                                <div class="flex items-center gap-3">
                                 <span class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(p)}</span>
-                                <span class="flex-1 min-w-0"><span class="block sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</span><span class="block sm-td-sub text-slate-500 sm-figure">ផ្ញើ ${l.qty} ${p.unit}${l.packs ? ` (${l.packs} ${escapeText(l.packUnit)} × ${l.packQty})` : ''}</span></span>
-                                ${receiving ? `<span class="w-28 flex-shrink-0"><input type="text" inputmode="numeric" value="${r}" oninput="got['${l.sku}'] = Math.max(0, parseInt(this.value, 10) || 0); renderShort()" aria-label="ចំនួនទទួល" class="f-input text-right sm-figure" style="height:44px"></span>`
-                                    : t.status === 'received' ? `<span class="sm-td sm-figure text-right ${r < l.qty ? 'text-rose-600 font-semibold' : 'text-slate-700'}">ទទួល ${r}${r > l.qty ? ` · លើស ${r - l.qty}` : ''}</span>` : ''}
+                                <span class="flex-1 min-w-0"><span class="block sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</span><span class="block sm-td-sub text-slate-500 sm-figure">ផ្ញើ ${l.qty} ${p.unit}${l.packs ? ` (${l.packs} ${escapeText(l.packUnit)} × ${l.packQty})` : ''}${can('cost.view') && l.cost ? ` · ថ្លៃដើម ${fmtUSD(l.cost)}` : ''}</span></span>
+                                ${receiving ? `<span class="w-28 flex-shrink-0"><input type="text" inputmode="numeric" value="${r}" oninput="got['${l.sku}'] = Math.max(0, parseInt(this.value, 10) || 0); render()" aria-label="ចំនួនទទួល" data-sku="${l.sku}" class="f-input text-right sm-figure ${diff ? 'border-rose-400' : ''}" style="height:44px"></span>`
+                                    : transferReceived(t) ? `<span class="sm-td sm-figure text-right ${r !== l.qty ? 'text-rose-600 font-semibold' : 'text-slate-700'}">ទទួល ${r}${r > l.qty ? ` · លើស ${r - l.qty}` : r < l.qty ? ` · ខ្វះ ${l.qty - r}` : ''}${l.reason ? `<span class="block sm-td-sub font-normal">${escapeText(l.reason)}</span>` : ''}</span>` : ''}
+                                </div>
+                                ${diff ? `<div class="mt-2 pl-13 flex flex-wrap gap-1.5" style="padding-left:52px">${TRANSFER_DIFF_REASONS.map(x => `<button type="button" onclick="why['${l.sku}']='${x}'; render()" class="sm-badge h-8 px-3 rounded-full border ${why[l.sku] === x ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200'}">${x}</button>`).join('')}</div>` : ''}
                             </div>`;
                         }).join('')}</div>
                     </section>
+                    ${v ? `<section class="form-card rounded-2xl border ${v.status === 'pending' ? 'border-rose-200' : 'border-slate-200/80'} shadow-sm">
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ភាពខុសគ្នាពេលផ្ទេរ</h3>
+                            <p class="sm-card-sub text-slate-500">${v.status === 'pending' ? `រង់ចាំ ${escapeText(branchName(t.from))} បញ្ជាក់ · ស្តុកសាខាផ្ញើមិនទាន់ប្តូរ` : `បានបញ្ជាក់ដោយ ${personName(v.confirmedBy)} · ${fmtDate(v.confirmedAt)}`}</p></div>
+                        <div class="divide-y divide-slate-100">${v.lines.map(x => `<div class="px-5 py-2.5 flex items-center justify-between gap-3"><span class="sm-td text-slate-800">${escapeText((getProduct(x.sku) || {}).name || x.sku)}<span class="block sm-td-sub text-slate-500">${escapeText(x.reason)}</span></span>
+                            <span class="sm-td sm-figure text-right ${x.diff < 0 ? 'text-rose-600' : 'text-amber-700'} font-semibold">${x.diff < 0 ? `ខ្វះ ${-x.diff}` : `លើស ${x.diff}`}${can('cost.view') && x.cost ? `<span class="block sm-td-sub font-normal text-slate-500">${fmtUSD(Math.abs(x.diff) * x.cost)}</span>` : ''}</span></div>`).join('')}</div>
+                        ${canConfirm ? `<div class="px-5 py-4 border-t border-slate-100 space-y-2"><p class="sm-td-sub text-slate-500">បញ្ជាក់៖ ខ្វះ → កត់ជា «បាត់ ឬខូចតាមផ្លូវ» (ខាតបង់) · លើស → កាត់ស្តុកសាខានេះបន្ថែម (ផ្ញើលើសពីកត់ត្រា)</p>
+                            <button type="button" onclick="confirmVariance()" class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-check"></i> បញ្ជាក់ភាពខុសគ្នា</button></div>` : ''}
+                    </section>` : ''}
                 </div>
                 <div class="space-y-5">
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
@@ -93,44 +106,51 @@
                         <div class="px-5 py-2 divide-y divide-slate-100">
                             ${kv('ពីសាខា', escapeText(branchName(t.from)))}${kv('ទៅសាខា', escapeText(branchName(t.to)))}
                             ${kv('ផ្ញើដោយ', `${personName(t.sentBy)} · <span class="sm-figure">${fmtDate(t.sentAt)} ${fmtTime(t.sentAt)}</span>`)}
+                            ${t.driver ? kv('អ្នកបើកឡាន', escapeText(t.driver)) : ''}
+                            ${t.requestId ? kv('សំណើស្តុក', `<span class="sm-figure">${escapeText(t.requestId)}</span>`) : ''}
                             ${t.note ? kv('ចំណាំ', escapeText(t.note)) : ''}
-                            ${t.status === 'received' ? kv('ទទួលដោយ', `${personName(t.receivedBy)} · <span class="sm-figure">${fmtDate(t.receivedAt)} ${fmtTime(t.receivedAt)}</span>`) : ''}
+                            ${transferReceived(t) ? kv('ទទួលដោយ', `${personName(t.receivedBy)} · <span class="sm-figure">${fmtDate(t.receivedAt)} ${fmtTime(t.receivedAt)}</span>`) : ''}
                             ${t.receiveNote ? kv('ចំណាំពេលទទួល', escapeText(t.receiveNote)) : ''}
                         </div>
                         ${receiving ? `<div class="px-5 py-4 border-t border-slate-100 space-y-3">
                             <p id="shortNote" class="sm-td-sub"></p>
-                            <input id="rnote" type="text" placeholder="ចំណាំ ឧ. ខូច 2 ដបពេលដឹក" class="f-input">
+                            <input id="rnote" type="text" placeholder="ចំណាំ (មិនចាំបាច់)" class="f-input">
                             <button type="button" onclick="confirmReceive()" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-clipboard-check"></i> បញ្ជាក់ការទទួល</button>
-                        </div>` : t.status === 'sent' ? `<p class="px-5 py-4 border-t border-slate-100 sm-td-sub text-slate-500">រង់ចាំ ${escapeText(branchName(t.to))} រាប់ និងបញ្ជាក់ការទទួល</p>` : ''}
+                        </div>` : t.status === 'sent' ? `<p class="px-5 py-4 border-t border-slate-100 sm-td-sub text-slate-500">កំពុងដឹក · រង់ចាំ ${escapeText(branchName(t.to))} រាប់ និងបញ្ជាក់ការទទួល</p>` : ''}
                     </section>
                 </div>`;
             if (receiving) renderShort();
         }
 
-        function overOf(t) {
-            return t.lines.reduce((n, l) => n + Math.max(0, (Number(got[l.sku]) || 0) - l.qty), 0);
-        }
+        function diffLines(t) { return t.lines.filter(l => (Number(got[l.sku]) || 0) !== l.qty); }
         function renderShort() {
             const t = transferById(ID);
-            const short = t.lines.reduce((n, l) => n + Math.max(0, l.qty - (Number(got[l.sku]) || 0)), 0);
-            const over = overOf(t);
+            const d = diffLines(t);
+            const missing = d.filter(l => !why[l.sku]).length;
             const el = document.getElementById('shortNote');
-            el.className = `sm-td-sub ${short ? 'text-rose-600 font-semibold' : over ? 'text-amber-700 font-semibold' : 'text-slate-500'}`;
-            el.textContent = [short ? `ខ្វះ ${short} ឯកតា ធៀបនឹងចំនួនផ្ញើ · សូមសរសេរមូលហេតុ` : '',
-                over ? `លើស ${over} ឯកតា · ស្តុក ${branchName(t.from)} នឹងកាត់បន្ថែមតាមចំនួនលើស` : ''].filter(Boolean).join(' · ') || 'ទទួលគ្រប់ចំនួន';
+            el.className = `sm-td-sub ${d.length ? 'text-rose-600 font-semibold' : 'text-slate-500'}`;
+            el.textContent = d.length ? `ខុសចំនួន ${d.length} មុខ${missing ? ` · ត្រូវជ្រើសមូលហេតុ ${missing} មុខ` : ''} · ${branchName(t.from)} ត្រូវបញ្ជាក់ក្រោយទទួល` : 'ទទួលគ្រប់ចំនួន';
         }
 
         async function confirmReceive() {
             const t = transferById(ID);
-            const short = t.lines.reduce((n, l) => n + Math.max(0, l.qty - (Number(got[l.sku]) || 0)), 0);
-            const note = document.getElementById('rnote').value.trim();
-            if (short && note.length < 3) { showToast('ទទួលខ្វះ · សូមសរសេរមូលហេតុ', 'warning'); document.getElementById('rnote').focus(); return; }
-            const over = overOf(t);
-            const ok = await showPinConfirm({ title: 'បញ្ជាក់ការទទួលស្តុក', message: `ពី ${escapeText(branchName(t.from))}${short ? ` · ខ្វះ ${short}` : ''}${over ? ` · លើស ${over}` : ''}`, userId: ME_MANAGER, confirmText: 'បញ្ជាក់' });
+            const d = diffLines(t);
+            if (d.some(l => !why[l.sku])) { showToast('ជួរដែលខុសចំនួន ត្រូវជ្រើសមូលហេតុ', 'warning'); return; }
+            const ok = await showPinConfirm({ title: 'បញ្ជាក់ការទទួលស្តុក', message: `ពី ${escapeText(branchName(t.from))}${d.length ? ` · ខុសចំនួន ${d.length} មុខ` : ''}`, userId: ME_MANAGER, confirmText: 'បញ្ជាក់' });
             if (!ok) return;
-            receiveTransfer(ID, got, note);
-            flashToast(short ? `បានទទួល · ខ្វះ ${short} ឯកតា ត្រូវបានកត់ត្រា` : over ? `បានទទួល · លើស ${over} ឯកតា ត្រូវបានកត់ត្រា` : 'បានទទួលគ្រប់ចំនួន · ស្តុកសាខានេះបានបូកចូល');
+            const res = receiveTransfer(ID, got, document.getElementById('rnote').value.trim(), why);
+            if (!res || res.error) { showToast((res && res.error) || 'មិនអាចទទួលបាន', 'error'); return; }
+            flashToast(d.length ? `បានទទួល · ខុសចំនួន ${d.length} មុខ · រង់ចាំ ${branchName(t.from)} បញ្ជាក់` : 'បានទទួលគ្រប់ចំនួន · ស្តុកសាខានេះបានបូកចូល');
             location.href = 'transfers.html?tab=in';
+        }
+
+        async function confirmVariance() {
+            const t = transferById(ID);
+            const ok = await showCustomConfirm({ title: 'បញ្ជាក់ភាពខុសគ្នា', message: `${t.id} · ${t.variance.lines.length} មុខ · កត់ត្រាជាការខាតបង់ ឬកែតម្រូវស្តុក ${escapeText(branchName(t.from))}`, confirmText: 'បញ្ជាក់' });
+            if (!ok) return;
+            confirmTransferVariance(ID);
+            showToast('បានបញ្ជាក់ភាពខុសគ្នា');
+            render();
         }
 
         window.onStoreChanged = render;
