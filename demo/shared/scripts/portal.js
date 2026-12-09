@@ -677,7 +677,6 @@ function renderPortalHeader() {
     const backParam = new URLSearchParams(location.search).get('back') || '';
     const safeBack = /^(\.\.\/|[\w-])[\w./?=&%-]*$/.test(backParam) && !backParam.includes('//') ? backParam : '';
     const backHref = host.dataset.back ? (safeBack || host.dataset.back) : '';
-    const avatarSrc = `${getRoleRoot()}/shared/assets/avatars/${portalId}.jpg`;
 
     const notes = portalNotificationList();
 

@@ -1,3 +1,9 @@
+/* ឫសគម្រោង យកពីទីតាំង data.js ផ្ទាល់ — ដំណើរការទោះទំព័រភ្លេចដាក់ data-role-root */
+const DATA_SCRIPT_ROOT = (() => {
+    const s = document.currentScript && document.currentScript.src;
+    return s ? s.replace(/\/shared\/scripts\/data\.js(\?.*)?$/, '') : '';
+})();
+
 /* ច្រកគិតលុយលក់រាយ (POS) — ឃ្លាំងទិន្នន័យរួមសម្រាប់តួនាទីទាំងពីរ
 
    ⚠️ គោលការណ៍សុវត្ថិភាព
@@ -849,7 +855,7 @@ function isMemberOf(personId, shopId) {
 /* រូបប្រវត្តិរូប — shared/assets/avatars/<លេខសម្គាល់>.svg (ឬ .jpg ពេលមានរូបថតពិត)
    បើឯកសារមិនមាន បង្ហាញអក្សរកាត់ឈ្មោះជំនួស ដូច្នេះមិនដែលឃើញរូបខូច */
 function avatarSrc(id) {
-    const root = (document.body && document.body.dataset.roleRoot) || '.';
+    const root = (document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
     return `${root}/shared/assets/avatars/${id}.svg`;
 }
 
@@ -1604,19 +1610,30 @@ const CATEGORY_TILE = { drink: '#3f6f8f', snack: '#9a6a3a', household: '#4f7a68'
 if (SHOP_CATALOG) SHOP_CATALOG.products.forEach(x => { PRODUCT_SHORT[x[0]] = x[7]; });
 
 function productImageSrc(p) {
-    const root = (document.body && document.body.dataset.roleRoot) || '.';
+    const root = (document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
     return `${root}/shared/assets/products/${p.sku}.png`;
 }
 
-function productImgHtml(p) {
-    if (PRODUCT_PHOTOS.includes(p.sku)) {
-        return `<img src="${productImageSrc(p)}" alt="${p.name}" loading="lazy" class="w-full h-full object-contain">`;
-    }
+function productTileHtml(p) {
     const label = PRODUCT_SHORT[p.sku] || p.name.split(' ')[0];
     return `<span class="w-full h-full flex items-center justify-center" style="container-type:size">
             <span class="w-[78%] h-[78%] rounded-md flex items-center justify-center text-white font-semibold text-center leading-tight px-[6%]"
                   style="background:${CATEGORY_TILE[p.category] || '#737373'};font-size:clamp(9px,17cqmin,22px)">${label}</span>
         </span>`;
+}
+
+/* រូបខូច (404) → ប្តូរទៅប្លុកពណ៌ជំនួស ជំនួសឱ្យរូបខូច និង alt text */
+function productImgFallback(img) {
+    const p = getProduct(img.dataset.sku);
+    if (p) img.outerHTML = productTileHtml(p);
+    else img.style.visibility = 'hidden';
+}
+
+function productImgHtml(p) {
+    if (PRODUCT_PHOTOS.includes(p.sku)) {
+        return `<img src="${productImageSrc(p)}" alt="${p.name}" data-sku="${p.sku}" loading="lazy" onerror="productImgFallback(this)" class="w-full h-full object-contain">`;
+    }
+    return productTileHtml(p);
 }
 
 function findByBarcode(code) {
