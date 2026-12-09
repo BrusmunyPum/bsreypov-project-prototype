@@ -187,29 +187,47 @@ function opsOpenTab(tableId, guests) {
     return tab;
 }
 
-/* បញ្ជូនម្ហូបមួយជុំ → សំបុត្រទៅស្ថានីយនីមួយៗ */
+/* ===== កាត់ស្តុកពេលផ្ញើទៅផ្ទះបាយ (Phase 4 A) =====
+   ម្ហូបចេញពីស្តុកនៅពេលផ្ញើ មិនមែនពេលបង់ប្រាក់ទេ → តុបើកនៅពេលបិទស្តុកយប់ មិនបង្ហាញខ្វះក្លែងក្លាយ
+   ជួរលក់ដែលកាត់រួចមាន deducted:true → saleStockMoves មិនកាត់ម្តងទៀត
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេកត់ចលនា kitchen ក្នុងប្រតិបត្តិការតែមួយជាមួយសំបុត្រ ហើយផ្ទៀងផ្ទាត់ deducted ពេលទូទាត់ */
+function opsKitchenMoves(items, type, ref, note, at) {
+    const sign = type === 'kitchen_return' ? 1 : -1;
+    const moves = items.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type, sku: x.sku, qty: sign * x.qty, at: at || opsNow(), ref, note: note || '', via: x.via })));
+    saveStockMoves(moves);
+    return moves;
+}
+
+/* បញ្ជូនម្ហូបមួយជុំ → សំបុត្រទៅស្ថានីយនីមួយៗ · ស្តុកចេញភ្លាម (kitchen) */
 function opsSendRound(tabId, items) {
     const list = opsTabs();
     const tab = list.find(t => t.id === tabId);
-    if (!tab || !items.length) return null;
-    const round = { at: opsNow(), by: currentActorId(), items: items.map(l => ({ sku: l.sku, qty: l.qty, note: l.note || '', price: getProduct(l.sku).price })) };
+    if (!tab || !items.length || opsSplitLocked(tab)) return null;
+    if (tab.split && tab.split.mode === 'equal') delete tab.split; // ចំណែកស្មើៗគ្នាចាស់លែងត្រូវ
+    const round = { at: opsNow(), by: currentActorId(), items: items.map(l => ({ sku: l.sku, qty: l.qty, note: l.note || '', price: getProduct(l.sku).price, deducted: true })) };
     tab.rounds.push(round);
     if (tab.status === 'billed') tab.status = 'open';
     saveOpsTabs(list);
     const table = opsTable(tab.tableId);
+    opsKitchenMoves(round.items, 'kitchen', tab.id, table ? table.name : tab.tableId, round.at);
     opsCreateTickets(round.items, { type: 'table', id: tab.id, label: table ? table.name : tab.tableId });
     return tab;
 }
 
-/* លុបម្ហូបមួយជួរ · ធ្វើរួច (cooked) = គ្រឿងផ្សំខូច (កាត់ស្តុក) មិនមែនត្រឡប់ចូលស្តុកវិញ */
+/* លុបម្ហូបមួយជួរក្រោយផ្ញើ (ត្រូវការការអនុម័ត · approvedBy)
+   មិនទាន់ធ្វើ → ត្រឡប់ចូលស្តុកវិញ (kitchen_return) · ធ្វើរួច (cooked) → ត្រឡប់ ហើយកត់ជាម្ហូបខូច
+   ដូច្នេះរបាយការណ៍បង្ហាញជាការខូចខាត មិនមែនជាការប្រើប្រាស់ · ស្តុកសុទ្ធដូចគ្នា */
 function opsCancelTabLine(tabId, ri, li, reason, cooked, approvedBy) {
     const list = opsTabs();
     const tab = list.find(t => t.id === tabId);
     const line = tab && tab.rounds[ri] && tab.rounds[ri].items[li];
-    if (!line || line.cancelled) return;
+    if (!line || line.cancelled || opsSplitLocked(tab)) return;
+    delete tab.split; // ផ្នែកដែលមិនទាន់បង់ អាចមានម្ហូបនេះ → បំបែកម្តងទៀត
     Object.assign(line, { cancelled: true, cancelReason: reason, cancelledBy: currentActorId(), cancelledAt: opsNow(), wasted: !!cooked, approvedBy: approvedBy || '' });
     saveOpsTabs(list);
-    if (cooked) opsRecordWaste(line.sku, line.qty, 'dish_cancel', `${(opsTable(tab.tableId) || {}).name || ''} · ${reason}`);
+    const label = `${(opsTable(tab.tableId) || {}).name || ''} · ${reason}`;
+    if (line.deducted) opsKitchenMoves([line], 'kitchen_return', tabId, label);
+    if (cooked) opsRecordWaste(line.sku, line.qty, 'dish_cancel', label);
     opsCancelTicketLine({ type: 'table', id: tabId }, line.sku, line.qty);
 }
 
@@ -230,6 +248,65 @@ function opsCancelTab(tabId, reason) {
     saveOpsTabs(list);
 }
 
+/* ===== បំបែកវិក្កយបត្រ (Phase 4 A) =====
+   tab.split = { mode: items|equal, n, parts: [{ no, items: [{ sku, qty }], saleId, paidAt }] }
+   តាមមុខម្ហូប៖ ជ្រើសម្ហូបសម្រាប់ផ្នែកនីមួយៗពីអ្វីដែលនៅសល់ · ស្មើៗគ្នា N នាក់៖ ផ្នែកនីមួយៗ = 1/N នៃជួរនីមួយៗ
+   ផ្នែកនីមួយៗបង់ជាការលក់ដាច់ដោយឡែកនៅផ្ទាំងគិតលុយ · តុបិទនៅពេលគ្រប់ផ្នែកបានបង់ ហើយគ្មានម្ហូបសល់
+   ក្រោយផ្នែកទីមួយបានបង់ មិនអាចបន្ថែម ឬលុបម្ហូបបានទៀតទេ (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេចាក់សោតុ) */
+const SPLIT_MODES = { items: 'តាមមុខម្ហូប', equal: 'ស្មើៗគ្នា' };
+function opsSplitPaidCount(tab) { return tab && tab.split ? tab.split.parts.filter(x => x.saleId).length : 0; }
+function opsSplitLocked(tab) { return opsSplitPaidCount(tab) > 0; }
+function opsSplitRemaining(tab) {
+    const left = {};
+    opsTabCartItems(tab).forEach(l => { left[l.sku] = l.qty; });
+    ((tab.split || {}).parts || []).forEach(pt => pt.items.forEach(l => { left[l.sku] = Math.round(((left[l.sku] || 0) - l.qty) * 10000) / 10000; }));
+    return Object.entries(left).filter(([, q]) => q > 0.00005).map(([sku, qty]) => ({ sku, qty }));
+}
+function opsSplitPartTotal(part) { return opsItemsTotal(part.items); }
+function opsPatchTab(tabId, fn) {
+    const list = opsTabs();
+    const tab = list.find(t => t.id === tabId);
+    if (!tab) return null;
+    fn(tab);
+    saveOpsTabs(list);
+    return tab;
+}
+function opsSplitStart(tabId, mode, n) {
+    return opsPatchTab(tabId, tab => {
+        if (opsSplitLocked(tab)) return;
+        const parts = [];
+        if (mode === 'equal') {
+            n = Math.max(2, Math.min(20, Math.round(Number(n) || 2)));
+            const items = opsTabCartItems(tab);
+            for (let i = 0; i < n; i += 1) {
+                parts.push({ no: i + 1, items: items.map(l => {
+                    const share = Math.round(l.qty / n * 10000) / 10000;
+                    return { sku: l.sku, qty: i === n - 1 ? Math.round((l.qty - share * (n - 1)) * 10000) / 10000 : share };
+                }) });
+            }
+        }
+        tab.split = { mode, n: mode === 'equal' ? n : 0, parts };
+        if (tab.status === 'open') { tab.status = 'billed'; tab.billedAt = opsNow(); }
+    });
+}
+function opsSplitAddPart(tabId, items) {
+    return opsPatchTab(tabId, tab => {
+        if (!tab.split || tab.split.mode !== 'items') return;
+        const left = Object.fromEntries(opsSplitRemaining(tab).map(l => [l.sku, l.qty]));
+        const ok = items.filter(l => l.qty > 0 && l.qty <= (left[l.sku] || 0) + 0.00005);
+        if (ok.length) tab.split.parts.push({ no: tab.split.parts.length + 1, items: ok.map(l => ({ sku: l.sku, qty: l.qty })) });
+    });
+}
+function opsSplitRemovePart(tabId, no) {
+    return opsPatchTab(tabId, tab => {
+        if (!tab.split) return;
+        tab.split.parts = tab.split.parts.filter(x => x.no !== no || x.saleId);
+        if (tab.split.mode === 'equal' && !opsSplitLocked(tab)) delete tab.split;
+    });
+}
+function opsSplitClear(tabId) { return opsPatchTab(tabId, tab => { if (!opsSplitLocked(tab)) delete tab.split; }); }
+function opsSplitDone(tab) { return !!tab.split && tab.split.parts.length > 0 && tab.split.parts.every(x => x.saleId) && !opsSplitRemaining(tab).length; }
+
 /* ទូទាត់នៅបញ្ជរ៖ ដាក់ទំនិញក្នុងកន្ត្រកផ្ទាំងគិតលុយ ហើយចងចាំប្រភព (opsAfterSale បិទតុពេលបង់រួច) */
 function opsCheckout(source, items, back) {
     saveCart({ items: items.map(l => ({ sku: l.sku, qty: l.qty })), customerId: '' });
@@ -244,15 +321,39 @@ function opsAfterSale(sale) {
     if (sameCart && src.type === 'tab') {
         const list = opsTabs();
         const tab = list.find(t => t.id === src.id);
-        if (tab) {
+        if (tab && src.part != null && tab.split) {
+            // ផ្នែកមួយនៃវិក្កយបត្របំបែក → កត់ផ្នែកនោះ · តុបិទនៅពេលគ្រប់ផ្នែកបានបង់
+            const part = tab.split.parts.find(x => x.no === src.part);
+            if (part) Object.assign(part, { saleId: sale.id, paidAt: sale.time });
+            tab.saleIds = (tab.saleIds || []).concat(sale.id);
+            if (opsSplitDone(tab)) Object.assign(tab, { status: 'paid', saleId: sale.id, paidAt: sale.time });
+            saveOpsTabs(list);
+            if (tab.status === 'paid') opsTicketsDoneFor({ type: 'table', id: tab.id });
+            opsMarkSaleDeducted(sale, () => true);
+        } else if (tab) {
             Object.assign(tab, { status: 'paid', saleId: sale.id, paidAt: sale.time });
             saveOpsTabs(list);
             opsTicketsDoneFor({ type: 'table', id: tab.id });
+            // ម្ហូបលើតុចេញពីស្តុករួចពេលផ្ញើ → វិក្កយបត្រមិនកាត់ម្តងទៀត
+            opsMarkSaleDeducted(sale, l => opsTabWasSent(tab));
         }
         return;
     }
-    // លក់នៅបញ្ជរ (បង់មុន)៖ ម្ហូប និងភេសជ្ជៈទៅផ្ទះបាយ
-    if (opsBranchCfg().kitchen) opsCreateTickets(sale.items, { type: 'counter', id: sale.id, label: `លេខ ${sale.id.slice(-4)}` });
+    // លក់នៅបញ្ជរ (បង់មុន)៖ ម្ហូប និងភេសជ្ជៈទៅផ្ទះបាយ · ស្តុកចេញពេលផ្ញើ (kitchen) ហើយជួរលក់មិនកាត់ម្តងទៀត
+    if (opsBranchCfg().kitchen) {
+        const label = `លេខ ${sale.id.slice(-4)}`;
+        opsCreateTickets(sale.items, { type: 'counter', id: sale.id, label });
+        const sent = sale.items.filter(l => stationOf(getProduct(l.sku)) && !l.deducted);
+        if (sent.length) {
+            opsKitchenMoves(sent, 'kitchen', sale.id, label, sale.time);
+            opsMarkSaleDeducted(sale, l => sent.includes(l));
+        }
+    }
+}
+function opsTabWasSent(tab) { return !!tab && tab.rounds.every(r => r.items.every(l => l.cancelled || l.deducted)); }
+function opsMarkSaleDeducted(sale, pick) {
+    sale.items.forEach(l => { if (pick(l)) l.deducted = true; });
+    updateLiveSale(sale.id, { items: sale.items });
 }
 
 /* ===== សំបុត្រផ្ទះបាយ (KDS) =====
@@ -616,8 +717,43 @@ function opsBillById(id) { return opsBills().find(b => b.id === id) || null; }
 function opsBillTotal(b) { return b.lines.reduce((n, l) => n + l.qty * l.cost, 0); }
 function opsBillPaid(b) { return (b.payments || []).filter(p => !p.voided).reduce((n, p) => n + p.amount, 0); }
 function opsBillBalance(b) { return b.status === 'cancelled' ? 0 : Math.max(0, opsBillTotal(b) - opsBillPaid(b)); }
+/* ===== ពិនិត្យវិក្កយបត្រធៀបការបញ្ជាទិញ (Phase 4 C) =====
+   ចំនួនគិត > ចំនួនទទួល · តម្លៃ > តម្លៃព្រមព្រៀងលើការបញ្ជាទិញ · ទំនិញមិនមានលើការបញ្ជាទិញ → ដាក់ទង់
+   វិក្កយបត្រមានទង់ ត្រូវហិរញ្ញវត្ថុ ឬម្ចាស់ហាងអនុម័តមុនបង់ (មិនមែនអ្នកដែលកត់វិក្កយបត្រ)
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាទង់ពីការបញ្ជាទិញ និងការទទួលដោយខ្លួនឯង ហើយបដិសេធការបង់ដែលមិនទាន់អនុម័ត */
+const BILL_FLAG = { qty: 'គិតច្រើនជាងទទួល', price: 'តម្លៃលើសការបញ្ជាទិញ', extra: 'មិនមានលើការបញ្ជាទិញ' };
+function opsBillFlags(bill) {
+    const po = bill.poId && typeof poById === 'function' ? poById(bill.poId) : null;
+    if (!po) return [];
+    const out = [];
+    bill.lines.forEach(l => {
+        const pl = po.lines.find(x => x.sku === l.sku);
+        if (!pl) { out.push({ sku: l.sku, kind: 'extra', billed: l.qty, expected: 0 }); return; }
+        if (l.qty > (pl.received || 0)) out.push({ sku: l.sku, kind: 'qty', billed: l.qty, expected: pl.received || 0 });
+        if (pl.price != null && l.cost > pl.price + 0.00005) out.push({ sku: l.sku, kind: 'price', billed: l.cost, expected: pl.price, extra: (l.cost - pl.price) * Math.min(l.qty, pl.received || l.qty) });
+    });
+    return out;
+}
+function opsBillNeedsApproval(b) { return !!(b && b.check && b.check.status === 'pending'); }
+function opsCanApproveBill(b, personId) {
+    const me = personId || currentActorId();
+    if (isAdminId(me)) return true;
+    return canFor(me, 'bill.pay') && canFor(me, 'cost.view') && me !== b.createdBy;
+}
+function opsDecideBill(id, ok, note) {
+    const list = posRead(OPS_KEYS.bills, []) || [];
+    const b = list.find(x => x.id === id);
+    if (!b || !opsBillNeedsApproval(b) || !opsCanApproveBill(b)) return null;
+    Object.assign(b.check, { status: ok ? 'approved' : 'rejected', by: currentActorId(), at: opsNow(), note: note || '' });
+    posWrite(OPS_KEYS.bills, list);
+    return b;
+}
+function opsBillCheckCount() { return opsBills().filter(b => b.status !== 'cancelled' && opsBillNeedsApproval(b)).length; }
+
 function opsBillState(b) {
     if (b.status === 'cancelled') return { key: 'cancelled', label: 'បានលុបចោល', tone: '' };
+    if (opsBillNeedsApproval(b)) return { key: 'check', label: 'ត្រូវអនុម័ត · ខុសពីការបញ្ជាទិញ', tone: 'amber' };
+    if (b.check && b.check.status === 'rejected') return { key: 'rejected', label: 'បដិសេធ · សុំវិក្កយបត្រកែ', tone: 'rose' };
     const bal = opsBillBalance(b);
     if (bal < 0.005) return { key: 'paid', label: 'បង់គ្រប់', tone: '' };
     if (b.due < opsToday()) return { key: 'overdue', label: 'ហួសកាលកំណត់', tone: 'rose' };
@@ -626,12 +762,19 @@ function opsBillState(b) {
 }
 function opsSaveBill(bill) {
     const list = posRead(OPS_KEYS.bills, []) || [];
+    if (!list.some(x => x.id === bill.id)) {
+        const flags = opsBillFlags(bill);
+        if (flags.length) {
+            bill.check = { status: 'pending', flags, at: opsNow() };
+            opsTg('owner', `⚠️ វិក្កយបត្រ ${bill.supplierName} ${bill.supplierInvoice} ខុសពីការបញ្ជាទិញ ${bill.poId}៖ ${flags.slice(0, 3).map(f => `${getProduct(f.sku).name} (${BILL_FLAG[f.kind]})`).join(', ')} · ត្រូវអនុម័តមុនបង់`, 'owner', bill.id);
+        }
+    }
     const i = list.findIndex(x => x.id === bill.id);
     if (i >= 0) list[i] = bill; else list.push(bill);
     posWrite(OPS_KEYS.bills, list);
     return bill;
 }
-function opsBillDueCount() { return opsBills().filter(b => ['overdue'].includes(opsBillState(b).key)).length; }
+function opsBillDueCount() { return opsBills().filter(b => ['overdue', 'check'].includes(opsBillState(b).key)).length; }
 
 /* ការបញ្ជាទិញដែលទទួលទំនិញហើយ តែមិនទាន់មានវិក្កយបត្រអ្នកផ្គត់ផ្គង់ */
 function opsPOsWithoutBill() {
@@ -656,9 +799,11 @@ function opsCloseBreakdown(date) {
         const mine = moves.filter(m => m.sku === p.sku);
         const sum = f => mine.filter(f).reduce((n, m) => n + m.qty, 0);
         const received = sum(m => m.type === 'stock_in' || m.type === 'transfer_in');
-        const used = -sum(m => m.type === 'sale' || m.type === 'invoice' || m.type === 'void' || m.type === 'return');
+        // ប្រើ = លក់ + ផ្ញើទៅផ្ទះបាយ (ដកម្ហូបលុបមុនធ្វើ) · តុបើកក៏រាប់ចូលរួចហើយ
+        const USED = ['sale', 'invoice', 'void', 'return', 'kitchen', 'kitchen_return'];
+        const used = -sum(m => USED.includes(m.type));
         const waste = -sum(m => m.type === 'adjust' && (STOCK_ADJUST_REASONS[m.reason] || {}).sign === -1);
-        const other = sum(m => !['stock_in', 'transfer_in', 'sale', 'invoice', 'void', 'return'].includes(m.type) && !(m.type === 'adjust' && (STOCK_ADJUST_REASONS[m.reason] || {}).sign === -1));
+        const other = sum(m => !['stock_in', 'transfer_in'].concat(USED).includes(m.type) && !(m.type === 'adjust' && (STOCK_ADJUST_REASONS[m.reason] || {}).sign === -1));
         return { sku: p.sku, opening: opening[p.sku] || 0, received, used, waste, other, expected: now[p.sku] || 0 };
     });
 }
@@ -672,7 +817,9 @@ function opsSaveClose(lines) {
     posWrite(OPS_KEYS.closes, list);
     saveStockMoves(lines.filter(l => Math.abs(l.diff) > 0).map(l => stockMove({ type: 'count', sku: l.sku, qty: l.diff, at, ref: id, reason: 'បិទស្តុកប្រចាំថ្ងៃ', note: `រាប់ ${l.counted} · ត្រូវនៅ ${l.expected}` })));
     const off = lines.filter(l => l.diff < 0).length;
-    opsTg('owner', `🌙 បិទស្តុក ${fmtDate(rec.date)}៖ រាប់ ${lines.length} មុខ · ខ្វះ ${off} មុខ · មើលតម្លៃខាតក្នុងរបាយការណ៍`, 'owner');
+    const skipped = lines.filter(l => l.notCounted);
+    const skipTxt = skipped.length ? ` · ⚠️ មិនបានរាប់ ${skipped.length} មុខ (${skipped.slice(0, 3).map(l => getProduct(l.sku).name).join(', ')}${skipped.length > 3 ? '…' : ''})` : '';
+    opsTg('owner', `🌙 បិទស្តុក ${fmtDate(rec.date)}៖ រាប់ ${lines.length - skipped.length} មុខ · ខ្វះ ${off} មុខ${skipTxt} · មើលតម្លៃខាតក្នុងរបាយការណ៍`, 'owner');
     return rec;
 }
 
@@ -730,6 +877,17 @@ function opsTg(kind, text, to, ref) {
         posWrite(OPS_KEYS.shopSeed, OPS_SEED_VERSION);
         seedOpsShop();
     }
+    // ធ្វើឲ្យទាន់សម័យ (Phase 4 A)៖ តុបើកពីមុន ដែលម្ហូបមិនទាន់កាត់ពេលផ្ញើ → កាត់ឥឡូវម្តង (មិនកាត់ម្តងទៀតព្រោះ deducted)
+    const tabs = opsTabs();
+    let changed = false;
+    tabs.filter(t => t.status === 'open' || t.status === 'billed').forEach(t => t.rounds.forEach(r => {
+        const todo = r.items.filter(l => !l.cancelled && !l.deducted);
+        if (!todo.length) return;
+        todo.forEach(l => { l.deducted = true; });
+        opsKitchenMoves(todo, 'kitchen', t.id, (opsTable(t.tableId) || {}).name || t.tableId, r.at);
+        changed = true;
+    }));
+    if (changed) saveOpsTabs(tabs);
 })();
 
 function seedOpsBranch() {
@@ -785,6 +943,8 @@ function seedOpsBranch() {
             { id: newId('TAB'), tableId: 'T9', guests: 3, openedAt: opsMinutesAgo(4), openedBy: by, status: 'open', rounds: [
                 { at: opsMinutesAgo(3), by, items: [it('1004', 2, 'ទឹកកកតិច'), it('1103', 1)] }] }
         ];
+        // តុគំរូ៖ ម្ហូបចេញពីស្តុករួចពេលផ្ញើ (ដូចការផ្ញើពិត)
+        tabs.forEach(t => t.rounds.forEach(r => { r.items.forEach(l => { l.deducted = true; }); opsKitchenMoves(r.items, 'kitchen', t.id, (opsTable(t.tableId) || {}).name || t.tableId, r.at); }));
         saveOpsTabs(tabs);
         const tickets = [];
         let no = 0;
@@ -919,6 +1079,7 @@ function opsPayBill(id, amount, method, ref) {
     const list = posRead(OPS_KEYS.bills, []) || [];
     const b = list.find(x => x.id === id);
     if (!b || b.status === 'cancelled') return null;
+    if (opsBillNeedsApproval(b) || (b.check && b.check.status === 'rejected')) return null; // ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេបដិសេធដូចគ្នា
     const pay = { id: newId('PAY'), at: opsNow(), amount: Math.round(Number(amount) * 100) / 100, method, ref: ref || '', by: currentActorId() };
     b.payments = (b.payments || []).concat(pay);
     posWrite(OPS_KEYS.bills, list);

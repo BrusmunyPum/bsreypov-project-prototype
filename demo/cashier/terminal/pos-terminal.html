@@ -1500,7 +1500,7 @@
                                             <i class="fas ${last ? 'fa-trash-can' : 'fa-minus'} text-xs"></i>
                                         </button>
                                         <button onclick="editQty('${key}')" type="button" aria-label="កំណត់ចំនួន"
-                                            class="pos-tap-sm min-w-[48px] px-1 rounded-lg hover:bg-white/10 border border-white/15 sm-value text-white sm-figure">${l.qty}</button>
+                                            class="pos-tap-sm min-w-[48px] px-1 rounded-lg hover:bg-white/10 border border-white/15 sm-value text-white sm-figure">${+Number(l.qty).toFixed(2)}</button>
                                         <button onclick="changeQty('${key}', 1)" type="button" aria-label="បន្ថែមចំនួន"
                                             class="pos-tap-sm rounded-lg border border-white/15 inline-flex items-center justify-center transition ${sticker ? 'opacity-30 cursor-not-allowed text-slate-200' : 'text-slate-200 hover:bg-white/10'}">
                                             <i class="fas fa-plus text-xs"></i>

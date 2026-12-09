@@ -626,11 +626,22 @@ function savePOs(list) {
     posWrite(PO_KEY, list);
 }
 
+/* ថ្លៃឯកតាព្រមព្រៀង (Phase 4 C)៖ តម្លៃដែលយល់ព្រមជាមួយអ្នកផ្គត់ផ្គង់ពេលបញ្ជាទិញ
+   លំនាំដើម = តម្លៃលើការបញ្ជាទិញចុងក្រោយពីអ្នកផ្គត់ផ្គង់នេះ · បើគ្មាន = ថ្លៃដើមបច្ចុប្បន្ន
+   មើលឃើញតែអ្នកមាន cost.view ឬ po.create (ប្រព័ន្ធពិត៖ API មិនផ្ញើ price ទៅអ្នកគ្មានសិទ្ធិ) */
+function poDefaultPrice(sku, supplierId) {
+    const last = purchaseOrders().filter(po => po.supplierId === supplierId).map(po => po.lines.find(l => l.sku === sku && l.price != null)).find(Boolean);
+    if (last) return last.price;
+    return typeof costOf === 'function' ? Math.round(costOf(sku) * 10000) / 10000 : 0;
+}
+function canSeePoPrice() { return can('cost.view') || can('po.create'); }
+function poTotal(po) { return po.lines.reduce((n, l) => n + (Number(l.price) || 0) * l.qty, 0); }
+
 function createPO(supplierId, lines, expectedOn, note) {
     const list = posRead(PO_KEY, []) || [];
     const d = isoDate(new Date()).replace(/-/g, '').slice(2);
     const po = { id: `PO-${d}-${pad2(list.filter(x => x.id.includes(d)).length + 1)}`, supplierId, expectedOn, note: note || '',
-        lines: lines.map(l => ({ sku: l.sku, qty: Number(l.qty), received: 0 })), status: 'ordered',
+        lines: lines.map(l => ({ sku: l.sku, qty: Number(l.qty), received: 0, price: l.price != null && l.price !== '' ? Number(l.price) : undefined })), status: 'ordered',
         createdBy: currentActorId(), createdAt: isoLocal(new Date()), receipts: [] };
     list.push(po);
     savePOs(list);

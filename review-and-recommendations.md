@@ -472,6 +472,31 @@ meet the current tax office (GDT) rules. That is not building accounting, just g
 | D15 | Existing data to import (products, recipes, customers, opening stock)?                  | Excel import templates                                               |
 | D16 | Costing method for stock value                                                          | Weighted average                                                     |
 
+### 13.1 Decisions taken for the demo (multi-business v2)
+
+These answers are now built into the static demo. They are still open to change with the client.
+
+| #   | Decision | What the demo does |
+| --- | -------- | ------------------ |
+| A1  | Scope of this version | Build mart, restaurant & café, and the central stock center now. Online shop, delivery and COD are **later**: code kept, `online` and `delivery` switched off for every branch, menus/tiles/pages hidden, switches locked and labelled "later". |
+| A2  | When is restaurant stock cut? (D5) | At **send to kitchen** (tables and counter pay-first). Sale lines are marked `deducted`, so payment never cuts twice. An open table at the nightly close shows no false shortage. |
+| A3  | Cancelling a dish after it was sent | Needs a manager's approval. Not cooked → ingredients go back to stock. Cooked → recorded as waste. |
+| A4  | Split bill | By items, or equally by N people. Each part is a separate sale paid at the till; the table closes when every part is paid. After the first part is paid the table is locked (no new dishes, no cancels). |
+| A5  | Daily close: item left empty | Stored as **not counted**. Stock is not changed and it is not treated as "no difference". Shown in the close, in the variance report and in the owner's Telegram message. |
+| A6  | Purchase price control | Each PO line has an **agreed unit price**, visible only with `cost.view` or `po.create`. A bill made from a PO is compared on quantity (billed vs received) and price (bill vs PO). Any difference is flagged; the bill cannot be paid until the owner, or a finance user who did not record it, approves it. |
+| A7  | Transfer cost (D16) | A transfer carries the **sender's weighted average cost** per branch at the moment it is sent. |
+| A8  | Transfer received with a difference | `sent → in transit → received` or `received with difference`. A reason is required for each differing line. The sender's stock does not change automatically; the sender confirms the variance, then the shortage is booked as *lost in transit* (or the overage as a correction). The driver's name is recorded. |
+| A9  | Stock requests to the central stock center | requested → approved (each line approved, reduced or rejected) → picking → in transit → received. Suggested quantity = max − on hand − already coming, rounded up to the pack. Buy-direct items (fresh produce) are excluded. Sending creates the transfer. The stock center can also push stock without a request. |
+| A10 | Selling or sending more than stock (D6) | Transfers and stock requests can **never exceed available stock** (warehouse available = on hand − already approved for other requests). Tills may still sell below zero and flag it. |
+| A11 | Who approves stock requests | `stock.request` for branch and restaurant managers; `stock.request.approve` for the warehouse manager only (company-wide, not tied to the user's branch). Warehouse staff can pick and send but not approve. |
+| A12 | Branch settings per item | `maxStock` (used for request suggestions) and `buyDirect` (bought locally, not requested from the warehouse). |
+
+**What a real backend must enforce** (the demo only checks in the browser): permissions and branch scope on every
+API call; stock deduction at send-to-kitchen in the same transaction as the kitchen ticket; the `deducted` flag at
+payment; split-bill totals and the table lock; bill flags computed on the server from the PO and the receipts, and
+payment refused until approved; the transfer cost taken from the server's average cost; available-stock checks for
+transfers and requests inside a transaction (two managers approving at once must not oversell the warehouse).
+
 ---
 
 ## 14. Notes on the prototypes themselves
@@ -484,8 +509,10 @@ meet the current tax office (GDT) rules. That is not building accounting, just g
   `8757c71`) with these screens added in the same style:
   - Restaurant: table map, table order with rounds and notes, kitchen display (kitchen and bar), waste, daily
     stock close, and the owner's daily variance report in dollars.
-  - Online: Telegram customer mini app, staff bot chat (accept from Telegram), online order queue, phone/Facebook
-    order entry, delivery board and rider cash (COD) settlement.
+  - Online (*later* — kept in the code but switched off in v2): Telegram customer mini app, staff bot chat, online
+    order queue, phone/Facebook order entry, delivery board and rider cash (COD) settlement.
+  - Central stock center (v2): stock requests from branches, approve/reduce/reject per line, picking list, sending
+    creates the transfer, receiving with differences, and stock-by-place reports.
   - Wholesale: customers with credit terms and limits, sales invoices with partial payments, and supplier bills
     with a three-way check against the purchase order.
   - Settings: business type and modes per branch (the menu changes with it), roles and permissions editor, and

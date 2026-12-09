@@ -63,12 +63,14 @@
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
                         <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">បានបញ្ជូនរួច</h3><p class="sm-card-sub text-slate-500">ស្ថានភាពពីផ្ទះបាយ · ⋮ ដើម្បីលុបម្ហូប</p></div>
                         <div id="rounds" class="px-5 py-3"></div>
+                        <div id="split" class="hidden px-5 py-4 border-t border-slate-100"></div>
                         <div class="px-5 py-4 border-t border-slate-100 space-y-3">
                             <div id="totals"></div>
                             <div class="grid grid-cols-2 gap-2.5">
                                 <button type="button" onclick="printBill()" class="h-12 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-receipt"></i> ចេញវិក្កយបត្រ</button>
                                 <button type="button" onclick="checkout()" class="h-12 rounded-xl bg-blue-800 hover:bg-blue-900 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-cash-register"></i> គិតលុយ</button>
                             </div>
+                            <button id="splitBtn" type="button" onclick="startSplit()" class="w-full h-11 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-divide"></i> បំបែកវិក្កយបត្រ</button>
                             <button type="button" onclick="cancelTab()" class="w-full h-10 rounded-xl text-slate-500 hover:text-rose-700 hover:bg-rose-50 sm-td-sub font-semibold">បិទតុដោយមិនគិតលុយ</button>
                         </div>
                     </section>
@@ -135,7 +137,7 @@
             }).join('')}</div>` : '<p class="sm-td-sub text-slate-400">ចុចម្ហូបនៅខាងឆ្វេង ដើម្បីបន្ថែម</p>';
             const n = pending.reduce((s, l) => s + l.qty, 0);
             const btn = document.getElementById('sendBtn');
-            btn.disabled = !n;
+            btn.disabled = !n || opsSplitLocked(TAB());
             document.getElementById('sendLabel').textContent = n ? `បញ្ជូនទៅផ្ទះបាយ · ${n} មុខ` : 'បញ្ជូនទៅផ្ទះបាយ';
         }
         function roundStatus(tab, r) {
@@ -161,16 +163,100 @@
                         ${l.note ? `<span class="block sm-td-sub text-slate-500">${escapeText(l.note)}</span>` : ''}
                         ${l.cancelled ? `<span class="block sm-td-sub text-rose-700">លុប · ${escapeText(l.cancelReason)}${l.wasted ? ' · គ្រឿងផ្សំខូច' : ''}</span>` : ''}</span>
                     <span class="sm-figure sm-td text-slate-700">${fmtUSD(l.price * l.qty)}</span>
-                    ${!l.cancelled && tab.status !== 'paid' && tab.status !== 'cancelled' ? `${opsDots(mid)}${opsMenu(mid, [opsMenuItem('fa-trash-can', 'លុបម្ហូបនេះ', `cancelLine(${ri}, ${li})`, true)])}` : '<span class="w-9"></span>'}
+                    ${!l.cancelled && tab.status !== 'paid' && tab.status !== 'cancelled' && !opsSplitLocked(tab) ? `${opsDots(mid)}${opsMenu(mid, [opsMenuItem('fa-trash-can', 'លុបម្ហូបនេះ', `cancelLine(${ri}, ${li})`, true)])}` : '<span class="w-9"></span>'}
                 </div>`; }).join('')}</div>`).join('') : '<p class="sm-td-sub text-slate-400 py-2">មិនទាន់បញ្ជូនម្ហូប</p>';
             const t2 = saleTotals(opsTabActiveLines(tab).map(l => ({ sku: l.sku, qty: l.qty, price: l.price })));
             const row = (a, b, strong) => `<div class="flex justify-between gap-3"><span class="${strong ? 'sm-value text-slate-900' : 'sm-td-sub text-slate-500'}">${a}</span><span class="sm-figure ${strong ? 'sm-value text-slate-900' : 'sm-td text-slate-700'}">${b}</span></div>`;
             document.getElementById('totals').innerHTML = row('សរុប (រួមអាករ)', fmtUSD(t2.gross), true) + row('ជាប្រាក់រៀល', fmtKHR(toKHR(t2.gross, fxRate())));
+            renderSplit(tab);
             const closed = tab.status === 'paid' || tab.status === 'cancelled';
             document.querySelectorAll('main button').forEach(b => { if (closed && !b.closest('#menu') && !b.closest('#cats')) b.disabled = true; });
         }
+        /* ===== បំបែកវិក្កយបត្រ៖ តាមមុខម្ហូប ឬស្មើៗគ្នា N នាក់ · ផ្នែកនីមួយៗបង់នៅផ្ទាំងគិតលុយ ===== */
+        let SPLIT_PICK = {};
+        function partLabel(items) { return items.map(l => `${+l.qty.toFixed(2)} × ${getProduct(l.sku).name}`).join(' · '); }
+        function renderSplit(tab) {
+            const box = document.getElementById('split');
+            const sp = tab.split;
+            const closed = tab.status === 'paid' || tab.status === 'cancelled';
+            document.getElementById('splitBtn').classList.toggle('hidden', !!sp || closed);
+            box.classList.toggle('hidden', !sp);
+            if (!sp) return;
+            const locked = opsSplitLocked(tab);
+            const left = opsSplitRemaining(tab);
+            const parts = sp.parts.map(pt => `<div class="flex items-center gap-3 py-2 border-b border-slate-100 last:border-0" data-part="${pt.no}">
+                <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 sm-td font-semibold flex items-center justify-center flex-shrink-0">${pt.no}</span>
+                <span class="flex-1 min-w-0"><span class="block sm-td text-slate-800 truncate">${escapeText(partLabel(pt.items))}</span>
+                    ${pt.saleId ? `<span class="block sm-td-sub text-slate-500">បានបង់ ${fmtTime(pt.paidAt)} · ${escapeText(pt.saleId)}</span>` : ''}</span>
+                <span class="sm-figure sm-td font-semibold text-slate-800">${fmtUSD(opsSplitPartTotal(pt))}</span>
+                ${pt.saleId ? opsChip('បានបង់', 'green') : `<button type="button" onclick="payPart(${pt.no})" class="h-9 px-3 rounded-lg bg-blue-800 hover:bg-blue-900 text-white sm-td-sub font-semibold">បង់</button>
+                    ${sp.mode === 'items' ? `<button type="button" onclick="removePart(${pt.no})" class="w-9 h-9 rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50" aria-label="ដកផ្នែក"><i class="fas fa-xmark"></i></button>` : ''}`}
+            </div>`).join('');
+            const picker = sp.mode === 'items' && left.length ? `<div class="mt-3 rounded-xl border border-slate-200">
+                <p class="px-3 pt-2.5 sm-td-sub text-slate-500">ជ្រើសម្ហូបសម្រាប់ផ្នែកទី ${sp.parts.length + 1}</p>
+                ${left.map(l => { const q = SPLIT_PICK[l.sku] || 0; return `<div class="px-3 py-2 flex items-center gap-2">
+                    <span class="flex-1 min-w-0 sm-td text-slate-800 truncate">${escapeText(getProduct(l.sku).name)} <span class="text-slate-400">· នៅសល់ ${l.qty}</span></span>
+                    <button type="button" onclick="pickStep('${l.sku}', -1)" class="w-9 h-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="ដក"><i class="fas fa-minus text-xs"></i></button>
+                    <span class="w-8 text-center sm-figure sm-td font-semibold">${q}</span>
+                    <button type="button" onclick="pickStep('${l.sku}', 1)" class="w-9 h-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="បន្ថែម"><i class="fas fa-plus text-xs"></i></button>
+                </div>`; }).join('')}
+                <div class="px-3 pb-3 pt-1 grid grid-cols-2 gap-2">
+                    <button type="button" onclick="pickAll()" class="h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td-sub font-semibold">យកទាំងអស់ដែលនៅសល់</button>
+                    <button id="addPartBtn" type="button" onclick="addPart()" class="h-10 rounded-lg bg-slate-800 hover:bg-slate-900 text-white sm-td-sub font-semibold">បង្កើតផ្នែក · ${fmtUSD(opsItemsTotal(Object.entries(SPLIT_PICK).filter(([, q]) => q > 0).map(([sku, qty]) => ({ sku, qty }))))}</button>
+                </div></div>` : '';
+            const paid = opsSplitPaidCount(tab);
+            box.innerHTML = `<div class="flex items-center justify-between gap-3 mb-2">
+                    <p class="sm-td font-semibold text-slate-700">បំបែកវិក្កយបត្រ · ${SPLIT_MODES[sp.mode]}${sp.mode === 'equal' ? ` ${sp.n} នាក់` : ''} <span class="font-normal text-slate-400">· បានបង់ ${paid}/${sp.parts.length}</span></p>
+                    ${locked ? '' : '<button type="button" onclick="clearSplit()" class="sm-td-sub text-slate-500 hover:text-rose-700 font-semibold">បោះបង់ការបំបែក</button>'}
+                </div>
+                ${parts || '<p class="sm-td-sub text-slate-400">មិនទាន់មានផ្នែក</p>'}${picker}
+                ${locked ? '<p class="sm-td-sub text-slate-500 mt-2">ផ្នែកខ្លះបានបង់ហើយ · មិនអាចបន្ថែម ឬលុបម្ហូបបានទៀតទេ</p>' : ''}`;
+        }
+        async function startSplit() {
+            const tab = TAB();
+            if (pending.length) return showToast('សូមបញ្ជូនជុំថ្មីជាមុន ឬដកចេញ', 'warning');
+            if (!opsTabActiveLines(tab).length) return showToast('មិនទាន់មានម្ហូបលើតុនេះ', 'warning');
+            const mode = await showOptionDialog({ title: 'បំបែកវិក្កយបត្រ', message: `សរុប ${fmtUSD(opsTabTotal(tab))} · ផ្នែកនីមួយៗបង់ដាច់ដោយឡែក`, options: [
+                { value: 'items', label: 'តាមមុខម្ហូប', desc: 'ម្នាក់ៗបង់ម្ហូបដែលខ្លួនញ៉ាំ', icon: 'fa-list-check' },
+                { value: 'equal', label: 'ស្មើៗគ្នា', desc: 'ចែកសរុបស្មើៗគ្នាតាមចំនួនមនុស្ស', icon: 'fa-users' }] });
+            if (!mode) return;
+            let n = 0;
+            if (mode === 'equal') {
+                const g = Math.max(2, Math.min(6, tab.guests || 2));
+                const opts = [2, 3, 4, 5, 6].map(k => ({ value: String(k), label: `${k} នាក់`, desc: `ម្នាក់ ${fmtUSD(opsTabTotal(tab) / k)}${k === g ? ' · ចំនួនភ្ញៀវលើតុ' : ''}`, icon: 'fa-user-group' }));
+                n = Number(await showOptionDialog({ title: 'ចែកស្មើៗគ្នា', message: 'ចែកឲ្យប៉ុន្មាននាក់?', options: opts }));
+                if (!n) return;
+            }
+            SPLIT_PICK = {};
+            opsSplitStart(TAB_ID, mode, n);
+            renderTab();
+        }
+        function pickStep(sku, d) {
+            const left = (opsSplitRemaining(TAB()).find(l => l.sku === sku) || { qty: 0 }).qty;
+            SPLIT_PICK[sku] = Math.max(0, Math.min(left, (SPLIT_PICK[sku] || 0) + d));
+            renderTab();
+        }
+        function pickAll() { opsSplitRemaining(TAB()).forEach(l => { SPLIT_PICK[l.sku] = l.qty; }); renderTab(); }
+        function addPart() {
+            const items = Object.entries(SPLIT_PICK).filter(([, q]) => q > 0).map(([sku, qty]) => ({ sku, qty }));
+            if (!items.length) return showToast('សូមជ្រើសម្ហូបយ៉ាងហោចណាស់មួយ', 'warning');
+            opsSplitAddPart(TAB_ID, items);
+            SPLIT_PICK = {};
+            renderTab();
+        }
+        function removePart(no) { opsSplitRemovePart(TAB_ID, no); renderTab(); }
+        function clearSplit() { opsSplitClear(TAB_ID); SPLIT_PICK = {}; renderTab(); }
+        function payPart(no) {
+            const tab = TAB();
+            const pt = tab.split.parts.find(x => x.no === no);
+            if (!pt || pt.saleId) return;
+            opsCheckout({ type: 'tab', id: tab.id, part: no }, pt.items, `../tables/table-order.html?tab=${tab.id}`);
+            location.href = '../terminal/pos-terminal.html';
+        }
+
         function sendRound() {
             if (!pending.length) return;
+            if (opsSplitLocked(TAB())) return showToast('ផ្នែកខ្លះបានបង់ហើយ · បើកតុថ្មីសម្រាប់ការកម្មង់បន្ថែម', 'warning');
             const tab = opsSendRound(TAB_ID, pending);
             if (!tab) return;
             const n = pending.reduce((s, l) => s + l.qty, 0);
@@ -216,6 +302,7 @@
         function checkout() {
             const tab = TAB();
             if (pending.length) return showToast('សូមបញ្ជូនជុំថ្មីជាមុន ឬដកចេញ', 'warning');
+            if (tab.split) return showToast('វិក្កយបត្រនេះបានបំបែក · សូមបង់តាមផ្នែកនីមួយៗ', 'warning');
             const items = opsTabCartItems(tab);
             if (!items.length) return showToast('មិនទាន់មានម្ហូបលើតុនេះ', 'warning');
             opsCheckout({ type: 'tab', id: tab.id }, items, `../tables/table-order.html?tab=${tab.id}`);

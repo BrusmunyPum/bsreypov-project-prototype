@@ -69,6 +69,7 @@
     <script src="../../shared/scripts/ui-components.js"></script>
     <script src="../../shared/scripts/data.js"></script>
     <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/admin-data.js"></script>
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
@@ -85,7 +86,7 @@
             supId = id;
             const s = supplierById(id);
             const onOrder = onOrderBySku();
-            lines = lowStockForSupplier(s).map(p => ({ sku: p.sku, qty: suggestOrderQty(p, LV, onOrder).qty }));
+            lines = lowStockForSupplier(s).map(p => ({ sku: p.sku, qty: suggestOrderQty(p, LV, onOrder).qty, price: poDefaultPrice(p.sku, id) }));
             days = Number(s.leadDays) || 1;
             renderAll();
         }
@@ -116,11 +117,12 @@
 
         function addLine(sku) {
             const p = getProduct(sku);
-            lines.push({ sku, qty: suggestOrderQty(p, LV, onOrderBySku()).qty });
+            lines.push({ sku, qty: suggestOrderQty(p, LV, onOrderBySku()).qty, price: poDefaultPrice(sku, supId) });
             document.getElementById('search').value = '';
             renderResults(); renderAll();
         }
         function setQty(i, v) { lines[i].qty = Math.max(0, parseInt(v, 10) || 0); renderPackHint(i); renderSummary(); }
+        function setPrice(i, v) { const n = Number(String(v).replace(/[^0-9.]/g, '')); lines[i].price = isNaN(n) ? 0 : n; renderSummary(); }
         function addPack(i) { const pk = packOf(getProduct(lines[i].sku)); lines[i].qty += pk ? pk.qty : 1; renderLines(); renderSummary(); }
         // ចំនួនជាកេស នៅក្រោមប្រអប់វាយ (មិនគូរជួរឡើងវិញ ដើម្បីកុំឱ្យបាត់ការវាយ)
         function packHint(l) { const p = getProduct(l.sku); const t = packText(p, l.qty); return t ? `= ${t}` : ''; }
@@ -137,6 +139,7 @@
                         <span class="flex items-center gap-1.5">
                             ${packOf(p) ? `<button type="button" onclick="addPack(${i})" class="sm-badge h-11 px-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold whitespace-nowrap">+1 ${packOf(p).unit}</button>` : ''}
                             <input type="text" inputmode="numeric" value="${l.qty}" oninput="setQty(${i}, this.value)" aria-label="ចំនួនបញ្ជាទិញ" class="f-input text-right sm-figure" style="height:44px;width:96px">
+                            ${canSeePoPrice() ? `<span class="relative"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 sm-td-sub text-slate-400">$</span><input type="text" inputmode="decimal" value="${l.price != null ? l.price : ''}" oninput="setPrice(${i}, this.value)" aria-label="ថ្លៃឯកតាព្រមព្រៀង" title="ថ្លៃឯកតាព្រមព្រៀង / ${p.unit}" class="f-input text-right sm-figure" style="height:44px;width:96px;padding-left:22px" data-price="${i}"></span>` : ''}
                         </span>
                         <span id="packHint${i}" class="sm-td-sub text-slate-500 sm-figure">${packHint(l)}</span>
                     </span>
@@ -153,7 +156,8 @@
                 class="sm-badge h-10 px-3.5 rounded-xl border transition ${days === d ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${d === 0 ? 'ថ្ងៃនេះ' : d === 1 ? 'ថ្ងៃស្អែក' : `${d} ថ្ងៃ`}</button>`).join('');
             const row = (l, v) => `<div class="flex justify-between gap-3"><span class="sm-td-sub text-slate-500">${l}</span><span class="sm-td font-semibold text-slate-800 text-right">${v}</span></div>`;
             document.getElementById('summary').innerHTML = row('ត្រូវមកដល់', `<span class="sm-figure">${fmtDate(expected())}</span>`)
-                + row('ទំនិញ', `<span class="sm-figure">${lines.length} មុខ · ${lines.reduce((n, l) => n + l.qty, 0)}</span>`);
+                + row('ទំនិញ', `<span class="sm-figure">${lines.length} មុខ · ${lines.reduce((n, l) => n + l.qty, 0)}</span>`)
+                + (canSeePoPrice() ? row('សរុបតាមតម្លៃព្រមព្រៀង', `<span class="sm-figure">${fmtUSD(lines.reduce((n, l) => n + (Number(l.price) || 0) * l.qty, 0))}</span>`) : '');
         }
 
         function renderAll() { renderSups(); renderLines(); renderSummary(); }

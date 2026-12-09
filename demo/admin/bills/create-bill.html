@@ -70,7 +70,8 @@
 
         const PO = new URLSearchParams(location.search).get('po') ? poById(new URLSearchParams(location.search).get('po')) : null;
         let supId = PO ? PO.supplierId : '';
-        let lines = PO ? PO.lines.filter(l => l.received > 0).map(l => ({ sku: l.sku, qty: l.received, cost: Math.round(costOf(l.sku) * 10000) / 10000 })) : [];
+        // ពីការបញ្ជាទិញ៖ ចំនួន = ចំនួនទទួល · ថ្លៃ = តម្លៃព្រមព្រៀង (បើមាន) · កែតាមវិក្កយបត្រពិត ហើយប្រព័ន្ធធៀប
+        let lines = PO ? PO.lines.filter(l => l.received > 0).map(l => ({ sku: l.sku, qty: l.received, cost: l.price != null ? l.price : Math.round(costOf(l.sku) * 10000) / 10000 })) : [];
         const total = () => lines.reduce((n, l) => n + l.qty * l.cost, 0);
         function renderSup() {
             const s = supplierById(supId);
@@ -103,11 +104,16 @@
             lines.forEach((l, i) => { const el = document.getElementById(`lt-${i}`); if (el) el.textContent = fmtUSD(l.qty * l.cost); });
             document.getElementById('total').innerHTML = `សរុប <span class="sm-figure">${fmtUSD(total())}</span>`;
             if (!PO) { document.getElementById('match').innerHTML = ''; return; }
-            const rows = PO.lines.map(pl => { const b = (lines.find(l => l.sku === pl.sku) || { qty: 0 }).qty; return { p: getProduct(pl.sku), ordered: pl.qty, received: pl.received || 0, billed: b }; });
-            const bad = rows.filter(r => r.billed > r.received);
-            document.getElementById('match').innerHTML = `<div class="rounded-xl border ${bad.length ? 'border-amber-200 bg-amber-50' : 'border-slate-200'} p-3"><p class="sm-td font-semibold ${bad.length ? 'text-amber-900' : 'text-slate-700'} mb-2">ផ្ទៀងបីផ្លូវ · បញ្ជាទិញ · ទទួល · វិក្កយបត្រ</p>
-                ${rows.map(r => `<p class="sm-td-sub flex justify-between gap-2 ${r.billed > r.received ? 'text-amber-800 font-semibold' : 'text-slate-600'}"><span class="truncate">${escapeText(r.p.name)}</span><span class="sm-figure whitespace-nowrap">${r.ordered} · ${r.received} · ${r.billed}</span></p>`).join('')}
-                ${bad.length ? '<p class="sm-td-sub text-amber-800 mt-2">វិក្កយបត្រគិតច្រើនជាងទំនិញដែលបានទទួល · ពិនិត្យមុនបង់</p>' : ''}</div>`;
+            const flags = opsBillFlags({ poId: PO.id, lines });
+            const flagOf = (sku, kind) => flags.some(f => f.sku === sku && f.kind === kind);
+            const rows = PO.lines.map(pl => { const bl = lines.find(l => l.sku === pl.sku) || { qty: 0, cost: null }; return { sku: pl.sku, p: getProduct(pl.sku), ordered: pl.qty, received: pl.received || 0, billed: bl.qty, poPrice: pl.price, billPrice: bl.cost }; });
+            const warn = 'text-amber-800 font-semibold';
+            document.getElementById('match').innerHTML = `<div id="matchBox" data-flags="${flags.length}" class="rounded-xl border ${flags.length ? 'border-amber-200 bg-amber-50' : 'border-slate-200'} p-3"><p class="sm-td font-semibold ${flags.length ? 'text-amber-900' : 'text-slate-700'} mb-2">ផ្ទៀងបីផ្លូវ · បញ្ជាទិញ · ទទួល · វិក្កយបត្រ</p>
+                <div class="grid grid-cols-[1fr_auto_auto] gap-x-3 gap-y-1 sm-td-sub"><span class="text-slate-400">ទំនិញ</span><span class="text-slate-400 text-right">បញ្ជា·ទទួល·គិត</span><span class="text-slate-400 text-right">តម្លៃ PO → វិក្កយបត្រ</span>
+                ${rows.map(r => `<span class="truncate ${flags.some(f => f.sku === r.sku) ? warn : 'text-slate-600'}">${escapeText(r.p.name)}</span>
+                    <span class="sm-figure text-right whitespace-nowrap ${flagOf(r.sku, 'qty') ? warn : 'text-slate-600'}">${r.ordered} · ${r.received} · ${r.billed}</span>
+                    <span class="sm-figure text-right whitespace-nowrap ${flagOf(r.sku, 'price') ? warn : 'text-slate-600'}">${r.poPrice != null ? fmtUSD(r.poPrice) : '—'} → ${r.billPrice != null ? fmtUSD(r.billPrice) : '—'}</span>`).join('')}</div>
+                ${flags.length ? `<p class="sm-td-sub text-amber-800 mt-2">${[...new Set(flags.map(f => BILL_FLAG[f.kind]))].join(' · ')} · វិក្កយបត្រនឹងត្រូវហិរញ្ញវត្ថុ ឬម្ចាស់ហាងអនុម័តមុនបង់</p>` : '<p class="sm-td-sub text-slate-500 mt-2">ត្រូវគ្នានឹងការបញ្ជាទិញ</p>'}</div>`;
         }
         function save() {
             const date = document.getElementById('date').value, due = document.getElementById('due').value, inv = document.getElementById('supInv').value.trim();

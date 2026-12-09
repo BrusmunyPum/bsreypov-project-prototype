@@ -3164,6 +3164,8 @@ const TRANSFER_DIFF_REASONS = ['បាត់តាមផ្លូវ', 'ខូ�
 function transferReceived(t) { return t.status === 'received' || t.status === 'received_diff'; }
 /* ថ្លៃដើមពេលផ្ញើ = ថ្លៃដើមមធ្យមរបស់សាខាផ្ញើ (ផ្ទេរតាមថ្លៃដើម គ្មានប្រាក់ចំណេញ)
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាថ្លៃដើមមធ្យមតាមសាខា ហើយសាខាទទួលបញ្ចូលក្នុងមធ្យមរបស់ខ្លួន */
+/* ថ្លៃដើមមធ្យមរបស់សាខាផ្ញើ (costOf ក្នុង admin-data.js · ទំព័រដែលផ្ញើត្រូវផ្ទុកវា)
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាថ្លៃដើមមធ្យមពេលផ្ញើ មិនទុកចិត្តតម្លៃពីកម្មវិធីរុករក */
 function transferUnitCost(sku) {
     if (typeof costOf === 'function') return costOf(sku);
     return Number((getProduct(sku) || {}).cost) || 0;
@@ -3605,7 +3607,7 @@ function receiptHtml(sale, options) {
             <div style="margin-bottom:6px;">
                 <div>${p.name}</div>
                 <div style="display:flex;justify-content:space-between;gap:8px;color:#545454;">
-                    <span>${l.qty} ${p.unit} × ${fmtUSD(linePrice(l))}${back ? ` · ប្រគល់វិញ ${back}` : ''}</span>
+                    <span>${+Number(l.qty).toFixed(2)} ${p.unit} × ${fmtUSD(linePrice(l))}${back ? ` · ប្រគល់វិញ ${back}` : ''}</span>
                     <span>${fmtUSD(lineTotal(l))}</span>
                 </div>
                 ${off ? `<div style="color:#545454;">${l.codes && l.codes.length ? 'ស្លាកបញ្ចុះតម្លៃ' : 'បញ្ចុះតម្លៃ'} · តម្លៃដើម ${fmtUSD(lineListPrice(l))}</div>` : ''}
