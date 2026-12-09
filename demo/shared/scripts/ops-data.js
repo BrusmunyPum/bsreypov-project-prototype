@@ -134,11 +134,12 @@ const KITCHEN_STATIONS = {
     kitchen: { label: 'ផ្ទះបាយ', icon: 'fa-fire-burner' },
     bar: { label: 'បារភេសជ្ជៈ', icon: 'fa-mug-hot' }
 };
+/* ស្ថានីយ៖ កំណត់ក្នុងកាតាឡុកភោជនីយដ្ឋាន (p.station) · គ្មាន = ម្ហូប → ផ្ទះបាយ · កាហ្វេ តែ ភេសជ្ជៈដប → បារ */
+const STATION_BY_CATEGORY = { food: 'kitchen', coffee: 'bar', tea: 'bar', bottle: 'bar' };
 function stationOf(p) {
     if (!p) return '';
-    if (p.category === 'food') return 'kitchen';
-    if (['coffee', 'tea'].includes(p.category)) return 'bar';
-    return '';
+    if (p.station !== undefined) return p.station || '';
+    return STATION_BY_CATEGORY[p.category] || '';
 }
 
 /* ចំណាំម្ហូប (មិនប្តូរតម្លៃ ឬរូបមន្តក្នុងគំរូនេះ · ប្រព័ន្ធពិតអាចបន្ថែមតម្លៃ និងគ្រឿងផ្សំ) */

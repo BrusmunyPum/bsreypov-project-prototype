@@ -124,6 +124,7 @@
         /* ===== កាតាឡុកអាជីវកម្ម ===== */
         function renderBiz(bizId) {
             const biz = businessById(bizId);
+            RESTO = biz.type === 'restaurant';
             const cat = bizCatalog(bizId);
             const cats = categoriesFor(bizId);
             const inCat = companyItems().filter(it => cat.items[it.sku] && match(it));
@@ -131,6 +132,7 @@
             document.getElementById('toolbar').innerHTML = `<div class="flex flex-wrap items-center gap-2">
                 <span class="sm-td text-slate-600"><i class="fas ${(BUSINESS_TYPES[biz.type] || {}).icon || 'fa-store'} mr-1 text-slate-400"></i>${escapeText(bizType(biz))} · ${businessBranches(bizId).length} សាខា · ${Object.keys(cat.items).length} មុខ</span>
                 <span class="flex-1"></span>
+                ${businessBranches(bizId).length > 1 ? btn('<i class="fas fa-table-cells mr-1"></i> តារាងសាខា × ទំនិញ', `location.href='../../admin/products/assortment.html?biz=${bizId}'`) : ''}
                 ${btn('<i class="fas fa-file-arrow-down mr-1"></i> គំរូ CSV កាតាឡុក', `downloadCatalogTemplate('${bizId}')`)}
                 ${btn('<i class="fas fa-file-import mr-1"></i> នាំចូល CSV កាតាឡុក', `importCatalog('${bizId}')`)}</div>`;
             const price = (sku, e) => companyItem(sku).kind === 'ingredient' ? '<span class="sm-td-sub text-slate-400">មិនលក់</span>'
@@ -138,18 +140,28 @@
             const catSel = (sku, e) => companyItem(sku).kind === 'ingredient' ? '<span class="sm-td-sub text-slate-500">គ្រឿងផ្សំ</span>'
                 : `<select onchange="setBiz('${bizId}', '${sku}', { category: this.value }, 'ប្តូរប្រភេទ')" class="f-input" style="height:36px;min-width:130px">${cats.filter(c => c.id !== 'ingredient').map(c => `<option value="${c.id}" ${c.id === e.category ? 'selected' : ''}>${escapeText(c.label)}</option>`).join('')}</select>`;
             document.getElementById('table').innerHTML = `<table class="w-full min-w-[900px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
-                ${th('ទំនិញក្រុមហ៊ុន')}${th('ឈ្មោះបង្ហាញក្នុងអាជីវកម្មនេះ')}${th('ប្រភេទ')}${th('តម្លៃលក់', 1)}${th('ឯកតាលក់')}${th('លក់')}${th('')}</tr></thead>
+                ${th('ទំនិញក្រុមហ៊ុន')}${th('ឈ្មោះបង្ហាញក្នុងអាជីវកម្មនេះ')}${th('ប្រភេទ')}${th('តម្លៃលក់', 1)}${th('ឯកតាលក់')}${RESTO ? th('ស្ថានីយ') : ''}${th('សាខា')}${th('លក់')}${th('')}</tr></thead>
                 <tbody class="divide-y divide-slate-100">${inCat.map(it => { const e = cat.items[it.sku]; return `<tr class="sm-td ${e.active === false ? 'bg-slate-50/60' : ''}">
                     <td class="py-2 px-3"><span class="block font-medium text-slate-800">${escapeText(it.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(it.sku)} · ${KIND[it.kind]}</span></td>
                     <td class="py-2 px-3"><input type="text" value="${escapeText(e.name || '')}" placeholder="${escapeText(it.name)}" onchange="setBiz('${bizId}', '${it.sku}', { name: this.value.trim() || undefined }, 'ប្តូរឈ្មោះបង្ហាញ')" class="f-input" style="height:36px;min-width:180px"></td>
                     <td class="py-2 px-3">${catSel(it.sku, e)}</td>
                     <td class="py-2 px-3 text-right">${price(it.sku, e)}</td>
                     <td class="py-2 px-3 sm-td-sub text-slate-500">${e.sellUnit ? `${escapeText(e.sellUnit)} = ${e.sellQty} ${escapeText(it.unit)}` : escapeText(it.unit || '')}${it.packQty > 1 && it.kind === 'goods' ? `<button type="button" onclick="toggleSellUnit('${bizId}', '${it.sku}')" class="block text-blue-700 font-semibold">${e.sellUnit ? 'លក់ជាឯកតា' : `លក់ជា${escapeText(it.packUnit || 'កេស')}`}</button>` : ''}</td>
+                    ${RESTO ? `<td class="py-2 px-3">${stationSel(bizId, it, e)}</td>` : ''}
+                    <td class="py-2 px-3 sm-td-sub text-slate-600">${Array.isArray(e.branches) ? `<span class="text-amber-700 font-semibold">${e.branches.length ? e.branches.map(branchName).map(escapeText).join(', ') : 'មិនទាន់ជ្រើស'}</span>` : 'គ្រប់សាខា'}</td>
                     <td class="py-2 px-3">${btn(e.active === false ? 'បើកលក់' : 'កំពុងលក់', `setBiz('${bizId}', '${it.sku}', { active: ${e.active === false} }, '${e.active === false ? 'បើកលក់' : 'ផ្អាកលក់'}')`, e.active === false ? '' : 'primary')}</td>
                     <td class="py-2 px-3 text-right">${btn('ដកចេញ', `removeFromBiz('${bizId}', '${it.sku}')`, 'danger')}</td></tr>`; }).join('')}</tbody></table>
                 ${outCat.length ? `<div class="border-t border-slate-100 px-4 py-3"><p class="sm-td font-semibold text-slate-700 mb-2">ទំនិញក្រុមហ៊ុនដែលមិនទាន់មានក្នុងអាជីវកម្មនេះ <span class="font-normal text-slate-400">${outCat.length}</span></p>
                     <div class="flex flex-wrap gap-2">${outCat.slice(0, 40).map(it => `<button type="button" onclick="addToBiz('${bizId}', '${it.sku}')" class="sm-badge h-8 px-3 rounded-lg border border-dashed border-slate-300 hover:border-blue-500 hover:text-blue-700 text-slate-600"><i class="fas fa-plus mr-1 text-[10px]"></i>${escapeText(it.name)}</button>`).join('')}</div></div>` : ''}`;
             document.getElementById('note').innerHTML = '<i class="fas fa-circle-info mr-1 text-slate-400"></i>តម្លៃនេះអនុវត្តគ្រប់សាខានៃអាជីវកម្ម · សាខាអាចបិទ ឬកែតម្លៃ ±10% (សិទ្ធិ price.override) · ការប្តូរតម្លៃមិនប៉ះវិក្កយបត្រចាស់';
+        }
+        let RESTO = false;
+        /* ស្ថានីយ (ភោជនីយដ្ឋាន)៖ ម្ហូប → ផ្ទះបាយ · ភេសជ្ជៈ → បារ · គ្មាន = មិនផ្ញើសំបុត្រ (ឧ. នំរួចស្រេច) */
+        function stationSel(bizId, it, e) {
+            if (it.kind === 'ingredient') return '';
+            const cur = e.station !== undefined ? (e.station || '') : (STATION_BY_CATEGORY[e.category] || '');
+            const opts = [['kitchen', 'ផ្ទះបាយ'], ['bar', 'បារ'], ['', 'គ្មាន']];
+            return `<select data-station="${it.sku}" onchange="setBiz('${bizId}', '${it.sku}', { station: this.value }, 'ប្តូរស្ថានីយ')" class="f-input" style="height:36px;min-width:100px">${opts.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
         }
         function setBiz(bizId, sku, patch, label) {
             updateBizItem(bizId, sku, patch);
@@ -175,8 +187,18 @@
                 validate: x => Number(x.price) > 0 ? '' : 'សូមបញ្ចូលតម្លៃលក់' });
             if (!v) return;
             const n = Math.round(Number(v.price) * 100) / 100;
-            setBiz(bizId, sku, { price: n, seedPrice: n, category: (cats.find(c => c.id === it.category) || cats[0] || {}).id || '', name: v.name.trim() || undefined, removed: false, active: true }, 'បន្ថែមក្នុងកាតាឡុក');
+            // គ្រប់សាខា ឬជ្រើសសាខា (ទំនិញក្នុងស្រុក = បើកតែសាខាមួយ)
+            let branches;
+            if (businessBranches(bizId).length > 1) {
+                const where = await showOptionDialog({ title: 'លក់នៅសាខាណា?', message: escapeText(it.name), options: [
+                    { value: 'all', label: 'គ្រប់សាខា', desc: `${businessBranches(bizId).length} សាខានៃ ${escapeText(businessName(bizId))}`, icon: 'fa-store' },
+                    { value: 'pick', label: 'ជ្រើសសាខា', desc: 'ឧ. ទំនិញក្នុងស្រុករបស់សាខាតែមួយ · ជ្រើសក្នុងតារាងសាខា × ទំនិញ', icon: 'fa-location-dot' }] });
+                if (!where) return;
+                if (where === 'pick') branches = [];
+            }
+            setBiz(bizId, sku, { price: n, seedPrice: n, category: (cats.find(c => c.id === it.category) || cats[0] || {}).id || '', name: v.name.trim() || undefined, removed: false, active: true, branches }, 'បន្ថែមក្នុងកាតាឡុក');
             showToast(`បានបន្ថែម ${it.name}`);
+            if (branches) location.href = `../../admin/products/assortment.html?biz=${bizId}&sku=${sku}`;
         }
         async function removeFromBiz(bizId, sku) {
             const it = companyItem(sku);
@@ -199,7 +221,7 @@
                     <td class="py-2 px-3"><span class="block font-medium text-slate-800">${escapeText(p.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(p.sku)}${p.bizActive ? '' : ' · អាជីវកម្មបានផ្អាក'}</span></td>
                     <td class="py-2 px-3 text-right sm-figure text-slate-600">${p.ingredient ? '—' : fmtUSD(p.bizPrice)}</td>
                     <td class="py-2 px-3 text-right">${p.ingredient || p.kind === 'service' ? '—' : `<input type="text" inputmode="decimal" value="${p.priceOverride ? p.price.toFixed(2) : ''}" placeholder="${p.bizPrice.toFixed(2)}" onchange="setBranchPrice('${p.sku}', this.value)" class="f-input text-right sm-figure ${p.priceOverride ? 'border-blue-500' : ''}" style="height:36px;width:90px">`}</td>
-                    <td class="py-2 px-3">${btn(p.branchActive ? 'លក់' : 'មិនលក់', `setBranch('${p.sku}', { active: ${p.branchActive ? 'false' : 'null'} }, '${p.branchActive ? 'បិទនៅសាខា' : 'បើកនៅសាខា'}')`, p.branchActive ? 'primary' : '')}</td>
+                    <td class="py-2 px-3">${btn(p.branchActive ? 'លក់' : 'មិនលក់', `setBranch('${p.sku}', { active: ${p.branchActive === p.branchDefaultOn ? !p.branchActive : 'null'} }, '${p.branchActive ? 'បិទនៅសាខា' : 'បើកនៅសាខា'}')`, p.branchActive ? 'primary' : '')}${p.localTo ? '<span class="block sm-td-sub text-amber-700">ទំនិញក្នុងស្រុក</span>' : ''}</td>
                     <td class="py-2 px-3">${p.ingredient ? '' : btn(p.soldOut ? 'អស់' : '—', `setBranch('${p.sku}', { soldOut: ${p.soldOut ? 'null' : 'true'} }, '${p.soldOut ? 'លែងអស់' : 'សម្គាល់អស់'}')`, p.soldOut ? 'danger' : '')}</td>
                     <td class="py-2 px-3 text-right">${num(p.sku, 'minStock', p.minStock)}</td>
                     <td class="py-2 px-3 text-right">${num(p.sku, 'maxStock', p.maxStock)}</td>
@@ -240,8 +262,8 @@
         }
         function downloadCatalogTemplate(bizId) {
             const cat = bizCatalog(bizId);
-            const rows = [['sku', 'តម្លៃលក់', 'ប្រភេទ', 'ឈ្មោះបង្ហាញ', 'លក់ (1/0)']];
-            companyItems().filter(it => cat.items[it.sku] && it.kind !== 'service').forEach(it => { const e = cat.items[it.sku]; rows.push([it.sku, e.price, e.category, e.name || '', e.active === false ? 0 : 1]); });
+            const rows = [['sku', 'តម្លៃលក់', 'ប្រភេទ', 'ឈ្មោះបង្ហាញ', 'លក់ (1/0)', 'សាខា (ទទេ = គ្រប់សាខា · ឧ. BR-03)', 'ស្ថានីយ (kitchen/bar)']];
+            companyItems().filter(it => cat.items[it.sku] && it.kind !== 'service').forEach(it => { const e = cat.items[it.sku]; rows.push([it.sku, e.price, e.category, e.name || '', e.active === false ? 0 : 1, Array.isArray(e.branches) ? e.branches.join(' ') : '', e.station || '']); });
             download(`catalog-${bizId}.csv`, rows);
         }
         function importCatalog(bizId) {
@@ -251,21 +273,25 @@
             inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => applyCatalogCsv(bizId, String(rd.result)); rd.readAsText(f, 'utf-8'); };
             inp.click();
         }
-        /* ជួរ៖ sku, តម្លៃលក់, ប្រភេទ, ឈ្មោះបង្ហាញ, លក់ (1/0) · ជួរចំណងជើងរំលង · sku ត្រូវមានក្នុងបញ្ជីក្រុមហ៊ុន */
+        /* ជួរ៖ sku, តម្លៃលក់, ប្រភេទ, ឈ្មោះបង្ហាញ, លក់ (1/0), សាខា, ស្ថានីយ · ជួរចំណងជើងរំលង · sku ត្រូវមានក្នុងបញ្ជីក្រុមហ៊ុន */
         async function applyCatalogCsv(bizId, text) {
             const v = { text };
             const table = parseDelimited(v.text);
             const cats = categoriesFor(bizId).map(c => c.id);
             const ok = [], bad = [];
             table.forEach((r, i) => {
-                const [sku, price, category, name, active] = r.map(x => String(x || '').trim());
+                const [sku, price, category, name, active, brs, station] = r.map(x => String(x || '').trim());
+                const brIds = brs ? brs.split(/[\s;|]+/).filter(Boolean) : null;
+                const known = businessBranches(bizId).map(b => b.id);
+                if (brIds && brIds.some(id => !known.includes(id))) return bad.push(`ជួរ ${i + 1}៖ សាខាមិនមែនរបស់អាជីវកម្មនេះ (${brs})`);
+                if (station && !['kitchen', 'bar'].includes(station)) return bad.push(`ជួរ ${i + 1}៖ ស្ថានីយត្រូវជា kitchen ឬ bar`);
                 if (!sku || sku === 'sku') return;
                 const it = companyItem(sku);
                 const n = Number(String(price).replace(/[$,\s]/g, ''));
                 if (!it) return bad.push(`ជួរ ${i + 1}៖ រកមិនឃើញ ${sku} ក្នុងបញ្ជីក្រុមហ៊ុន`);
                 if (it.kind !== 'ingredient' && !(n > 0)) return bad.push(`ជួរ ${i + 1}៖ តម្លៃមិនត្រឹមត្រូវ`);
                 if (category && it.kind !== 'ingredient' && !cats.includes(category)) return bad.push(`ជួរ ${i + 1}៖ រកមិនឃើញប្រភេទ «${category}»`);
-                ok.push({ sku, patch: Object.assign({ price: it.kind === 'ingredient' ? 0 : Math.round(n * 100) / 100, removed: false, active: active !== '0' }, category ? { category } : {}, name ? { name } : {}) });
+                ok.push({ sku, patch: Object.assign({ price: it.kind === 'ingredient' ? 0 : Math.round(n * 100) / 100, removed: false, active: active !== '0', branches: brIds || undefined }, category ? { category } : {}, name ? { name } : {}, station ? { station } : {}) });
             });
             const go = await showCustomConfirm({ title: 'លទ្ធផលពិនិត្យ', message: `ត្រឹមត្រូវ ${ok.length} ជួរ${bad.length ? ` · ខុស ${bad.length}<br><span class="text-rose-600">${bad.slice(0, 5).map(escapeText).join('<br>')}</span>` : ''}`, confirmText: ok.length ? `នាំចូល ${ok.length}` : 'យល់ព្រម', hideCancel: !ok.length });
             if (!go || !ok.length) return;

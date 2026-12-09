@@ -375,10 +375,15 @@ function startChecklist() {
         { done: shopSetup(ACTIVE_SHOP_ID).done, icon: 'fa-store', title: 'ព័ត៌មានហាង', note: 'ឈ្មោះ ឡូហ្គោ គណនី KHQR និងម៉ោងបើក', href: '../setup/setup.html', action: 'រៀបចំហាង' },
         { done: PRODUCTS.length > 0, icon: 'fa-tags', title: 'បន្ថែមទំនិញ', note: 'ទំនិញ តម្លៃ និងលេខកូដ · ប្រើរួមគ្រប់សាខា', href: '../products/create-product.html', action: 'បន្ថែមទំនិញ' },
         { done: stockTracked(), icon: 'fa-boxes-stacked', title: 'ទទួលស្តុក', note: `ចំនួនទំនិញក្នុង${shopBranches().length > 1 ? ` ${branchName(ACTIVE_BRANCH_ID)}` : 'ហាង'}`, href: '../../manager/stock/create-stock-in.html', action: 'ទទួលស្តុក' },
+    ].concat(typeof featureOn === 'function' && !featureOn('till') ? [
+        // សាខាគ្មានបញ្ជរ (ឃ្លាំងកណ្តាល)៖ គ្មានអ្នកគិតលុយ កុំព្យូទ័របញ្ជរ ឬការលក់ · ជំហានជាបុគ្គលិកឃ្លាំង និងការផ្ទេរដំបូង
+        { done: BRANCH_STAFF.some(p => p.active && p.role !== 'admin'), icon: 'fa-user-plus', title: 'បន្ថែមបុគ្គលិកឃ្លាំង', note: 'អ្នកគ្រប់គ្រងឃ្លាំង (អនុម័តសំណើ) និងបុគ្គលិក (រៀបចំ និងផ្ញើ)', href: '../staff/staff.html', action: 'បន្ថែមបុគ្គលិក' },
+        { done: (posRead(TRANSFERS_KEY, []) || []).some(t => t.from === ACTIVE_BRANCH_ID), icon: 'fa-truck-fast', title: 'ផ្ញើស្តុកលើកដំបូង', note: 'អនុម័តសំណើស្តុកពីសាខា ឬផ្ញើទៅសាខាដោយគ្មានសំណើ', href: '../../manager/warehouse/requests.html', action: 'មើលសំណើស្តុក' }
+    ] : [
         { done: CASHIERS.length > 0, icon: 'fa-user-plus', title: 'បន្ថែមអ្នកគិតលុយ', note: 'ម្នាក់មានលេខកូដ PIN ផ្ទាល់ខ្លួន', href: '../staff/staff.html', action: 'បន្ថែមបុគ្គលិក' },
         { done: dev, icon: 'fa-cash-register', title: 'ចុះឈ្មោះកុំព្យូទ័របញ្ជរ', note: 'ធ្វើលើកុំព្យូទ័រនៅបញ្ជរ · អ្នកគិតលុយចូលដោយ PIN', href: '../settings/settings.html?s=devices', action: 'ចុះឈ្មោះបញ្ជរ' },
         { done: liveSales().length > 0, icon: 'fa-receipt', title: 'លក់លើកដំបូង', note: 'អ្នកគិតលុយចូលដោយ PIN លើបញ្ជរ បើកវេន ហើយលក់', href: '', action: '' }
-    ];
+    ]);
 }
 
 function checklistHidden() {
@@ -969,6 +974,8 @@ function featureOn(tag, branchId) {
 const PAGE_FEATURES = {
     'cashier/terminal/': 'till', 'cashier/shift/': 'till', 'cashier/receipts/': 'till',
     'manager/shifts/': 'till', 'manager/cash/': 'till', 'manager/exceptions/': 'till',
+    // កាលវិភាគវេនបញ្ជរ និងរបាយការណ៍ចំណូលពីការលក់ · មិនមាននៅឃ្លាំងកណ្តាល (គ្មានបញ្ជរ)
+    'manager/roster/': 'till', 'admin/reports/profit-report.html': 'till', 'admin/discounts/': 'markdown',
     'cashier/tables/': 'tables', 'cashier/table/': 'tables',
     'ops/kitchen/': 'kitchen', 'cashier/display/kitchen.html': 'kitchen',
     'manager/daily-close/': 'recipe', 'manager/waste/': 'recipe', 'admin/reports/daily-variance.html': 'recipe',
@@ -1716,6 +1723,11 @@ const PACK_SEED = {
     '8880002': ['ប្រអប់', 12], '8880004': ['ប្រអប់', 20], '8880008': ['ប្រអប់', 12], '1301': ['កេស', 24]
 };
 
+/* ទំនិញក្នុងស្រុករបស់សាខាតែមួយ (គំរូ)៖ មាននៅកាតាឡុកម៉ាត តែបើកលក់តែសាខាសែនសុខ (branches) */
+const LOCAL_ITEM_SEED = [
+    { sku: '8895001', barcode: '8895001', name: 'ទឹកអំពៅស្រស់ (ផលិតក្នុងស្រុក)', category: 'drink', price: 1.00, unit: 'ដប', opening: 30, icon: 'fa-glass-water', tone: 'lime', cost: 0.45 }
+];
+
 /* ស្រទាប់ទី 1 (គំរូ)៖ ទំនិញក្រុមហ៊ុន */
 function companyItemSeed(shopId) {
     const out = [];
@@ -1723,6 +1735,7 @@ function companyItemSeed(shopId) {
     const add = it => { if (seen.has(it.sku)) return; seen.add(it.sku); out.push(it); };
     if (shopId === 'SHOP-01') {
         MART_SEED.forEach(p => add(Object.assign({ kind: 'goods' }, p)));
+        LOCAL_ITEM_SEED.forEach(p => add(Object.assign({ kind: 'goods' }, p)));
     }
     if (shopId === 'SHOP-01' || shopId === 'SHOP-02') {
         const R = RESTO_SEED;
@@ -1759,6 +1772,8 @@ function bizCatalogSeed(shopId) {
     const mart = {};
     MART_SEED.forEach(p => { mart[p.sku] = { price: p.price, category: p.category, opening: p.opening }; });
     mart['8850005'].price = 0.60;
+    // ទំនិញក្នុងស្រុក៖ បើកលក់តែសាខាដែលបានជ្រើស · សាខាផ្សេងឃើញ «មិនលក់»
+    LOCAL_ITEM_SEED.forEach(p => { mart[p.sku] = { price: p.price, category: p.category, opening: p.opening, branches: ['BR-03'] }; });
     mart[DELIVERY_SKU] = { price: DELIVERY_FEE_DEFAULT };
     const rest = restoItems('SHOP-01');
     rest['8850005'] = { price: 1.00, category: 'bottle', name: 'កូកា-កូឡា កំប៉ុង', opening: 72 };
@@ -1819,9 +1834,12 @@ function branchItemSettings(branchId, shopId) {
 }
 
 /* ទំនិញក្រុមហ៊ុន + ធាតុកាតាឡុក + ការកំណត់សាខា → ទម្រង់ទំនិញដែលទំព័រទាំងអស់ប្រើ (p.price p.category p.active p.minStock …) */
-function resolveItem(it, b, s) {
+function resolveItem(it, b, s, branchId) {
     if (!b) return null;
     s = s || {};
+    // ការកំណត់លំនាំដើមសាខា៖ គ្មាន branches = គ្រប់សាខា · មាន branches = តែសាខាទាំងនោះ (ទំនិញក្នុងស្រុក)
+    const defOn = !Array.isArray(b.branches) || !branchId || b.branches.includes(branchId);
+    const branchOn = s.active === false ? false : s.active === true ? true : defOn;
     const bizPrice = b.price != null && b.price !== '' ? Number(b.price) : Number(it.price) || 0;
     const p = Object.assign({}, it, {
         itemName: it.name,
@@ -1833,8 +1851,12 @@ function resolveItem(it, b, s) {
         basePrice: b.seedPrice != null ? Number(b.seedPrice) : bizPrice,
         opening: b.opening != null ? Number(b.opening) : (Number(it.opening) || 0),
         bizActive: b.active !== false,
-        branchActive: s.active !== false,
-        active: b.active !== false && s.active !== false,
+        branchActive: branchOn,
+        branchDefaultOn: defOn,
+        localTo: Array.isArray(b.branches) ? b.branches.slice() : null,
+        active: b.active !== false && branchOn,
+        // ស្ថានីយភោជនីយដ្ឋាន (kitchen | bar | '') កំណត់ក្នុងកាតាឡុកអាជីវកម្ម · គ្មាន = តាមប្រភេទ (stationOf)
+        station: b.station !== undefined ? (b.station || '') : undefined,
         soldOut: !!s.soldOut,
         sellUnit: b.sellUnit || '',
         sellQty: Number(b.sellQty) || 1,
@@ -1865,7 +1887,7 @@ function catalogFor(branchId, opts) {
     const branch = shopBranches().find(b => b.id === id);
     const cat = bizCatalog(branchBusinessId(branch));
     const br = branchItemSettings(id);
-    const list = companyItems().map(it => (withServices || it.kind !== 'service') ? resolveItem(it, cat.items[it.sku], br[it.sku]) : null).filter(Boolean);
+    const list = companyItems().map(it => (withServices || it.kind !== 'service') ? resolveItem(it, cat.items[it.sku], br[it.sku], id) : null).filter(Boolean);
     return (CATALOG_CACHE[key] = list);
 }
 /* លក់បាននៅសាខានេះ (គ្មានគ្រឿងផ្សំ សេវា ឬទំនិញផ្អាក) */
@@ -1939,6 +1961,27 @@ function branchPriceError(sku, price, branchId) {
     const lo = p.bizPrice * (1 - PRICE_OVERRIDE_PCT / 100), hi = p.bizPrice * (1 + PRICE_OVERRIDE_PCT / 100);
     return price < lo - 1e-9 || price > hi + 1e-9 ? `តម្លៃត្រូវនៅចន្លោះ ${fmtUSD(lo)} – ${fmtUSD(hi)} (±${PRICE_OVERRIDE_PCT}%)` : '';
 }
+
+/* ការកំណត់សាខាគំរូ (ម្តង)៖ សាខាទួលគោកបិទ 3 មុខ ហើយតម្លៃកូកា-កូឡា $0.65 (±10%) · សាខាសែនសុខលក់ទំនិញក្នុងស្រុក (ទិញផ្ទាល់)
+   សរសេរចូល pos_branch_items ដូច្នេះម្ចាស់ហាងកែ ឬបើកវិញបានធម្មតា */
+const ASSORT_SEED_KEY = 'pos_assort_seed';
+const BRANCH_ITEMS_DEMO = {
+    'BR-02': { '8880003': { active: false }, '8880004': { active: false }, '8890002': { active: false }, '8850005': { price: 0.65 } },
+    'BR-03': { '8895001': { active: true, buyDirect: true } }
+};
+(function seedDemoAssortment() {
+    const flag = storeKey(ASSORT_SEED_KEY, 'BR-01', 'SHOP-01');
+    if (lsGet(flag, '')) return;
+    const k = storeKey(BRANCH_ITEMS_KEY, 'BR-01', 'SHOP-01');
+    const all = lsGet(k, null) || {};
+    Object.entries(BRANCH_ITEMS_DEMO).forEach(([br, items]) => {
+        all[br] = all[br] || {};
+        Object.entries(items).forEach(([sku, v]) => { all[br][sku] = Object.assign({}, v, all[br][sku] || {}); });
+    });
+    lsSet(k, all);
+    lsSet(flag, 'v1');
+    invalidateCatalog();
+})();
 
 const ACTIVE_BUSINESS_ID = branchBusinessId(shopBranches().find(b => b.id === ACTIVE_BRANCH_ID));
 const ACTIVE_BUSINESS = businessById(ACTIVE_BUSINESS_ID) || shopBusinesses()[0];

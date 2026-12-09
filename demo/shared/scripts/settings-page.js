@@ -13,21 +13,23 @@ const REASON_GROUPS = [['void', 'លុបចោលវិក្កយបត្�
 
 const ALL_SECTIONS = [
     { id: 'shop', icon: 'fa-store', label: 'ព័ត៌មានហាង', keys: [], admin: true },
-    { id: 'money', icon: 'fa-money-bill-transfer', label: 'អត្រាប្ដូរប្រាក់', keys: ['fxRate', 'nbcRate'] },
-    { id: 'cash', icon: 'fa-vault', label: 'សាច់ប្រាក់ក្នុងថត', keys: ['varianceTolerance', 'drawerLimitUSD', 'drawerLimitKHR', 'defaultFloatUSD', 'defaultFloatKHR'], admin: true },
-    { id: 'shifts', icon: 'fa-clock', label: 'គំរូវេន', keys: ['shiftTemplates'], admin: true },
-    { id: 'till', icon: 'fa-cash-register', label: 'ដែនកំណត់បញ្ជរ', keys: ['khqrSeconds', 'holdLimit', 'managerDiscountLimit'], admin: true },
-    { id: 'banks', icon: 'fa-building-columns', label: 'ធនាគារទទួលប្រាក់', keys: ['payBanks'], admin: true },
+    { id: 'money', pos: true, icon: 'fa-money-bill-transfer', label: 'អត្រាប្ដូរប្រាក់', keys: ['fxRate', 'nbcRate'] },
+    { id: 'cash', pos: true, icon: 'fa-vault', label: 'សាច់ប្រាក់ក្នុងថត', keys: ['varianceTolerance', 'drawerLimitUSD', 'drawerLimitKHR', 'defaultFloatUSD', 'defaultFloatKHR'], admin: true },
+    { id: 'shifts', pos: true, icon: 'fa-clock', label: 'គំរូវេន', keys: ['shiftTemplates'], admin: true },
+    { id: 'till', pos: true, icon: 'fa-cash-register', label: 'ដែនកំណត់បញ្ជរ', keys: ['khqrSeconds', 'holdLimit', 'managerDiscountLimit'], admin: true },
+    { id: 'banks', pos: true, icon: 'fa-building-columns', label: 'ធនាគារទទួលប្រាក់', keys: ['payBanks'], admin: true },
     { id: 'stock', icon: 'fa-boxes-stacked', label: 'ស្តុក', keys: ['allowNegativeStock', 'poSegregation', 'adjustLimitQty', 'adjustLimitUSD', 'countSchedule'], admin: true },
-    { id: 'display', icon: 'fa-desktop', label: 'អេក្រង់អតិថិជន', keys: ['cfdMessages'] },
-    { id: 'quick', icon: 'fa-bolt', label: 'ទំនិញញឹកញាប់', keys: ['quickKeys'] },
-    { id: 'reasons', icon: 'fa-list-check', label: 'បញ្ជីមូលហេតុ', keys: ['reasons'] },
-    { id: 'devices', icon: 'fa-tablet-screen-button', label: 'ឧបករណ៍បញ្ជរ', keys: [], admin: true },
+    { id: 'display', pos: true, icon: 'fa-desktop', label: 'អេក្រង់អតិថិជន', keys: ['cfdMessages'] },
+    { id: 'quick', pos: true, icon: 'fa-bolt', label: 'ទំនិញញឹកញាប់', keys: ['quickKeys'] },
+    { id: 'reasons', pos: true, icon: 'fa-list-check', label: 'បញ្ជីមូលហេតុ', keys: ['reasons'] },
+    { id: 'devices', pos: true, icon: 'fa-tablet-screen-button', label: 'ឧបករណ៍បញ្ជរ', keys: [], admin: true },
     { id: 'rules', icon: 'fa-lock', label: 'ច្បាប់ពីម្ចាស់ហាង', keys: [], managerOnly: true },
     { id: 'history', icon: 'fa-clock-rotate-left', label: 'ប្រវត្តិការកែប្រែ', keys: [] }
 ];
-const SECTIONS = ALL_SECTIONS.filter(s => IS_ADMIN_PAGE ? !s.managerOnly : !s.admin);
-if (!SECTIONS.some(x => x.id === section)) section = 'money';
+// សាខាគ្មានបញ្ជរ (ឃ្លាំងកណ្តាល)៖ លាក់ការកំណត់បញ្ជរ (អត្រាប្តូរប្រាក់ វេន ថត ធនាគារ អេក្រង់អតិថិជន ឧបករណ៍…) · កែបាននៅសាខាដែលមានបញ្ជរ
+const NO_TILL_HERE = typeof featureOn === 'function' && !featureOn('till');
+const SECTIONS = ALL_SECTIONS.filter(s => (IS_ADMIN_PAGE ? !s.managerOnly : !s.admin) && !(NO_TILL_HERE && s.pos));
+if (!SECTIONS.some(x => x.id === section)) section = (SECTIONS[0] || {}).id;
 
 /* ===== ជំនួយការ ===== */
 

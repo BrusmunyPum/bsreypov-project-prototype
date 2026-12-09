@@ -103,7 +103,7 @@ const PORTAL_CONFIGS = {
         policyNote: 'មើលឃើញថ្លៃដើម ប្រាក់ចំណេញ និងប្រវត្តិទាំងអស់ · កំណត់បុគ្គលិក តម្លៃ និងច្បាប់សាច់ប្រាក់ · មិនអាចកែ ឬលុបប្រតិបត្តិការដែលបានកត់ត្រារួច · រាល់ការកែប្រែត្រូវកត់ត្រាក្នុងសវនកម្ម។',
         nav: [
             { group: 'អាជីវកម្ម', id: 'dashboard', label: 'ទិដ្ឋភាពរួម', icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html' },
-            { id: 'reports', label: 'ចំណូល និងប្រាក់ចំណេញ', icon: 'mdi:finance', href: 'admin/reports/profit-report.html' },
+            { id: 'reports', label: 'ចំណូល និងប្រាក់ចំណេញ', icon: 'mdi:finance', href: 'admin/reports/profit-report.html', ops: 'till' },
             { group: 'ប្រតិបត្តិការ', id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
             { id: 'delivery', label: 'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
             { id: 'bills', label: 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់', icon: 'mdi:file-document-multiple-outline', href: 'admin/bills/bills.html', badgeFn: 'opsBillDueCount', badgeTone: 'amber' },
@@ -120,7 +120,8 @@ const PORTAL_CONFIGS = {
             { id: 'payroll', label: 'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍', icon: 'mdi:cash-multiple', href: 'admin/reports/payroll.html' },
             { id: 'products', label: 'ទំនិញ និងតម្លៃ', icon: 'mdi:tag-outline', href: 'admin/products/products.html' },
             { id: 'catalog', label: 'ទំនិញក្រុមហ៊ុន និងកាតាឡុក', icon: 'mdi:layers-outline', href: 'ops/catalog/catalog.html' },
-            { id: 'discounts', label: 'ការបញ្ចុះតម្លៃ', icon: 'mdi:sale-outline', href: 'admin/discounts/discounts.html', badgeFn: 'pendingMarkdownCount', badgeTone: 'amber' },
+            { id: 'assortment', label: 'សាខា × ទំនិញ', icon: 'mdi:table-check', href: 'admin/products/assortment.html' },
+            { id: 'discounts', label: 'ការបញ្ចុះតម្លៃ', icon: 'mdi:sale-outline', href: 'admin/discounts/discounts.html', ops: 'markdown', badgeFn: 'pendingMarkdownCount', badgeTone: 'amber' },
             { id: 'settings', label: 'ច្បាប់ និងការកំណត់', icon: 'mdi:tune-variant', href: 'admin/settings/settings.html' },
             { group: 'ត្រួតពិនិត្យ', id: 'audit', label: 'កំណត់ហេតុសវនកម្ម', icon: 'mdi:clipboard-text-clock-outline', href: 'admin/audit/audit.html' }
         ]
@@ -189,7 +190,7 @@ const PORTAL_CONFIGS = {
             { id: 'delivery', label: 'ប្រាក់ពីអ្នកដឹក (COD)', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
             { id: 'cash', label: 'ចលនាសាច់ប្រាក់', icon: 'mdi:safe', href: 'manager/cash/cash.html', badgeFn: 'mgrPendingDropCount', badgeTone: 'amber' },
             { group: 'ថ្លៃដើម និងរបាយការណ៍', id: 'stock-in', label: 'បញ្ជាក់ថ្លៃដើមស្តុកចូល', icon: 'mdi:truck-check-outline', href: 'admin/stock/stock-in.html', badgeFn: 'unconfirmedStockInCount', badgeTone: 'amber' },
-            { id: 'reports', label: 'ចំណូល និងប្រាក់ចំណេញ', icon: 'mdi:finance', href: 'admin/reports/profit-report.html' },
+            { id: 'reports', label: 'ចំណូល និងប្រាក់ចំណេញ', icon: 'mdi:finance', href: 'admin/reports/profit-report.html', ops: 'till' },
             { id: 'sales-report', label: 'របាយការណ៍លក់', icon: 'mdi:chart-box-outline', href: 'manager/reports/sales-report.html' },
             { id: 'stock-value', label: 'តម្លៃស្តុកសរុប', icon: 'mdi:chart-pie', href: 'admin/reports/stock-value.html' },
             { id: 'shrinkage', label: 'ការខាតបង់ស្តុក', icon: 'mdi:package-variant-closed-remove', href: 'admin/reports/shrinkage.html' },
@@ -237,18 +238,28 @@ const PORTAL_CONFIGS = {
 /* ប្តូរសាខា (ដំណាក់កាលទី 3)៖ អ្នកគ្រប់គ្រងតំបន់ និងម្ចាស់ហាង ដែលមានសាខាច្រើន ប្តូរពីក្បាលម៉ឺនុយ
    ម៉ឺនុយ ផ្ទាំងគ្រប់គ្រង និងទំព័រ ប្តូរតាមប្រភេទសាខាថ្មី · ទំព័របច្ចុប្បន្នមិនមាននៅសាខាថ្មី → ទៅទំព័រដើម
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យថាសាខាថ្មីនៅក្នុងវិសាលភាពតួនាទី មុនចេញ token ថ្មី */
+/* ប្តូរសាខា (អ្នកមានសាខាច្រើន)៖ ប៊ូតុងតូចនៅក្បាលទំព័រ → ម៉ឺនុយតាមអាជីវកម្ម · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យវិសាលភាពសាខារាល់សំណើ */
 function branchSwitcherHtml() {
     if (typeof SESSION === 'undefined' || !SESSION || typeof branchesOf !== 'function') return '';
     const mine = branchesOf(personById(SESSION.userId));
     const list = shopBranches().filter(b => mine.includes(b.id));
     if (list.length < 2) return '';
     const groups = shopBusinesses().map(z => [z, list.filter(b => branchBusinessId(b) === z.id)]).filter(([, bs]) => bs.length);
-    const typeLabel = typeof BUSINESS_TYPES !== 'undefined' ? (BUSINESS_TYPES[branchTypeOf()] || {}).label || '' : '';
-    return `<label class="block mx-3 mt-3">
-        <span class="block sb-group px-1 pb-1">សាខាកំពុងមើល${typeLabel ? ` · ${escapeText(typeLabel)}` : ''}</span>
-        <select id="sbBranchSwitch" onchange="switchBranch(this.value)" aria-label="ប្តូរសាខា" class="f-input w-full" style="height:40px">
-            ${groups.map(([z, bs]) => `<optgroup label="${escapeText(z.name)}">${bs.map(b => `<option value="${b.id}" ${b.id === ACTIVE_BRANCH_ID ? 'selected' : ''}>${escapeText(b.name)}</option>`).join('')}</optgroup>`).join('')}
-        </select></label>`;
+    const icon = id => ({ mart: 'mdi:storefront-outline', restaurant: 'mdi:silverware-fork-knife', warehouse: 'mdi:warehouse' })[branchTypeOf(id)] || 'mdi:map-marker-outline';
+    return `<div class="relative">
+        <button id="hdBranchBtn" type="button" onclick="toggleRowActionMenu(event, 'hdBranchMenu')" aria-label="ប្តូរសាខា" aria-haspopup="menu"
+            class="h-10 pl-2.5 pr-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 inline-flex items-center gap-1.5 max-w-[240px] transition">
+            <iconify-icon icon="${icon(ACTIVE_BRANCH_ID)}" class="text-lg text-slate-500 flex-shrink-0"></iconify-icon>
+            <span class="sm-badge font-semibold truncate">${escapeText(branchName(ACTIVE_BRANCH_ID))}</span>
+            <iconify-icon icon="mdi:chevron-down" class="text-base text-slate-400 flex-shrink-0"></iconify-icon>
+        </button>
+        <div id="hdBranchMenu" role="menu" class="hidden absolute right-0 top-12 w-[280px] max-h-[70vh] overflow-y-auto bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 z-50 text-left">
+            ${groups.map(([z, bs]) => `<p class="px-3 pt-2 pb-1 sm-td-sub text-slate-400">${escapeText(z.name)}</p>
+                ${bs.map(b => `<button type="button" role="menuitem" data-branch="${b.id}" onclick="switchBranch('${b.id}')"
+                    class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left sm-td ${b.id === ACTIVE_BRANCH_ID ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'}">
+                    <iconify-icon icon="${icon(b.id)}" class="text-lg text-slate-400"></iconify-icon><span class="flex-1 truncate">${escapeText(b.name)}</span>
+                    ${b.id === ACTIVE_BRANCH_ID ? '<iconify-icon icon="mdi:check" class="text-lg text-blue-600"></iconify-icon>' : ''}</button>`).join('')}`).join('')}
+        </div></div>`;
 }
 function switchBranch(branchId) {
     const me = SESSION.userId;
@@ -493,7 +504,6 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
                     : `<button type="button" role="menuitem" onclick="location.href='${roleRoot}/${v.href}'" class="sb-menu-item w-full flex items-center gap-3 px-3 py-2 rounded-md text-left">${dot(v.id)}<span class="flex-1">${v.label}</span><iconify-icon icon="mdi:arrow-right" class="text-[16px] opacity-60"></iconify-icon></button>`).join('')}
             </div>` : ''}
 
-            ${branchSwitcherHtml()}
             <div id="sbStatus" class="mx-3 mt-3 px-3 py-2.5 rounded-lg"></div>
 
             <nav aria-label="ម៉ឺនុយរុករក" class="flex-1 overflow-y-auto px-3 py-3 space-y-0.5 scrollbar-hide">
@@ -758,6 +768,7 @@ function renderPortalHeader() {
             </div>
 
             <div class="flex items-center gap-1.5 flex-shrink-0">
+                ${branchSwitcherHtml()}
                 ${appsButtonHtml()}
                 <!-- Dark Mode Toggle Button -->
                 <button onclick="toggleDarkMode()" type="button" aria-label="ប្តូររវាងទម្រង់ភ្លឺ និងទម្រង់ងងឹត" id="darkModeToggleBtn"
