@@ -274,9 +274,9 @@ window.addEventListener('storage', e => {
    nameKh បង្ហាញលើអេក្រង់ វិក្កយបត្រ និងរបាយការណ៍ · name (អក្សរឡាតាំង) សម្រាប់ KHQR តាមស្តង់ដារធនាគារ
    Rv-Tech Consultant & Solution = ក្រុមអ្នកអភិវឌ្ឍប្រព័ន្ធ មិនមែនក្រុមហ៊ុនអតិថិជនទេ (បង្ហាញតែជា «អភិវឌ្ឍដោយ») */
 const MERCHANT = {
-    nameKh: 'SP Group',
-    name: 'SP GROUP',
-    logo: 'shared/assets/logo-mark-transparent.png',
+    nameKh: 'SP Group Business',
+    name: 'SP GROUP BUSINESS',
+    logo: 'shared/assets/sp-logo-mark.png',
     branch: 'ម៉ាត សាខាកណ្តាល ភ្នំពេញ',
     tin: 'K001-901234567',
     phone: '023 999 888',

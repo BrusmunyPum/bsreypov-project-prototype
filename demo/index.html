@@ -1616,18 +1616,20 @@
       (function () {
         const splash = document.getElementById("splash");
         const shop = DEVICE ? shopById(DEVICE.shopId) : null;
-        const logo = shop ? shopLogoSrc(shop, ".") : GENERIC_LOGO;
+        // ក្រុមហ៊ុនតែមួយ៖ ឈ្មោះ និងឡូហ្គោដែលម្ចាស់ក្រុមហ៊ុនផ្ទុកឡើង (pos_shop_profile) · ក្រុមហ៊ុនច្រើន = សញ្ញាប្រព័ន្ធ
+        const brand = shop || (SHOPS.length === 1 ? SHOPS[0] : null);
+        const logo = brand ? shopLogoSrc(brand, ".") : GENERIC_LOGO;
         document.getElementById("splashLogo").src = logo;
         document.getElementById("topLogo").src = logo;
-        document.getElementById("topName").textContent = shop
-          ? shop.nameKh
+        document.getElementById("topName").textContent = brand
+          ? brand.nameKh
           : "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)";
         // ឡូហ្គោអក្សរ ឬសញ្ញាប្រព័ន្ធមានផ្ទៃរបស់វារួចហើយ · ឡូហ្គោរូបភាពដាក់លើផ្ទាំងស
         document
           .getElementById("splashTile")
           .classList.toggle("plain", logo.startsWith("data:image/svg"));
-        document.getElementById("splashName").textContent = shop
-          ? shop.nameKh
+        document.getElementById("splashName").textContent = brand
+          ? brand.nameKh
           : "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)";
         document.getElementById("splashSub").textContent = shop
           ? `${shopBranches(DEVICE.shopId).length > 1 ? branchName(DEVICE.branchId || "BR-01") : shop.branch || ""} · បញ្ជរ ${DEVICE.register}`

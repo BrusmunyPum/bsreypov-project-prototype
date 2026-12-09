@@ -486,10 +486,10 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
                 <button type="button" data-sb-menu onclick="if(${canSwitch}){openSidebarMenu(this, 'sbRoleMenu', 'down');}" aria-haspopup="${canSwitch ? 'menu' : 'false'}" aria-expanded="false"
                     class="sb-switcher relative -mx-2 px-2 py-1.5 flex-1 min-w-0 flex items-center gap-3 rounded-lg text-left transition-colors cursor-pointer" aria-label="${canSwitch ? `ប្តូរទិដ្ឋភាព · ឥឡូវ ${roleLabel}` : roleLabel}">
                     <span class="sb-logo w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <img src="${typeof shopLogoSrc !== 'function' ? `${sharedRoot}/assets/logo-mark-transparent.png` : shopLogoSrc(MERCHANT, roleRoot)}" alt="" class="w-5 h-5 object-contain rounded">
+                        <img src="${typeof shopLogoSrc !== 'function' ? `${sharedRoot}/assets/sp-logo-mark.png` : shopLogoSrc(MERCHANT, roleRoot)}" alt="" class="w-6 h-6 object-contain rounded">
                     </span>
                     <span class="min-w-0 flex-1 sb-brand-text">
-                        <span class="block text-[15px] font-semibold sb-strong leading-tight truncate">${typeof MERCHANT !== 'undefined' ? MERCHANT.nameKh : ''}</span>
+                        <span class="block text-[15px] font-semibold sb-strong leading-tight truncate">SPG System</span>
                         <span class="flex items-center gap-1.5 sb-sub sb-view truncate">${dot(viewOf[portalId] || 'cashier')}${roleLabel}${typeof shopBranches === 'function' && shopBranches().length > 1 ? ` · ${escapeText(MERCHANT.branch)}` : ''}</span>
                     </span>
                     ${canSwitch ? '<iconify-icon icon="mdi:unfold-more-horizontal" class="text-lg sb-muted flex-shrink-0"></iconify-icon>' : ''}
@@ -839,10 +839,10 @@ function renderPortalSidebar() {
         <aside class="w-64 bg-[#393939] text-white flex flex-col flex-shrink-0 select-none z-20 border-r border-slate-700">
             <div class="h-[72px] px-6 flex items-center gap-3 border-b border-white/10 flex-shrink-0">
                 <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
-                    <img src="${sharedRoot}/assets/logo-mark-transparent.png" alt="" class="w-full h-full object-contain">
+                    <img src="${sharedRoot}/assets/sp-logo-mark.png" alt="" class="w-full h-full object-contain">
                 </div>
                 <div class="min-w-0">
-                    <h1 class="text-lg font-semibold whitespace-nowrap text-white">${typeof MERCHANT !== 'undefined' ? MERCHANT.nameKh : ''}</h1>
+                    <h1 class="text-lg font-semibold whitespace-nowrap text-white">SPG System</h1>
                     <span class="sm-nav-note font-medium text-blue-300 uppercase tracking-wider block">${cfg.title}</span>
                 </div>
             </div>
