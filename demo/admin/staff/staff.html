@@ -79,18 +79,11 @@
         /* បុគ្គលិក និងសិទ្ធិ (ឯកសាររចនាលេខ 03 ផ្នែក 5) — មានតែម្ចាស់ហាងប៉ុណ្ណោះដែលបន្ថែម ប្តូរតួនាទី ឬផ្អាកគណនី
            សកម្មភាពលើបុគ្គលិកម្នាក់ៗនៅក្នុង staff-actions.js (ប្រើរួមជាមួយទំព័រមើលបុគ្គលិក) */
 
-        const TABS = [
-            { id: 'all', label: 'ទាំងអស់' },
-            { id: 'admin', label: ROLE_NAME.admin },
-            { id: 'manager', label: ROLE_NAME.manager },
-            { id: 'cashier', label: ROLE_NAME.cashier },
-            { id: 'sales', label: ROLE_NAME.sales },
-            { id: 'purchaser', label: ROLE_NAME.purchaser },
-            { id: 'finance', label: ROLE_NAME.finance },
-            { id: 'kitchen', label: ROLE_NAME.kitchen },
-            { id: 'delivery', label: ROLE_NAME.delivery },
-            { id: 'inactive', label: 'បានផ្អាក' }
-        ];
+        // ផ្ទាំងតាមប្រភេទតួនាទី (មានតែប្រភេទដែលមានបុគ្គលិក) · ឈ្មោះតួនាទីពិតបង្ហាញលើជួរនីមួយៗ
+        const TABS = [{ id: 'all', label: 'ទាំងអស់' }]
+            .concat(Object.keys(ROLE_REGISTRY).filter(k => loadStaff().some(p => p.role === k)).map(k => ({ id: k, label: ROLE_NAME[k] })))
+            .concat(loadStaff().some(p => !p.role) ? [{ id: 'norole', label: 'គ្មានតួនាទី' }] : [])
+            .concat([{ id: 'inactive', label: 'បានផ្អាក' }]);
         let tab = 'all';
         let listReady = false; // រក្សាទុកតម្រងបន្ទាប់ពីស្តារឡើងវិញរួចប៉ុណ្ណោះ
 
@@ -114,7 +107,7 @@
 
         function visible() {
             const q = document.getElementById('search').value.trim().toLowerCase();
-            return loadStaff().filter(p => tab === 'inactive' ? !p.active : (p.active && (tab === 'all' || p.role === tab)))
+            return loadStaff().filter(p => tab === 'inactive' ? !p.active : (p.active && (tab === 'all' || p.role === tab || (tab === 'norole' && !p.role))))
                 .filter(p => !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || (q.replace(/\D/g, '') && normPhone(p.phone || '').includes(q.replace(/\D/g, ''))))
                 .sort((a, b) => roleConfig(a.role).order - roleConfig(b.role).order || a.id.localeCompare(b.id));
         }
@@ -126,7 +119,7 @@
 
         function renderTabs() {
             const all = loadStaff();
-            const count = id => id === 'inactive' ? all.filter(p => !p.active).length : all.filter(p => p.active && (id === 'all' || p.role === id)).length;
+            const count = id => id === 'inactive' ? all.filter(p => !p.active).length : all.filter(p => p.active && (id === 'all' || p.role === id || (id === 'norole' && !p.role))).length;
             document.getElementById('roleTabs').innerHTML = TABS.map(t => `<button type="button" onclick="setTab('${t.id}')"
                 class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-2 ${tab === t.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${t.label}
                 <span class="text-[12px] sm-figure ${tab === t.id ? 'text-blue-100' : 'text-slate-400'}">${count(t.id)}</span></button>`).join('');
@@ -143,7 +136,7 @@
             const open = id => `onclick="if (!event.target.closest('button, a')) openStaff('${id}')"`;
             document.getElementById('rows').innerHTML = list.map(p => `<tr data-row-id="${p.id}" ${open(p.id)} class="cursor-pointer hover:bg-slate-50 transition ${p.active ? '' : 'bg-slate-50/50'}">
                     <td class="py-2.5 px-5"><div class="flex items-center gap-3 min-w-0">${staffAvatar(p)}<div class="min-w-0"><p class="sm-td-strong text-slate-800 truncate">${p.name}${me(p.id)}</p><p class="sm-td-sub text-slate-400 sm-figure">${escapeText(p.phone || '—')}</p></div></div></td>
-                    <td class="py-2.5 px-3"><span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border bg-slate-50 text-slate-700 border-slate-200">${ROLE_NAME[p.role]}</span>${shopBranches().length > 1 ? `<span class="block sm-td-sub text-slate-500 mt-1">${escapeText(staffBranchText(p))}</span>` : ''}</td>
+                    <td class="py-2.5 px-3"><span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border bg-slate-50 text-slate-700 border-slate-200">${escapeText(roleNameOf(p))}</span>${shopBranches().length > 1 ? `<span class="block sm-td-sub text-slate-500 mt-1">${escapeText(staffBranchText(p))}</span>` : ''}</td>
                     <td class="py-2.5 px-3 sm-td text-right">${salaryCell(p)}</td>
                     <td class="py-2.5 px-3 sm-td">${staffShiftText(p)}</td>
                     <td class="py-2.5 px-3 sm-td">${lastShift(p)}</td>
@@ -154,7 +147,7 @@
                     ${staffAvatar(p, 'w-10 h-10')}
                     <div class="min-w-0 flex-1">
                         <p class="sm-value text-slate-800 truncate">${p.name}${me(p.id)}</p>
-                        <p class="sm-td-sub text-slate-500">${ROLE_NAME[p.role]}${shopBranches().length > 1 ? ` · ${escapeText(staffBranchText(p))}` : ''}${p.phone ? ` · <span class="sm-figure">${escapeText(p.phone)}</span>` : ''}${staffOnPayroll(p) ? ` · <span class="sm-figure">${fmtUSD(Number(getStaffCompensation(p.id).baseSalaryUSD) || 0)} / ខែ</span>` : ''}</p>
+                        <p class="sm-td-sub text-slate-500">${escapeText(roleNameOf(p))}${shopBranches().length > 1 ? ` · ${escapeText(staffBranchText(p))}` : ''}${p.phone ? ` · <span class="sm-figure">${escapeText(p.phone)}</span>` : ''}${staffOnPayroll(p) ? ` · <span class="sm-figure">${fmtUSD(Number(getStaffCompensation(p.id).baseSalaryUSD) || 0)} / ខែ</span>` : ''}</p>
                         <div class="mt-1.5">${staffStatusChip(p)}</div>
                     </div>
                     ${dotsBtn('c-' + p.id)}${staffMenu(p, 'c-' + p.id, true)}
@@ -168,17 +161,19 @@
         }
 
         async function addPerson() {
-            const role = await showOptionDialog({
+            const roleId = await showOptionDialog({
                 title: 'បន្ថែមបុគ្គលិក',
-                message: 'ជ្រើសតួនាទី · អាចប្តូរនៅពេលក្រោយ',
-                options: STAFF_ROLE_KEYS.map(r => ({ value: r, label: ROLE_NAME[r], desc: ROLE_DESC[r], icon: ROLE_ICON[r] }))
+                message: 'ជ្រើសតួនាទី · តួនាទីណាក៏បាន រួមទាំងតួនាទីដែលបង្កើតថ្មី · អាចប្តូរនៅពេលក្រោយ',
+                options: staffRoleOptions()
             });
-            if (!role) return;
-            // ហាងមានសាខាច្រើន៖ ជ្រើសសាខាដែលបុគ្គលិកធ្វើការ (ម្ចាស់ហាងគ្រប់សាខា)
-            const branchId = role !== 'admin' && shopBranches().length > 1 ? await pickBranch(`${ROLE_NAME[role]}ថ្មី · ធ្វើការនៅសាខាណា`, ACTIVE_BRANCH_ID) : ACTIVE_BRANCH_ID;
-            if (!branchId) return;
+            if (!roleId) return;
+            const roleRec = roleById(roleId);
+            const role = roleRec.base;
+            // វិសាលភាព៖ គ្រប់សាខា · សាខាដែលបានចាត់ (ជ្រើសច្រើន) · សាខាតែមួយ
+            const scope = await pickScopeFor(roleRec, null, `${roleRec.name}ថ្មី`);
+            if (!scope) return;
             const v = await showFormDialog({
-                title: `${ROLE_NAME[role]}ថ្មី`,
+                title: `${roleRec.name}ថ្មី`,
                 icon: 'fa-user-plus',
                 message: 'ពាក្យសម្ងាត់ និងលេខសម្ងាត់ត្រូវបង្កើតដោយស្វ័យប្រវត្តិ អាចកែបាន',
                 fields: [
@@ -192,8 +187,8 @@
                 validate: x => nameError(x.name) || accountError(x.phone.trim(), x.email.trim()) || passwordError(x.password) || pinError(x.pin)
             });
             if (!v) return;
-            const person = { id: nextStaffId(role), name: v.name, initials: initialsOf(v.name), pin: v.pin, role,
-                phone: v.phone.trim(), email: v.email.trim().toLowerCase(), password: v.password, branchId: role === 'admin' ? undefined : branchId };
+            const person = Object.assign({ id: nextStaffId(role), name: v.name, initials: initialsOf(v.name), pin: v.pin, role, roleId,
+                phone: v.phone.trim(), email: v.email.trim().toLowerCase(), password: v.password }, scope);
             addStaff(person);
             tab = role;
             renderAll();

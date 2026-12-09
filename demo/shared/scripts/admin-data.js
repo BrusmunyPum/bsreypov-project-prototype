@@ -673,7 +673,7 @@ function addStaff(person) {
     // បុគ្គលិក (មិនមែនម្ចាស់ហាង) ធ្វើការនៅសាខាដែលកំពុងប្រើ លុះត្រាជ្រើសសាខាផ្សេង
     st.added = (st.added || []).concat([Object.assign({ shopId: ACTIVE_SHOP_ID }, person.role === 'admin' ? {} : { branchId: ACTIVE_BRANCH_ID }, person)]);
     posWrite(STAFF_KEY, st);
-    adminLog('staff', `បន្ថែម${ROLE_NAME[person.role]} ${person.name}`, { target: person.id });
+    adminLog('staff', `បន្ថែម${(roleById(person.roleId) || {}).name || ROLE_NAME[person.role] || ''} ${person.name}`, { target: person.id });
 }
 
 function setStaffPin(id, pin) {

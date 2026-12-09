@@ -142,7 +142,7 @@
             const cashier = bmsGetSelect('cashierFilter');
             const q = document.getElementById('searchInput').value.trim().toLowerCase();
             if (listReady) saveListState('approvals', { tab, cashier, q: document.getElementById('searchInput').value });
-            const matched = all().filter(a => (!cashier || a.cashierId === cashier) && (!q || a.saleId.toLowerCase().includes(q)));
+            const matched = all().filter(a => (!cashier || a.cashierId === cashier) && (!q || approvalRef(a).toLowerCase().includes(q)));
             const pg = pagerSlice('approvals', matched, { render: 'renderList', sig: [tab, cashier, q].join('|') });
             document.getElementById('pager').innerHTML = pg.html;
             const rows = pg.rows;
@@ -154,7 +154,7 @@
                 empty.innerHTML = cashier || q
                     ? emptyState('fa-filter-circle-xmark', 'គ្មានលទ្ធផល', 'មិនមានសំណើត្រូវនឹងតម្រងនេះទេ',
                         '<button onclick="clearFilters()" type="button" class="sm-badge mt-4 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">ជម្រះតម្រង</button>')
-                    : emptyState('fa-circle-check', tab === 'pending' ? 'គ្មានសំណើរង់ចាំទេ' : 'មិនទាន់មានកំណត់ត្រា', 'សំណើលុបចោល និងប្រគល់ទំនិញវិញពីអ្នកគិតលុយនឹងបង្ហាញនៅទីនេះ');
+                    : emptyState('fa-circle-check', tab === 'pending' ? 'គ្មានសំណើរង់ចាំទេ' : 'មិនទាន់មានកំណត់ត្រា', 'សំណើលុបចោល ប្រគល់ទំនិញវិញ និងកែស្តុកលើសដែន នឹងបង្ហាញនៅទីនេះ');
                 return;
             }
             empty.classList.add('hidden');
@@ -166,8 +166,8 @@
                 <tr data-row-id="${a.id}" onclick="if (!event.target.closest('button, a, [id^=m-]')) location.href='view-request.html?id=${a.id}'" class="cursor-pointer hover:bg-slate-50 transition">
                     <td class="py-2.5 px-4"><p class="sm-td-strong">${fmtTime(a.raisedAt)}</p><p class="sm-td-sub text-slate-400">${fmtDate(a.raisedAt)}</p></td>
                     <td class="py-2.5 px-4">${typeChip(a)}</td>
-                    <td class="py-2.5 px-4 sm-td">${a.saleId}</td>
-                    <td class="py-2.5 px-4"><div class="sm-td">${personChip(a.cashierId)}</div><p class="sm-td-sub text-slate-400 mt-0.5">${a.register}</p></td>
+                    <td class="py-2.5 px-4 sm-td max-w-[220px] truncate">${escapeText(approvalRef(a))}</td>
+                    <td class="py-2.5 px-4"><div class="sm-td">${personChip(a.cashierId)}</div><p class="sm-td-sub text-slate-400 mt-0.5">${a.register || '—'}</p></td>
                     <td class="py-2.5 px-4 text-right sm-td-strong sm-figure">${fmtUSD(a.amount)}</td>
                     <td class="py-2.5 px-4 sm-td text-slate-600 max-w-[220px]"><p class="truncate">${escapeText(a.reason)}</p>${a.decisionNote ? `<p class="sm-td-sub text-rose-600 truncate">${escapeText(a.decisionNote)}</p>` : ''}</td>
                     <td class="py-2.5 px-4 sm-td">${lastCol(a)}</td>
@@ -182,8 +182,8 @@
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             ${typeChip(a)}
-                            <p class="sm-value text-slate-800 mt-1.5">${a.saleId} · <span class="sm-figure">${fmtUSD(a.amount)}</span></p>
-                            <p class="sm-td-sub text-slate-500">${personName(a.cashierId)} · ${a.register} · ${fmtTime(a.raisedAt)}</p>
+                            <p class="sm-value text-slate-800 mt-1.5">${escapeText(approvalRef(a))} · <span class="sm-figure">${fmtUSD(a.amount)}</span></p>
+                            <p class="sm-td-sub text-slate-500">${personName(a.cashierId)} · ${a.register || '—'} · ${fmtTime(a.raisedAt)}</p>
                             <p class="sm-td-sub text-slate-500 mt-1">${escapeText(a.reason)}</p>
                         </div>
                         <div class="flex-shrink-0 relative">

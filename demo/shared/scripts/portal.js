@@ -190,6 +190,24 @@ const PORTAL_CONFIGS = {
             { group: 'ត្រួតពិនិត្យ', id: 'audit', label: 'កំណត់ហេតុសវនកម្ម', icon: 'mdi:clipboard-text-clock-outline', href: 'admin/audit/audit.html' }
         ]
     },
+    /* ផ្ទះបាយ · ចុងភៅ៖ អេក្រង់ផ្ទះបាយ ម្ហូបខូច និងបិទស្តុកប្រចាំថ្ងៃ (ពេលតួនាទីមានសិទ្ធិ) */
+    kitchenPortal: {
+        sidebarV2: true,
+        title: 'ផ្ទះបាយ',
+        roleName: 'ផ្ទះបាយ',
+        roleIcon: 'mdi:chef-hat',
+        userInitials: 'ផប',
+        userName: 'ផ្ទះបាយ',
+        userRole: 'ផ្ទះបាយ',
+        policyNote: 'មើលសំបុត្រម្ហូប កត់ម្ហូប និងគ្រឿងផ្សំខូច និងរាប់ស្តុកពេលបិទថ្ងៃ · មិនមើលឃើញថ្លៃដើម និងការលក់។',
+        nav: [
+            { group: 'ផ្ទះបាយ', id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'cashier/display/kitchen.html', badgeFn: 'opsKitchenBadge' },
+            { id: 'waste', label: 'ម្ហូប និងគ្រឿងផ្សំខូច', icon: 'mdi:delete-variant', href: 'manager/waste/waste.html', ops: 'restaurant' },
+            { id: 'daily-close', label: 'បិទស្តុកប្រចាំថ្ងៃ', icon: 'mdi:weather-night', href: 'manager/daily-close/daily-close.html', ops: 'restaurant', badgeFn: 'opsCloseBadge', badgeTone: 'amber' },
+            { group: 'ស្តុក', id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html' },
+            { id: 'stock-count', label: 'រាប់ស្តុក', icon: 'mdi:clipboard-check-outline', href: 'manager/stock-count/stock-count.html' }
+        ]
+    },
     stockPortal: {
         sidebarV2: true,
         title: 'អ្នកថែឃ្លាំង',
@@ -251,7 +269,7 @@ function sessionPortalConfig(cfg, portalId) {
     const person = session && personById(session.userId);
     if (!person) return cfg;
     const role = roleOf(person.id);
-    const label = (typeof ROLE_NAME !== 'undefined' && ROLE_NAME[role]) || cfg.roleName || 'បុគ្គលិក';
+    const label = (typeof roleNameOf === 'function' && roleNameOf(person)) || cfg.roleName || 'បុគ្គលិក';
     const out = Object.assign({}, cfg, {
         userId: person.id,
         userInitials: person.initials,
@@ -261,7 +279,8 @@ function sessionPortalConfig(cfg, portalId) {
     });
     // ទិដ្ឋភាពដែលអ្នកប្រើម្នាក់ៗអាចប្តូរបាន៖ ម្ចាស់អាជីវកម្ម ↔ អ្នកគ្រប់គ្រង · អ្នកគ្រប់គ្រង ↔ ប្រព័ន្ធគិតលុយ (POS)
     const views = { admin: ['admin', 'manager'], manager: ['manager', 'cashier'] }[role] || [];
-    out.views = views.map(v => Object.assign({ id: v, current: ROLE_VIEW[v].portal === portalId }, ROLE_VIEW[v]));
+    out.views = views.map(v => Object.assign({ id: v, current: ROLE_VIEW[v].portal === portalId }, ROLE_VIEW[v]))
+        .filter(v => v.current || typeof canOpenPage !== 'function' || canOpenPage(v.href));
     return out;
 }
 
@@ -347,7 +366,9 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
     // multiBranch = បង្ហាញតែហាងដែលមានសាខាច្រើន (ឧ. ផ្ទេរស្តុក)
     const multi = typeof shopBranches === 'function' && shopBranches().length > 1;
     // ops = បង្ហាញតែពេលសាខាបើកមុខងារនោះ (ops-data.js opsNavOn)
-    const navHtml = cfg.nav.filter(item => (!item.multiBranch || multi) && (!item.ops || (typeof opsNavOn === 'function' && opsNavOn(item.ops)))).map(item => {
+    // បង្ហាញតែធាតុដែលមុខងារសាខាបើក ហើយអ្នកចូលមានសិទ្ធិបើកទំព័រ (can + PAGE_PERMS)
+    const navHtml = cfg.nav.filter(item => (!item.multiBranch || multi) && (!item.ops || (typeof opsNavOn === 'function' && opsNavOn(item.ops)))
+        && (typeof canOpenPage !== 'function' || canOpenPage(item.href))).map(item => {
         let groupHtml = '';
         const group = item.group || (portalId === 'posPortal' ? 'វេនរបស់ខ្ញុំ' : lastGroup);
         if (group && group !== lastGroup) {
@@ -378,11 +399,12 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
         purchaserPortal: 'ផ្ទាំងបញ្ជាទិញ',
         financePortal: 'ផ្ទាំងហិរញ្ញវត្ថុ',
         deliveryPortal: 'ផ្ទាំងដឹកជញ្ជូន',
-        stockPortal: 'អ្នកថែឃ្លាំង'
+        stockPortal: 'អ្នកថែឃ្លាំង',
+        kitchenPortal: 'ផ្ទះបាយ'
     }[portalId] || cfg.title;
     const canSwitch = (cfg.views || []).length > 1;
     // ចំណុចពណ៌ទិដ្ឋភាព៖ សម្គាល់ទិដ្ឋភាពនីមួយៗ (របារចំហៀងខ្លួនឯងនៅតែអព្យាក្រឹត)
-    const viewOf = { adminPortal: 'admin', managerPortal: 'manager', posPortal: 'cashier', salesPortal: 'manager', purchaserPortal: 'manager', financePortal: 'admin', deliveryPortal: 'manager', stockPortal: 'manager' };
+    const viewOf = { adminPortal: 'admin', managerPortal: 'manager', posPortal: 'cashier', salesPortal: 'manager', purchaserPortal: 'manager', financePortal: 'admin', deliveryPortal: 'manager', stockPortal: 'manager', kitchenPortal: 'cashier' };
     const dot = id => `<span class="sb-view-dot view-${id}" aria-hidden="true"></span>`;
     const menuItem = (icon, label, attrs, tone) => `<button type="button" ${attrs}
         class="sb-menu-item w-full flex items-center gap-3 px-3 py-2 rounded-md text-left ${tone || ''}">
@@ -439,9 +461,9 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
                     <span class="min-w-0"><span class="block text-[14.5px] font-medium sb-strong truncate">${cfg.userName}</span><span class="block sb-sub text-[12px] mt-0.5">${cfg.userRole}</span></span>
                 </div>
                 <div class="sb-divider h-px my-1"></div>
-                ${typeof SESSION !== 'undefined' && SESSION && (typeof roleConfig !== 'function' || roleConfig(roleOf(SESSION.userId)).multiApp) ? menuItem('mdi:apps', 'ផ្ទាំងកម្មវិធី BMS', `onclick="location.href='${roleRoot}/apps/home/home.html'"`) : ''}
+                ${typeof SESSION !== 'undefined' && SESSION && (typeof myRole !== 'function' || (myRole() || {}).multiApp) ? menuItem('mdi:apps', 'ផ្ទាំងកម្មវិធី BMS', `onclick="location.href='${roleRoot}/apps/home/home.html'"`) : ''}
                 ${(cfg.views || []).filter(v => !v.current).map(v => menuItem(v.icon, `ប្តូរទៅ${v.label}`, `onclick="location.href='${roleRoot}/${v.href}'"`)).join('')}
-                ${typeof SESSION !== 'undefined' && SESSION && typeof shopBranches === 'function' && shopBranches().length > 1 && (typeof roleConfig === 'function' ? roleConfig(roleOf(SESSION.userId)).allBranches : roleOf(SESSION.userId) === 'admin')
+                ${typeof SESSION !== 'undefined' && SESSION && typeof branchesOf === 'function' && branchesOf(personById(SESSION.userId)).length > 1
                     ? menuItem('mdi:source-branch', `ប្តូរសាខា · ${escapeText(MERCHANT.branch)}`, `onclick="location.href='${roleRoot}/index.html?branch=1'"`) : ''}
                 ${menuItem('mdi:lifebuoy', 'ជំនួយ និងទំនាក់ទំនង', 'onclick="closeSidebarMenus(); showSupportInfo()"')}
                 ${menuItem('mdi:theme-light-dark', 'ទម្រង់ភ្លឺ ឬងងឹត', 'onclick="toggleDarkMode(); closeSidebarMenus()"')}
@@ -634,7 +656,7 @@ function markPortalNotificationsRead() {
    tone 'dark' សម្រាប់របារខ្មៅនៃផ្ទាំងគិតលុយ និងការបើកវេន */
 function appsButtonHtml(tone) {
     if (typeof SESSION === 'undefined' || !SESSION) return '';
-    if (typeof roleConfig === 'function' && !roleConfig(roleOf(SESSION.userId)).multiApp) return '';
+    if (typeof myRole === 'function' && !(myRole() || {}).multiApp) return '';
     const cls = tone === 'dark'
         ? 'pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10'
         : 'h-10 px-3 rounded-xl text-slate-600 hover:text-slate-800 hover:bg-slate-100';
@@ -1717,3 +1739,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.shop-branch').forEach(el => { el.textContent = MERCHANT.branch; });
     document.querySelectorAll('img.shop-logo').forEach(el => { el.src = shopLogoSrc(MERCHANT, root); });
 });
+
+/* ធាតុដែលត្រូវការសិទ្ធិ៖ data-need-perm="perm1 perm2" (មួយណាក៏បាន) · គ្មានសិទ្ធិ = ដកចេញពីទំព័រ
+   (លាក់ប៊ូតុងគ្រាន់តែជាបទពិសោធន៍ · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេបដិសេធសកម្មភាពដូចគ្នា) */
+function applyPermGates(root) {
+    if (typeof canAny !== 'function') return;
+    (root || document).querySelectorAll('[data-need-perm]').forEach(el => { if (!canAny(el.dataset.needPerm.split(/\s+/))) el.remove(); });
+}
+document.addEventListener('DOMContentLoaded', () => applyPermGates());

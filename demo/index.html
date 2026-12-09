@@ -987,6 +987,13 @@
           }
           return afterPassword(res.person);
         }
+        if (res.error === "norole") {
+          showMsg(
+            `<i class="fas fa-user-lock mr-1.5"></i>គណនីរបស់ ${res.person.name} មិនមានតួនាទីត្រឹមត្រូវ · សូមឱ្យម្ចាស់ហាងចាត់តួនាទីជាមុនសិន`,
+            "warn",
+          );
+          return false;
+        }
         if (res.error === "inactive") {
           showMsg(
             `<i class="fas fa-user-slash mr-1.5"></i>គណនីរបស់ ${res.person.name} ត្រូវបានផ្អាក · សូមទាក់ទងម្ចាស់ហាង`,
@@ -1204,6 +1211,8 @@
       }
       /* ពាក្យសម្ងាត់ត្រូវ តែមិនអាចចូលនៅទីនេះ (loginBlockReason) · ប្រាប់ពីអ្វីដែលត្រូវធ្វើ */
       function blockText(why, p) {
+        if (why === "role")
+          return `<i class="fas fa-user-lock mr-1.5"></i>គណនីនេះមិនមានតួនាទីត្រឹមត្រូវ · សូមទាក់ទងម្ចាស់ហាង`;
         if (why === "shop")
           return `<i class="fas fa-store-slash mr-1.5"></i>គណនីនេះមិនអាចចូលនៅ ${escapeText(shopById(DEVICE.shopId).nameKh)} បានទេ · សូមចូលនៅហាងរបស់អ្នក`;
         if (why === "branch")
@@ -1225,7 +1234,8 @@
       function showBranchPicker() {
         const p = personById(SESSION.userId);
         const today = isoDate(new Date());
-        const list = shopBranches();
+        const mine = branchesOf(p);
+        const list = shopBranches().filter((b) => mine.includes(b.id));
         document.getElementById("shopHello").textContent =
           `${shopById(SESSION.shopId).nameKh} · ${list.length} សាខា`;
         document.querySelector("#shopMode h2").textContent = "ជ្រើសសាខា";
@@ -1262,17 +1272,15 @@
         sm.inert = false;
       }
       function pickBranch(branchId) {
+        // វិសាលភាពតួនាទី៖ សាខាក្រៅវិសាលភាព មិនអនុញ្ញាត (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ)
+        if (SESSION && !branchesOf(personById(SESSION.userId)).includes(branchId)) return;
         posSwitchBranch(branchId);
-        const target = SESSION
-          ? roleHomeOf(roleOf(SESSION.userId))
-          : "index.html";
+        const target = SESSION ? homeOf(SESSION.userId) : "index.html";
         location.href = target;
       }
 
       function cancelShopPick() {
-        const target = SESSION
-          ? roleHomeOf(roleOf(SESSION.userId))
-          : "index.html";
+        const target = SESSION ? homeOf(SESSION.userId) : "index.html";
         location.href = target;
       }
 
@@ -1307,8 +1315,8 @@
           /^(cashier|manager|admin|ops)\/[a-z-]+\/[a-z-]+\.html(\?[^#]*)?$/.test(
             next,
           );
-        const allowed = !!safeNext && roleCanAccessPath(role, next);
-        const target = allowed ? next : roleHomeOf(role);
+        const allowed = !!safeNext && canOpenPathFor(who.id, next);
+        const target = allowed ? next : homeOf(who.id);
         const form = document.getElementById("loginForm");
         [...form.children].forEach((el) => el.remove());
         document.getElementById("altLogin").classList.add("hidden");
@@ -1323,7 +1331,7 @@
           `<div class="pt-10 pb-6 flex flex-col items-center text-center fade-up">
                 ${avatarHtml(who.id, "w-20 h-20 ring-1 ring-slate-200")}
                 <span class="block mt-4 text-[22px] leading-tight font-semibold text-slate-900">សូមស្វាគមន៍ ${escapeText(who.name)}</span>
-                <span class="block sm-td-sub text-slate-500 mt-1">${ROLE_NAME[role]} · កំពុងបើក${destinationOf(who)}…</span></div>`,
+                <span class="block sm-td-sub text-slate-500 mt-1">${escapeText(roleNameOf(who))} · កំពុងបើក${destinationOf(who)}…</span></div>`,
         );
         setTimeout(() => {
           location.href = target;
@@ -1502,7 +1510,7 @@
             </div>`;
         // គណនីគំរូទាំងអស់ តាមហាង និងតួនាទី (ROLE_REGISTRY.order)
         const branchOf = (p) =>
-          roleConfig(p.role).allBranches ? "BR-01" : p.branchId || "BR-01";
+          (branchesOf(p)[0] === "BR-01" || (roleOfPerson(p) || {}).scope === "all") ? "BR-01" : p.branchId || branchesOf(p)[0] || "BR-01";
         const people = ALL_STAFF.filter((p) => p.active).sort(
           (a, b) =>
             SHOPS.findIndex((s) => s.id === (a.shopId || "SHOP-01")) -
@@ -1567,7 +1575,7 @@
         // ប្តូរសាខា (index.html?branch=1) · ក្រៅពីនោះ ទម្រង់ពាក្យសម្ងាត់ជានិច្ច (បញ្ជរមានប៊ូតុង PIN នៅខាងក្រោម)
         // ចូលរួច (ពាក្យសម្ងាត់ ឬ PIN) → ផ្ទាំងកម្មវិធី ជ្រើសកម្មវិធីតាមតួនាទី
         const params = new URLSearchParams(location.search);
-        if (params.get("branch") && SESSION && shopBranches().length > 1)
+        if (params.get("branch") && SESSION && branchesOf(personById(SESSION.userId)).length > 1)
           showBranchPicker();
         // ប្រអប់អាចត្រូវបានជំនួសរួច (ចូលលឿនមុនផ្ទាំងចាប់ផ្តើមបាត់)
         else

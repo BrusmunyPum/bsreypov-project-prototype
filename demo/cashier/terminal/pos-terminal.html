@@ -597,6 +597,10 @@
         let pay = { usdCash: 0, khrCash: 0, khqr: 0 };
         /* អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · តម្លៃបញ្ចុះមកពីអ្នកគ្រប់គ្រង (តាមថ្ងៃ ឬស្លាក) ហើយអនុវត្តដោយខ្លួនឯង */
         let customerId = '';
+        /* បញ្ចុះលើវិក្កយបត្រ (%) · ក្នុងដែនកំណត់តួនាទី (sale.discount) · លើសដែន = អ្នកគ្រប់គ្រងវាយ PIN នៅបញ្ជរ
+           ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាតម្លៃ និងពិនិត្យដែនកំណត់/ការអនុម័តម្តងទៀតពេលរក្សាទុកការលក់ */
+        let billPct = 0;
+        let billPctBy = null;
         /* null = តាមលំនាំដើម (មានដុល្លារ → ចម្រុះ · រៀលសុទ្ធ → រៀលទាំងអស់) */
         let changeMode = null;
         /*
@@ -614,7 +618,7 @@
         }
 
         function persistCart() {
-            saveCart({ items: cart, customerId });
+            saveCart({ items: cart, customerId, billPct, billPctBy });
         }
 
         /* ===== អេក្រង់អតិថិជន (CFD) — បោះផ្សាយតែអ្វីដែលអតិថិជនគួរឃើញ ===== */
@@ -627,8 +631,8 @@
             if (cfdThanks) return publishCfd({ ...base, stage: 'thanks', thanks: cfdThanks });
             const pending = loadPendingPayment();
             const items = cart.map(l => ({ sku: l.sku, qty: l.qty, price: linePrice(l), listPrice: lineListPrice(l), pct: lineDiscountPct(l), sticker: isStickerLine(l) }));
-            const t = saleTotals(cart);
-            const totals = { list: t.list, discountPercent: 0, discount: t.discount, vat: t.vat, gross: t.gross, qty: t.qty };
+            const t = saleTotals(cart, billPct);
+            const totals = { list: t.list, discountPercent: billPct, discount: t.discount, vat: t.vat, gross: t.gross, qty: t.qty };
             if (pending) {
                 return publishCfd({ ...base, stage: 'khqr', items, totals,
                     khqr: { payload: pending.payload, amount: pending.pay.khqr, bank: pending.pay.bank, createdAt: pending.createdAt, expiresAt: pending.expiresAt } });
@@ -1309,7 +1313,7 @@
                 danger: true
             });
             if (!ok) return;
-            logPosEvent('cart_cleared', { amount: saleTotals(cart).gross, note: `${cart.length} មុខ` });
+            logPosEvent('cart_cleared', { amount: saleTotals(cart, billPct).gross, note: `${cart.length} មុខ` });
             resetSale();
             showToast('បានសម្អាតកន្ត្រកទំនិញ', 'info');
         }
@@ -1319,6 +1323,8 @@
             cart = [];
             pay = { usdCash: 0, khrCash: 0, khqr: 0 };
             customerId = '';
+            billPct = 0;
+            billPctBy = null;
             changeMode = null;
             tenderMode = 'usd';
             entry = '';
@@ -1366,7 +1372,7 @@
             const used = held.map(h => Number(h.label.replace('#', ''))).filter(Boolean);
             let n = 1;
             while (used.includes(n)) n += 1;
-            const t = saleTotals(cart);
+            const t = saleTotals(cart, billPct);
             saveHeld({
                 id: newId('HOLD'), shiftId: sh.id, label: `#${n}`, at: isoLocal(new Date()),
                 items: cart.map(l => ({ ...l })), customerId
@@ -1418,7 +1424,7 @@
         function renderCart() {
             const lines = document.getElementById('cartLines');
             repriceCart();
-            const t = saleTotals(cart);
+            const t = saleTotals(cart, billPct);
             if (!cart.length) checkout = false;
             if (cart.length) cfdThanks = null;
             syncCfd();
@@ -1574,7 +1580,50 @@
                                 </button>`).join('')}
                         </div>
                     </div>
-                </div>`;
+                </div>
+                <button id="billDiscountBtn" onclick="askBillDiscount()" type="button"
+                    class="w-full mt-2 px-3 rounded-lg bg-[#171717] border ${billPct ? 'border-amber-500/60 text-amber-200' : 'border-white/10 text-slate-300'} hover:border-blue-600 text-left inline-flex items-center justify-between gap-2 transition">
+                    <span class="sm-td truncate"><i class="fas fa-percent mr-2 text-[11px] text-slate-500"></i>${billPct ? `បញ្ចុះលើវិក្កយបត្រ ${billPct}%${billPctBy ? ` · អនុម័ត ${escapeText(billPctBy.approverName)}` : ''}` : 'បញ្ចុះលើវិក្កយបត្រ'}</span>
+                    <span class="sm-td-sub text-slate-500 flex-shrink-0">ដែន ${limitText(roleLimit(ME_CASHIER, 'discount'), v => v + '%')}</span>
+                </button>`;
+        }
+
+        /* បញ្ចុះលើវិក្កយបត្រ៖ ក្នុងដែនកំណត់ = អនុវត្តភ្លាម · លើសដែន ឬគ្មានសិទ្ធិ = អ្នកអនុម័តដែលមានដែនគ្រប់វាយ PIN (ប្រភេទ discount) */
+        async function askBillDiscount() {
+            if (!cart.length) return;
+            const v = await showFormDialog({
+                title: 'បញ្ចុះលើវិក្កយបត្រ', icon: 'fa-percent', dark: true,
+                message: `ដែនកំណត់របស់លោកអ្នក៖ ${limitText(can('sale.discount') ? roleLimit(ME_CASHIER, 'discount') : 0, x => x + '%')} · លើសដែន ត្រូវការអ្នកគ្រប់គ្រងអនុម័ត · វាយ 0 ដើម្បីដកចេញ`,
+                fields: [{ key: 'pct', label: 'ភាគរយបញ្ចុះ', value: String(billPct || ''), type: 'number', suffix: '%' }],
+                confirmText: 'អនុវត្ត',
+                validate: x => { const n = Number(x.pct); return !(n >= 0 && n <= 100) ? 'សូមវាយលេខពី 0 ដល់ 100' : ''; }
+            });
+            if (!v) return;
+            const pct = Math.round(Number(v.pct) * 100) / 100;
+            let by = null;
+            const mine = can('sale.discount') && withinLimit(ME_CASHIER, 'discount', pct);
+            if (pct > 0 && !mine) {
+                const approvers = approversFor('sale.approve', 'discount', pct, [ME_CASHIER]);
+                if (!approvers.length) return showToast(`គ្មានអ្នកអនុម័តដែលមានដែនកំណត់ ${pct}% នៅសាខានេះទេ`, 'error');
+                const due = saleTotals(cart).gross;
+                const ok = await showManagerOverride({
+                    title: `អនុម័តបញ្ចុះ ${pct}%`, dark: true, approvers,
+                    lines: [['សរុបមុនបញ្ចុះ', fmtUSD(due)], ['បញ្ចុះ', `${pct}% · − ${fmtUSD(due * pct / 100)}`], ['ដែនកំណត់អ្នកគិតលុយ', limitText(roleLimit(ME_CASHIER, 'discount'), x => x + '%')]],
+                    reasons: ['អតិថិជនទិញច្រើន', 'អតិថិជនប្រចាំ', 'ទំនិញមានស្នាម', 'ការផ្សព្វផ្សាយ']
+                });
+                if (!ok) return;
+                by = { approverId: ok.approverId, approverName: ok.approverName, reason: ok.reason };
+                // កំណត់ត្រាការអនុម័ត (ប្រភេទ discount) ក្នុងបញ្ជីសំណើ · សម្រេចនៅបញ្ជរដោយ PIN
+                saveApproval({ id: newId('REQ'), type: 'discount', saleId: '', amount: Math.round(due * pct) / 100, pct, reason: ok.reason,
+                    shiftId: (SH() || {}).id, register: MY_REGISTER, cashierId: ME_CASHIER, raisedAt: isoLocal(new Date()),
+                    status: 'approved', decidedBy: ok.approverId, decidedAt: isoLocal(new Date()), mode: 'onsite' });
+                logPosEvent('request_approved', { approverId: ok.approverId, amount: Math.round(due * pct) / 100, reason: ok.reason, note: `បញ្ចុះលើវិក្កយបត្រ ${pct}%` });
+            }
+            billPct = pct;
+            billPctBy = by;
+            persistCart();
+            renderCart();
+            showToast(pct ? `បញ្ចុះ ${pct}% លើវិក្កយបត្រ` : 'បានដកការបញ្ចុះចេញ', 'info');
         }
 
         function pickCustomer(id) {
@@ -1636,7 +1685,7 @@
 
         function currentChange() {
             const rate = fxRate();
-            const due = saleTotals(cart).gross;
+            const due = saleTotals(cart, billPct).gross;
             return splitChange(paidTotal(pay, rate) - due, rate, changeMode || defaultChangeMode(pay));
         }
 
@@ -1701,7 +1750,7 @@
             tenderMode = id;
             entry = '';
             changeMode = null;
-            const due = saleTotals(cart).gross;
+            const due = saleTotals(cart, billPct).gross;
             pay = id === 'khqr' ? { usdCash: 0, khrCash: 0, khqr: due } : { usdCash: 0, khrCash: 0, khqr: 0 };
             renderCart();
         }
@@ -1881,7 +1930,7 @@
         }
 
         function fillRemainder() {
-            const due = saleTotals(cart).gross;
+            const due = saleTotals(cart, billPct).gross;
             const rate = fxRate();
             const rest = due - (pay.usdCash + toUSD(pay.khrCash, rate));
             pay.khqr = Math.max(Math.round(rest * 100) / 100, 0);
@@ -1897,7 +1946,7 @@
         /* ផ្លូវកាត់ចាស់ (រក្សាទុកសម្រាប់ការធ្វើតេស្ត និងប៊ូតុងផ្សេង) */
         function quickPay(mode) {
             if (!cart.length) return showToast('កន្ត្រកទំនិញនៅទទេ', 'warning');
-            const due = saleTotals(cart).gross;
+            const due = saleTotals(cart, billPct).gross;
             if (mode === 'khqr') { setTender('khqr'); return; }
             tenderMode = 'usd';
             entry = String(mode === 'exact' ? due.toFixed(2) : Number(mode));
@@ -1964,7 +2013,7 @@
         /* ការលក់កត់ត្រាអ្នកគិតលុយ បញ្ជរ វេន និងអត្រាប្តូរប្រាក់ (C7) */
         function buildSale(snap, payNow, id) {
             const rate = fxRate();
-            const due = saleTotals(snap.items).gross;
+            const due = saleTotals(snap.items, snap.billPct).gross;
             const sh = SH();
             return {
                 id: id || nextReceiptNumber(MY_REGISTER),
@@ -1975,7 +2024,8 @@
                 fxRate: rate,
                 items: snap.items.map(l => ({ ...l, price: linePrice(l) })), // រក្សាតម្លៃពេលលក់
                 pay: { ...payNow },
-                discountPercent: 0,
+                discountPercent: snap.billPct || 0,
+                discountApprovedBy: snap.billPctBy ? snap.billPctBy.approverId : undefined,
                 customerId: snap.customerId,
                 change: splitChange(paidTotal(payNow, rate) - due, rate, snap.changeMode || defaultChangeMode(payNow)),
                 status: 'completed'
@@ -2003,12 +2053,12 @@
 
         function snapshot() {
             repriceCart();
-            return { items: cart.map(l => ({ ...l })), customerId, changeMode };
+            return { items: cart.map(l => ({ ...l })), customerId, changeMode, billPct, billPctBy };
         }
 
         function finishSale() {
             if (!requireOpenShift()) return;
-            const t = saleTotals(cart);
+            const t = saleTotals(cart, billPct);
             const paid = paidTotal(pay, fxRate());
             if (!cart.length || paid < t.gross - 0.005) return;
             if (pay.khqr > 0.005) {
@@ -2183,6 +2233,7 @@
                 closeDropDialog();
                 const ok = await showManagerOverride({
                     title: 'ទទួលប្រាក់ផ្ទេរចូលទូដែក',
+                    approvers: approversFor('cash.manage'),
                     lines: [['ដុល្លារ', fmtUSD(usd)], ['រៀល', fmtKHR(khr)], ['ពីបញ្ជរ', `${sh.register} · ${personName(ME_CASHIER)}`]],
                     reason: 'រាប់ ហើយទទួលប្រាក់ត្រឹមត្រូវ',
                     excludeIds: [ME_CASHIER],
@@ -2289,6 +2340,8 @@
             const saved = loadCart();
             cart = saved.items || [];
             customerId = saved.customerId || '';
+            billPct = Number(saved.billPct) || 0;
+            billPctBy = saved.billPctBy || null;
 
             renderShiftChip();
             renderHeld();

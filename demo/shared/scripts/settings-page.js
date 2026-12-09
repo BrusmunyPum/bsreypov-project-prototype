@@ -18,7 +18,7 @@ const ALL_SECTIONS = [
     { id: 'shifts', icon: 'fa-clock', label: 'គំរូវេន', keys: ['shiftTemplates'], admin: true },
     { id: 'till', icon: 'fa-cash-register', label: 'ដែនកំណត់បញ្ជរ', keys: ['khqrSeconds', 'holdLimit', 'managerDiscountLimit'], admin: true },
     { id: 'banks', icon: 'fa-building-columns', label: 'ធនាគារទទួលប្រាក់', keys: ['payBanks'], admin: true },
-    { id: 'stock', icon: 'fa-boxes-stacked', label: 'ស្តុក', keys: ['allowNegativeStock', 'adjustLimitQty', 'adjustLimitUSD', 'countSchedule'], admin: true },
+    { id: 'stock', icon: 'fa-boxes-stacked', label: 'ស្តុក', keys: ['allowNegativeStock', 'poSegregation', 'adjustLimitQty', 'adjustLimitUSD', 'countSchedule'], admin: true },
     { id: 'display', icon: 'fa-desktop', label: 'អេក្រង់អតិថិជន', keys: ['cfdMessages'] },
     { id: 'quick', icon: 'fa-bolt', label: 'ទំនិញញឹកញាប់', keys: ['quickKeys'] },
     { id: 'reasons', icon: 'fa-list-check', label: 'បញ្ជីមូលហេតុ', keys: ['reasons'] },
@@ -557,6 +557,8 @@ function renderStock(s) {
     return sectionHead(s, 'ការលក់ពេលអស់ស្តុក ដែនកំណត់កែតម្រូវស្តុក និងកាលវិភាគរាប់ស្តុក') + `<div class="px-5 sm:px-6">
         ${row('allowNegativeStock', 'លក់ពេលស្តុកក្នុងប្រព័ន្ធអស់', 'បើក៖ អ្នកគិតលុយលក់បាន ទោះប្រព័ន្ធបង្ហាញថាអស់ (ទំនិញមាននៅលើធ្នើ) · បិទ៖ ផ្ទាំងគិតលុយមិនឱ្យលក់ទំនិញដែលអស់',
             switchControl('allowNegativeStock', !!draft.allowNegativeStock, 'អនុញ្ញាតឱ្យលក់', 'មិនឱ្យលក់'))}
+        ${row('poSegregation', 'បែងចែកអ្នកបញ្ជាទិញ និងអ្នកទទួល', 'បើក៖ អ្នកដែលបង្កើតការបញ្ជាទិញ មិនអាចចុចទទួលទំនិញនៃការបញ្ជាទិញនោះបានទេ (ការពារការទទួលក្លែង) · ម្ចាស់ហាងលើកលែង',
+            switchControl('poSegregation', draft.poSegregation !== false, 'បែងចែក', 'មិនបែងចែក'))}
         ${row('adjustLimitQty', 'ដែនកំណត់ចំនួនកែតម្រូវ', 'ចំនួនឯកតាអតិបរមាក្នុងមួយលើក ដោយមិនចាំបាច់ពន្យល់បន្ថែម', numInput('adjustLimitQty', 'ឯកតា'), noteFor('adjustLimitQty'))}
         ${row('adjustLimitUSD', 'ដែនកំណត់ទឹកប្រាក់កែតម្រូវ', 'តម្លៃស្តុកអតិបរមាដែលកែតម្រូវបានក្នុងមួយលើក', numInput('adjustLimitUSD', 'ដុល្លារ', { prefix: '$' }), noteFor('adjustLimitUSD'))}
         ${row('countSchedule', 'រាប់ស្តុកទៀងទាត់', 'ផ្ទាំងគ្រប់គ្រងរំលឹកអ្នកគ្រប់គ្រងពេលដល់ថ្ងៃរាប់',
@@ -643,6 +645,7 @@ function renderRules(s) {
         ${item('ធនាគារទទួលប្រាក់', v.payBanks.filter(b => b.on).map(b => bankName(b.id)).join(' · ') || 'មិនទទួលកូដស្កេន')}
         ${item('បញ្ចុះតម្លៃទំនិញបានដល់', `${v.managerDiscountLimit}% · លើសនេះម្ចាស់ហាងអនុម័ត`)}
         ${item('អនុញ្ញាតលក់ពេលស្តុកអវិជ្ជមាន', v.allowNegativeStock ? 'អនុញ្ញាត' : 'មិនអនុញ្ញាត')}
+        ${item('អ្នកបញ្ជាទិញមិនអាចទទួលខ្លួនឯង', v.poSegregation !== false ? 'បើក' : 'បិទ')}
         ${item('ដែនកំណត់កែតម្រូវស្តុក', `${v.adjustLimitQty} ឯកតា · ${fmtUSD(v.adjustLimitUSD)}`)}
         ${item('កាលវិភាគរាប់ស្តុក', v.countSchedule === 'weekly' ? 'រៀងរាល់សប្តាហ៍ (7 ថ្ងៃ)' : 'រៀងរាល់ខែ (30 ថ្ងៃ)')}
         <p class="sm-td-sub text-slate-500 py-3.5"><i class="fas fa-lock mr-1.5 text-slate-400"></i>ចង់ប្តូរ? សូមស្នើទៅម្ចាស់ហាង ${ADMINS.map(a => a.name).join(' · ')}</p>

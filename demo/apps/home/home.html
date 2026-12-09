@@ -124,7 +124,7 @@
             if (!SESSION) return;
             const role = roleOf(SESSION.userId);
             if (['manager', 'admin', 'sales', 'purchaser', 'finance', 'storekeeper'].includes(role)) document.write('<script src="../../shared/scripts/manager-data.js"><' + '/script>');
-            if (['admin', 'finance'].includes(role)) document.write('<script src="../../shared/scripts/admin-data.js"><' + '/script>');
+            if (can('cost.view')) document.write('<script src="../../shared/scripts/admin-data.js"><' + '/script>');
         })();
     </script>
     <script src="../../shared/scripts/ops-data.js"></script>
@@ -134,6 +134,8 @@
            ប្រព័ន្ធមួយមានកម្មវិធីច្រើន៖ លក់នៅបញ្ជរ ភោជនីយដ្ឋាន អនឡាញ ដឹកជញ្ជូន ស្តុក លក់ដុំ និងការគ្រប់គ្រងអាជីវកម្ម
            អ្នកប្រើម្នាក់ៗជ្រើសកម្មវិធីដែលចង់ប្រើ · ឃើញតែកម្មវិធីដែលតួនាទីអនុញ្ញាត ហើយសាខាបានបើក */
         if (!SESSION) location.replace('../../index.html');
+        // តួនាទីមិនស្គាល់ → ចាកចេញ ហើយប្រាប់ (មិនធ្លាក់ទៅជាអ្នកគិតលុយ)
+        else if (!myRole()) { posLogout(); flashToast('តួនាទីរបស់លោកអ្នកមិនត្រឹមត្រូវ ឬត្រូវបានលុប · សូមទាក់ទងម្ចាស់ហាង', 'error'); location.replace('../../index.html?denied=role'); }
         else if (roleOf(SESSION.userId) === 'admin' && !shopSetup(CURRENT_SHOP_ID).done && !setupLater()) location.replace('../../admin/setup/setup.html');
 
         const ROLE = SESSION ? roleOf(SESSION.userId) : 'cashier';
@@ -179,7 +181,7 @@
             { sec: 'stock', id: 'stock-count', label: 'រាប់ស្តុក', icon: 'mdi:clipboard-check-outline', c: '#3f6212', href: 'manager/stock-count/stock-count.html', roles: ['manager', 'admin', 'storekeeper'], kw: 'count' },
             { sec: 'stock', id: 'transfers', label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', c: '#155e75', href: 'manager/stock-transfer/transfers.html', roles: ['manager', 'admin', 'storekeeper'], multiBranch: true, badgeFn: 'mgrIncomingTransferCount', kw: 'transfer' },
             { sec: 'stock', id: 'stock-history', label: 'ប្រវត្តិស្តុក', icon: 'mdi:history', c: '#57534e', href: 'manager/stock-history/stock-history.html', roles: ['manager', 'admin', 'purchaser', 'storekeeper'], kw: 'history' },
-            { sec: 'stock', id: 'mgr-discounts', label: 'បញ្ចុះតម្លៃទំនិញ', icon: 'mdi:tag-outline', c: '#db2777', href: 'manager/discounts/discounts.html', roles: ['manager'], badgeFn: 'mgrMarkdownBadge', kw: 'discount markdown' },
+            { sec: 'stock', id: 'mgr-discounts', label: 'បញ្ចុះតម្លៃទំនិញ', icon: 'mdi:tag-outline', c: '#db2777', href: 'manager/discounts/discounts.html', roles: ['manager'], skipIf: 'admin/discounts/discounts.html', badgeFn: 'mgrMarkdownBadge', kw: 'discount markdown' },
             { sec: 'stock', id: 'stock-in', label: 'បញ្ជាក់ថ្លៃដើមស្តុកចូល', icon: 'mdi:truck-check-outline', c: '#854d0e', href: 'admin/stock/stock-in.html', roles: ['admin', 'finance'], badgeFn: 'unconfirmedStockInCount', kw: 'cost' },
             { sec: 'stock', id: 'stock-value', label: 'តម្លៃស្តុកសរុប', icon: 'mdi:chart-pie', c: '#5b21b6', href: 'admin/reports/stock-value.html', roles: ['admin', 'finance'], kw: 'value' },
             { sec: 'stock', id: 'shrinkage', label: 'ការខាតបង់ស្តុក', icon: 'mdi:package-variant-closed-remove', c: '#7f1d1d', href: 'admin/reports/shrinkage.html', roles: ['admin', 'finance'], kw: 'shrinkage loss' },
@@ -200,7 +202,7 @@
             { sec: 'business', id: 'locations', label: 'ប្រភេទអាជីវកម្ម និងទីតាំង', icon: 'mdi:store-cog-outline', c: '#7e22ce', href: 'admin/locations/locations.html', roles: OWNER, kw: 'business type location' },
             { sec: 'business', id: 'telegram', label: 'Telegram', icon: 'mdi:send-circle-outline', c: '#0284c7', href: 'admin/telegram/telegram.html', roles: OWNER, kw: 'telegram bot' },
             { sec: 'business', id: 'settings', label: 'ច្បាប់ និងការកំណត់', icon: 'mdi:tune-variant', c: '#404040', href: 'admin/settings/settings.html', roles: OWNER, kw: 'settings' },
-            { sec: 'business', id: 'mgr-settings', label: 'ការកំណត់សាខា', icon: 'mdi:cog-outline', c: '#404040', href: 'manager/settings/settings.html', roles: ['manager'], kw: 'settings' },
+            { sec: 'business', id: 'mgr-settings', label: 'ការកំណត់សាខា', icon: 'mdi:cog-outline', c: '#404040', href: 'manager/settings/settings.html', roles: ['manager'], skipIf: 'admin/settings/settings.html', kw: 'settings' },
             { sec: 'business', id: 'audit', label: 'កំណត់ហេតុសវនកម្ម', icon: 'mdi:clipboard-text-clock-outline', c: '#374151', href: 'admin/audit/audit.html', roles: ['admin', 'finance'], kw: 'audit log' }
         ];
 
@@ -220,7 +222,8 @@
 
         function visibleApps() {
             const multi = shopBranches().length > 1;
-            return APPS.filter(a => a.roles.includes(ROLE) && (!a.multiBranch || multi) && (!a.ops || opsNavOn(a.ops)) && (!a.when || a.when()));
+            // សិទ្ធិ (can + PAGE_PERMS) និងមុខងារសាខា · roles = ក្រុមគោលដៅសម្រាប់អានកូដតែប៉ុណ្ណោះ
+            return APPS.filter(a => canOpenPage(a.href) && !(a.skipIf && canOpenPage(a.skipIf)) && (!a.multiBranch || multi) && (!a.ops || opsNavOn(a.ops)) && (!a.when || a.when()));
         }
 
         /* កម្មវិធីប្រើថ្មីៗ (តាមអ្នកប្រើ) · សម្អាតពេលកំណត់គំរូឡើងវិញ */
@@ -273,7 +276,9 @@
                     delivery: ['orders'],
                     waiter: ['front'],
                     storekeeper: ['stock']
-                }[ROLE] || ['front', 'orders', 'daily', 'stock', 'money', 'business'];
+                }[ROLE] || [];
+                // ផ្នែកផ្សេងទៀតតាមក្រោយ (តួនាទីដែលម្ចាស់ហាងបង្កើតអាចមានសិទ្ធិច្រើនជាងប្រភេទរបស់វា)
+                ['front', 'orders', 'daily', 'stock', 'money', 'business'].forEach(id => { if (!order.includes(id)) order.push(id); });
                 html += order.map(id => SECTIONS.find(s => s.id === id)).map(s => {
                     const list = apps.filter(a => a.sec === s.id);
                     return list.length ? sectionHtml(s.label, list) : '';
@@ -290,7 +295,7 @@
             const type = (BUSINESS_TYPES[cfg.type] || {}).label || cfg.type;
             const feats = [['tables', 'តុ'], ['kitchen', 'ផ្ទះបាយ'], ['online', 'អនឡាញ'], ['delivery', 'ដឹកជញ្ជូន'], ['invoices', 'លក់ដុំ និងបំណុល']];
             const chips = feats.map(([k, label]) => `<span class="feat-chip ${cfg[k] ? '' : 'off'}" title="${cfg[k] ? 'បើក' : 'បិទ'}"><iconify-icon icon="${cfg[k] ? 'mdi:check' : 'mdi:minus'}" class="text-[15px]"></iconify-icon>${label}</span>`).join('');
-            const edit = ROLE === 'admin' ? `<a href="../../admin/locations/locations.html" class="sm-td-sub text-blue-700 hover:underline ml-1">កែមុខងារ</a>` : '';
+            const edit = can('settings.manage') ? `<a href="../../admin/locations/locations.html" class="sm-td-sub text-blue-700 hover:underline ml-1">កែមុខងារ</a>` : '';
             document.getElementById('featLine').innerHTML = `<span class="sm-td-sub text-slate-500 mr-1">${escapeText(MERCHANT.branch || '')} · ${escapeText(type)}</span>${chips}${edit}`;
         }
 
@@ -318,7 +323,7 @@
             document.getElementById('userName').textContent = p.name;
             const h = new Date().getHours();
             document.getElementById('hello').textContent = `${h < 12 ? 'អរុណសួស្តី' : h < 17 ? 'សួស្តី' : 'សាយ័ណ្ហសួស្តី'} ${p.name}`;
-            document.getElementById('helloSub').innerHTML = `${ROLE_NAME[ROLE]} · ជ្រើសម៉ូឌុល BMS ឬ <a href="../../${roleHomeOf(ROLE)}" class="text-blue-700 font-semibold hover:underline">ត្រឡប់ទៅ${roleConfig(ROLE).dest}</a>`;
+            document.getElementById('helloSub').innerHTML = `${escapeText(roleNameOf(personById(SESSION.userId)))} · ជ្រើសម៉ូឌុល BMS ឬ <a href="../../${homeOf(SESSION.userId)}" class="text-blue-700 font-semibold hover:underline">ត្រឡប់ទៅ${roleConfig(ROLE).dest}</a>`;
             const item = (icon, label, attrs, tone) => `<button type="button" role="menuitem" ${attrs}
                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left sm-td ${tone || 'text-slate-700 hover:bg-slate-50'}">
                 <iconify-icon icon="${icon}" class="text-[18px] opacity-80"></iconify-icon><span>${label}</span></button>`;
@@ -326,9 +331,9 @@
                 <div class="flex items-center gap-3 px-3 pt-2 pb-2.5 mb-1 border-b border-slate-100">
                     ${avatarHtml(p.id, 'w-9 h-9')}
                     <span class="min-w-0"><span class="block sm-td font-semibold text-slate-800 truncate">${escapeText(p.name)}</span>
-                    <span class="block sm-td-sub text-slate-500">${ROLE_NAME[ROLE]}</span></span>
+                    <span class="block sm-td-sub text-slate-500">${escapeText(roleNameOf(personById(SESSION.userId)))}</span></span>
                 </div>
-                ${ROLE === 'admin' && multi ? item('mdi:source-branch', `ប្តូរសាខា · ${escapeText(MERCHANT.branch)}`, `onclick="location.href='../../index.html?branch=1'"`) : ''}
+                ${branchesOf(personById(SESSION.userId)).length > 1 ? item('mdi:source-branch', `ប្តូរសាខា · ${escapeText(MERCHANT.branch)}`, `onclick="location.href='../../index.html?branch=1'"`) : ''}
                 ${item('mdi:lifebuoy', 'ជំនួយ និងទំនាក់ទំនង', 'onclick="showSupportInfo()"')}
                 ${item('mdi:theme-light-dark', 'ទម្រង់ភ្លឺ ឬងងឹត', "onclick=\"toggleDarkMode(); document.getElementById('userMenu').classList.add('hidden')\"")}
                 <div class="h-px bg-slate-100 my-1"></div>

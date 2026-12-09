@@ -43,10 +43,14 @@
                 <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4 min-w-0 self-start">
                     <div id="sysNote"></div>
                     <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ឈ្មោះតួនាទី <span class="text-rose-600">*</span></span><input id="name" class="f-input" type="text"><span id="eName" class="f-err"></span></label>
+                    <div id="baseBox"><span class="sm-td-sub text-slate-500 block mb-1.5">ផ្អែកលើតួនាទីគំរូ <span class="text-slate-400">(ម៉ឺនុយ និងរូបរាង · ចម្លងសិទ្ធិជាមុន)</span></span><div id="base" class="flex flex-wrap gap-1.5"></div></div>
                     <div><span class="sm-td-sub text-slate-500 block mb-1.5">មើលឃើញសាខា</span><div id="scope" class="flex flex-wrap gap-1.5"></div></div>
-                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">បញ្ចុះតម្លៃអតិបរមា (%)</span><input id="lDisc" class="f-input sm-figure" type="text" inputmode="numeric"><span class="f-err"></span></label>
-                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">អនុម័តប្រគល់ប្រាក់អតិបរមា ($)</span><input id="lRef" class="f-input sm-figure" type="text" inputmode="decimal"><span class="f-err"></span></label>
-                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">កែតម្រូវស្តុកអតិបរមា ($ ក្នុងមួយដង)</span><input id="lAdj" class="f-input sm-figure" type="text" inputmode="decimal"><span class="f-err"></span></label>
+                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ទំព័រដំបូងក្រោយចូលប្រើ</span><select id="home" class="f-input"></select></label>
+                    <label class="flex items-center gap-2 sm-td text-slate-700"><input id="multiApp" type="checkbox" class="w-4 h-4"> បង្ហាញប៊ូតុង «កម្មវិធី» (ប្រើម៉ូឌុលច្រើន)</label>
+                    <p class="sm-td-sub text-slate-500 bg-slate-50 rounded-lg px-3 py-2"><i class="fas fa-circle-info mr-1"></i>ដែនកំណត់៖ ទុកទទេ = គ្មានដែនកំណត់ · 0 = មិនអនុញ្ញាត · លើសដែន = ត្រូវការការអនុម័ត</p>
+                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">បញ្ចុះតម្លៃអតិបរមា (%)</span><input id="lDisc" class="f-input sm-figure" type="text" inputmode="numeric" placeholder="គ្មានដែន"><span class="f-err"></span></label>
+                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">អនុម័តប្រគល់ប្រាក់អតិបរមា ($)</span><input id="lRef" class="f-input sm-figure" type="text" inputmode="decimal" placeholder="គ្មានដែន"><span class="f-err"></span></label>
+                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">កែតម្រូវស្តុកអតិបរមា ($ ក្នុងមួយដង)</span><input id="lAdj" class="f-input sm-figure" type="text" inputmode="decimal" placeholder="គ្មានដែន"><span class="f-err"></span></label>
                     <div class="flex gap-2 pt-2"><a href="roles.html" class="h-12 px-5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 sm-td font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1">បោះបង់</a><button id="saveBtn" type="button" onclick="save()" class="h-12 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1"><i class="fas fa-check"></i>រក្សាទុក</button></div>
                 </section>
                 <section class="xl:col-span-2 form-card rounded-2xl border border-slate-200/80 shadow-sm min-w-0"><div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
@@ -63,18 +67,43 @@
     <script src="../../shared/scripts/portal.js"></script>
     <script>
 
+        /* កែតួនាទី · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ role.manage ហើយកត់សវនកម្ម (មុន/ក្រោយ) */
         const RID = new URLSearchParams(location.search).get('id');
         const base = RID ? opsRoleById(RID) : null;
-        const role = base ? JSON.parse(JSON.stringify(base)) : { id: `role-${Date.now().toString(36)}`, name: '', scope: 'own', perms: ['sale.sell'], limits: { discount: 0, refund: 0, adjust: 0 } };
+        const role = base ? JSON.parse(JSON.stringify(base)) : { id: `role-${Date.now().toString(36)}`, name: '', base: 'cashier', scope: 'own', perms: roleById('cashier').perms.slice(), limits: { discount: 0, refund: 0, adjust: 0 }, home: ROLE_REGISTRY.cashier.home, multiApp: true };
         const RO = !!role.system;
+        const IS_NEW = !base;
+        // ទំព័រដំបូងដែលអាចជ្រើស (តាមសិទ្ធិដែលបានធីក)
+        const HOME_CHOICES = [['admin/dashboard/dashboard.html', 'ទិដ្ឋភាពរួមម្ចាស់ហាង'], ['manager/dashboard/dashboard.html', 'ផ្ទាំងអ្នកគ្រប់គ្រង'], ['cashier/terminal/pos-terminal.html', 'ប្រព័ន្ធគិតលុយ (POS)'],
+            ['cashier/tables/tables.html', 'តុ'], ['cashier/display/kitchen.html', 'អេក្រង់ផ្ទះបាយ'], ['ops/online/online-orders.html', 'ការកម្មង់អនឡាញ'], ['ops/delivery/delivery.html', 'ដឹកជញ្ជូន'],
+            ['manager/stock/stock.html', 'ស្តុកទំនិញ'], ['manager/purchase/purchase-orders.html', 'បញ្ជាទិញ'], ['manager/invoices/invoices.html', 'វិក្កយបត្រលក់'], ['admin/bills/bills.html', 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់'], ['manager/reports/sales-report.html', 'របាយការណ៍លក់']];
+        const homeOk = h => { const need = pagePerms(h) || []; return !need.length || need.some(p => role.perms.includes(p)); };
+        const limVal = v => v === null || v === undefined ? '' : String(v);
+        const limParse = id => { const t = document.getElementById(id).value.trim(); return t === '' ? null : Math.max(0, Number(t) || 0); };
         function render() {
-            document.getElementById('sysNote').innerHTML = RO ? '<p class="sm-td-sub text-slate-600 bg-slate-50 rounded-lg px-3 py-2"><i class="fas fa-lock mr-1"></i>តួនាទីម្ចាស់ហាងមានសិទ្ធិទាំងអស់ ហើយកែមិនបាន</p>' : '';
+            document.getElementById('sysNote').innerHTML = RO ? '<p class="sm-td-sub text-slate-600 bg-slate-50 rounded-lg px-3 py-2"><i class="fas fa-lock mr-1"></i>តួនាទីម្ចាស់ហាងមានសិទ្ធិទាំងអស់ គ្មានដែនកំណត់ ហើយកែមិនបាន</p>' : '';
+            document.getElementById('baseBox').classList.toggle('hidden', RO);
+            document.getElementById('base').innerHTML = Object.entries(ROLE_REGISTRY).filter(([k]) => k !== 'admin').map(([k, v]) => `<button type="button" onclick="pickBase('${k}')" class="sm-badge h-10 px-3 rounded-xl border inline-flex items-center gap-2 ${role.base === k ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}"><i class="fas ${v.icon} text-[12px]"></i>${v.label}</button>`).join('');
             document.getElementById('scope').innerHTML = Object.entries(OPS_SCOPES).map(([k, l]) => `<button type="button" ${RO ? 'disabled' : `onclick="role.scope='${k}'; render()"`} class="sm-badge h-10 px-4 rounded-xl border ${role.scope === k ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${l}</button>`).join('');
+            const homes = HOME_CHOICES.filter(([h]) => homeOk(h));
+            if (!homes.some(([h]) => h === role.home)) role.home = (homes[0] || ['apps/home/home.html'])[0];
+            document.getElementById('home').innerHTML = (homes.length ? homes : [['apps/home/home.html', 'ផ្ទាំងកម្មវិធី']]).map(([h, l]) => `<option value="${h}" ${h === role.home ? 'selected' : ''}>${l}</option>`).join('');
+            document.getElementById('multiApp').checked = role.multiApp !== false;
             document.getElementById('permCount').textContent = `${role.perms.length} / ${OPS_ALL_PERMS.length}`;
             document.getElementById('perms').innerHTML = OPS_PERMISSIONS.map(g => { const on = g.items.filter(i => role.perms.includes(i[0])).length; return `<div class="px-5 py-4"><div class="flex items-center justify-between mb-2"><p class="sm-td font-semibold text-slate-700">${g.group} <span class="font-normal text-slate-400 sm-figure">${on}/${g.items.length}</span></p>${RO ? '' : `<button type="button" onclick="all_('${g.group}', ${on < g.items.length})" class="sm-td-sub text-blue-700 font-semibold">${on < g.items.length ? 'ជ្រើសទាំងអស់' : 'ដកទាំងអស់'}</button>`}</div>
-                <div class="grid gap-2 sm:grid-cols-2">${g.items.map(([k, l]) => { const yes = role.perms.includes(k); return `<button type="button" ${RO ? 'disabled' : `onclick="flip('${k}')"`} class="text-left px-3 py-2.5 rounded-xl border flex items-center gap-3 ${yes ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}"><span class="w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${yes ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300'}">${yes ? '<i class="fas fa-check text-[11px]"></i>' : ''}</span><span class="min-w-0"><span class="sm-td text-slate-800 block">${l}</span><span class="sm-td-sub text-slate-400 sm-figure">${k}</span></span></button>`; }).join('')}</div></div>`; }).join('');
-            ['name', 'lDisc', 'lRef', 'lAdj'].forEach(id => { document.getElementById(id).disabled = RO; });
+                <div class="grid gap-2 sm:grid-cols-2">${g.items.map(([k, l]) => { const yes = role.perms.includes(k); return `<button type="button" data-perm="${k}" ${RO ? 'disabled' : `onclick="flip('${k}')"`} class="text-left px-3 py-2.5 rounded-xl border flex items-center gap-3 ${yes ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}"><span class="w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${yes ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300'}">${yes ? '<i class="fas fa-check text-[11px]"></i>' : ''}</span><span class="min-w-0"><span class="sm-td text-slate-800 block">${l}</span><span class="sm-td-sub text-slate-400 sm-figure">${k}</span></span></button>`; }).join('')}</div></div>`; }).join('');
+            ['name', 'lDisc', 'lRef', 'lAdj', 'home', 'multiApp'].forEach(id => { document.getElementById(id).disabled = RO; });
             document.getElementById('saveBtn').classList.toggle('hidden', RO);
+        }
+        // តួនាទីថ្មី៖ ជ្រើសគំរូ = ចម្លងសិទ្ធិ វិសាលភាព ដែនកំណត់ និងទំព័រដំបូង · តួនាទីមានស្រាប់៖ ប្តូរតែម៉ឺនុយ/រូបរាង
+        function pickBase(k) {
+            role.base = k;
+            if (IS_NEW) {
+                const t = roles().find(r => r.base === k && !r.system);
+                if (t) Object.assign(role, { perms: t.perms.slice(), scope: t.scope, limits: Object.assign({}, t.limits), home: t.home, multiApp: t.multiApp !== false });
+                ['lDisc', 'lRef', 'lAdj'].forEach((id, i) => { document.getElementById(id).value = limVal(role.limits[['discount', 'refund', 'adjust'][i]]); });
+            }
+            render();
         }
         function flip(k) { role.perms = role.perms.includes(k) ? role.perms.filter(x => x !== k) : role.perms.concat(k); render(); }
         function all_(group, on) { const ks = OPS_PERMISSIONS.find(g => g.group === group).items.map(i => i[0]); role.perms = on ? [...new Set(role.perms.concat(ks))] : role.perms.filter(x => !ks.includes(x)); render(); }
@@ -84,15 +113,20 @@
             document.getElementById('eName').textContent = name ? (dup ? 'ឈ្មោះនេះមានរួចហើយ' : '') : 'សូមបញ្ចូលឈ្មោះ';
             document.getElementById('name').classList.toggle('is-error', !name || dup);
             if (!name || dup) return;
-            Object.assign(role, { name, limits: { discount: Number(document.getElementById('lDisc').value) || 0, refund: Number(document.getElementById('lRef').value) || 0, adjust: Number(document.getElementById('lAdj').value) || 0 } });
+            Object.assign(role, { name, home: document.getElementById('home').value, multiApp: document.getElementById('multiApp').checked,
+                limits: { discount: limParse('lDisc'), refund: limParse('lRef'), adjust: limParse('lAdj') } });
             opsSaveRole(role);
+            if (typeof adminLog === 'function') adminLog('staff', `${IS_NEW ? 'បង្កើត' : 'កែ'}តួនាទី ${name} · សិទ្ធិ ${role.perms.length}`);
+            flashToast(`បានរក្សាទុកតួនាទី ${name}`);
             location.href = 'roles.html';
         }
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('name').value = role.name;
-            document.getElementById('lDisc').value = role.limits.discount;
-            document.getElementById('lRef').value = role.limits.refund;
-            document.getElementById('lAdj').value = role.limits.adjust;
+            document.getElementById('lDisc').value = limVal(role.limits.discount);
+            document.getElementById('lRef').value = limVal(role.limits.refund);
+            document.getElementById('lAdj').value = limVal(role.limits.adjust);
+            document.getElementById('home').onchange = e => { role.home = e.target.value; };
+            document.getElementById('multiApp').onchange = e => { role.multiApp = e.target.checked; };
             render();
         });
     </script>

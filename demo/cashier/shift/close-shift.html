@@ -388,6 +388,7 @@
             const khr = drops.reduce((n, m) => n + m.khr, 0);
             const ok = await showManagerOverride({
                 title: 'បញ្ជាក់ការទទួលប្រាក់ផ្ទេរចូលទូដែក',
+                approvers: approversFor('cash.manage'),
                 lines: [['ចំនួនដង', `${drops.length}`], ['ដុល្លារ', fmtUSD(usd)], ['រៀល', fmtKHR(khr)]],
                 reason: 'រាប់ ហើយទទួលប្រាក់ត្រឹមត្រូវ',
                 excludeIds: [sh.cashierId],

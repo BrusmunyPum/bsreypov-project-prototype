@@ -632,10 +632,21 @@ function createPO(supplierId, lines, expectedOn, note) {
     return po;
 }
 
+/* ហេតុផលដែលបុគ្គលិកនេះមិនអាចទទួលទំនិញនៃការបញ្ជាទិញ ('' = ទទួលបាន)
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេត្រូវពិនិត្យដូចគ្នា ព្រោះអ្នកណាក៏អាចហៅ API បាន */
+function poReceiveBlock(po, personId) {
+    if (!canFor(personId, 'stock.receive')) return 'គ្មានសិទ្ធិទទួលទំនិញ';
+    if (posSettings().poSegregation !== false && po.createdBy === personId && !isAdminId(personId))
+        return 'លោកអ្នកជាអ្នកបង្កើតការបញ្ជាទិញនេះ · សូមឱ្យបុគ្គលិកម្នាក់ទៀតរាប់ និងទទួលទំនិញ';
+    return '';
+}
+
 function receivePO(id, qtys, invoice) {
     const list = posRead(PO_KEY, []) || [];
     const po = list.find(x => x.id === id);
     if (!po || !poOpen(po)) return null;
+    const block = poReceiveBlock(po, currentActorId());
+    if (block) { showToast(block, 'error'); return null; }
     const sup = supplierById(po.supplierId) || { name: '' };
     // អ្នកផ្គត់ផ្គង់អាចដឹកលើសការបញ្ជាទិញ · extra = ចំនួនលើសនៅសល់ (កត់លើការទទួល)
     const got = po.lines.map(l => {
@@ -1586,11 +1597,17 @@ async function mgrDecide(reqId, approve) {
         showToast('លោកអ្នកមិនអាចសម្រេចលើសំណើពីការលក់របស់ខ្លួនឯងបានទេ · សូមឱ្យអ្នកគ្រប់គ្រងម្នាក់ទៀតសម្រេច', 'error');
         return null;
     }
+    // ដែនកំណត់អ្នកអនុម័ត (ប្រគល់ប្រាក់ · កែស្តុក) · ការបដិសេធមិនត្រូវការដែន · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ
+    const why = approve ? approverMayDecide(ME_MANAGER, req) : '';
+    if (why) {
+        showToast(why, 'error');
+        return null;
+    }
     let note = '';
     if (!approve) {
         note = await showReasonPrompt({
             title: `បដិសេធ${APPROVAL_TYPE[req.type].label}`,
-            message: `${req.saleId} · ${fmtUSD(req.amount)} · មូលហេតុនឹងបង្ហាញទៅអ្នកគិតលុយ`,
+            message: `${approvalRef(req)} · ${fmtUSD(req.amount)} · មូលហេតុនឹងបង្ហាញទៅអ្នកស្នើ`,
             placeholder: 'ឧទាហរណ៍៖ អតិថិជនបានយកទំនិញទៅហើយ · ត្រូវមានវិក្កយបត្រដើម...',
             confirmText: 'បន្ត',
             danger: true
@@ -1605,14 +1622,14 @@ async function mgrDecide(reqId, approve) {
     }
     const ok = await showPinConfirm({
         title: approve ? `អនុម័ត${APPROVAL_TYPE[req.type].label}` : `បដិសេធ${APPROVAL_TYPE[req.type].label}`,
-        message: `${req.saleId} · ${fmtUSD(req.amount)} · ${personName(req.cashierId)}<br>ការសម្រេចនេះមិនអាចត្រឡប់វិញបានទេ`,
+        message: `${approvalRef(req)} · ${fmtUSD(req.amount)} · ${personName(req.cashierId)}<br>ការសម្រេចនេះមិនអាចត្រឡប់វិញបានទេ`,
         userId: ME_MANAGER,
         confirmText: approve ? 'អនុម័ត' : 'បដិសេធ',
         danger: !approve
     });
     if (!ok) return null;
     const rec = decideApproval(reqId, approve, ME_MANAGER, note, extra);
-    showToast(`${approve ? 'បានអនុម័ត' : 'បានបដិសេធ'}${APPROVAL_TYPE[req.type].label} ${req.saleId}`, approve ? 'success' : 'info');
+    showToast(`${approve ? 'បានអនុម័ត' : 'បានបដិសេធ'}${APPROVAL_TYPE[req.type].label} ${approvalRef(req)}`, approve ? 'success' : 'info');
     return rec;
 }
 

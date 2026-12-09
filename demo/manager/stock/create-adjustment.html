@@ -327,6 +327,8 @@
             const limitQty = st.adjustLimitQty || 10;
             const limitUSD = st.adjustLimitUSD || 50;
             const over = [qty > limitQty ? `ចំនួនលើស ${limitQty}` : '', value > limitUSD ? `តម្លៃលើស ${fmtUSD(limitUSD)}` : ''].filter(Boolean);
+            // ដែនកំណត់តួនាទី (ដុល្លារ) · លើស = ត្រូវការអ្នកអនុម័ត
+            if (!withinLimit(ME_MANAGER, 'adjust', value)) over.unshift(`លើសដែនកំណត់តួនាទី ${limitText(roleLimit(ME_MANAGER, 'adjust'), fmtUSD)} · ត្រូវការអ្នកអនុម័ត`);
             document.getElementById('limitWarning').classList.toggle('hidden', !over.length);
             document.getElementById('limitWarningText').textContent = over.length ? `${over.join(' និង')} · នឹងកត់ត្រាជាករណីមិនប្រក្រតី ឱ្យម្ចាស់ហាងឃើញ` : '';
         }
@@ -338,6 +340,39 @@
             const qty = qtyOf();
             const meta = STOCK_ADJUST_REASONS[selectedReason];
             const totalDiff = meta.sign * qty;
+
+            // ដែនកំណត់កែតម្រូវរបស់តួនាទី (តម្លៃគិតតាមតម្លៃលក់ក្នុងគំរូ · ប្រព័ន្ធពិត៖ ថ្លៃដើមមធ្យម ហើយម៉ាស៊ីនមេពិនិត្យដែន)
+            const value = qty * p.price;
+            if (!withinLimit(ME_MANAGER, 'adjust', value)) {
+                const approvers = approversFor('stock.adjust', 'adjust', value, [ME_MANAGER]).filter(x => canFor(x.id, 'sale.approve', { branchId: ACTIVE_BRANCH_ID }));
+                const how = await showOptionDialog({
+                    title: 'លើសដែនកំណត់កែតម្រូវស្តុក',
+                    message: `${escapeText(p.name)} · ${fmtUSD(value)} · ដែនរបស់លោកអ្នក ${limitText(roleLimit(ME_MANAGER, 'adjust'), fmtUSD)}`,
+                    options: [
+                        { value: 'request', icon: 'fa-paper-plane', label: 'ផ្ញើសំណើអនុម័ត', desc: 'ស្តុកកែតម្រូវតែពេលអ្នកគ្រប់គ្រងអនុម័ត' },
+                        ...(approvers.length ? [{ value: 'onsite', icon: 'fa-user-shield', label: 'អ្នកអនុម័តនៅទីនេះ', desc: 'អ្នកមានដែនគ្រប់វាយលេខសម្ងាត់ឥឡូវ' }] : [])
+                    ]
+                });
+                if (!how) return;
+                const line = { sku: p.sku, qty: totalDiff, reason: selectedReason, note };
+                if (how === 'request') {
+                    const req = { id: newId('REQ'), type: 'stock_adjust', status: 'pending', cashierId: ME_MANAGER, amount: value, lines: [line], reason: note, raisedAt: isoLocal(new Date()), mode: 'remote' };
+                    saveApproval(req);
+                    logPosEvent('request_created', { cashierId: ME_MANAGER, actorId: ME_MANAGER, amount: value, reason: note, note: APPROVAL_TYPE.stock_adjust.label });
+                    flashToast('បានផ្ញើសំណើកែតម្រូវស្តុក · រង់ចាំការអនុម័ត', 'info');
+                    location.href = 'stock.html';
+                    return;
+                }
+                const ov = await showManagerOverride({ title: 'អនុម័តការកែតម្រូវស្តុក', lines: [[p.name, `${totalDiff > 0 ? '+' : '−'}${Math.abs(totalDiff)} · ${fmtUSD(value)}`]], approvers, reason: note, confirmText: 'អនុម័ត' });
+                if (!ov) return;
+                const req = { id: newId('REQ'), type: 'stock_adjust', status: 'approved', mode: 'onsite', cashierId: ME_MANAGER, amount: value, lines: [line], reason: note, raisedAt: isoLocal(new Date()), decidedBy: ov.approverId, decidedAt: isoLocal(new Date()) };
+                saveApproval(req);
+                applyApprovalToSale(req, ov.approverId);
+                logPosEvent('request_approved', { cashierId: ME_MANAGER, actorId: ov.approverId, approverId: ov.approverId, amount: value, reason: note, note: APPROVAL_TYPE.stock_adjust.label });
+                flashToast(`បានកែតម្រូវស្តុក ${p.name} · អនុម័តដោយ ${ov.approverName}`, 'success');
+                location.href = 'stock.html';
+                return;
+            }
 
             const ok = await showPinConfirm({
                 title: 'បញ្ជាក់ការកែតម្រូវស្តុក',

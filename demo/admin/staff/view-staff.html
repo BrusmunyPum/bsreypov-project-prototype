@@ -183,7 +183,7 @@
             const last = shiftsOf(p.id)[0];
             const on = p.active;
             return panel('ការងារ និងសិទ្ធិ', `<dl class="px-5 divide-y divide-slate-100">
-                ${infoRow('តួនាទី', ROLE_NAME[p.role], ROLE_DESC[p.role], on ? linkBtn('ប្តូរ', `changeRole('${p.id}')`) : '')}
+                ${infoRow('តួនាទី', escapeText(roleNameOf(p)), `${ROLE_SCOPES[(roleOfPerson(p) || {}).scope] || ''} · ${escapeText(staffBranchText(p))}`, on ? linkBtn('ប្តូរ', `changeRole('${p.id}')`) : '')}
                 ${infoRow('វេនប្រចាំ', staffShiftText(p), '', on && p.role !== 'admin' ? `<a href="../../manager/roster/roster.html" class="sm-td-sub font-semibold text-blue-700 hover:underline">កាលវិភាគ</a>` : '')}
                 ${infoRow('វេនចុងក្រោយ', last ? `<span class="sm-figure">${fmtDate(last.openedAt)}</span>` : dash, last ? `${last.register}${last.status === 'open' ? ' · កំពុងបើក' : ''}` : '')}
             </dl>`);
@@ -238,7 +238,7 @@
             const comp = getStaffCompensation(p.id);
             const me = p.id === ME_MANAGER;
             setPortalTitle(p.name);
-            setPortalSubtitle(ROLE_NAME[p.role]);
+            setPortalSubtitle(roleNameOf(p));
             const showShifts = p.role !== 'admin' || shiftsOf(p.id).length;
 
             host.innerHTML = `
@@ -248,7 +248,7 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <h3 class="text-lg font-semibold text-slate-800">${p.name}</h3>
                             ${me ? '<span class="sm-badge px-1.5 rounded bg-slate-100 text-slate-600">លោកអ្នក</span>' : ''}
-                            <span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border bg-slate-50 text-slate-700 border-slate-200">${ROLE_NAME[p.role]}</span>
+                            <span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border bg-slate-50 text-slate-700 border-slate-200">${escapeText(roleNameOf(p))}</span>
                             ${staffStatusChip(p)}
                         </div>
                         <p class="sm-td-sub text-slate-500 mt-1 sm-figure">${[p.phone, p.email && escapeText(p.email)].filter(Boolean).join(' · ') || 'មិនទាន់មានទូរស័ព្ទ ឬអ៊ីមែល'}</p>

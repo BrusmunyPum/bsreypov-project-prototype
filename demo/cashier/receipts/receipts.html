@@ -471,9 +471,13 @@
             }, req);
 
             if (mode === 'onsite') {
+                // អ្នកអនុម័តនៅបញ្ជរ៖ មានសិទ្ធិ sale.approve ហើយដែនកំណត់ប្រគល់ប្រាក់គ្រប់ចំនួននេះ (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យម្តងទៀត)
+                const approvers = approversFor('sale.approve', 'refund', req.amount, [sh.cashierId]);
+                if (!approvers.length) return showToast(`គ្មានអ្នកអនុម័តដែលមានដែនកំណត់ ${fmtUSD(req.amount)} នៅសាខានេះ · សូមផ្ញើសំណើ`, 'error');
                 const ok = await showManagerOverride({
                     title: `${APPROVAL_TYPE[req.type].label} ${req.saleId}`,
                     lines,
+                    approvers,
                     reason: req.reason,
                     excludeIds: [sh.cashierId],
                     confirmText: 'អនុម័ត'

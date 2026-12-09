@@ -124,6 +124,7 @@
                 message: `កត់ត្រាជាការលក់ ${fmtUSD(opsOnlineSubtotal(o))} · ស្តុកកាត់ភ្លាម${cod ? (o.fulfil === 'delivery' ? ` · អ្នកដឹកត្រូវប្រគល់ប្រាក់ ${fmtUSD(opsOnlineTotal(o))}` : ` · ទទួលប្រាក់ ${fmtUSD(opsOnlineTotal(o))}`) : ' · បង់តាម KHQR រួច'}`, confirmText: 'បញ្ជាក់' });
             if (!go) return;
             const sale = opsCompleteOnline(id);
+            if (!sale) return;
             showToast(`បានបញ្ចប់ ${opsOnlineNo(o)} · ការលក់ ${sale ? sale.id : ''}`);
             render();
         }

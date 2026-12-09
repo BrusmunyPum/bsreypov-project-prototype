@@ -176,7 +176,7 @@ const BRANCH_KEYS = ['pos_shifts', 'pos_shift_sales', 'pos_held_sales', 'pos_app
     'pos_terminal_lock', 'pos_roster', 'pos_stock_opening', 'pos_stock_moves', 'pos_stock_counts', 'pos_stock_costs',
     'pos_overlay', 'pos_seed_v3', 'pos_mgr_seed_v2', 'pos_cfd', 'pos_new_shift_notice', 'pos_purchase_orders', 'pos_markdowns'];
 const GLOBAL_KEYS = ['pos_session', 'pos_devices', 'pos_device', 'pos_bms_login_v1', 'pos_login_guard', 'pos_last_login', 'pos_last_shop', 'pos_last_branch',
-    'pos_staff', 'pos_pins', 'pos_passwords', 'pos_shop_profile', 'pos_shop_setup', 'pos_shops'];
+    'pos_staff', 'pos_pins', 'pos_passwords', 'pos_shop_profile', 'pos_shop_setup', 'pos_shops', 'pos_schema_version'];
 
 function storeKey(key, branchId, shopId) {
     if (!key.startsWith('pos_') || GLOBAL_KEYS.includes(key)) return key;
@@ -457,10 +457,18 @@ function personShopIds(p) {
 /* បញ្ជីមនុស្សទាំងអស់ក្នុងប្រព័ន្ធ (ចូលប្រើ · លេខទូរស័ព្ទ និងអ៊ីមែលមិនជាន់គ្នា) */
 function loadAllPeople() {
     const st = staffStore();
+    const cache = {};
     return STAFF_SEED.concat(st.added || []).map(p => {
         const x = Object.assign({ active: true }, p, (st.changes || {})[p.id] || {});
         // បុគ្គលិកដែលបន្ថែមមុនពេលប្តូរទៅ 6 ខ្ទង់៖ បន្ថែមខ្ទង់ពីរដំបូងនៅខាងចុង (4821 → 482148)
         if (x.pin && !/^\d{6}$/.test(x.pin)) x.pin = (x.pin + x.pin).slice(0, 6);
+        // តួនាទី៖ roleId (ថ្មី) ឬ role ចាស់ → roleId · p.role = ប្រភេទតួនាទី (admin manager cashier …) សម្រាប់រូបរាង និងបៀវត្សរ៍
+        // តួនាទីដែលរកមិនឃើញ → role '' (គ្មានសិទ្ធិ · មិនធ្លាក់ទៅជាអ្នកគិតលុយ)
+        x.roleId = x.roleId || LEGACY_ROLE_IDS[x.role] || '';
+        const shop = x.shopId || 'SHOP-01';
+        const list = cache[shop] || (cache[shop] = rolesOf(shop));
+        const r = list.find(y => y.id === x.roleId);
+        x.role = r ? normalizeRole(r.base) : '';
         return x;
     });
 }
@@ -519,10 +527,310 @@ function branchRegisters(branchId) {
     return ['POS-01'];
 }
 
+/* ===== តួនាទី និងសិទ្ធិ — ប្រភពតែមួយ (ដំណាក់កាលទី 1) =====
+   សិទ្ធិតូចៗ (PERMISSIONS) → តួនាទី (roles(): id · name · perms · scope · limits · home · multiApp · base)
+   បុគ្គលិករក្សា roleId (និង branchIds ពេលវិសាលភាព = សាខាដែលបានចាត់)។ ការបើកទំព័រ ប៊ូតុង ម៉ឺនុយ និងផ្ទាំងកម្មវិធី
+   ពិនិត្យតាម can(perm, { branchId }) តែមួយ។ ROLE_REGISTRY នៅសល់ត្រឹមព័ត៌មានរូបរាង (រូបតំណាង ច្រក ផ្ទាំងដើមលំនាំដើម)
+   តាម «ប្រភេទ» (base) នៃតួនាទីគំរូ។
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យសិទ្ធិ វិសាលភាពសាខា និងដែនកំណត់គ្រប់សំណើ API — ការលាក់ប៊ូតុងនៅទីនេះមិនមែនជាសុវត្ថិភាពទេ */
+const PERMISSIONS = [
+    { group: 'លក់នៅបញ្ជរ', items: [['sale.sell', 'លក់ និងទទួលប្រាក់នៅបញ្ជរ'], ['sale.discount', 'បញ្ចុះតម្លៃលើវិក្កយបត្រ (ក្នុងដែនកំណត់)'], ['sale.request', 'ស្នើលុបចោល ឬប្រគល់ទំនិញវិញ'], ['sale.approve', 'អនុម័តសំណើ (លុបចោល ប្រគល់ប្រាក់ កែស្តុក)'], ['sale.negativeStock', 'លក់ពេលស្តុកបង្ហាញ 0'], ['discount.manage', 'កំណត់ការបញ្ចុះតម្លៃទំនិញ'], ['shift.review', 'ពិនិត្យ និងបិទវេនអ្នកគិតលុយ'], ['cash.manage', 'ចលនាសាច់ប្រាក់ និងទូដែក']] },
+    { group: 'តុ និងផ្ទះបាយ', items: [['table.serve', 'បើកតុ និងបញ្ជូនម្ហូប'], ['table.cancel', 'លុបម្ហូបដែលបានបញ្ជូនទៅផ្ទះបាយ'], ['kitchen.view', 'មើលអេក្រង់ផ្ទះបាយ'], ['kitchen.waste', 'កត់ត្រាម្ហូប និងគ្រឿងផ្សំខូច']] },
+    { group: 'អនឡាញ និងដឹកជញ្ជូន', items: [['online.view', 'មើលការកម្មង់អនឡាញ'], ['online.accept', 'ទទួល ឬបដិសេធការកម្មង់'], ['delivery.assign', 'ចាត់អ្នកដឹក'], ['delivery.deliver', 'ដឹក និងប្រមូលប្រាក់ពីភ្ញៀវ'], ['cod.settle', 'ទទួលប្រាក់ពីអ្នកដឹក']] },
+    { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់'], ['invoice.confirm', 'បញ្ជាក់ និងលុបវិក្កយបត្រ'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស'], ['bill.pay', 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់']] },
+    { group: 'ស្តុក និងការទិញ', items: [['stock.view', 'មើលចំនួនស្តុក'], ['stock.receive', 'ទទួលទំនិញ'], ['stock.adjust', 'កែតម្រូវស្តុក'], ['stock.count', 'រាប់ស្តុក និងបិទស្តុកប្រចាំថ្ងៃ'], ['stock.transfer', 'ផ្ទេរស្តុករវាងសាខា'], ['po.create', 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់'], ['cost.view', 'មើលថ្លៃដើម និងប្រាក់ចំណេញ']] },
+    { group: 'ទំនិញ និងតម្លៃ', items: [['product.manage', 'កែទំនិញ កាតាឡុក និងតម្លៃ'], ['price.override', 'ប្តូរតម្លៃនៅសាខា (±10%)']] },
+    { group: 'គ្រប់គ្រងប្រព័ន្ធ', items: [['dashboard.branch', 'ផ្ទាំងគ្រប់គ្រងសាខា'], ['dashboard.owner', 'ទិដ្ឋភាពរួមអាជីវកម្ម'], ['report.sales', 'របាយការណ៍លក់'], ['roster.manage', 'កាលវិភាគវេន'], ['branch.settings', 'ការកំណត់សាខា (អត្រាប្តូរប្រាក់ ដែនសាច់ប្រាក់)'], ['staff.manage', 'បន្ថែម និងកែបុគ្គលិក'], ['role.manage', 'កំណត់តួនាទី និងសិទ្ធិ'], ['settings.manage', 'ការកំណត់ហាង និងសាខា'], ['payroll.view', 'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍'], ['audit.view', 'កំណត់ហេតុសវនកម្ម'], ['telegram.manage', 'ការកំណត់ Telegram']] }
+];
+const ALL_PERMS = PERMISSIONS.flatMap(g => g.items.map(i => i[0]));
+const ROLE_SCOPES = { all: 'គ្រប់សាខា', some: 'សាខាដែលបានចាត់', own: 'តែសាខារបស់ខ្លួន' };
+const ROLES_KEY = 'pos_ops_roles';
+const SCHEMA_KEY = 'pos_schema_version';
+
+/* ព័ត៌មានរូបរាងតាមប្រភេទតួនាទី (base) · មិនកំណត់សិទ្ធិទៀតទេ */
+const ROLE_REGISTRY = {
+    admin: { label: 'ម្ចាស់អាជីវកម្ម', home: 'admin/dashboard/dashboard.html', dest: 'ផ្ទាំងម្ចាស់អាជីវកម្ម', portal: 'adminPortal', order: 1, prefix: 'ADM', icon: 'fa-crown', desc: 'ប្រាក់ចំណេញ បុគ្គលិក តម្លៃទំនិញ សាខា និងច្បាប់ហាង' },
+    manager: { label: 'អ្នកគ្រប់គ្រង', home: 'manager/dashboard/dashboard.html', dest: 'ផ្ទាំងអ្នកគ្រប់គ្រង', portal: 'managerPortal', order: 2, prefix: 'MGR', icon: 'fa-user-shield', desc: 'អនុម័ត ត្រួតពិនិត្យវេន ស្តុក កាលវិភាគ និងអត្រាប្ដូរប្រាក់' },
+    cashier: { label: 'អ្នកគិតលុយ', home: 'cashier/terminal/pos-terminal.html', dest: 'ប្រព័ន្ធគិតលុយ (POS)', portal: 'posPortal', order: 3, prefix: 'CAS', icon: 'fa-cash-register', desc: 'លក់ ទទួលប្រាក់ បើក និងបិទវេននៅប្រព័ន្ធ POS' },
+    sales: { label: 'អ្នកលក់', home: 'manager/invoices/invoices.html', dest: 'ផ្ទាំងការលក់', portal: 'salesPortal', order: 4, prefix: 'SLS', icon: 'fa-briefcase', desc: 'វិក្កយបត្រលក់ អតិថិជន ការកម្មង់អនឡាញ ទទួលប្រាក់ និងពិនិត្យស្តុក' },
+    purchaser: { label: 'អ្នកបញ្ជាទិញ', home: 'manager/purchase/purchase-orders.html', dest: 'ផ្ទាំងបញ្ជាទិញ', portal: 'purchaserPortal', order: 5, prefix: 'PUR', icon: 'fa-cart-arrow-down', desc: 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់ គ្រប់គ្រងអ្នកផ្គត់ផ្គង់ និងពិនិត្យទំនិញជិតអស់' },
+    finance: { label: 'ហិរញ្ញវត្ថុ', home: 'admin/bills/bills.html', dest: 'ផ្ទាំងហិរញ្ញវត្ថុ', portal: 'financePortal', order: 6, prefix: 'FIN', icon: 'fa-file-invoice-dollar', desc: 'បង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ ផ្ទៀងការបង់ លុបការបង់ខុស COD និងរបាយការណ៍' },
+    kitchen: { label: 'ផ្ទះបាយ', home: 'cashier/display/kitchen.html', dest: 'ផ្ទាំងផ្ទះបាយ', portal: 'kitchenPortal', order: 7, prefix: 'KIT', icon: 'fa-fire-burner', desc: 'ទទួលសំបុត្រម្ហូប កត់ម្ហូបខូច និងរាប់ស្តុកពេលបិទថ្ងៃ' },
+    delivery: { label: 'អ្នកដឹកជញ្ជូន', home: 'ops/delivery/delivery.html', dest: 'ផ្ទាំងដឹកជញ្ជូន', portal: 'deliveryPortal', order: 8, prefix: 'DEL', icon: 'fa-motorcycle', desc: 'ដឹកការកម្មង់ជូនភ្ញៀវ កត់ត្រាដឹកដល់ និងតាមដានប្រាក់ COD' },
+    waiter: { label: 'អ្នករត់តុ', home: 'cashier/tables/tables.html', dest: 'ផ្ទាំងតុអាហារ', portal: 'posPortal', order: 9, prefix: 'WTR', icon: 'fa-utensils', desc: 'បើកតុ កត់ម្ហូប និងបញ្ជូនទៅផ្ទះបាយ' },
+    storekeeper: { label: 'អ្នកថែឃ្លាំង', home: 'manager/stock/stock.html', dest: 'ផ្ទាំងស្តុកទំនិញ', portal: 'stockPortal', order: 10, prefix: 'STK', icon: 'fa-boxes-stacked', desc: 'ទទួលទំនិញ រាប់ស្តុក និងផ្ទេរស្តុករវាងសាខា' }
+};
+// តួនាទីមិនស្គាល់ = គ្មានសិទ្ធិអ្វីទាំងអស់ (បិទជានិច្ច · មិនធ្លាក់ទៅជាអ្នកគិតលុយទៀតទេ)
+const NO_ROLE = { label: 'គ្មានតួនាទី', home: 'index.html', dest: 'ទំព័រចូលប្រើ', portal: '', order: 99, prefix: 'USR', icon: 'fa-user-slash', desc: '' };
+// តួនាទីចាស់ (p.role) → លេខសម្គាល់តួនាទីថ្មី (p.roleId) · ប្រើពេលផ្ទេរទិន្នន័យ និងបុគ្គលិកគំរូ
+const LEGACY_ROLE_IDS = { admin: 'owner', owner: 'owner', manager: 'branch_manager', cashier: 'cashier', sales: 'sales', purchaser: 'purchaser', finance: 'finance', kitchen: 'kitchen', delivery: 'rider', waiter: 'waiter', storekeeper: 'storekeeper' };
+
+/* តួនាទីគំរូ · limits៖ null = គ្មានដែនកំណត់ · 0 = មិនអនុញ្ញាត · ចំនួន = អតិបរមា
+   discount = % បញ្ចុះលើវិក្កយបត្រ · refund = $ ប្រគល់ប្រាក់ដែលអាចអនុម័ត · adjust = $ តម្លៃកែស្តុកក្នុងមួយដង */
+function roleSeed() {
+    const P = s => s.split(' ');
+    const R = (id, name, base, scope, perms, limits, extra) => Object.assign({ id, name, base, scope, perms, limits, home: ROLE_REGISTRY[base].home, multiApp: true }, extra || {});
+    return [
+        R('owner', 'ម្ចាស់អាជីវកម្ម', 'admin', 'all', ALL_PERMS.slice(), { discount: null, refund: null, adjust: null }, { system: true }),
+        R('area_manager', 'អ្នកគ្រប់គ្រងតំបន់', 'manager', 'some', ALL_PERMS.filter(p => !['role.manage', 'settings.manage', 'telegram.manage', 'payroll.view'].includes(p)), { discount: 40, refund: 500, adjust: 300 }),
+        R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste online.view online.accept delivery.assign cod.settle invoice.create invoice.confirm payment.receive stock.view stock.receive stock.adjust stock.count stock.transfer po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),
+        R('cashier', 'អ្នកគិតលុយ', 'cashier', 'own', P('sale.sell sale.discount sale.request table.serve kitchen.view online.view online.accept payment.receive'), { discount: 5, refund: 0, adjust: 0 }),
+        R('waiter', 'អ្នករត់តុ', 'waiter', 'own', P('table.serve kitchen.view'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
+        R('kitchen', 'ផ្ទះបាយ · ចុងភៅ', 'kitchen', 'own', P('kitchen.view kitchen.waste stock.view stock.count'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
+        R('storekeeper', 'អ្នកថែឃ្លាំង', 'storekeeper', 'own', P('stock.view stock.receive stock.count stock.transfer'), { discount: 0, refund: 0, adjust: 20 }, { multiApp: false }),
+        R('purchaser', 'អ្នកបញ្ជាទិញ', 'purchaser', 'all', P('stock.view po.create'), { discount: 0, refund: 0, adjust: 0 }),
+        R('sales', 'អ្នកលក់', 'sales', 'some', P('online.view online.accept delivery.assign invoice.create payment.receive stock.view report.sales'), { discount: 10, refund: 0, adjust: 0 }),
+        R('rider', 'អ្នកដឹកជញ្ជូន', 'delivery', 'own', P('delivery.deliver online.view'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
+        R('finance', 'ហិរញ្ញវត្ថុ', 'finance', 'all', P('invoice.confirm payment.receive payment.void bill.pay cod.settle cost.view report.sales audit.view cash.manage online.view'), { discount: 0, refund: 1000, adjust: 0 })
+    ];
+}
+
+/* ===== ការផ្ទេរទិន្នន័យចាស់ (pos_schema_version) =====
+   ទិន្នន័យដែលមានស្រាប់ក្នុង localStorage ត្រូវតែផ្ទុកបាន · រត់ម្តង តាមលំដាប់កំណែ · «ទិន្នន័យថ្មី» លុបលេខកំណែ ហើយចាប់ផ្តើមស្អាត
+   ប្រព័ន្ធពិត៖ migration នៃមូលដ្ឋានទិន្នន័យ (ឧ. TypeORM/Prisma) នៅម៉ាស៊ីនមេ */
+const SCHEMA_MIGRATIONS = [];
+function lsGet(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* មិនអាចរក្សាទុក */ } }
+function schemaShops() {
+    const ids = new Set(['SHOP-01', 'SHOP-02']);
+    try { Object.keys(localStorage).forEach(k => { const m = k.match(/@(SHOP-[^#]+)/); if (m) ids.add(m[1]); }); } catch (e) { /* */ }
+    return [...ids];
+}
+// v1៖ p.role → p.roleId · ដែនកំណត់ម្ចាស់ 0 → null · អ្នកបញ្ជាទិញលែងទទួលទំនិញ · សិទ្ធិថ្មីបន្ថែមលើតួនាទីគំរូដែលបានកែ
+SCHEMA_MIGRATIONS[1] = function migrateRolesV1() {
+    const st = lsGet('pos_staff', null);
+    if (st) {
+        Object.values(st.changes || {}).forEach(c => { if (c.role && !c.roleId) { c.roleId = LEGACY_ROLE_IDS[c.role] || ''; delete c.role; } });
+        (st.added || []).forEach(p => { if (!p.roleId) p.roleId = LEGACY_ROLE_IDS[p.role] || ''; });
+        lsSet('pos_staff', st);
+    }
+    const NEW_V1 = ['sale.discount', 'sale.negativeStock', 'cash.manage', 'online.view', 'product.manage', 'price.override', 'dashboard.branch', 'dashboard.owner', 'roster.manage', 'branch.settings', 'payroll.view'];
+    const seed = roleSeed();
+    schemaShops().forEach(shop => {
+        const key = storeKey(ROLES_KEY, 'BR-01', shop);
+        const list = lsGet(key, null);
+        if (!list) return;
+        list.forEach(r => {
+            const s = seed.find(x => x.id === r.id);
+            if (s) {
+                ['base', 'home', 'multiApp'].forEach(f => { if (r[f] == null) r[f] = s[f]; });
+                r.perms = [...new Set((r.perms || []).concat(s.perms.filter(p => NEW_V1.includes(p))))];
+            } else {
+                r.base = r.base || 'manager';
+                r.home = r.home || ROLE_REGISTRY[r.base].home;
+                if (r.multiApp == null) r.multiApp = true;
+            }
+            if (r.id === 'owner') { r.perms = ALL_PERMS.slice(); r.limits = { discount: null, refund: null, adjust: null }; }
+            if (r.id === 'purchaser') r.perms = r.perms.filter(p => p !== 'stock.receive');
+            delete r.staffRole;
+        });
+        lsSet(key, list);
+    });
+};
+function runSchemaMigrations() {
+    const from = Number(lsGet(SCHEMA_KEY, 0)) || 0;
+    for (let v = from + 1; v < SCHEMA_MIGRATIONS.length; v++) {
+        try { if (SCHEMA_MIGRATIONS[v]) SCHEMA_MIGRATIONS[v](); } catch (e) { console.error('migration', v, e); }
+    }
+    if (from < SCHEMA_MIGRATIONS.length - 1) lsSet(SCHEMA_KEY, SCHEMA_MIGRATIONS.length - 1);
+}
+
+/* តួនាទីរបស់ហាងមួយ (ម្ចាស់ហាងកែ ឬបង្កើតថ្មីនៅ «តួនាទី និងសិទ្ធិ») */
+function rolesOf(shopId) {
+    const shop = shopId || ACTIVE_SHOP_ID;
+    const list = shop === ACTIVE_SHOP_ID ? posRead(ROLES_KEY, null) : posReadAt(ROLES_KEY, null, 'BR-01', shop);
+    return list && list.length ? list : roleSeed();
+}
+function roles() { return rolesOf(ACTIVE_SHOP_ID); }
+function roleById(id, shopId) { return rolesOf(shopId).find(r => r.id === id) || null; }
+function saveRole(role) {
+    const list = roles();
+    const i = list.findIndex(r => r.id === role.id);
+    if (i >= 0) list[i] = role; else list.push(role);
+    posWrite(ROLES_KEY, list);
+}
+function roleOfPerson(p) { return p && p.roleId ? roleById(p.roleId, p.shopId || 'SHOP-01') : null; }
+function roleNameOf(p) { const r = roleOfPerson(p); return r ? r.name : NO_ROLE.label; }
+function roleStaffCount(role) {
+    return typeof SHOP_STAFF === 'undefined' ? 0 : SHOP_STAFF.filter(p => p.active !== false && p.roleId === role.id).length;
+}
+
+/* សាខាដែលបុគ្គលិកម្នាក់ធ្វើការបាន (វិសាលភាពតួនាទី) */
+function branchesOf(p) {
+    const r = roleOfPerson(p);
+    if (!p || !r) return [];
+    const shop = p.shopId || 'SHOP-01';
+    if (r.scope === 'all') return shopBranches(shop).map(b => b.id);
+    if (r.scope === 'some' && (p.branchIds || []).length) return p.branchIds.slice();
+    return [p.branchId || 'BR-01'];
+}
+
+/* ===== ពិនិត្យសិទ្ធិ៖ can(perm, { branchId }) តែមួយ ===== */
+function canFor(personId, perm, opts) {
+    const p = personById(personId);
+    const r = roleOfPerson(p);
+    if (!p || !p.active || !r || !(r.perms || []).includes(perm)) return false;
+    const b = (opts && opts.branchId) || ((p.shopId || 'SHOP-01') === ACTIVE_SHOP_ID ? ACTIVE_BRANCH_ID : '');
+    return !b || branchesOf(p).includes(b);
+}
+function sessionUserId() {
+    try { return typeof SESSION !== 'undefined' && SESSION ? SESSION.userId : ''; } catch (e) { return ''; }
+}
+function can(perm, opts) { const id = sessionUserId(); return !!id && canFor(id, perm, opts); }
+function canAny(perms, opts) { return (perms || []).some(p => can(p, opts)); }
+function myRole() { return roleOfPerson(personById(sessionUserId())); }
+function permLabel(perm) { const it = PERMISSIONS.flatMap(g => g.items).find(i => i[0] === perm); return it ? it[1] : perm; }
+
+/* ដែនកំណត់៖ null = គ្មានដែន · 0 ឬគ្មាន = មិនអនុញ្ញាត · ចំនួន = អតិបរមា */
+function roleLimit(personId, kind) {
+    const r = roleOfPerson(personById(personId));
+    if (!r) return 0;
+    const v = (r.limits || {})[kind];
+    return v === null ? null : Number(v) || 0;
+}
+function withinLimit(personId, kind, amount) {
+    const lim = roleLimit(personId, kind);
+    if (!(Number(amount) > 0)) return true;
+    return lim === null || (lim > 0 && Number(amount) <= lim + 1e-9);
+}
+function limitText(v, fmt) { return v === null || v === undefined ? 'គ្មានដែន' : Number(v) > 0 ? fmt(Number(v)) : 'មិនអនុញ្ញាត'; }
+/* អ្នកដែលអាចអនុម័តនៅសាខានេះ (មានសិទ្ធិ និងដែនកំណត់គ្រប់) · ប្រើក្នុងប្រអប់ PIN អ្នកគ្រប់គ្រង */
+function approversFor(perm, kind, amount, excludeIds) {
+    return SHOP_STAFF.filter(p => p.active && !(excludeIds || []).includes(p.id) && canFor(p.id, perm, { branchId: ACTIVE_BRANCH_ID })
+        && (!kind || withinLimit(p.id, kind, amount)))
+        .sort((a, b) => roleConfig(a.role).order - roleConfig(b.role).order);
+}
+
+/* ===== ទំព័រ → សិទ្ធិ (តារាងតែមួយ) =====
+   តម្លៃ = សិទ្ធិណាមួយក្នុងបញ្ជី (any-of) · គ្រាប់ចុចបញ្ចប់ដោយ / = ទំព័រទាំងអស់ក្នុងថត · ឯកសារជាក់លាក់ឈ្នះថត
+   feature = មុខងារសាខាដែលត្រូវបើក (ដំណាក់កាលទី 3) */
+const PAGE_PERMS = {
+    'admin/dashboard/': ['dashboard.owner'],
+    'admin/branches/branch-summary.html': ['dashboard.owner'],
+    'admin/branches/': ['settings.manage'],
+    'admin/locations/': ['settings.manage'],
+    'admin/settings/': ['settings.manage'],
+    'admin/setup/': ['settings.manage'],
+    'admin/telegram/': ['telegram.manage'],
+    'admin/roles/': ['role.manage'],
+    'admin/staff/': ['staff.manage'],
+    'admin/products/': ['product.manage'],
+    'admin/discounts/': ['discount.manage'],
+    'admin/bills/': ['bill.pay'],
+    'admin/stock/': ['cost.view'],
+    'admin/audit/': ['audit.view'],
+    'admin/reports/payroll.html': ['payroll.view'],
+    'admin/reports/': ['cost.view'],
+    'manager/dashboard/': ['dashboard.branch'],
+    'manager/approvals/': ['sale.approve'],
+    'manager/shifts/': ['shift.review'],
+    'manager/exceptions/': ['shift.review'],
+    'manager/cash/': ['cash.manage'],
+    'manager/roster/': ['roster.manage'],
+    'manager/settings/': ['branch.settings'],
+    'manager/reports/': ['report.sales'],
+    'manager/daily-close/': ['stock.count'],
+    'manager/waste/': ['kitchen.waste'],
+    'manager/invoices/create-invoice.html': ['invoice.create'],
+    'manager/invoices/': ['invoice.create', 'invoice.confirm', 'payment.receive'],
+    'manager/customers/create-customer.html': ['invoice.create'],
+    'manager/customers/': ['invoice.create', 'invoice.confirm', 'payment.receive'],
+    'manager/stock/create-adjustment.html': ['stock.adjust'],
+    'manager/stock/create-stock-in.html': ['stock.receive'],
+    'manager/stock/print-labels.html': ['stock.receive', 'discount.manage'],
+    'manager/stock/': ['stock.view'],
+    'manager/stock-history/': ['stock.view'],
+    'manager/stock-count/': ['stock.count'],
+    'manager/stock-transfer/': ['stock.transfer'],
+    'manager/purchase/create-order.html': ['po.create'],
+    'manager/purchase/': ['po.create', 'stock.receive'],
+    'manager/suppliers/': ['po.create'],
+    'manager/discounts/': ['discount.manage'],
+    'cashier/display/kitchen.html': ['kitchen.view'],
+    'cashier/display/': ['sale.sell'],
+    'cashier/tables/': ['table.serve'],
+    'cashier/': ['sale.sell'],
+    'ops/kitchen/': ['kitchen.view'],
+    'ops/online/create-order.html': ['online.accept'],
+    'ops/online/': ['online.view', 'online.accept', 'delivery.assign'],
+    'ops/delivery/settle-cod.html': ['cod.settle'],
+    'ops/delivery/': ['delivery.deliver', 'delivery.assign', 'cod.settle']
+};
+// ផ្ទាំងដើមបម្រុង ពេលផ្ទាំងដើមនៃតួនាទីមិនមានសិទ្ធិ (តួនាទីថ្មីដែលម្ចាស់ហាងបង្កើត)
+const HOME_FALLBACKS = ['admin/dashboard/dashboard.html', 'manager/dashboard/dashboard.html', 'cashier/terminal/pos-terminal.html', 'cashier/tables/tables.html',
+    'cashier/display/kitchen.html', 'manager/stock/stock.html', 'manager/purchase/purchase-orders.html', 'manager/invoices/invoices.html', 'admin/bills/bills.html',
+    'ops/online/online-orders.html', 'ops/delivery/delivery.html', 'manager/reports/sales-report.html'];
+const PAGE_AREA_RE = /(?:^|\/)((?:admin|manager|cashier|ops)\/[^?#]*)$/;
+
+function pagePathKey(path) {
+    const m = String(path || '').replace(/\\/g, '/').split(/[?#]/)[0].match(PAGE_AREA_RE);
+    return m ? m[1] : '';
+}
+/* សិទ្ធិដែលទំព័រត្រូវការ · null = ទំព័រមិនការពារ (ចូលប្រើ ផ្ទាំងកម្មវិធី មគ្គុទ្ទេសក៍ Telegram) */
+function pagePerms(path) {
+    const key = pagePathKey(path);
+    if (!key) return null;
+    if (PAGE_PERMS[key]) return PAGE_PERMS[key];
+    const dir = Object.keys(PAGE_PERMS).filter(k => k.endsWith('/') && key.startsWith(k)).sort((a, b) => b.length - a.length)[0];
+    return dir ? PAGE_PERMS[dir] : [];
+}
+/* មុខងារសាខាដែលទំព័រត្រូវការ (ដំណាក់កាលទី 3 បំពេញ) */
+function pageFeature(path) { return typeof pageFeatureOf === 'function' ? pageFeatureOf(pagePathKey(path)) : ''; }
+
+/* បុគ្គលិកម្នាក់បើកទំព័រនេះបានទេ (សិទ្ធិ + មុខងារសាខា) */
+function canOpenPathFor(personId, path, branchId) {
+    const perms = pagePerms(path);
+    if (perms === null) return true;
+    const f = pageFeature(path);
+    if (f && typeof featureOn === 'function' && !featureOn(f, branchId)) return false;
+    return perms.some(p => canFor(personId, p, branchId ? { branchId } : undefined));
+}
+/* href ទាក់ទងនឹងទំព័របច្ចុប្បន្ន (../stock/x.html) ឬពីឫស (manager/stock/x.html) */
+function canOpenPage(href) {
+    const id = sessionUserId();
+    if (!id) return false;
+    const path = /^(admin|manager|cashier|ops|apps|telegram|guide)\//.test(href) ? href : new URL(href, location.href).pathname;
+    return canOpenPathFor(id, path);
+}
+// ឈ្មោះចាស់ (ទំព័រមួយចំនួននៅហៅ)
+function roleCanAccessPath(roleOrId, path) { return canOpenPathFor(personById(roleOrId) ? roleOrId : sessionUserId(), path); }
+
+/* ផ្ទាំងដើមរបស់បុគ្គលិកម្នាក់៖ ផ្ទាំងដើមនៃតួនាទី → ទំព័របម្រុងដំបូងដែលមានសិទ្ធិ → ផ្ទាំងកម្មវិធី */
+function homeOf(personId) {
+    const r = roleOfPerson(personById(personId));
+    if (!r) return 'index.html';
+    const list = [r.home].concat(HOME_FALLBACKS).filter(Boolean);
+    return list.find(h => canOpenPathFor(personId, h)) || 'apps/home/home.html';
+}
+
+function normalizeRole(role) {
+    const r = String(role || '').trim().toLowerCase();
+    if (r === 'owner') return 'admin';
+    if (r === 'rider') return 'delivery';
+    return ROLE_REGISTRY[r] ? r : '';
+}
+function roleConfig(role) {
+    const k = normalizeRole(role);
+    return k ? ROLE_REGISTRY[k] : NO_ROLE;
+}
+const ROLE_NAME = Object.fromEntries(Object.entries(ROLE_REGISTRY).map(([k, v]) => [k, v.label]));
+const ROLE_HOME = Object.fromEntries(Object.entries(ROLE_REGISTRY).map(([k, v]) => [k, v.home]));
+
+/* ផ្ទាំងដើម៖ លេខសម្គាល់បុគ្គលិក → homeOf · ប្រភេទតួនាទីរបស់អ្នកចូលប្រើ → homeOf(អ្នកចូលប្រើ) · ផ្សេងទៀត → ផ្ទាំងដើមលំនាំដើម */
+function roleHomeOf(roleOrId) {
+    if (personById(roleOrId)) return homeOf(roleOrId);
+    const me = sessionUserId();
+    if (me && (roleOf(me) === normalizeRole(roleOrId) || (personById(me) || {}).roleId === roleOrId)) return homeOf(me);
+    const r = roleById(roleOrId);
+    return r ? r.home : roleConfig(roleOrId).home;
+}
+
+runSchemaMigrations();
+
 const ALL_STAFF = loadAllPeople();
 const SHOP_STAFF = loadStaff();
 /* បុគ្គលិកនៃសាខាដែលកំពុងប្រើ (p.branchId · គំរូ BR-01) · ម្ចាស់ហាងជាកម្មសិទ្ធិគ្រប់សាខា */
-const BRANCH_STAFF = SHOP_STAFF.filter(p => p.role === 'admin' || (p.branchId || 'BR-01') === ACTIVE_BRANCH_ID);
+const BRANCH_STAFF = SHOP_STAFF.filter(p => p.role === 'admin' || branchesOf(p).includes(ACTIVE_BRANCH_ID));
 const CASHIERS = BRANCH_STAFF.filter(p => p.active && p.role === 'cashier');
 const MANAGERS = BRANCH_STAFF.filter(p => p.active && p.role === 'manager');
 const ADMINS = SHOP_STAFF.filter(p => p.active && p.role === 'admin');
@@ -530,200 +838,6 @@ const ADMINS = SHOP_STAFF.filter(p => p.active && p.role === 'admin');
 const REGISTERS = branchRegisters(ACTIVE_BRANCH_ID);
 const ALL_REGISTERS = REGISTERS;
 
-
-/* ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) — បញ្ជីតួនាទី និងផ្ទាំងគោលដៅបន្ទាប់ពីចូលប្រើ
-   បន្ថែមតួនាទីថ្មីនៅទីនេះតែម្តង៖ ការចូលប្រើ ការបញ្ជូនទៅផ្ទាំងដើម ការការពារទំព័រ និងការគ្រប់គ្រងបុគ្គលិកដំណើរការតាមនេះដោយស្វ័យប្រវត្តិ */
-const ROLE_REGISTRY = {
-    admin: {
-        label: 'ម្ចាស់អាជីវកម្ម',
-        home: 'admin/dashboard/dashboard.html',
-        dest: 'ផ្ទាំងម្ចាស់អាជីវកម្ម',
-        portal: 'adminPortal',
-        areas: ['admin', 'bills', 'cost_stock', 'fin_reports', 'audit', 'manager', 'invoices', 'purchase', 'stock', 'stock_view', 'stock_receive', 'cash', 'sales_report', 'online', 'delivery', 'kitchen', 'display'],
-        allBranches: true,
-        multiApp: true,
-        order: 1,
-        prefix: 'ADM',
-        icon: 'fa-crown',
-        desc: 'ប្រាក់ចំណេញ បុគ្គលិក តម្លៃទំនិញ សាខា និងច្បាប់ហាង'
-    },
-    manager: {
-        label: 'អ្នកគ្រប់គ្រង',
-        home: 'manager/dashboard/dashboard.html',
-        dest: 'ផ្ទាំងអ្នកគ្រប់គ្រង',
-        portal: 'managerPortal',
-        areas: ['manager', 'invoices', 'purchase', 'stock', 'stock_view', 'stock_receive', 'cash', 'sales_report', 'cashier', 'tables', 'online', 'delivery', 'kitchen', 'display'],
-        allBranches: false,
-        multiApp: true,
-        order: 2,
-        prefix: 'MGR',
-        icon: 'fa-user-shield',
-        desc: 'អនុម័ត ត្រួតពិនិត្យវេន ស្តុក កាលវិភាគ និងអត្រាប្ដូរប្រាក់'
-    },
-    cashier: {
-        label: 'អ្នកគិតលុយ',
-        home: 'cashier/terminal/pos-terminal.html',
-        dest: 'ប្រព័ន្ធគិតលុយ (POS)',
-        portal: 'posPortal',
-        areas: ['cashier', 'tables', 'online', 'kitchen', 'display'],
-        allBranches: false,
-        multiApp: true,
-        order: 3,
-        prefix: 'CAS',
-        icon: 'fa-cash-register',
-        desc: 'លក់ ទទួលប្រាក់ បើក និងបិទវេននៅប្រព័ន្ធ POS'
-    },
-    sales: {
-        label: 'អ្នកលក់',
-        home: 'manager/invoices/invoices.html',
-        dest: 'ផ្ទាំងការលក់',
-        portal: 'salesPortal',
-        areas: ['invoices', 'online', 'delivery', 'stock_view', 'sales_report'],
-        allBranches: false,
-        multiApp: true,
-        order: 4,
-        prefix: 'SLS',
-        icon: 'fa-briefcase',
-        desc: 'វិក្កយបត្រលក់ អតិថិជន ការកម្មង់អនឡាញ ទទួលប្រាក់ និងពិនិត្យស្តុក'
-    },
-    purchaser: {
-        label: 'អ្នកបញ្ជាទិញ',
-        home: 'manager/purchase/purchase-orders.html',
-        dest: 'ផ្ទាំងបញ្ជាទិញ',
-        portal: 'purchaserPortal',
-        areas: ['purchase', 'stock_view', 'stock_receive'],
-        allBranches: true,
-        multiApp: true,
-        order: 5,
-        prefix: 'PUR',
-        icon: 'fa-cart-arrow-down',
-        desc: 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់ គ្រប់គ្រងអ្នកផ្គត់ផ្គង់ និងទទួលទំនិញចូលស្តុក'
-    },
-    finance: {
-        label: 'ហិរញ្ញវត្ថុ',
-        home: 'admin/bills/bills.html',
-        dest: 'ផ្ទាំងហិរញ្ញវត្ថុ',
-        portal: 'financePortal',
-        areas: ['bills', 'invoices', 'cash', 'delivery', 'online', 'cost_stock', 'fin_reports', 'sales_report', 'audit'],
-        allBranches: true,
-        multiApp: true,
-        order: 6,
-        prefix: 'FIN',
-        icon: 'fa-file-invoice-dollar',
-        desc: 'បង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ ផ្ទៀងការបង់ លុបការបង់ខុស COD និងរបាយការណ៍'
-    },
-    kitchen: {
-        label: 'ផ្ទះបាយ',
-        home: 'cashier/display/kitchen.html',
-        dest: 'ផ្ទាំងផ្ទះបាយ',
-        portal: 'kitchenPortal',
-        areas: ['kitchen'],
-        allBranches: false,
-        multiApp: false,
-        order: 7,
-        prefix: 'KIT',
-        icon: 'fa-fire-burner',
-        desc: 'ទទួលសំបុត្រម្ហូប និងបារភេសជ្ជៈ ប្តូរស្ថានភាពកំពុងធ្វើ និងរួចរាល់'
-    },
-    delivery: {
-        label: 'អ្នកដឹកជញ្ជូន',
-        home: 'ops/delivery/delivery.html',
-        dest: 'ផ្ទាំងដឹកជញ្ជូន',
-        portal: 'deliveryPortal',
-        areas: ['delivery', 'online'],
-        allBranches: false,
-        multiApp: false,
-        order: 8,
-        prefix: 'DEL',
-        icon: 'fa-motorcycle',
-        desc: 'ដឹកការកម្មង់ជូនភ្ញៀវ កត់ត្រាដឹកដល់ និងតាមដានប្រាក់ COD'
-    },
-    waiter: {
-        label: 'អ្នករត់តុ',
-        home: 'cashier/tables/tables.html',
-        dest: 'ផ្ទាំងតុអាហារ',
-        portal: 'posPortal',
-        areas: ['tables', 'kitchen'],
-        allBranches: false,
-        multiApp: false,
-        order: 9,
-        prefix: 'WTR',
-        icon: 'fa-utensils',
-        desc: 'បើកតុ កត់ម្ហូប និងបញ្ជូនទៅផ្ទះបាយ'
-    },
-    storekeeper: {
-        label: 'អ្នកថែឃ្លាំង',
-        home: 'manager/stock/stock.html',
-        dest: 'ផ្ទាំងស្តុកទំនិញ',
-        portal: 'stockPortal',
-        areas: ['stock', 'stock_view', 'stock_receive'],
-        allBranches: false,
-        multiApp: false,
-        order: 10,
-        prefix: 'STK',
-        icon: 'fa-boxes-stacked',
-        desc: 'ទទួលទំនិញ រាប់ស្តុក និងផ្ទេរស្តុករវាងសាខា'
-    }
-};
-
-function normalizeRole(role) {
-    const r = String(role || '').trim().toLowerCase();
-    if (r === 'owner') return 'admin';
-    return ROLE_REGISTRY[r] ? r : 'cashier';
-}
-
-function roleConfig(role) {
-    return ROLE_REGISTRY[normalizeRole(role)] || ROLE_REGISTRY.cashier;
-}
-
-const ROLE_NAME = Object.fromEntries(Object.entries(ROLE_REGISTRY).map(([k, v]) => [k, v.label]));
-const ROLE_HOME = Object.fromEntries(Object.entries(ROLE_REGISTRY).map(([k, v]) => [k, v.home]));
-
-function roleHomeOf(roleOrId) {
-    const r = ROLE_REGISTRY[roleOrId] || roleOrId === 'owner' ? normalizeRole(roleOrId) : roleOf(roleOrId);
-    return roleConfig(r).home;
-}
-
-/* កំណត់តំបន់នៃផ្លូវទំព័រ សម្រាប់ពិនិត្យសិទ្ធិចូលប្រើតាម ROLE_REGISTRY */
-function pathAreaOf(path) {
-    const p = String(path || '').replace(/\\/g, '/').split('?')[0];
-    if (p.includes('/admin/bills/') || p.startsWith('admin/bills/')) return 'bills';
-    if (p.includes('/admin/stock/') || p.startsWith('admin/stock/')) return 'cost_stock';
-    if (p.includes('/admin/audit/') || p.startsWith('admin/audit/')) return 'audit';
-    if ((p.includes('/admin/reports/') || p.startsWith('admin/reports/')) && !p.endsWith('/payroll.html')) return 'fin_reports';
-    if (p.includes('/admin/') || p.startsWith('admin/')) return 'admin';
-    if (p.includes('/cashier/display/kitchen.html') || p === 'cashier/display/kitchen.html') return 'kitchen';
-    if (p.includes('/ops/kitchen/') || p.startsWith('ops/kitchen/')) return 'kitchen';
-    if (p.includes('/cashier/display/') || p.startsWith('cashier/display/')) return 'display';
-    if (p.includes('/cashier/tables/') || p.startsWith('cashier/tables/')) return 'tables';
-    if (p.includes('/cashier/') || p.startsWith('cashier/')) return 'cashier';
-    if (p.includes('/ops/delivery/') || p.startsWith('ops/delivery/')) return 'delivery';
-    if (p.includes('/ops/online/') || p.startsWith('ops/online/')) return 'online';
-    if (p.includes('/manager/invoices/') || p.startsWith('manager/invoices/') || p.includes('/manager/customers/') || p.startsWith('manager/customers/')) return 'invoices';
-    if (p.includes('/manager/purchase/') || p.startsWith('manager/purchase/') || p.includes('/manager/suppliers/') || p.startsWith('manager/suppliers/')) return 'purchase';
-    if (p.includes('/manager/cash/') || p.startsWith('manager/cash/')) return 'cash';
-    if (p.includes('/manager/reports/') || p.startsWith('manager/reports/')) return 'sales_report';
-    if (p.endsWith('/manager/stock/stock.html') || p === 'manager/stock/stock.html' || p.includes('/manager/stock-history/') || p.startsWith('manager/stock-history/')) return 'stock_view';
-    if (p.endsWith('/manager/stock/create-stock-in.html') || p === 'manager/stock/create-stock-in.html' || p.endsWith('/manager/stock/print-labels.html') || p === 'manager/stock/print-labels.html') return 'stock_receive';
-    if (p.includes('/manager/stock') || p.startsWith('manager/stock')) return 'stock';
-    if (p.includes('/manager/') || p.startsWith('manager/')) return 'manager';
-    return '';
-}
-
-function roleCanAccessPath(role, path) {
-    const area = pathAreaOf(path);
-    if (!area) return false;
-    return roleConfig(role).areas.includes(area);
-}
-
-/* តើអ្នកចូលប្រើបច្ចុប្បន្នបើកទំព័រនេះបានទេ? ប្រើលាក់ប៊ូតុងដែលនាំទៅទំព័រគ្មានសិទ្ធិ
-   (បើមិនដូច្នោះ guardPage បញ្ជូនត្រឡប់ទៅផ្ទាំងដើមវិញ ដោយគ្មានការពន្យល់) */
-function canOpenPage(href) {
-    if (typeof SESSION === 'undefined' || !SESSION) return false;
-    const path = new URL(href, location.href).pathname;
-    if (!pathAreaOf(path)) return true; // ទំព័រក្រៅតំបន់តួនាទី (ឧ. apps/home) · មិនការពារ
-    return roleCanAccessPath(roleOf(SESSION.userId), path);
-}
 
 function personById(id) {
     return ALL_STAFF.find(p => p.id === id) || null;
@@ -738,7 +852,7 @@ function personName(id) {
 function membershipsOf(personId) {
     const p = personById(personId);
     if (!p || !p.active) return [];
-    return [{ personId, shopId: p.shopId || 'SHOP-01', role: p.role }];
+    return [{ personId, shopId: p.shopId || 'SHOP-01', role: p.role, roleId: p.roleId }];
 }
 
 function isMemberOf(personId, shopId) {
@@ -821,6 +935,8 @@ function verifyLogin(identifier, password, dev) {
     const p = findAccount(identifier);
     if (!p || !effectivePassword(p.id) || effectivePassword(p.id) !== String(password)) return { error: 'bad' };
     if (!p.active) return { error: 'inactive', person: p };
+    // តួនាទីមិនស្គាល់ ឬត្រូវបានលុប → មិនអនុញ្ញាតចូល (បិទជានិច្ច)
+    if (!roleOfPerson(p)) return { error: 'norole', person: p };
     return { person: p };
 }
 
@@ -830,9 +946,10 @@ function verifyLogin(identifier, password, dev) {
    លទ្ធផល៖ '' = អនុញ្ញាត · shop · branch */
 function loginBlockReason(p, dev) {
     if (!p) return 'shop';
+    if (!roleOfPerson(p)) return 'role';
     if (dev) {
         if (dev.shopId !== (p.shopId || 'SHOP-01')) return 'shop';
-        if (!roleConfig(p.role).allBranches && (p.branchId || 'BR-01') !== (dev.branchId || 'BR-01')) return 'branch';
+        if (!branchesOf(p).includes(dev.branchId || 'BR-01')) return 'branch';
         return '';
     }
     return '';
@@ -909,6 +1026,8 @@ const POS_SETTINGS_DEFAULTS = {
     /* ស្តុក៖ លក់បានទោះប្រព័ន្ធបង្ហាញថាអស់ (កត់ត្រាជាករណីមិនប្រក្រតី) · ការកែតម្រូវលើសដែនកំណត់
        ណាមួយ (ចំនួនឯកតា ឬតម្លៃលក់រាយ) ត្រូវបានកត់ត្រា · ការរាប់ស្តុកប្រចាំសប្តាហ៍ ឬប្រចាំខែ */
     allowNegativeStock: true,
+    /* ការបែងចែកភារកិច្ច៖ អ្នកបង្កើតការបញ្ជាទិញ មិនអាចទទួលទំនិញនៃការបញ្ជាទិញនោះបាន (ម្ចាស់ហាងលើកលែង) */
+    poSegregation: true,
     adjustLimitQty: 10,
     adjustLimitUSD: 50,
     countSchedule: 'weekly',
@@ -979,6 +1098,7 @@ const SETTING_LABELS = {
     reasons: 'បញ្ជីមូលហេតុ',
     quickKeys: 'ទំនិញញឹកញាប់',
     allowNegativeStock: 'លក់បានពេលប្រព័ន្ធបង្ហាញថាអស់ស្តុក',
+    poSegregation: 'អ្នកបញ្ជាទិញមិនអាចទទួលទំនិញខ្លួនឯង',
     adjustLimitQty: 'ដែនកំណត់កែតម្រូវស្តុកជាឯកតា',
     adjustLimitUSD: 'ដែនកំណត់កែតម្រូវស្តុកជាតម្លៃលក់រាយ',
     countSchedule: 'កាលវិភាគរាប់ស្តុក',
@@ -2155,7 +2275,11 @@ function removeHeld(id) {
 
 const APPROVAL_TYPE = {
     void: { label: 'លុបចោលវិក្កយបត្រ', icon: 'fa-ban', tone: 'rose' },
-    return: { label: 'ប្រគល់ទំនិញវិញ', icon: 'fa-rotate-left', tone: 'amber' }
+    return: { label: 'ប្រគល់ទំនិញវិញ', icon: 'fa-rotate-left', tone: 'amber' },
+    // ដំណាក់កាលទី 1៖ ដែនកំណត់តួនាទី និងការលុបម្ហូប
+    discount: { label: 'បញ្ចុះលើវិក្កយបត្រលើសដែន', icon: 'fa-percent', tone: 'amber' },
+    stock_adjust: { label: 'កែតម្រូវស្តុកលើសដែន', icon: 'fa-boxes-stacked', tone: 'amber' },
+    dish_cancel: { label: 'លុបម្ហូបដែលបានបញ្ជូន', icon: 'fa-utensils', tone: 'rose' }
 };
 
 const APPROVAL_STATUS = {
@@ -2176,11 +2300,36 @@ function pendingRequestFor(saleId) {
     return liveApprovals().find(a => a.saleId === saleId && a.status === 'pending') || null;
 }
 
+/* ឯកសារយោងនៃសំណើ (លេខវិក្កយបត្រ ឬទំនិញ/តុ សម្រាប់សំណើដែលមិនមែនការលក់) */
+function approvalRef(a) {
+    if (a.saleId) return a.saleId;
+    if (a.ref) return a.ref;
+    if (a.type === 'stock_adjust') return (a.lines || []).map(l => (getProduct(l.sku) || {}).name || l.sku).join(', ');
+    if (a.type === 'discount') return `${a.pct || 0}%`;
+    return '—';
+}
+/* ដែនកំណត់ដែលអ្នកអនុម័តត្រូវមាន តាមប្រភេទសំណើ */
+const APPROVAL_LIMIT = { void: 'refund', return: 'refund', discount: 'discount', stock_adjust: 'adjust' };
+function approverMayDecide(approverId, req) {
+    const kind = APPROVAL_LIMIT[req.type];
+    if (!canFor(approverId, 'sale.approve')) return 'គ្មានសិទ្ធិអនុម័ត';
+    if (req.type === 'stock_adjust' && !canFor(approverId, 'stock.adjust')) return 'គ្មានសិទ្ធិកែតម្រូវស្តុក';
+    const amount = req.type === 'discount' ? req.pct : req.amount;
+    if (kind && !withinLimit(approverId, kind, amount)) return `លើសដែនកំណត់របស់លោកអ្នក (${limitText(roleLimit(approverId, kind), kind === 'discount' ? (v => v + '%') : fmtUSD)}) · ត្រូវការអ្នកមានដែនខ្ពស់ជាង`;
+    return '';
+}
+
 /* អនុវត្តលទ្ធផលនៃការអនុម័តលើការលក់ — ប្រើដោយទាំងការអនុម័តនៅបញ្ជរ និងពីបញ្ជីសំណើ
    updateFn ត្រូវបានផ្តល់ដោយ manager-data.js សម្រាប់ការលក់ក្នុងប្រវត្តិ */
 function applyApprovalToSale(req, approverId, updateFn) {
     const update = updateFn || updateLiveSale;
     const at = isoLocal(new Date());
+    // កែតម្រូវស្តុកលើសដែន៖ ចលនាស្តុកកត់ត្រាតែពេលអនុម័ត (មិនមែនពេលស្នើ)
+    if (req.type === 'stock_adjust') {
+        saveStockMoves((req.lines || []).map(l => stockMove({ type: 'adjust', sku: l.sku, qty: l.qty, at, by: req.cashierId, approvedBy: approverId, reason: l.reason, ref: req.id, note: l.note || '' })));
+        return;
+    }
+    if (!req.saleId) return;
     const sale = typeof findAnySale === 'function' ? findAnySale(req.saleId) : findLiveSale(req.saleId);
     if (!sale) return;
     recordApprovalStock(req, sale, approverId, at);
@@ -3455,7 +3604,9 @@ function posSession() {
     if (!isMemberOf(s.userId, s.shopId || 'SHOP-01')) return null;
     // ច្បាប់ចូលប្រើដដែលគ្រប់ទំព័រ៖ បញ្ជរត្រូវបានដកចេញ ឬប្តូរហាង → អ្នកគិតលុយត្រូវចូលម្តងទៀត
     const p = personById(s.userId);
-    return loginBlockReason(p, thisDevice()) || tillBusyFor(p, thisDevice()) ? null : s;
+    // តួនាទីមិនស្គាល់៖ រក្សាវគ្គ ដើម្បីឱ្យ guardPage ចាកចេញ ហើយបង្ហាញសារ (មិនបញ្ជូនទៅទំព័រចូលដោយស្ងាត់)
+    const why = loginBlockReason(p, thisDevice());
+    return (why && why !== 'role') || tillBusyFor(p, thisDevice()) ? null : s;
 }
 
 /* សាខានៃវគ្គចូលប្រើ៖ បញ្ជរដែលបានចុះឈ្មោះ → សាខារបស់បុគ្គលិក → សាខាចុងក្រោយដែលម្ចាស់ហាងប្រើ → BR-01 */
@@ -3464,9 +3615,11 @@ function posLogin(userId, shopId, via, branchId) {
     const shop = shopId || 'SHOP-01';
     const p = personById(userId) || {};
     const lastBranch = (posRead('pos_last_branch', {}) || {})[`${userId}|${shop}`];
-    const branch = branchId || (dev && dev.shopId === shop && via === 'pin' ? dev.branchId || 'BR-01' : '')
-        || (!roleConfig(p.role).allBranches && p.shopId === shop ? p.branchId : '') || (!roleConfig(p.role).allBranches && !p.shopId && shop === 'SHOP-01' ? p.branchId : '')
-        || lastBranch || 'BR-01';
+    // សាខាក្នុងវិសាលភាពតួនាទី៖ បញ្ជរ (PIN) → សាខាដែលស្នើ → សាខាចុងក្រោយ → សាខាដំបូងក្នុងវិសាលភាព
+    const scope = branchesOf(p);
+    const ok = b => b && (!scope.length || scope.includes(b));
+    const devBranch = dev && dev.shopId === shop && via === 'pin' ? dev.branchId || 'BR-01' : '';
+    const branch = [branchId, devBranch, lastBranch].find(ok) || scope[0] || 'BR-01';
     posWrite(SESSION_KEY, { userId, shopId: shop, branchId: branch, via: via || 'password', deviceId: dev ? dev.id : null, at: isoLocal(new Date()) });
     const last = posRead('pos_last_shop', {});
     last[userId] = shop;
@@ -3558,18 +3711,18 @@ function posLogout() {
 
 function isManagerId(id) {
     const p = personById(id);
-    return p ? normalizeRole(p.role) === 'manager' : MANAGERS.some(m => m.id === id);
+    return !!p && p.role === 'manager';
 }
 
 function isAdminId(id) {
     const p = personById(id);
-    return p ? normalizeRole(p.role) === 'admin' : ADMINS.some(a => a.id === id);
+    return !!p && p.role === 'admin';
 }
 
+/* ប្រភេទតួនាទី (admin manager cashier …) សម្រាប់រូបរាង · '' = តួនាទីមិនស្គាល់ (គ្មានសិទ្ធិ) · សិទ្ធិពិតពិនិត្យដោយ can() */
 function roleOf(id) {
     const p = personById(id);
-    if (p && p.role) return normalizeRole(p.role);
-    return isAdminId(id) ? 'admin' : isManagerId(id) ? 'manager' : 'cashier';
+    return p ? p.role || '' : '';
 }
 
 /* ផ្ទាំងកម្មវិធី (ជម្រើសបន្ថែមនៅរបារខាងលើសម្រាប់តួនាទីដែលប្រើម៉ូឌុលច្រើន)
@@ -3847,26 +4000,43 @@ const ME_CASHIER = SESSION ? SESSION.userId : 'CAS-01';
 const ME_MANAGER = SESSION ? SESSION.userId : 'MGR-01';
 let MY_REGISTER = resolveRegister(ME_CASHIER); // គណនាឡើងវិញក្រោយ ensurePosSeed() ខាងក្រោម
 
-/* ការពារទំព័រតាមតួនាទី (ROLE_REGISTRY)៖
-   មិនទាន់ចូលប្រើ → ទំព័រចូលប្រើ BMS · ចូលប្រើរួច តែគ្មានសិទ្ធិលើទំព័រនេះ → បញ្ជូនទៅផ្ទាំងដើមនៃតួនាទីខ្លួន */
-(function guardPage() {
+/* ការពារទំព័រតាមសិទ្ធិ (PAGE_PERMS + can)៖
+   មិនទាន់ចូលប្រើ → ទំព័រចូលប្រើ · តួនាទីមិនស្គាល់ → ចាកចេញ + សារ · គ្មានសិទ្ធិ → ផ្ទាំងដើម + សារពន្យល់
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេបដិសេធ API (403) មិនមែនតែបញ្ជូនទំព័រចេញទេ */
+const PAGE_ALLOWED = (function guardPage() {
     const path = location.pathname;
-    const area = pathAreaOf(path);
-    if (!area || area === 'online' || area === 'delivery') return; // ops/* ពិនិត្យក្នុង opsSharedPage()
+    const perms = pagePerms(path);
+    if (perms === null) return true;
     if (!SESSION) {
         location.replace(`../../index.html?next=${encodeURIComponent(path.split('/').slice(-3).join('/'))}`);
-        return;
+        return false;
     }
-    const role = roleOf(SESSION.userId);
-    if (!roleCanAccessPath(role, path)) {
-        location.replace(`../../${roleHomeOf(role)}`);
-        return;
+    if (!roleOfPerson(personById(SESSION.userId))) {
+        posLogout();
+        flashToast('តួនាទីរបស់លោកអ្នកមិនត្រឹមត្រូវ ឬត្រូវបានលុប · សូមទាក់ទងម្ចាស់ហាង', 'error');
+        location.replace('../../index.html?denied=role');
+        return false;
+    }
+    if (!canOpenPathFor(SESSION.userId, path)) {
+        const f = pageFeature(path);
+        const off = f && typeof featureOn === 'function' && !featureOn(f);
+        flashToast(off ? 'មុខងារនេះមិនបានបើកនៅសាខានេះទេ' : `លោកអ្នកគ្មានសិទ្ធិបើកទំព័រនេះ · ត្រូវការសិទ្ធិ «${perms.map(permLabel).join(' ឬ ')}»`, 'error');
+        location.replace(`../../${homeOf(SESSION.userId)}`);
+        return false;
     }
     // ហាងថ្មីដែលមិនទាន់រៀបចំ៖ ម្ចាស់អាជីវកម្មទៅជំនួយការរៀបចំមុន
-    if (area === 'admin' && !path.includes('/setup/') && !shopSetup(CURRENT_SHOP_ID).done && !setupLater()) {
+    if (/(^|\/)admin\//.test(pagePathKey(path)) && !path.includes('/setup/') && can('settings.manage') && !shopSetup(CURRENT_SHOP_ID).done && !setupLater()) {
         location.replace('../../admin/setup/setup.html');
     }
+    return true;
 })();
+
+/* ប៊ូតុងសកម្មភាព៖ ពិនិត្យសិទ្ធិម្តងទៀតពេលចុច (ទំព័របើកបានដោយសិទ្ធិផ្សេង) */
+function requirePerm(perm, msg) {
+    if (can(perm)) return true;
+    if (typeof showToast === 'function') showToast(msg || `លោកអ្នកគ្មានសិទ្ធិ «${permLabel(perm)}»`, 'error');
+    return false;
+}
 
 
 ensurePosSeed();

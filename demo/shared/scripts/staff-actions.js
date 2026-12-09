@@ -8,6 +8,51 @@ const STAFF_ROLE_KEYS = typeof ROLE_REGISTRY !== 'undefined'
     : ['cashier', 'manager', 'admin', 'kitchen', 'delivery'];
 const ROLE_DESC = Object.fromEntries(STAFF_ROLE_KEYS.map(k => [k, (typeof ROLE_REGISTRY !== 'undefined' && ROLE_REGISTRY[k] && ROLE_REGISTRY[k].desc) || '']));
 const ROLE_ICON = Object.fromEntries(STAFF_ROLE_KEYS.map(k => [k, (typeof ROLE_REGISTRY !== 'undefined' && ROLE_REGISTRY[k] && ROLE_REGISTRY[k].icon) || 'fa-user']));
+
+/* តួនាទីទាំងអស់ដែលម្ចាស់ហាងចាត់ឱ្យបុគ្គលិកបាន (គំរូ + ថ្មី + អ្នកគ្រប់គ្រងតំបន់) · ពី roles() ក្នុង data.js */
+function staffRoleOptions(exceptRoleId) {
+    return roles().filter(r => r.id !== exceptRoleId).map(r => ({
+        value: r.id, label: r.name, icon: roleConfig(r.base).icon,
+        desc: `${ROLE_SCOPES[r.scope] || ''} · សិទ្ធិ ${r.perms.length}${r.system ? '' : ` · ${roleConfig(r.base).desc}`}`
+    }));
+}
+
+/* ជ្រើសសាខាច្រើន (វិសាលភាព «សាខាដែលបានចាត់» ឧ. អ្នកគ្រប់គ្រងតំបន់) */
+function pickBranches(title, current) {
+    return new Promise(resolve => {
+        const th = getPosDialogTheme({});
+        const host = posDialogHost('posBranchesModal');
+        const picked = new Set(current || []);
+        const render = () => {
+            host.innerHTML = `<div role="dialog" aria-modal="true" class="w-full max-w-md rounded-xl shadow-2xl ${th.panel} p-5 sm:p-6" onclick="event.stopPropagation()">
+                <p class="sm-card-title ${th.title}">${posEsc(title)}</p>
+                <p class="sm-td-sub ${th.sub} mt-1">ជ្រើសយ៉ាងហោចណាស់មួយ · បុគ្គលិកប្តូរសាខាបានតែក្នុងចំណោមសាខាទាំងនេះ</p>
+                <div class="space-y-2 mt-4">${shopBranches().map(b => `<button type="button" data-b="${b.id}" class="w-full text-left px-4 py-3 rounded-lg border transition flex items-center gap-3 ${picked.has(b.id) ? th.chipOn : th.chip}">
+                    <span class="w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${picked.has(b.id) ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300'}">${picked.has(b.id) ? '<i class="fas fa-check text-[11px]"></i>' : ''}</span>
+                    <span class="min-w-0"><span class="sm-value block">${posEsc(b.name)}</span>${typeof businessOfBranch === 'function' && businessOfBranch(b.id) ? `<span class="sm-td-sub ${th.sub}">${posEsc(businessOfBranch(b.id).name)}</span>` : ''}</span></button>`).join('')}</div>
+                <div class="grid grid-cols-2 gap-2 mt-4"><button type="button" data-act="cancel" class="sm-value h-12 rounded-lg ${th.ghost} font-semibold">បោះបង់</button>
+                <button type="button" data-act="ok" ${picked.size ? '' : 'disabled'} class="sm-value h-12 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold disabled:opacity-40">រក្សាទុក · ${picked.size}</button></div></div>`;
+            host.querySelectorAll('[data-b]').forEach(el => el.onclick = () => { const id = el.dataset.b; picked.has(id) ? picked.delete(id) : picked.add(id); render(); });
+            host.querySelector('[data-act="cancel"]').onclick = () => finish(null);
+            host.querySelector('[data-act="ok"]').onclick = () => finish(shopBranches().map(b => b.id).filter(id => picked.has(id)));
+        };
+        const finish = v => { posDialogClose(host); resolve(v); };
+        host.onclick = () => finish(null);
+        render();
+    });
+}
+
+/* វិសាលភាពសាខាតាមតួនាទី → { branchId, branchIds } ឬ null ពេលបោះបង់ */
+async function pickScopeFor(role, p, label) {
+    if (role.scope === 'all') return { branchId: undefined, branchIds: undefined };
+    if (role.scope === 'some') {
+        const list = await pickBranches(`${label} · សាខាដែលបានចាត់`, (p && p.branchIds) || [(p && p.branchId) || ACTIVE_BRANCH_ID]);
+        return list ? { branchId: list[0], branchIds: list } : null;
+    }
+    const b = shopBranches().length > 1 ? await pickBranch(`${label} · ធ្វើការនៅសាខាណា`, (p && p.branchId) || ACTIVE_BRANCH_ID) : ((p && p.branchId) || ACTIVE_BRANCH_ID);
+    return b ? { branchId: b, branchIds: undefined } : null;
+}
+
 const DOW_KH = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
 
 function staffRefresh() {
@@ -53,7 +98,7 @@ function staffMenu(p, mid, opts) {
         .concat(p.active ? [
             opts.noProfile ? '' : staffMenuItem('fa-pen', 'កែព័ត៌មាន', 'editProfile', p.id),
             staffMenuItem('fa-user-shield', 'ប្តូរតួនាទី', 'changeRole', p.id),
-            p.role !== 'admin' && shopBranches().length > 1 ? staffMenuItem('fa-code-branch', 'ប្តូរសាខា', 'changeBranch', p.id) : '',
+            (roleOfPerson(p) || {}).scope !== 'all' && shopBranches().length > 1 ? staffMenuItem('fa-code-branch', 'ប្តូរសាខា', 'changeBranch', p.id) : '',
             staffMenuItem('fa-key', 'ពាក្យសម្ងាត់ និងលេខសម្ងាត់', 'resetAccess', p.id)
         ].concat(staffOnPayroll(p) ? [staffMenuItem('fa-money-bill-wave', 'ប្រាក់ខែ និងធនាគារ', 'editCompensation', p.id)] : [])
          .concat([sep, staffMenuItem('fa-user-slash', 'ផ្អាកគណនី', 'deactivate', p.id, true)])
@@ -184,33 +229,38 @@ async function resetAccess(id) {
 
 async function changeRole(id) {
     const p = findStaff(id);
-    const role = await showOptionDialog({
+    const roleId = await showOptionDialog({
         title: `ប្តូរតួនាទីរបស់ ${p.name}`,
-        message: `បច្ចុប្បន្ន៖ ${ROLE_NAME[p.role]}`,
-        options: STAFF_ROLE_KEYS.filter(r => r !== p.role).map(r => ({ value: r, label: ROLE_NAME[r], desc: ROLE_DESC[r], icon: ROLE_ICON[r] }))
+        message: `បច្ចុប្បន្ន៖ ${roleNameOf(p)} · តួនាទីណាក៏បាន រួមទាំងតួនាទីដែលម្ចាស់ហាងបង្កើត`,
+        options: staffRoleOptions(p.roleId)
     });
-    if (!role) return;
-    if (p.role === 'admin' && activeAdmins().length <= 1) {
+    if (!roleId) return;
+    const role = roleById(roleId);
+    const toOwner = role.base === 'admin';
+    if (p.role === 'admin' && !toOwner && activeAdmins().length <= 1) {
         showToast('ហាងត្រូវមានម្ចាស់ហាងយ៉ាងហោចណាស់ម្នាក់ · សូមបន្ថែមម្នាក់ទៀតជាមុនសិន', 'error');
         return;
     }
+    const scope = await pickScopeFor(role, p, role.name);
+    if (!scope) return;
     const reason = await showReasonPicker({
         title: 'មូលហេតុប្តូរតួនាទី',
-        message: `${p.name}៖ ${ROLE_NAME[p.role]} → ${ROLE_NAME[role]}${role === 'admin' ? ' · ម្ចាស់ហាងមិនស្ថិតក្នុងតារាងបៀវត្សរ៍' : ''}`,
+        message: `${p.name}៖ ${roleNameOf(p)} → ${role.name}${toOwner ? ' · ម្ចាស់ហាងមិនស្ថិតក្នុងតារាងបៀវត្សរ៍' : ''}`,
         reasons: ['ដំឡើងតំណែង', 'ផ្លាស់ប្តូរការងារ', 'ជួយការងារបណ្តោះអាសន្ន'],
         confirmText: 'ប្តូរតួនាទី'
     });
     if (!reason) return;
-    updateStaff(id, { role }, `ប្តូរតួនាទី ${p.name}៖ ${ROLE_NAME[p.role]} → ${ROLE_NAME[role]} · ${reason}`);
+    // ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ staff.manage ហើយបិទវគ្គចូលប្រើរបស់បុគ្គលិកនោះភ្លាម
+    updateStaff(id, Object.assign({ roleId }, scope), `ប្តូរតួនាទី ${p.name}៖ ${roleNameOf(p)} → ${role.name} · ${reason}`);
     if (id === ME_MANAGER) {
         showToast('តួនាទីរបស់លោកអ្នកបានប្តូរ · សូមចូលប្រើម្តងទៀត', 'warning');
         setTimeout(() => { posLogout(); location.href = '../../index.html'; }, 1400);
         return;
     }
     staffRefresh();
-    showToast(`${p.name} ឥឡូវជា${ROLE_NAME[role]}`);
+    showToast(`${p.name} ឥឡូវជា${role.name}`);
     // ចេញពីម្ចាស់ហាងមកជាបុគ្គលិក៖ មិនទាន់មានប្រាក់ខែ · សួរភ្លាមដើម្បីកុំឱ្យតារាងបៀវត្សរ៍ចេញ $0
-    if (role !== 'admin' && !(Number(getStaffCompensation(id).baseSalaryUSD) > 0)) editCompensation(id);
+    if (!toOwner && !(Number(getStaffCompensation(id).baseSalaryUSD) > 0)) editCompensation(id);
 }
 
 async function resetPin(id) {
@@ -316,8 +366,10 @@ async function deactivate(id) {
 
 /* សាខារបស់បុគ្គលិក (ម្ចាស់ហាងជាកម្មសិទ្ធិគ្រប់សាខា) */
 function staffBranchText(p) {
-    if (p.role === 'admin') return 'គ្រប់សាខា';
-    return branchName(p.branchId || 'BR-01');
+    const r = roleOfPerson(p);
+    if (!r) return '—';
+    if (r.scope === 'all') return 'គ្រប់សាខា';
+    return branchesOf(p).map(branchName).join(' · ');
 }
 
 async function pickBranch(title, current) {
@@ -329,6 +381,14 @@ async function pickBranch(title, current) {
 
 async function changeBranch(id) {
     const p = findStaff(id);
+    const role = roleOfPerson(p);
+    if (role && role.scope === 'some') {
+        const list = await pickBranches(`សាខារបស់ ${p.name}`, branchesOf(p));
+        if (!list) return;
+        updateStaff(id, { branchId: list[0], branchIds: list }, `ប្តូរសាខា ${p.name} → ${list.map(branchName).join(', ')}`);
+        staffRefresh();
+        return showToast(`${p.name} ធ្វើការនៅ ${list.length} សាខា`, 'success');
+    }
     const b = await pickBranch(`ប្តូរសាខារបស់ ${p.name}`, p.branchId || 'BR-01');
     if (!b || b === (p.branchId || 'BR-01')) return;
     const open = posReadAt('pos_shifts', [], p.branchId || 'BR-01').some(s => s.status === 'open' && s.cashierId === id);

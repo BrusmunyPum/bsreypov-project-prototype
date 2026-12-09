@@ -77,18 +77,18 @@
             }
             const sale = findAnySale(a.saleId);
             const t = APPROVAL_TYPE[a.type];
-            setPortalTitle(`${t.label} ${a.saleId}`);
-            setPortalSubtitle(`${personName(a.cashierId)} · ${a.register} · ស្នើម៉ោង ${fmtTime(a.raisedAt)} ${fmtDate(a.raisedAt)}`);
+            setPortalTitle(`${t.label} ${approvalRef(a)}`);
+            setPortalSubtitle(`${personName(a.cashierId)} · ${a.register || '—'} · ស្នើម៉ោង ${fmtTime(a.raisedAt)} ${fmtDate(a.raisedAt)}`);
             const self = a.cashierId === ME_MANAGER;
             const rate = sale ? sale.fxRate : fxRate();
             host.innerHTML = `
                 <div class="grid grid-cols-1 xl:grid-cols-5 gap-5">
                     <section class="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
                         <div class="flex items-center justify-between mb-3">
-                            <h3 class="sm-card-title text-slate-700">វិក្កយបត្រដើម</h3>
+                            <h3 class="sm-card-title text-slate-700">${a.saleId ? 'វិក្កយបត្រដើម' : 'ព័ត៌មានលម្អិត'}</h3>
                             ${sale ? statusChip(isVoided(sale) ? { label: 'បានលុបចោល', cls: 'bg-rose-50 text-rose-700 border-rose-200' } : { label: 'បានទូទាត់', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }) : ''}
                         </div>
-                        <div class="rounded-xl bg-slate-50 border border-slate-200 py-4 overflow-x-auto">${sale ? receiptHtml(sale) : '<p class="text-center sm-td-sub text-slate-400">រកមិនឃើញវិក្កយបត្រ</p>'}</div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 py-4 overflow-x-auto">${sale ? receiptHtml(sale) : a.type === 'stock_adjust' ? `<div class="px-4 space-y-2">${(a.lines || []).map(l => `<div class="flex justify-between gap-3 sm-td"><span>${escapeText((getProduct(l.sku) || {}).name || l.sku)}<span class="block sm-td-sub text-slate-400">${escapeText((STOCK_ADJUST_REASONS[l.reason] || {}).label || '')} · ${escapeText(l.note || '')}</span></span><span class="sm-figure font-semibold">${l.qty > 0 ? '+' : '−'}${Math.abs(l.qty)}</span></div>`).join('')}</div>` : `<p class="text-center sm-td-sub text-slate-400">${a.saleId ? 'រកមិនឃើញវិក្កយបត្រ' : escapeText(approvalRef(a))}</p>`}</div>
                     </section>
                     <section class="xl:col-span-3 space-y-5">
                         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
@@ -104,13 +104,13 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 mt-4">
                                 ${[
                                     ['អ្នកគិតលុយ', personChip(a.cashierId)],
-                                    ['បញ្ជរ · វេន', `${a.register} · ${a.shiftId.split('-').slice(-1)[0]}`],
+                                    ['បញ្ជរ · វេន', a.register ? `${a.register} · ${(a.shiftId || '').split('-').slice(-1)[0]}` : '—'],
                                     ['មូលហេតុ', escapeText(a.reason)],
                                     ['ពេលស្នើ', `${fmtDate(a.raisedAt)} ${fmtTime(a.raisedAt)}`],
                                     ...(a.type === 'return' ? [
                                         ['ទំនិញប្រគល់វិញ', (a.lines || []).map(l => `${getProduct(l.sku).name} × ${l.qty}`).join('<br>')],
                                         ['សងប្រាក់តាម', `${PAY_LABEL[a.method]}${a.method === 'khrCash' ? ' · ' + fmtKHR(Math.round(toKHR(a.amount, rate) / 100) * 100) : ''}`]
-                                    ] : [['ផលប៉ះពាល់', 'វិក្កយបត្រទាំងមូលត្រូវលុបចោល · ប្រាក់ត្រូវប្រគល់ឱ្យអតិថិជនវិញ']]),
+                                    ] : [['ផលប៉ះពាល់', { void: 'វិក្កយបត្រទាំងមូលត្រូវលុបចោល · ប្រាក់ត្រូវប្រគល់ឱ្យអតិថិជនវិញ', stock_adjust: 'ស្តុកកែតម្រូវតែពេលអនុម័ត · បដិសេធ = ស្តុកមិនប្តូរ', discount: `បញ្ចុះ ${a.pct || 0}% លើវិក្កយបត្រ (អនុម័តនៅបញ្ជរ)`, dish_cancel: 'ម្ហូបដែលបានបញ្ជូនត្រូវលុប · ធ្វើរួច = កត់ជាម្ហូបខូច' }[a.type] || '']]),
                                     ...(a.status !== 'pending' ? [
                                         ['សម្រេចដោយ', `${personChip(a.decidedBy)}`],
                                         ['ពេលសម្រេច', `${fmtDate(a.decidedAt)} ${fmtTime(a.decidedAt)} · ${a.mode === 'onsite' ? 'នៅបញ្ជរ' : 'ពីបញ្ជីសំណើ'}`]

@@ -78,7 +78,8 @@
             markRecordViewed(po.id);
             setPortalTitle(sup.name);
             setPortalSubtitle(`${po.id} · បញ្ជាទិញ ${fmtDate(po.createdAt)} · ត្រូវមកដល់ ${fmtDate(po.expectedOn)}`);
-            const open = poOpen(po);
+            const block = poOpen(po) ? poReceiveBlock(po, ME_MANAGER) : '';
+            const open = poOpen(po) && !block;
             if (open && !got) { got = {}; po.lines.forEach(l => { got[l.sku] = l.qty - l.received; }); }
             host.innerHTML = `
                 <div class="xl:col-span-2 space-y-5 min-w-0">
@@ -93,7 +94,7 @@
                             ${open && left > 0 ? `<input type="text" inputmode="numeric" value="${got[l.sku]}" oninput="got['${l.sku}'] = Math.max(0, parseInt(this.value, 10) || 0); document.getElementById('over-${l.sku}').textContent = overText(poById(ID).lines.find(x => x.sku === '${l.sku}'))" aria-label="ចំនួនទទួល" class="f-input text-right sm-figure flex-shrink-0" style="height:44px;width:96px">`
                                 : `<span class="sm-td sm-figure ${l.received < l.qty ? 'text-slate-500' : 'text-slate-700'}">${l.received > l.qty ? `លើស ${l.received - l.qty}` : l.received >= l.qty ? 'គ្រប់' : `ខ្វះ ${left}`}</span>`}
                         </div>`;
-                    }).join('')}</div>${open ? `<div id="receive" class="px-5 py-4 border-t border-slate-100 grid gap-3 md:grid-cols-[1fr_auto] items-end">
+                    }).join('')}</div>${block ? `<p class="px-5 py-4 border-t border-slate-100 sm-td text-amber-700 bg-amber-50/60"><i class="fas fa-user-lock mr-1.5"></i>${escapeText(block)}</p>` : ''}${open ? `<div id="receive" class="px-5 py-4 border-t border-slate-100 grid gap-3 md:grid-cols-[1fr_auto] items-end">
                         <label class="block"><span class="sm-td font-semibold text-slate-700">លេខវិក្កយបត្រអ្នកផ្គត់ផ្គង់ <span class="font-normal text-slate-400">មិនចាំបាច់</span></span>
                             <input id="invoice" type="text" placeholder="ឧ. INV-2026-0891" class="f-input mt-1.5"></label>
                         <button type="button" onclick="doReceive()" class="h-12 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-clipboard-check"></i> ទទួលទំនិញ</button></div>` : ''}`, poChip(po))}
@@ -107,7 +108,7 @@
                         <button type="button" onclick="copyMsg('${po.id}')" class="w-full h-11 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-copy text-slate-400"></i> ចម្លងសារ</button>
                         <p class="sm-td-sub text-slate-500">${escapeText(sup.name)}${sup.phone ? ` · <span class="sm-figure">${escapeText(sup.phone)}</span>` : ''}${sup.telegram ? ` · ${escapeText(sup.telegram)}` : ''}</p></div>`)}
                     ${po.status === 'closed' ? card('បានបិទ', '', `<p class="px-5 py-4 sm-td text-slate-700">${escapeText(po.closeReason || '')}<span class="block sm-td-sub text-slate-400 mt-1"><span class="sm-figure">${fmtDate(po.closedAt)}</span> · ${personName(po.closedBy)}</span></p>`) : ''}
-                    ${open ? `<button type="button" onclick="doClose()" class="w-full h-11 rounded-xl sm-td-sub font-semibold text-slate-600 hover:bg-slate-100">បិទការបញ្ជាទិញ (មិនទទួលនៅសល់)</button>` : ''}
+                    ${poOpen(po) ? `<button type="button" onclick="doClose()" class="w-full h-11 rounded-xl sm-td-sub font-semibold text-slate-600 hover:bg-slate-100">បិទការបញ្ជាទិញ (មិនទទួលនៅសល់)</button>` : ''}
                 </div>`;
             if (location.hash === '#receive' && open) setTimeout(() => document.getElementById('receive').scrollIntoView({ block: 'center' }), 50);
         }
@@ -128,6 +129,7 @@
             const ok =await showPinConfirm({ title: 'បញ្ជាក់ការទទួលទំនិញ', message: `${escapeText((supplierById(po.supplierId) || {}).name || '')} · ${total} ឯកតា${extra ? `<br>លើសការបញ្ជាទិញ ${extra} ឯកតា · ពិនិត្យថាវិក្កយបត្រគិតលុយចំនួននេះ` : ''}`, userId: ME_MANAGER, confirmText: 'ទទួល' });
             if (!ok) return;
             const r = receivePO(ID, got, document.getElementById('invoice').value.trim());
+            if (!r) return;
             got = null;
             showToast(r.status === 'received' ? 'ទទួលគ្រប់ · ស្តុកបានបូកចូល' : 'បានទទួលខ្លះ · នៅសល់រង់ចាំដឹក', 'success');
             render();

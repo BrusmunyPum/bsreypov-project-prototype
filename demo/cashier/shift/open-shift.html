@@ -607,6 +607,7 @@
 
             const ok = await showManagerOverride({
                 title: isShortShift ? 'បញ្ជាក់វេនខ្លី និងបើកវេន' : 'បញ្ជាក់ប្រាក់បាតថត និងបើកវេន',
+                approvers: approversFor('cash.manage'),
                 lines: [
                     ['វេន', `${t.name} ${t.start}–${isShortShift ? shortShiftCap + ' (វេនខ្លី)' : t.end}`],
                     ['បញ្ជរ · អ្នកគិតលុយ', `${reg()} · ${personName(ME_CASHIER)}`],
