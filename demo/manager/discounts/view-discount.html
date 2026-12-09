@@ -45,7 +45,7 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
-        /* មើលការបញ្ចុះតម្លៃទំនិញ៖ ព័ត៌មាន លទ្ធផល ស្លាក (មើលមុន និងបោះពុម្ព) · បញ្ចប់ · ម្ចាស់ហាងអនុម័ត ឬបដិសេធ */
+        /* មើលការបញ្ចុះតម្លៃទំនិញ៖ ព័ត៌មាន លទ្ធផល ស្លាក (មើលមុន និងបោះពុម្ព) · បញ្ចប់ · ម្ចាស់ក្រុមហ៊ុនអនុម័ត ឬបដិសេធ */
         const ID = new URLSearchParams(location.search).get('id');
 
         function row(k, v) {
@@ -127,7 +127,7 @@
             const actions = [
                 md.kind === 'sticker' && live ? btn(`បោះពុម្ព ${md.qty} ស្លាក`, 'fa-print', 'doPrint()', 'primary') : '',
                 state === 'pending' && owner ? btn('អនុម័ត', 'fa-check', 'decide(true)', 'primary') + btn('មិនអនុម័ត', 'fa-xmark', 'decide(false)', 'danger') : '',
-                state === 'pending' && !owner ? '<p class="sm-td-sub text-amber-700"><i class="fas fa-hourglass-half mr-1.5"></i>រង់ចាំម្ចាស់ហាងអនុម័ត · បញ្ជរនៅលក់តម្លៃធម្មតា</p>' : '',
+                state === 'pending' && !owner ? '<p class="sm-td-sub text-amber-700"><i class="fas fa-hourglass-half mr-1.5"></i>រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត · បញ្ជរនៅលក់តម្លៃធម្មតា</p>' : '',
                 live || (state === 'pending' && !owner) ? btn(state === 'pending' ? 'ដកការស្នើវិញ' : 'បញ្ចប់ការបញ្ចុះតម្លៃ', 'fa-circle-stop', 'askEnd()', 'danger') : ''
             ].filter(Boolean).join('');
 

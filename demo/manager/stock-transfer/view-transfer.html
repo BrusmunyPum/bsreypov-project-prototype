@@ -53,7 +53,7 @@
         const chip = (label, tone) => `<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap ${tone === 'amber' ? 'bg-amber-50 text-amber-800 border-amber-200' : tone === 'rose' ? 'bg-rose-50 text-rose-700 border-rose-200' : tone === 'green' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-700 border-slate-200'}">${label}</span>`;
         function statusChip(t) {
             if (t.status === 'sent') return chip(t.to === ACTIVE_BRANCH_ID ? 'កំពុងដឹក · រង់ចាំអ្នកទទួល' : 'កំពុងដឹក', 'amber');
-            if (t.status === 'received_diff') return chip(t.variance && t.variance.status === 'confirmed' ? 'ខុសចំនួន · បានបញ្ជាក់' : 'ខុសចំនួន · រង់ចាំសាខាផ្ញើបញ្ជាក់', 'rose');
+            if (t.status === 'received_diff') return chip(t.variance && t.variance.status === 'confirmed' ? 'ខុសចំនួន · បានបញ្ជាក់' : 'ខុសចំនួន · រង់ចាំទីតាំងផ្ញើបញ្ជាក់', 'rose');
             return chip('ទទួលរួច', 'green');
         }
         const ID = new URLSearchParams(location.search).get('id');
@@ -94,10 +94,10 @@
                     </section>
                     ${v ? `<section class="form-card rounded-2xl border ${v.status === 'pending' ? 'border-rose-200' : 'border-slate-200/80'} shadow-sm">
                         <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ភាពខុសគ្នាពេលផ្ទេរ</h3>
-                            <p class="sm-card-sub text-slate-500">${v.status === 'pending' ? `រង់ចាំ ${escapeText(branchName(t.from))} បញ្ជាក់ · ស្តុកសាខាផ្ញើមិនទាន់ប្តូរ` : `បានបញ្ជាក់ដោយ ${personName(v.confirmedBy)} · ${fmtDate(v.confirmedAt)}`}</p></div>
+                            <p class="sm-card-sub text-slate-500">${v.status === 'pending' ? `រង់ចាំ ${escapeText(branchName(t.from))} បញ្ជាក់ · ស្តុកទីតាំងផ្ញើមិនទាន់ប្តូរ` : `បានបញ្ជាក់ដោយ ${personName(v.confirmedBy)} · ${fmtDate(v.confirmedAt)}`}</p></div>
                         <div class="divide-y divide-slate-100">${v.lines.map(x => `<div class="px-5 py-2.5 flex items-center justify-between gap-3"><span class="sm-td text-slate-800">${escapeText((getProduct(x.sku) || {}).name || x.sku)}<span class="block sm-td-sub text-slate-500">${escapeText(x.reason)}</span></span>
                             <span class="sm-td sm-figure text-right ${x.diff < 0 ? 'text-rose-600' : 'text-amber-700'} font-semibold">${x.diff < 0 ? `ខ្វះ ${-x.diff}` : `លើស ${x.diff}`}${can('cost.view') && x.cost ? `<span class="block sm-td-sub font-normal text-slate-500">${fmtUSD(Math.abs(x.diff) * x.cost)}</span>` : ''}</span></div>`).join('')}</div>
-                        ${canConfirm ? `<div class="px-5 py-4 border-t border-slate-100 space-y-2"><p class="sm-td-sub text-slate-500">បញ្ជាក់៖ ខ្វះ → កត់ជា «បាត់ ឬខូចតាមផ្លូវ» (ខាតបង់) · លើស → កាត់ស្តុកសាខានេះបន្ថែម (ផ្ញើលើសពីកត់ត្រា)</p>
+                        ${canConfirm ? `<div class="px-5 py-4 border-t border-slate-100 space-y-2"><p class="sm-td-sub text-slate-500">បញ្ជាក់៖ ខ្វះ → កត់ជា «បាត់ ឬខូចតាមផ្លូវ» (ខាតបង់) · លើស → កាត់ស្តុកទីតាំងនេះបន្ថែម (ផ្ញើលើសពីកត់ត្រា)</p>
                             <button type="button" onclick="confirmVariance()" class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-check"></i> បញ្ជាក់ភាពខុសគ្នា</button></div>` : ''}
                     </section>` : ''}
                 </div>
@@ -105,7 +105,7 @@
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
                         <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ព័ត៌មាន</h3></div>
                         <div class="px-5 py-2 divide-y divide-slate-100">
-                            ${kv('ពីសាខា', escapeText(branchName(t.from)))}${kv('ទៅសាខា', escapeText(branchName(t.to)))}
+                            ${kv('ពីទីតាំង', escapeText(branchName(t.from)))}${kv('ទៅទីតាំង', escapeText(branchName(t.to)))}
                             ${kv('ផ្ញើដោយ', `${personName(t.sentBy)} · <span class="sm-figure">${fmtDate(t.sentAt)} ${fmtTime(t.sentAt)}</span>`)}
                             ${t.driver ? kv('អ្នកបើកឡាន', escapeText(t.driver)) : ''}
                             ${t.requestId ? kv('សំណើស្តុក', `<span class="sm-figure">${escapeText(t.requestId)}</span>`) : ''}
@@ -141,7 +141,7 @@
             if (!ok) return;
             const res = receiveTransfer(ID, got, document.getElementById('rnote').value.trim(), why);
             if (!res || res.error) { showToast((res && res.error) || 'មិនអាចទទួលបាន', 'error'); return; }
-            flashToast(d.length ? `បានទទួល · ខុសចំនួន ${d.length} មុខ · រង់ចាំ ${branchName(t.from)} បញ្ជាក់` : 'បានទទួលគ្រប់ចំនួន · ស្តុកសាខានេះបានបូកចូល');
+            flashToast(d.length ? `បានទទួល · ខុសចំនួន ${d.length} មុខ · រង់ចាំ ${branchName(t.from)} បញ្ជាក់` : 'បានទទួលគ្រប់ចំនួន · ស្តុកទីតាំងនេះបានបូកចូល');
             location.href = 'transfers.html?tab=in';
         }
 

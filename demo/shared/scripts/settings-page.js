@@ -1,7 +1,7 @@
-/* ទំព័រការកំណត់ — ប្រើរួមដោយអ្នកគ្រប់គ្រង (manager/settings) និងម្ចាស់ហាង (admin/settings)
-   ឯកសាររចនាលេខ 02 ផ្នែក 5.7 និងលេខ 03 (តួនាទីម្ចាស់ហាង)
+/* ទំព័រការកំណត់ — ប្រើរួមដោយអ្នកគ្រប់គ្រង (manager/settings) និងម្ចាស់ក្រុមហ៊ុន (admin/settings)
+   ឯកសាររចនាលេខ 02 ផ្នែក 5.7 និងលេខ 03 (តួនាទីម្ចាស់ក្រុមហ៊ុន)
    • អ្នកគ្រប់គ្រងកែបានតែការប្រចាំថ្ងៃ៖ អត្រាប្តូរប្រាក់ ទំនិញញឹកញាប់ បញ្ជីមូលហេតុ
-   • ច្បាប់សាច់ប្រាក់ គំរូវេន និងដែនកំណត់បញ្ជរ ជាសិទ្ធិម្ចាស់ហាង (អ្នកគ្រប់គ្រងឃើញតែអាន)
+   • ច្បាប់សាច់ប្រាក់ គំរូវេន និងដែនកំណត់បញ្ជរ ជាសិទ្ធិម្ចាស់ក្រុមហ៊ុន (អ្នកគ្រប់គ្រងឃើញតែអាន)
    រចនា៖ ម៉ឺនុយផ្នែកខាងឆ្វេង · ជួរការកំណត់មួយៗ · តម្លៃដែលបានកែមានសញ្ញាចំណុច · រក្សាទុកដោយលេខសម្ងាត់ · កត់ត្រាប្រវត្តិ */
 
 const IS_ADMIN_PAGE = document.body.id === 'adminPortal';
@@ -12,8 +12,8 @@ const DOW_KH = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ'
 const REASON_GROUPS = [['void', 'លុបចោលវិក្កយបត្រ', 'fa-ban'], ['return', 'ប្រគល់ទំនិញវិញ', 'fa-rotate-left'], ['discount', 'បញ្ចុះតម្លៃ', 'fa-tag'], ['payout', 'ដកប្រាក់ចំណាយ', 'fa-money-bill-transfer'], ['holdDiscard', 'បោះបង់ការលក់ព្យួរ', 'fa-pause']];
 
 const ALL_SECTIONS = [
-    { id: 'shop', icon: 'fa-store', label: 'ព័ត៌មានហាង', keys: [], admin: true },
-    { id: 'money', pos: true, icon: 'fa-money-bill-transfer', label: 'អត្រាប្ដូរប្រាក់', keys: ['fxRate', 'nbcRate'] },
+    { id: 'shop', icon: 'fa-store', label: 'ព័ត៌មានក្រុមហ៊ុន', keys: [], admin: true },
+    { id: 'money', pos: true, icon: 'fa-money-bill-transfer', label: 'អត្រាប្តូរប្រាក់', keys: ['fxRate', 'nbcRate'] },
     { id: 'cash', pos: true, icon: 'fa-vault', label: 'សាច់ប្រាក់ក្នុងថត', keys: ['varianceTolerance', 'drawerLimitUSD', 'drawerLimitKHR', 'defaultFloatUSD', 'defaultFloatKHR'], admin: true },
     { id: 'shifts', pos: true, icon: 'fa-clock', label: 'គំរូវេន', keys: ['shiftTemplates'], admin: true },
     { id: 'till', pos: true, icon: 'fa-cash-register', label: 'ដែនកំណត់បញ្ជរ', keys: ['khqrSeconds', 'holdLimit', 'managerDiscountLimit'], admin: true },
@@ -23,11 +23,18 @@ const ALL_SECTIONS = [
     { id: 'quick', pos: true, icon: 'fa-bolt', label: 'ទំនិញញឹកញាប់', keys: ['quickKeys'] },
     { id: 'reasons', pos: true, icon: 'fa-list-check', label: 'បញ្ជីមូលហេតុ', keys: ['reasons'] },
     { id: 'devices', pos: true, icon: 'fa-tablet-screen-button', label: 'ឧបករណ៍បញ្ជរ', keys: [], admin: true },
-    { id: 'rules', icon: 'fa-lock', label: 'ច្បាប់ពីម្ចាស់ហាង', keys: [], managerOnly: true },
+    { id: 'rules', icon: 'fa-lock', label: 'ច្បាប់ពីម្ចាស់ក្រុមហ៊ុន', keys: [], managerOnly: true },
     { id: 'history', icon: 'fa-clock-rotate-left', label: 'ប្រវត្តិការកែប្រែ', keys: [] }
 ];
 // សាខាគ្មានបញ្ជរ (ឃ្លាំងកណ្តាល)៖ លាក់ការកំណត់បញ្ជរ (អត្រាប្តូរប្រាក់ វេន ថត ធនាគារ អេក្រង់អតិថិជន ឧបករណ៍…) · កែបាននៅសាខាដែលមានបញ្ជរ
 const NO_TILL_HERE = typeof featureOn === 'function' && !featureOn('till');
+// សាខាគ្មានបញ្ជរ (ឃ្លាំងកណ្តាល)៖ ចំណងជើងរងមិននិយាយពីវេន ឬផ្ទាំងគិតលុយ
+if (NO_TILL_HERE) {
+    const hh = document.getElementById('headerHost');
+    if (hh) hh.dataset.subtitle = IS_ADMIN_PAGE ? 'ព័ត៌មានក្រុមហ៊ុន ស្តុក និងប្រវត្តិការកែប្រែ' : 'ស្តុក ច្បាប់ពីម្ចាស់ក្រុមហ៊ុន និងប្រវត្តិការកែប្រែ';
+    const ps = document.getElementById('portalSubtitle');
+    if (ps && hh) ps.textContent = hh.dataset.subtitle;
+}
 const SECTIONS = ALL_SECTIONS.filter(s => (IS_ADMIN_PAGE ? !s.managerOnly : !s.admin) && !(NO_TILL_HERE && s.pos));
 if (!SECTIONS.some(x => x.id === section)) section = (SECTIONS[0] || {}).id;
 
@@ -442,7 +449,7 @@ function renderTill(s) {
     return sectionHead(s, 'កូដស្កេនបាគង ការលក់ព្យួរ និងដែនកំណត់បញ្ចុះតម្លៃទំនិញ') + `<div class="px-5 sm:px-6">
         ${row('khqrSeconds', 'សុពលភាពកូដស្កេនបាគង', 'ក្រោយពេលនេះ កូដផុតសុពលភាព ហើយអ្នកគិតលុយបង្កើតកូដថ្មី', numInput('khqrSeconds', 'វិនាទី'), noteFor('khqrSeconds'))}
         ${row('holdLimit', 'ការលក់ព្យួរក្នុងមួយវេន', 'ត្រូវបន្ត ឬបោះបង់ទាំងអស់មុនបិទវេន', numInput('holdLimit', 'ដង'))}
-        ${row('managerDiscountLimit', 'ការបញ្ចុះតម្លៃទំនិញដោយអ្នកគ្រប់គ្រង', 'អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញបានដល់កម្រិតនេះ · លើសនេះ ម្ចាស់ហាងត្រូវអនុម័ត', `<div class="w-40">${numInput('managerDiscountLimit', '%')}</div>`)}
+        ${row('managerDiscountLimit', 'ការបញ្ចុះតម្លៃទំនិញដោយអ្នកគ្រប់គ្រង', 'អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញបានដល់កម្រិតនេះ · លើសនេះ ម្ចាស់ក្រុមហ៊ុនត្រូវអនុម័ត', `<div class="w-40">${numInput('managerDiscountLimit', '%')}</div>`)}
     </div>`;
 }
 
@@ -559,7 +566,7 @@ function renderStock(s) {
     return sectionHead(s, 'ការលក់ពេលអស់ស្តុក ដែនកំណត់កែតម្រូវស្តុក និងកាលវិភាគរាប់ស្តុក') + `<div class="px-5 sm:px-6">
         ${row('allowNegativeStock', 'លក់ពេលស្តុកក្នុងប្រព័ន្ធអស់', 'បើក៖ អ្នកគិតលុយលក់បាន ទោះប្រព័ន្ធបង្ហាញថាអស់ (ទំនិញមាននៅលើធ្នើ) · បិទ៖ ផ្ទាំងគិតលុយមិនឱ្យលក់ទំនិញដែលអស់',
             switchControl('allowNegativeStock', !!draft.allowNegativeStock, 'អនុញ្ញាតឱ្យលក់', 'មិនឱ្យលក់'))}
-        ${row('poSegregation', 'បែងចែកអ្នកបញ្ជាទិញ និងអ្នកទទួល', 'បើក៖ អ្នកដែលបង្កើតការបញ្ជាទិញ មិនអាចចុចទទួលទំនិញនៃការបញ្ជាទិញនោះបានទេ (ការពារការទទួលក្លែង) · ម្ចាស់ហាងលើកលែង',
+        ${row('poSegregation', 'បែងចែកអ្នកបញ្ជាទិញ និងអ្នកទទួល', 'បើក៖ អ្នកដែលបង្កើតការបញ្ជាទិញ មិនអាចចុចទទួលទំនិញនៃការបញ្ជាទិញនោះបានទេ (ការពារការទទួលក្លែង) · ម្ចាស់ក្រុមហ៊ុនលើកលែង',
             switchControl('poSegregation', draft.poSegregation !== false, 'បែងចែក', 'មិនបែងចែក'))}
         ${row('adjustLimitQty', 'ដែនកំណត់ចំនួនកែតម្រូវ', 'ចំនួនឯកតាអតិបរមាក្នុងមួយលើក ដោយមិនចាំបាច់ពន្យល់បន្ថែម', numInput('adjustLimitQty', 'ឯកតា'), noteFor('adjustLimitQty'))}
         ${row('adjustLimitUSD', 'ដែនកំណត់ទឹកប្រាក់កែតម្រូវ', 'តម្លៃស្តុកអតិបរមាដែលកែតម្រូវបានក្នុងមួយលើក', numInput('adjustLimitUSD', 'ដុល្លារ', { prefix: '$' }), noteFor('adjustLimitUSD'))}
@@ -632,12 +639,13 @@ function renderQuick(s) {
     </div>`;
 }
 
-/* អ្នកគ្រប់គ្រងឃើញច្បាប់ដែលម្ចាស់ហាងកំណត់ (មិនអាចកែ) ដើម្បីដឹងថាហេតុអ្វីបញ្ជរដំណើរការបែបនេះ */
+/* អ្នកគ្រប់គ្រងឃើញច្បាប់ដែលម្ចាស់ក្រុមហ៊ុនកំណត់ (មិនអាចកែ) ដើម្បីដឹងថាហេតុអ្វីបញ្ជរដំណើរការបែបនេះ */
 function renderRules(s) {
     const v = posSettings();
     const item = (label, value) => `<div class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-1 md:gap-6 py-3.5 border-b border-slate-100 last:border-0">
         <span class="sm-td text-slate-600">${label}</span><span class="sm-value text-slate-800 sm-figure md:text-right">${value}</span></div>`;
-    return sectionHead(s, 'កំណត់ដោយម្ចាស់ហាង · អ្នកគ្រប់គ្រងមើលបាន តែមិនអាចកែ') + `<div class="px-5 sm:px-6 py-2">
+    return sectionHead(s, 'កំណត់ដោយម្ចាស់ក្រុមហ៊ុន · អ្នកគ្រប់គ្រងមើលបាន តែមិនអាចកែ') + `<div class="px-5 sm:px-6 py-2">
+        ${NO_TILL_HERE ? '' : `
         ${item('ល្បឹមភាពខុសគ្នាពេលបិទវេន', fmtUSD(v.varianceTolerance))}
         ${item('ពិដានក្នុងថត', `${fmtUSD(v.drawerLimitUSD)} · ${fmtKHR(v.drawerLimitKHR)}`)}
         ${item('ប្រាក់បាតថតស្តង់ដារ', `${fmtUSD(v.defaultFloatUSD)} · ${fmtKHR(v.defaultFloatKHR)}`)}
@@ -645,12 +653,12 @@ function renderRules(s) {
         ${item('សុពលភាពកូដស្កេនបាគង', `${Math.round(v.khqrSeconds / 60)} នាទី`)}
         ${item('ការលក់ព្យួរក្នុងមួយវេន', `${v.holdLimit} ដង`)}
         ${item('ធនាគារទទួលប្រាក់', v.payBanks.filter(b => b.on).map(b => bankName(b.id)).join(' · ') || 'មិនទទួលកូដស្កេន')}
-        ${item('បញ្ចុះតម្លៃទំនិញបានដល់', `${v.managerDiscountLimit}% · លើសនេះម្ចាស់ហាងអនុម័ត`)}
-        ${item('អនុញ្ញាតលក់ពេលស្តុកអវិជ្ជមាន', v.allowNegativeStock ? 'អនុញ្ញាត' : 'មិនអនុញ្ញាត')}
+        ${item('បញ្ចុះតម្លៃទំនិញបានដល់', `${v.managerDiscountLimit}% · លើសនេះម្ចាស់ក្រុមហ៊ុនអនុម័ត`)}
+        ${item('អនុញ្ញាតលក់ពេលស្តុកអវិជ្ជមាន', v.allowNegativeStock ? 'អនុញ្ញាត' : 'មិនអនុញ្ញាត')}`}
         ${item('អ្នកបញ្ជាទិញមិនអាចទទួលខ្លួនឯង', v.poSegregation !== false ? 'បើក' : 'បិទ')}
         ${item('ដែនកំណត់កែតម្រូវស្តុក', `${v.adjustLimitQty} ឯកតា · ${fmtUSD(v.adjustLimitUSD)}`)}
         ${item('កាលវិភាគរាប់ស្តុក', v.countSchedule === 'weekly' ? 'រៀងរាល់សប្តាហ៍ (7 ថ្ងៃ)' : 'រៀងរាល់ខែ (30 ថ្ងៃ)')}
-        <p class="sm-td-sub text-slate-500 py-3.5"><i class="fas fa-lock mr-1.5 text-slate-400"></i>ចង់ប្តូរ? សូមស្នើទៅម្ចាស់ហាង ${ADMINS.map(a => a.name).join(' · ')}</p>
+        <p class="sm-td-sub text-slate-500 py-3.5"><i class="fas fa-lock mr-1.5 text-slate-400"></i>ចង់ប្តូរ? សូមស្នើទៅម្ចាស់ក្រុមហ៊ុន ${ADMINS.map(a => a.name).join(' · ')}</p>
     </div>`;
 }
 
@@ -687,7 +695,7 @@ function renderHistory(s) {
         </div>`).join('') : emptyState('fa-clock-rotate-left', 'មិនទាន់មានការកែប្រែ', 'ការកំណត់ទាំងអស់នៅតម្លៃលំនាំដើម')}</div>`;
 }
 
-/* ព័ត៌មានហាង (ម្ចាស់ហាង)៖ ឈ្មោះ ឈ្មោះ KHQR សាខា ទូរស័ព្ទ លេខអាករ ឡូហ្គោ → saveShopProfile (data.js)
+/* ព័ត៌មានក្រុមហ៊ុន (ម្ចាស់ក្រុមហ៊ុន)៖ ឈ្មោះ ឈ្មោះ KHQR សាខា ទូរស័ព្ទ លេខអាករ ឡូហ្គោ → saveShopProfile (data.js)
    បង្ហាញលើគ្រប់ទំព័រ វិក្កយបត្រ អេក្រង់អតិថិជន និងកូដ KHQR · មានប្រសិទ្ធភាពភ្លាម មិនឆ្លងកាត់របាររក្សាទុក */
 let shopDraft = null;
 function shopField(id, label, ph, hint) {
@@ -699,18 +707,18 @@ function renderShopInfo(s) {
     const sh = shopById(CURRENT_SHOP_ID) || MERCHANT;
     if (!shopDraft) shopDraft = { nameKh: sh.nameKh, name: sh.name, branch: sh.branch, phone: sh.phone || '', tin: sh.tin || '', logo: sh.logo || '' };
     return sectionHead(s, 'បង្ហាញលើគ្រប់ទំព័រ វិក្កយបត្រ អេក្រង់អតិថិជន និងកូដ KHQR') + `<div class="px-5 sm:px-6">
-        ${row('', 'ឡូហ្គោ', 'រូបភាពការ៉េ មិនលើស 3 មេកាបៃ · បើគ្មាន ប្រើអក្សរកាត់ឈ្មោះហាង', `<div class="flex items-center gap-3">
+        ${row('', 'ឡូហ្គោ', 'រូបភាពការ៉េ មិនលើស 3 មេកាបៃ · បើគ្មាន ប្រើអក្សរកាត់ឈ្មោះក្រុមហ៊ុន', `<div class="flex items-center gap-3">
             <span class="w-16 h-16 rounded-2xl bg-white border border-slate-200 inline-flex items-center justify-center flex-shrink-0"><img src="${shopLogoSrc(Object.assign({}, sh, shopDraft), '../..')}" alt="" class="w-12 h-12 object-contain rounded-lg"></span>
             <label class="h-11 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 sm-td font-semibold text-slate-700 inline-flex items-center gap-2 cursor-pointer"><i class="fas fa-image text-slate-400"></i>${shopDraft.logo ? 'ប្តូរ' : 'ដាក់ឡូហ្គោ'}
                 <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr-only" onchange="pickShopLogo(this)"></label>
             ${shopDraft.logo ? '<button type="button" onclick="shopDraft.logo=\'\'; render()" class="h-11 px-3 rounded-xl sm-td-sub font-semibold text-slate-600 hover:bg-slate-50">ដកចេញ</button>' : ''}
         </div>`)}
-        ${shopField('nameKh', 'ឈ្មោះហាង', 'ឧ. កាហ្វេ ចាន់ថា')}
+        ${shopField('nameKh', 'ឈ្មោះក្រុមហ៊ុន', 'ឧ. កាហ្វេ ចាន់ថា')}
         ${shopField('name', 'ឈ្មោះសម្រាប់ KHQR', 'ឧ. CHANTHA COFFEE', 'អក្សរឡាតាំងធំ · ធនាគារបង្ហាញឈ្មោះនេះពេលអតិថិជនស្កេន')}
-        ${shopField('branch', 'សាខា ឬទីតាំង', 'ឧ. សាខាទួលគោក')}
-        ${shopField('phone', 'ទូរស័ព្ទហាង', 'ឧ. 023 777 666')}
+        ${shopField('branch', 'សាខា ឬទីតាំង', 'ឧ. ម៉ាត សាខាទួលគោក')}
+        ${shopField('phone', 'ទូរស័ព្ទក្រុមហ៊ុន', 'ឧ. 023 777 666')}
         ${shopField('tin', 'លេខអត្តសញ្ញាណកម្មអាករ', 'ឧ. K001-907654321', 'មិនចាំបាច់ · ត្រូវការពេលចេញវិក្កយបត្រអាករ')}
-        <div class="py-4 flex justify-end"><button type="button" onclick="saveShopInfo()" class="sm-value h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-check"></i> រក្សាទុកព័ត៌មានហាង</button></div>
+        <div class="py-4 flex justify-end"><button type="button" onclick="saveShopInfo()" class="sm-value h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-check"></i> រក្សាទុកព័ត៌មានក្រុមហ៊ុន</button></div>
     </div>`;
 }
 
@@ -723,23 +731,23 @@ async function saveShopInfo() {
     const d = shopDraft;
     d.name = String(d.name || '').trim().toUpperCase();
     d.tin = String(d.tin || '').trim().toUpperCase();
-    const err = String(d.nameKh || '').trim().length < 2 ? 'សូមវាយឈ្មោះហាង'
+    const err = String(d.nameKh || '').trim().length < 2 ? 'សូមវាយឈ្មោះក្រុមហ៊ុន'
         : !/^[A-Z0-9 &'.-]{3,25}$/.test(d.name) ? 'ឈ្មោះ KHQR៖ អក្សរឡាតាំងធំ ឬលេខ 3 ដល់ 25 តួ'
         : String(d.branch || '').trim().length < 2 ? 'សូមវាយសាខា ឬទីតាំង'
         : normPhone(d.phone).length < 9 ? 'លេខទូរស័ព្ទមិនគ្រប់ខ្ទង់'
         : d.tin && !/^[A-Z]\d{3}-\d{9}$/.test(d.tin) ? 'លេខអាករ៖ ទម្រង់ K001-123456789' : '';
     if (err) return showToast(err, 'error');
-    const ok = await showPinConfirm({ title: 'រក្សាទុកព័ត៌មានហាង', message: d.nameKh, userId: ME_MANAGER, confirmText: 'រក្សាទុក' });
+    const ok = await showPinConfirm({ title: 'រក្សាទុកព័ត៌មានក្រុមហ៊ុន', message: d.nameKh, userId: ME_MANAGER, confirmText: 'រក្សាទុក' });
     if (!ok) return;
     const patch = { nameKh: d.nameKh.trim(), name: d.name, branch: d.branch.trim(), phone: d.phone.trim(), tin: d.tin, logo: d.logo || '' };
     saveShopProfile(CURRENT_SHOP_ID, patch);
     Object.assign(MERCHANT, patch);
     Object.assign(shopById(CURRENT_SHOP_ID) || {}, patch);
-    adminLog('settings', `កែព័ត៌មានហាង · ${patch.nameKh}`);
+    adminLog('settings', `កែព័ត៌មានក្រុមហ៊ុន · ${patch.nameKh}`);
     document.querySelectorAll('.shop-name').forEach(el => { el.textContent = patch.nameKh; });
     document.querySelectorAll('img.shop-logo').forEach(el => { el.src = shopLogoSrc(MERCHANT, '../..'); });
     render();
-    showToast('បានរក្សាទុកព័ត៌មានហាង · បង្ហាញលើវិក្កយបត្របន្ទាប់', 'success');
+    showToast('បានរក្សាទុកព័ត៌មានក្រុមហ៊ុន · បង្ហាញលើវិក្កយបត្របន្ទាប់', 'success');
 }
 
 /* ឧបករណ៍បញ្ជរ៖ កុំព្យូទ័រដែលអ្នកគិតលុយចូលបានដោយលេខកូដ PIN (data.js registerThisDevice)
@@ -978,7 +986,7 @@ function resetSection(id) {
 }
 
 function validate() {
-    if (draft.fxRate < 3500 || draft.fxRate > 4500) return ['money', 'អត្រាប្ដូរប្រាក់គួរនៅចន្លោះ 3,500 ទៅ 4,500 ៛'];
+    if (draft.fxRate < 3500 || draft.fxRate > 4500) return ['money', 'អត្រាប្តូរប្រាក់គួរនៅចន្លោះ 3,500 ទៅ 4,500 ៛'];
     if (draft.khqrSeconds < 60 || draft.khqrSeconds > 600) return ['till', 'សុពលភាពកូដស្កេនត្រូវនៅចន្លោះ 60 ទៅ 600 វិនាទី'];
     if (draft.holdLimit < 1 || draft.holdLimit > 20) return ['till', 'ការលក់ព្យួរត្រូវនៅចន្លោះ 1 ទៅ 20'];
     if (!(draft.managerDiscountLimit >= 0 && draft.managerDiscountLimit <= 90)) return ['till', 'ដែនកំណត់បញ្ចុះតម្លៃត្រូវនៅចន្លោះ 0 ទៅ 90%'];

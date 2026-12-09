@@ -41,7 +41,7 @@
                 <div id="kpis" class="ctl-kpis"></div>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                     <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                        <div><h3 class="sm-card-title text-slate-800">ទំនិញដូចគ្នានៅគ្រប់ទីតាំង</h3><p id="sub" class="sm-card-sub text-slate-500">កំពុងប្រមូលពីសាខា…</p></div>
+                        <div><h3 class="sm-card-title text-slate-800">ទំនិញដូចគ្នានៅគ្រប់ទីតាំង</h3><p id="sub" class="sm-card-sub text-slate-500">កំពុងប្រមូលពីទីតាំង…</p></div>
                         <input id="q" type="search" oninput="render()" placeholder="ស្វែងរកទំនិញ" class="f-input" style="height:38px;width:220px">
                     </div>
                     <div class="overflow-x-auto"><table class="w-full min-w-[900px]"><thead id="thead"></thead><tbody id="rows" class="divide-y divide-slate-100"></tbody></table></div>
@@ -59,7 +59,7 @@
     <script src="../../shared/scripts/manager-data.js"></script>
     <script src="../../shared/scripts/ops-data.js"></script>
     <script>
-        // អ្នកថែឃ្លាំង ឬម្ចាស់ហាង៖ ម៉ឺនុយតាមតួនាទី (ទំព័ររួម)
+        // អ្នកថែស្តុក ឬម្ចាស់ក្រុមហ៊ុន៖ ម៉ឺនុយតាមតួនាទី (ទំព័ររួម)
         if (typeof SESSION !== 'undefined' && SESSION && typeof roleConfig === 'function') { const pid = roleConfig(roleOf(SESSION.userId)).portal; if (pid) document.body.id = pid; }
     </script>
     <script src="../../shared/scripts/portal.js"></script>
@@ -68,7 +68,7 @@
         const reqChip = r => chip((REQUEST_STATUS[r.status] || { label: r.status }).label, (REQUEST_STATUS[r.status] || {}).tone);
         const units = r => r.lines.reduce((n, l) => n + l.qty, 0);
         const qtyText = (sku, q) => { const p = getProduct(sku) || { unit: '' }; const pt = packText(p, q); return `${q} ${escapeText(p.unit || '')}${pt ? ` <span class="text-slate-400">(${pt})</span>` : ''}`; };
-        /* ស្តុកតាមទីតាំង (ម្ចាស់ហាង · អ្នកគ្រប់គ្រងឃ្លាំង)៖ ទិន្នន័យពីសាខានីមួយៗ (iframe សង្ខេបសាខា) + ការផ្ទេរកំពុងដឹក
+        /* ស្តុកតាមទីតាំង (ម្ចាស់ក្រុមហ៊ុន · អ្នកគ្រប់គ្រងឃ្លាំង)៖ ទិន្នន័យពីសាខានីមួយៗ (iframe សង្ខេបសាខា) + ការផ្ទេរកំពុងដឹក
            ថ្ងៃស្តុកនៅសល់ = ស្តុកក្រុមហ៊ុន ÷ ការប្រើក្នុងមួយថ្ងៃនៃសាខាលក់ (14 ថ្ងៃចុងក្រោយ)
            ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាពីតារាងស្តុក និងការផ្ទេរ (មិនមែនពីកម្មវិធីរុករក) */
         const BRANCHES = shopBranches();

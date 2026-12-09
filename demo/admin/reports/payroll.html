@@ -224,13 +224,13 @@
                         </div>
                         <div>
                             <h1 class="shop-name text-base font-bold text-slate-900 leading-tight"></h1>
-                            <p class="text-[11px] text-slate-600">ប្រព័ន្ធគ្រប់គ្រងការលក់ និងអាជីវកម្មលក់រាយ · សាខាកណ្តាល</p>
+                            <p class="text-[11px] text-slate-600">ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម · <span class="shop-branch"></span></p>
                         </div>
                     </div>
                     <div class="text-right">
                         <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide">តារាងបើកប្រាក់បៀវត្សរ៍បុគ្គលិក</h2>
                         <p class="text-[11px] text-slate-700 mt-0.5 font-medium">ចន្លោះកាលបរិច្ឆេទ៖ <span id="printPeriodRange" class="font-bold text-slate-900 sm-figure"></span></p>
-                        <p class="text-[10px] text-slate-500 mt-0.5 sm-figure">កាលបរិច្ឆេទទាញរបាយការណ៍៖ <span id="printGeneratedAt"></span> · អ្នកអនុម័ត៖ <span class="font-medium text-slate-700">ហេង ចាន់ថា (ម្ចាស់ហាង)</span></p>
+                        <p class="text-[10px] text-slate-500 mt-0.5 sm-figure">កាលបរិច្ឆេទទាញរបាយការណ៍៖ <span id="printGeneratedAt"></span> · អ្នកអនុម័ត៖ <span class="font-medium text-slate-700">ហេង ចាន់ថា (ម្ចាស់ក្រុមហ៊ុន)</span></p>
                     </div>
                 </div>
 
@@ -321,14 +321,14 @@
                             </div>
                         </div>
                         <div class="space-y-12">
-                            <p class="font-semibold text-slate-900">អ្នកត្រួតពិនិត្យ (អ្នកគ្រប់គ្រង)</p>
+                            <p class="font-semibold text-slate-900">អ្នកត្រួតពិនិត្យ (អ្នកគ្រប់គ្រងសាខា)</p>
                             <div>
                                 <p class="border-t border-slate-400 pt-1 text-slate-800 font-medium">សុខ វណ្ណា</p>
                                 <p class="text-[10px] text-slate-400">កាលបរិច្ឆេទ៖ ..... / ..... / 2026</p>
                             </div>
                         </div>
                         <div class="space-y-12">
-                            <p class="font-semibold text-slate-900">អ្នកអនុម័ត (ម្ចាស់អាជីវកម្ម)</p>
+                            <p class="font-semibold text-slate-900">អ្នកអនុម័ត (ម្ចាស់ក្រុមហ៊ុន)</p>
                             <div>
                                 <p class="border-t border-slate-400 pt-1 text-slate-800 font-medium">ហេង ចាន់ថា</p>
                                 <p class="text-[10px] text-slate-400">កាលបរិច្ឆេទ៖ ..... / ..... / 2026</p>
@@ -336,7 +336,7 @@
                         </div>
                     </div>
                     <div class="mt-5 pt-2 border-t border-slate-200 flex justify-between items-center text-[10px] text-slate-400">
-                        <span>បោះពុម្ពពីប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម · អភិវឌ្ឍដោយ DIGITECHKH</span>
+                        <span>បោះពុម្ពពីប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម · អភិវឌ្ឍដោយ Rv-Tech Consultant &amp; Solution</span>
                         <span>ទំព័រ 1 នៃ 1</span>
                     </div>
                 </div>
@@ -428,7 +428,7 @@
         const TABS = [
             { id: 'all', label: 'ទាំងអស់' },
             { id: 'cashier', label: 'អ្នកគិតលុយ' },
-            { id: 'manager', label: 'អ្នកគ្រប់គ្រង' },
+            { id: 'manager', label: 'អ្នកគ្រប់គ្រងសាខា' },
             { id: 'pending', label: 'រង់ចាំបើក' },
             { id: 'disbursed', label: 'បានបើករួច' }
         ];
@@ -724,7 +724,7 @@
                             </div>
                             <div>
                                 <h1 class="shop-name text-xl font-bold text-slate-800"></h1>
-                                <p class="text-xs text-slate-500">ប្រព័ន្ធគ្រប់គ្រងការលក់ និងអាជីវកម្មលក់រាយ</p>
+                                <p class="text-xs text-slate-500">ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម · ${escapeText(MERCHANT.branch || '')}</p>
                             </div>
                         </div>
                         <div class="text-right">
@@ -781,7 +781,7 @@
                             ${payLine(`អវត្តមាន ${item.absentDays} ថ្ងៃ`, (item.absencePay ? '-' : '') + usd(item.absencePay))}
                             ${payLine('ភាគទាន ប.ស.ស', '$0.00')}
                             ${payLine('ពន្ធលើប្រាក់បៀវត្សរ៍', '$0.00')}
-                            ${item.cashShortage ? `<p class="text-[12px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">ខ្វះសាច់ប្រាក់ថត ${usd(item.cashShortage)} · មិនកាត់ រង់ចាំម្ចាស់ហាងសម្រេច</p>` : ''}
+                            ${item.cashShortage ? `<p class="text-[12px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">ខ្វះសាច់ប្រាក់ថត ${usd(item.cashShortage)} · មិនកាត់ រង់ចាំម្ចាស់ក្រុមហ៊ុនសម្រេច</p>` : ''}
                         </div>
                         <div class="border-t border-slate-200/80 pt-2 flex justify-between font-semibold text-slate-800 text-sm">
                             <span>ការកាត់កងសរុប</span>
@@ -809,7 +809,7 @@
                         <p class="border-t border-slate-300 pt-1">ហត្ថលេខា និងកាលបរិច្ឆេទ</p>
                     </div>
                     <div class="space-y-12">
-                        <p class="font-medium text-slate-700">អ្នកអនុម័ត (ម្ចាស់ហាង)</p>
+                        <p class="font-medium text-slate-700">អ្នកអនុម័ត (ម្ចាស់ក្រុមហ៊ុន)</p>
                         <p class="border-t border-slate-300 pt-1">ហេង ចាន់ថា</p>
                     </div>
                     <div class="space-y-12">

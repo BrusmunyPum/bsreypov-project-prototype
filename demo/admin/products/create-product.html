@@ -36,7 +36,7 @@
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="បន្ថែមទំនិញ"
-             data-subtitle="ទំនិញថ្មីលក់បានភ្លាមនៅគ្រប់សាខា · ថ្លៃដើមមានតែម្ចាស់ហាងឃើញ" data-back="products.html"></div>
+             data-subtitle="ទំនិញថ្មីបញ្ចូលក្នុងបញ្ជីក្រុមហ៊ុន និងអាជីវកម្មនេះ · ថ្លៃដើមមានតែម្ចាស់ក្រុមហ៊ុនឃើញ" data-back="products.html"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <form id="form" onsubmit="return submitForm(event)" novalidate class="w-full grid gap-5 xl:grid-cols-3">
                 <div class="xl:col-span-2 space-y-5">
@@ -80,7 +80,7 @@
                         </div>
                     </section>
                     <section id="stockCard" class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
-                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ស្តុក</h3><p class="sm-card-sub text-slate-500">ចំនួនដែលរាប់បានក្នុងហាងពេលនេះ</p></div>
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ស្តុក</h3><p class="sm-card-sub text-slate-500">ចំនួនដែលរាប់បាននៅទីតាំងនេះពេលនេះ</p></div>
                         <div class="px-5 py-5">
                             <label class="block "><span class="sm-td font-semibold text-slate-700">ស្តុកមានឥឡូវ</span>
                                 <input id="qty" type="text" inputmode="numeric" placeholder="0" class="f-input mt-1.5"><span id="qtyErr" class="f-err"></span></label>
@@ -312,7 +312,7 @@
             document.getElementById('barcode').value = suggestBarcode(cat);
             document.getElementById('qty').value = '0';
             document.getElementById('branchNote').textContent = shopBranches().length > 1
-                ? `ស្តុកនេះសម្រាប់ ${MERCHANT.branch} · សាខាផ្សេងចាប់ផ្តើមពី 0` : '';
+                ? `ស្តុកនេះសម្រាប់ ${MERCHANT.branch} · ទីតាំងផ្សេងចាប់ផ្តើមពី 0` : '';
             wireInputs(renderMargin);
             document.getElementById('name').focus();
         });

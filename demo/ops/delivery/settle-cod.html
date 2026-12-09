@@ -71,7 +71,7 @@
             if (!raw || isNaN(Number(raw))) { box.innerHTML = ''; return; }
             const d = Number(raw) - expected();
             box.innerHTML = Math.abs(d) < 0.005 ? `<p class="sm-td text-emerald-700 font-semibold"><i class="fas fa-circle-check mr-1"></i>ត្រូវគ្នា</p>`
-                : `<p class="sm-td ${d < 0 ? 'text-rose-700' : 'text-amber-700'} font-semibold"><i class="fas fa-triangle-exclamation mr-1"></i>${d < 0 ? 'ខ្វះ' : 'លើស'} ${fmtUSD(Math.abs(d))} · ម្ចាស់ហាងនឹងទទួលសារ Telegram</p>`;
+                : `<p class="sm-td ${d < 0 ? 'text-rose-700' : 'text-amber-700'} font-semibold"><i class="fas fa-triangle-exclamation mr-1"></i>${d < 0 ? 'ខ្វះ' : 'លើស'} ${fmtUSD(Math.abs(d))} · ម្ចាស់ក្រុមហ៊ុននឹងទទួលសារ Telegram</p>`;
         }
         function render() {
             const r = opsRider(RID);

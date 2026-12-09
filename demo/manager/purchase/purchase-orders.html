@@ -132,7 +132,7 @@
         }
         window.onStoreChanged = render;
         document.addEventListener('DOMContentLoaded', () => {
-            // ម្ចាស់ហាង និងអ្នកបញ្ជាទិញ (វិសាលភាពគ្រប់សាខា) ឃើញទំនិញជិតអស់ទូទាំងក្រុមហ៊ុន
+            // ម្ចាស់ក្រុមហ៊ុន និងអ្នកបញ្ជាទិញ (វិសាលភាពគ្រប់សាខា) ឃើញទំនិញជិតអស់ទូទាំងក្រុមហ៊ុន
             if ((myRole() || {}).scope === 'all') renderLowBySupplierCard('lowBySupplier');
             const saved = loadListState('purchase') || {};
             const url = new URLSearchParams(location.search).get('tab');

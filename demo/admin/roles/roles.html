@@ -35,7 +35,7 @@
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="តួនាទី និងសិទ្ធិ"
-             data-subtitle="តួនាទី = សិទ្ធិតូចៗ + ដែនកំណត់ + សាខាដែលមើលឃើញ"></div>
+             data-subtitle="តួនាទី = សិទ្ធិតូចៗ + ដែនកំណត់ + ទីតាំងដែលមើលឃើញ"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
 
             <div class="w-full space-y-5">
@@ -58,7 +58,7 @@
         const KEY = ['payment.receive', 'payment.void', 'invoice.confirm', 'bill.pay', 'cod.settle', 'cost.view', 'stock.adjust', 'sale.approve'];
         function render() {
             const roles = opsRoles();
-            document.getElementById('list').innerHTML = `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">តួនាទី</th><th class="text-left px-3 py-2.5 font-medium">សាខា</th><th class="text-right px-3 py-2.5 font-medium">សិទ្ធិ</th><th class="text-right px-3 py-2.5 font-medium">បញ្ចុះអតិបរមា</th><th class="text-right px-3 py-2.5 font-medium">ប្រគល់ប្រាក់អតិបរមា</th><th class="text-right px-5 py-2.5 font-medium">បុគ្គលិក</th></tr></thead>
+            document.getElementById('list').innerHTML = `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">តួនាទី</th><th class="text-left px-3 py-2.5 font-medium">ទីតាំង</th><th class="text-right px-3 py-2.5 font-medium">សិទ្ធិ</th><th class="text-right px-3 py-2.5 font-medium">បញ្ចុះអតិបរមា</th><th class="text-right px-3 py-2.5 font-medium">ប្រគល់ប្រាក់អតិបរមា</th><th class="text-right px-5 py-2.5 font-medium">បុគ្គលិក</th></tr></thead>
                 <tbody class="divide-y divide-slate-100">${roles.map(r => `<tr onclick="location.href='edit-role.html?id=${r.id}'" class="sm-td cursor-pointer hover:bg-slate-50/70"><td class="px-5 py-3 font-medium text-slate-800">${escapeText(r.name)} ${r.system ? opsChip('ប្រព័ន្ធ') : ''}<span class="block sm-td-sub text-slate-400 font-normal">${roleConfig(r.base).label}</span></td><td class="px-3 py-3 text-slate-600">${OPS_SCOPES[r.scope]}</td>
                     <td class="px-3 py-3 text-right sm-figure">${r.perms.length} / ${OPS_ALL_PERMS.length}</td><td class="px-3 py-3 text-right sm-figure text-slate-600">${limitText(r.limits.discount, v => v + '%')}</td><td class="px-3 py-3 text-right sm-figure text-slate-600">${limitText(r.limits.refund, fmtUSD)}</td><td class="px-5 py-3 text-right sm-figure">${opsRoleStaffCount(r) || '<span class="text-slate-300">—</span>'}</td></tr>`).join('')}</tbody></table>`;
             document.getElementById('matrix').innerHTML = `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">សិទ្ធិ</th>${roles.map(r => `<th class="px-2 py-2.5 font-medium text-center whitespace-nowrap">${escapeText(r.name)}</th>`).join('')}</tr></thead>

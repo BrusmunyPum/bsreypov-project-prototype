@@ -421,10 +421,10 @@
                 const isOwner = SESSION && (personById(SESSION.userId) || {}).role === 'admin';
                 bar.innerHTML = `
                     <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 min-h-[40px] py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span class="text-xs font-semibold"><i class="fas fa-triangle-exclamation mr-1.5"></i>ហាងនេះមិនទាន់មានអ្នកគិតលុយ</span>
+                        <span class="text-xs font-semibold"><i class="fas fa-triangle-exclamation mr-1.5"></i>សាខានេះមិនទាន់មានអ្នកគិតលុយ</span>
                         ${isOwner
                             ? `<button onclick="location.href='../../admin/staff/staff.html'" type="button" class="sm-badge h-7 px-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm"><i class="fas fa-user-plus text-[10px] mr-1"></i>បន្ថែមបុគ្គលិក</button>`
-                            : '<span class="text-xs">សូមម្ចាស់ហាងបន្ថែមបុគ្គលិក</span>'}
+                            : '<span class="text-xs">សូមម្ចាស់ក្រុមហ៊ុនបន្ថែមបុគ្គលិក</span>'}
                     </div>
                 `;
             } else if (gaps.length > 0) {

@@ -142,7 +142,7 @@
         }
         async function failOrder(id) {
             const o = opsOnlineById(id);
-            const reason = await showReasonPrompt({ title: `ដឹកមិនដល់ ${opsOnlineNo(o)}`, message: 'ទំនិញត្រូវយកមកហាងវិញ · ម្ចាស់ហាងទទួលសារ Telegram', reasons: ['ទាក់ទងភ្ញៀវមិនបាន', 'ភ្ញៀវបដិសេធមិនយក', 'អាសយដ្ឋានខុស'], danger: true, confirmText: 'កត់ត្រា' });
+            const reason = await showReasonPrompt({ title: `ដឹកមិនដល់ ${opsOnlineNo(o)}`, message: 'ទំនិញត្រូវយកមកហាងវិញ · ម្ចាស់ក្រុមហ៊ុនទទួលសារ Telegram', reasons: ['ទាក់ទងភ្ញៀវមិនបាន', 'ភ្ញៀវបដិសេធមិនយក', 'អាសយដ្ឋានខុស'], danger: true, confirmText: 'កត់ត្រា' });
             if (!reason) return;
             opsFailOnline(id, reason);
             showToast(`${opsOnlineNo(o)} ដឹកមិនដល់`, 'warning');

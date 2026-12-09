@@ -1287,7 +1287,7 @@ function showManagerOverride(opts = {}) {
     return new Promise(resolve => {
         const th = getPosDialogTheme(opts);
         const host = posDialogHost('posOverrideModal');
-        // ហាងតូចដែលគ្មានអ្នកគ្រប់គ្រង៖ ម្ចាស់ហាងជាអ្នកអនុម័ត
+        // ហាងតូចដែលគ្មានអ្នកគ្រប់គ្រង៖ ម្ចាស់ក្រុមហ៊ុនជាអ្នកអនុម័ត
         // opts.approvers = អ្នកដែលមានសិទ្ធិ និងដែនកំណត់គ្រប់ (approversFor ក្នុង data.js) · លំនាំដើម = អ្នកគ្រប់គ្រងសាខា
         const approvers = opts.approvers || (typeof MANAGERS !== 'undefined' && MANAGERS.length ? MANAGERS : (typeof ADMINS !== 'undefined' ? ADMINS : []));
         const managers = approvers.filter(m => !(opts.excludeIds || []).includes(m.id));

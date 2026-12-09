@@ -130,7 +130,7 @@
             const inCat = companyItems().filter(it => cat.items[it.sku] && match(it));
             const outCat = companyItems().filter(it => !cat.items[it.sku] && match(it) && !(biz.type !== 'warehouse' && it.kind === 'ingredient' && biz.type !== 'restaurant'));
             document.getElementById('toolbar').innerHTML = `<div class="flex flex-wrap items-center gap-2">
-                <span class="sm-td text-slate-600"><i class="fas ${(BUSINESS_TYPES[biz.type] || {}).icon || 'fa-store'} mr-1 text-slate-400"></i>${escapeText(bizType(biz))} · ${businessBranches(bizId).length} សាខា · ${Object.keys(cat.items).length} មុខ</span>
+                <span class="sm-td text-slate-600"><i class="fas ${(BUSINESS_TYPES[biz.type] || {}).icon || 'fa-store'} mr-1 text-slate-400"></i>${escapeText(bizType(biz))} · ${biz.type === 'warehouse' ? `${businessBranches(bizId).length} ឃ្លាំង` : `${businessBranches(bizId).length} សាខា`} · ${Object.keys(cat.items).length} មុខ</span>
                 <span class="flex-1"></span>
                 ${businessBranches(bizId).length > 1 ? btn('<i class="fas fa-table-cells mr-1"></i> តារាងសាខា × ទំនិញ', `location.href='../../admin/products/assortment.html?biz=${bizId}'`) : ''}
                 ${btn('<i class="fas fa-file-arrow-down mr-1"></i> គំរូ CSV កាតាឡុក', `downloadCatalogTemplate('${bizId}')`)}
@@ -213,7 +213,7 @@
             const biz = businessOf(branchId);
             document.getElementById('toolbar').innerHTML = `<div class="flex flex-wrap items-center gap-2">
                 <select onchange="branchId=this.value; render()" class="f-input" style="height:40px;max-width:360px">${MY_BRANCHES.map(b => `<option value="${b.id}" ${b.id === branchId ? 'selected' : ''}>${escapeText(b.name)} · ${escapeText(businessName(branchBusinessId(b)))}</option>`).join('')}</select>
-                <span class="sm-td-sub text-slate-500">${OWNER ? 'ម្ចាស់ហាង៖ កំណត់តម្លៃសាខាបានគ្មានដែន' : `តម្លៃសាខាត្រូវនៅក្នុង ±${PRICE_OVERRIDE_PCT}% នៃតម្លៃ ${escapeText(biz.name)}`}</span></div>`;
+                <span class="sm-td-sub text-slate-500">${OWNER ? 'ម្ចាស់ក្រុមហ៊ុន៖ កំណត់តម្លៃសាខាបានគ្មានដែន' : `តម្លៃសាខាត្រូវនៅក្នុង ±${PRICE_OVERRIDE_PCT}% នៃតម្លៃ ${escapeText(biz.name)}`}</span></div>`;
             const num = (sku, k, v) => `<input type="text" inputmode="numeric" value="${v}" onchange="setBranchNum('${sku}', '${k}', this.value)" class="f-input text-right sm-figure" style="height:36px;width:76px">`;
             document.getElementById('table').innerHTML = `<table class="w-full min-w-[1080px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
                 ${th('ទំនិញ')}${th('តម្លៃអាជីវកម្ម', 1)}${th('តម្លៃសាខា', 1)}${th('លក់នៅសាខានេះ')}${th('អស់')}${th('អប្បបរមា', 1)}${th('អតិបរមា', 1)}${th('ស្នើទិញ', 1)}${th('ទិញផ្ទាល់')}</tr></thead>

@@ -60,12 +60,12 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
-        /* បញ្ចុះតម្លៃទំនិញ (អ្នកគ្រប់គ្រង)៖ ទំនិញជិតផុតកំណត់ដែលគួរបញ្ចុះ · កំពុងប្រើ · រង់ចាំម្ចាស់ហាង · នឹងចាប់ផ្តើម · បានបញ្ចប់
+        /* បញ្ចុះតម្លៃទំនិញ (អ្នកគ្រប់គ្រង)៖ ទំនិញជិតផុតកំណត់ដែលគួរបញ្ចុះ · កំពុងប្រើ · រង់ចាំម្ចាស់ក្រុមហ៊ុន · នឹងចាប់ផ្តើម · បានបញ្ចប់
            អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · បង្កើត មើល និងបោះពុម្ពស្លាកជាទំព័រពេញ */
         const TABS = [
             { id: 'suggest', label: 'ត្រូវបញ្ចុះ' },
             { id: 'live', label: 'កំពុងប្រើ', test: r => r.state === 'live' },
-            { id: 'pending', label: 'រង់ចាំម្ចាស់ហាង', test: r => r.state === 'pending' },
+            { id: 'pending', label: 'រង់ចាំម្ចាស់ក្រុមហ៊ុន', test: r => r.state === 'pending' },
             { id: 'scheduled', label: 'នឹងចាប់ផ្តើម', test: r => r.state === 'scheduled' },
             { id: 'ended', label: 'បានបញ្ចប់', test: r => ['ended', 'expired', 'used', 'rejected'].includes(r.state) }
         ];
@@ -147,8 +147,8 @@
                 class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-2 ${tab === x.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${x.label}
                 <span class="text-[12px] sm-figure ${tab === x.id ? 'text-blue-100' : x.id === 'suggest' && count(x) ? 'text-amber-600 font-semibold' : 'text-slate-400'}">${count(x)}</span></button>`).join('');
             document.getElementById('limitNote').innerHTML = isAdminId(ME_MANAGER)
-                ? '<i class="fas fa-circle-info text-slate-400 mr-1.5"></i>ម្ចាស់ហាងបញ្ចុះបានគ្រប់កម្រិត · អនុម័តការស្នើរបស់អ្នកគ្រប់គ្រងនៅទំព័រ «ការបញ្ចុះតម្លៃ» របស់ម្ចាស់ហាង'
-                : `<i class="fas fa-circle-info text-slate-400 mr-1.5"></i>អ្នកបញ្ចុះបានដល់ <span class="sm-figure font-semibold text-slate-700">${managerDiscountLimit()}%</span> · លើសនេះ ម្ចាស់ហាងត្រូវអនុម័តមុនបញ្ជរប្រើ`;
+                ? '<i class="fas fa-circle-info text-slate-400 mr-1.5"></i>ម្ចាស់ក្រុមហ៊ុនបញ្ចុះបានគ្រប់កម្រិត · អនុម័តការស្នើរបស់អ្នកគ្រប់គ្រងនៅទំព័រ «ការបញ្ចុះតម្លៃ» របស់ម្ចាស់ក្រុមហ៊ុន'
+                : `<i class="fas fa-circle-info text-slate-400 mr-1.5"></i>អ្នកបញ្ចុះបានដល់ <span class="sm-figure font-semibold text-slate-700">${managerDiscountLimit()}%</span> · លើសនេះ ម្ចាស់ក្រុមហ៊ុនត្រូវអនុម័តមុនបញ្ជរប្រើ`;
             if (listReady) saveListState('discounts', { tab });
             if (tab === 'suggest') return renderSuggest();
 
@@ -185,7 +185,7 @@
             empty.classList.toggle('hidden', !!list.length);
             const msg = {
                 live: ['គ្មានការបញ្ចុះតម្លៃកំពុងប្រើ', 'បញ្ជរលក់តាមតម្លៃធម្មតា · ចុច «បញ្ចុះតម្លៃទំនិញ» ដើម្បីចាប់ផ្តើម'],
-                pending: ['គ្មានការស្នើរង់ចាំ', 'ការបញ្ចុះលើសដែនកំណត់របស់អ្នក នឹងរង់ចាំម្ចាស់ហាងនៅទីនេះ'],
+                pending: ['គ្មានការស្នើរង់ចាំ', 'ការបញ្ចុះលើសដែនកំណត់របស់អ្នក នឹងរង់ចាំម្ចាស់ក្រុមហ៊ុននៅទីនេះ'],
                 scheduled: ['គ្មានការបញ្ចុះតម្លៃនឹងចាប់ផ្តើម', 'កំណត់ថ្ងៃចាប់ផ្តើមនៅថ្ងៃក្រោយ ពេលបង្កើតការបញ្ចុះតម្លៃ'],
                 ended: ['មិនទាន់មានការបញ្ចុះតម្លៃបានបញ្ចប់', 'ការបញ្ចុះតម្លៃដែលផុតពេល ឬបានបញ្ចប់ នៅទីនេះជាមួយលទ្ធផល']
             }[tab];

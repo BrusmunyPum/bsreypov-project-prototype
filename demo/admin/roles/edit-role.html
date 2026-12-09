@@ -35,7 +35,7 @@
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="កែតួនាទី"
-             data-subtitle="ឈ្មោះ សាខា ដែនកំណត់ និងសិទ្ធិ"
+             data-subtitle="ឈ្មោះ ទីតាំង ដែនកំណត់ និងសិទ្ធិ"
              data-back="roles.html"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
 
@@ -44,7 +44,7 @@
                     <div id="sysNote"></div>
                     <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ឈ្មោះតួនាទី <span class="text-rose-600">*</span></span><input id="name" class="f-input" type="text"><span id="eName" class="f-err"></span></label>
                     <div id="baseBox"><span class="sm-td-sub text-slate-500 block mb-1.5">ផ្អែកលើតួនាទីគំរូ <span class="text-slate-400">(ម៉ឺនុយ និងរូបរាង · ចម្លងសិទ្ធិជាមុន)</span></span><div id="base" class="flex flex-wrap gap-1.5"></div></div>
-                    <div><span class="sm-td-sub text-slate-500 block mb-1.5">មើលឃើញសាខា</span><div id="scope" class="flex flex-wrap gap-1.5"></div></div>
+                    <div><span class="sm-td-sub text-slate-500 block mb-1.5">មើលឃើញទីតាំង</span><div id="scope" class="flex flex-wrap gap-1.5"></div></div>
                     <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ទំព័រដំបូងក្រោយចូលប្រើ</span><select id="home" class="f-input"></select></label>
                     <label class="flex items-center gap-2 sm-td text-slate-700"><input id="multiApp" type="checkbox" class="w-4 h-4"> បង្ហាញប៊ូតុង «កម្មវិធី» (ប្រើម៉ូឌុលច្រើន)</label>
                     <p class="sm-td-sub text-slate-500 bg-slate-50 rounded-lg px-3 py-2"><i class="fas fa-circle-info mr-1"></i>ដែនកំណត់៖ ទុកទទេ = គ្មានដែនកំណត់ · 0 = មិនអនុញ្ញាត · លើសដែន = ត្រូវការការអនុម័ត</p>
@@ -74,14 +74,14 @@
         const RO = !!role.system;
         const IS_NEW = !base;
         // ទំព័រដំបូងដែលអាចជ្រើស (តាមសិទ្ធិដែលបានធីក)
-        const HOME_CHOICES = [['admin/dashboard/dashboard.html', 'ទិដ្ឋភាពរួមម្ចាស់ហាង'], ['manager/dashboard/dashboard.html', 'ផ្ទាំងអ្នកគ្រប់គ្រង'], ['cashier/terminal/pos-terminal.html', 'ប្រព័ន្ធគិតលុយ (POS)'],
+        const HOME_CHOICES = [['admin/dashboard/dashboard.html', 'ទិដ្ឋភាពរួមម្ចាស់ក្រុមហ៊ុន'], ['manager/dashboard/dashboard.html', 'ផ្ទាំងអ្នកគ្រប់គ្រងសាខា'], ['cashier/terminal/pos-terminal.html', 'ប្រព័ន្ធគិតលុយ (POS)'],
             ['cashier/tables/tables.html', 'តុ'], ['cashier/display/kitchen.html', 'អេក្រង់ផ្ទះបាយ'], ['ops/online/online-orders.html', 'ការកម្មង់អនឡាញ'], ['ops/delivery/delivery.html', 'ដឹកជញ្ជូន'],
-            ['manager/stock/stock.html', 'ស្តុកទំនិញ'], ['manager/purchase/purchase-orders.html', 'បញ្ជាទិញ'], ['manager/invoices/invoices.html', 'វិក្កយបត្រលក់'], ['admin/bills/bills.html', 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់'], ['manager/reports/sales-report.html', 'របាយការណ៍លក់']];
+            ['manager/stock/stock.html', 'ស្តុកទំនិញ'], ['manager/purchase/purchase-orders.html', 'បញ្ជាទិញ'], ['manager/invoices/invoices.html', 'វិក្កយបត្រលក់ដុំ'], ['admin/bills/bills.html', 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់'], ['manager/reports/sales-report.html', 'របាយការណ៍លក់']];
         const homeOk = h => { const need = pagePerms(h) || []; return !need.length || need.some(p => role.perms.includes(p)); };
         const limVal = v => v === null || v === undefined ? '' : String(v);
         const limParse = id => { const t = document.getElementById(id).value.trim(); return t === '' ? null : Math.max(0, Number(t) || 0); };
         function render() {
-            document.getElementById('sysNote').innerHTML = RO ? '<p class="sm-td-sub text-slate-600 bg-slate-50 rounded-lg px-3 py-2"><i class="fas fa-lock mr-1"></i>តួនាទីម្ចាស់ហាងមានសិទ្ធិទាំងអស់ គ្មានដែនកំណត់ ហើយកែមិនបាន</p>' : '';
+            document.getElementById('sysNote').innerHTML = RO ? '<p class="sm-td-sub text-slate-600 bg-slate-50 rounded-lg px-3 py-2"><i class="fas fa-lock mr-1"></i>តួនាទីម្ចាស់ក្រុមហ៊ុនមានសិទ្ធិទាំងអស់ គ្មានដែនកំណត់ ហើយកែមិនបាន</p>' : '';
             document.getElementById('baseBox').classList.toggle('hidden', RO);
             document.getElementById('base').innerHTML = Object.entries(ROLE_REGISTRY).filter(([k]) => k !== 'admin').map(([k, v]) => `<button type="button" onclick="pickBase('${k}')" class="sm-badge h-10 px-3 rounded-xl border inline-flex items-center gap-2 ${role.base === k ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}"><i class="fas ${v.icon} text-[12px]"></i>${v.label}</button>`).join('');
             document.getElementById('scope').innerHTML = Object.entries(OPS_SCOPES).map(([k, l]) => `<button type="button" ${RO ? 'disabled' : `onclick="role.scope='${k}'; render()"`} class="sm-badge h-10 px-4 rounded-xl border ${role.scope === k ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${l}</button>`).join('');

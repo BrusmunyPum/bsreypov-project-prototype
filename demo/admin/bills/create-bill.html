@@ -113,7 +113,7 @@
                 ${rows.map(r => `<span class="truncate ${flags.some(f => f.sku === r.sku) ? warn : 'text-slate-600'}">${escapeText(r.p.name)}</span>
                     <span class="sm-figure text-right whitespace-nowrap ${flagOf(r.sku, 'qty') ? warn : 'text-slate-600'}">${r.ordered} · ${r.received} · ${r.billed}</span>
                     <span class="sm-figure text-right whitespace-nowrap ${flagOf(r.sku, 'price') ? warn : 'text-slate-600'}">${r.poPrice != null ? fmtUSD(r.poPrice) : '—'} → ${r.billPrice != null ? fmtUSD(r.billPrice) : '—'}</span>`).join('')}</div>
-                ${flags.length ? `<p class="sm-td-sub text-amber-800 mt-2">${[...new Set(flags.map(f => BILL_FLAG[f.kind]))].join(' · ')} · វិក្កយបត្រនឹងត្រូវហិរញ្ញវត្ថុ ឬម្ចាស់ហាងអនុម័តមុនបង់</p>` : '<p class="sm-td-sub text-slate-500 mt-2">ត្រូវគ្នានឹងការបញ្ជាទិញ</p>'}</div>`;
+                ${flags.length ? `<p class="sm-td-sub text-amber-800 mt-2">${[...new Set(flags.map(f => BILL_FLAG[f.kind]))].join(' · ')} · វិក្កយបត្រនឹងត្រូវហិរញ្ញវត្ថុ ឬម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបង់</p>` : '<p class="sm-td-sub text-slate-500 mt-2">ត្រូវគ្នានឹងការបញ្ជាទិញ</p>'}</div>`;
         }
         function save() {
             const date = document.getElementById('date').value, due = document.getElementById('due').value, inv = document.getElementById('supInv').value.trim();

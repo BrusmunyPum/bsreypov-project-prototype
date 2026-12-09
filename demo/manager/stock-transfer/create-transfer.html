@@ -34,12 +34,12 @@
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="ផ្ទេរស្តុក"
-             data-subtitle="ផ្ញើទំនិញពីសាខានេះទៅសាខាផ្សេង · ស្តុកចេញភ្លាមពេលផ្ញើ" data-back="transfers.html"></div>
+             data-subtitle="ផ្ញើទំនិញពីទីតាំងនេះទៅទីតាំងផ្សេង · ស្តុកចេញភ្លាមពេលផ្ញើ" data-back="transfers.html"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <form id="form" onsubmit="return submitForm(event)" novalidate class="w-full grid gap-5 xl:grid-cols-3">
                 <div class="xl:col-span-2 space-y-5">
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
-                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ផ្ញើទៅ</h3><p class="sm-card-sub text-slate-500">សាខាដែលទទួលទំនិញ</p></div>
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ទៅទីតាំង</h3><p class="sm-card-sub text-slate-500">ទីតាំងដែលទទួលទំនិញ</p></div>
                         <div id="toPick" class="px-5 py-4 grid gap-2.5 md:grid-cols-2"></div>
                     </section>
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
@@ -124,7 +124,7 @@
             const q = lineQty(l);
             if (!q) return 'យ៉ាងតិច 1';
             if (q > avail(l.sku)) return `មានតែ ${avail(l.sku)} ${getProduct(l.sku).unit}`;
-            if (to && !carries(to, l.sku)) return 'សាខាទទួលមិនកាន់ទំនិញនេះ';
+            if (to && !carries(to, l.sku)) return 'ទីតាំងទទួលមិនកាន់ទំនិញនេះ';
             return '';
         }
         function setQty(i, v) {
@@ -155,13 +155,13 @@
 
         function renderSummary() {
             const row = (l, v) => `<div class="flex justify-between gap-3"><span class="sm-td-sub text-slate-500">${l}</span><span class="sm-td font-semibold text-slate-800 text-right">${v}</span></div>`;
-            document.getElementById('summary').innerHTML = row('ពី', escapeText(MERCHANT.branch)) + row('ទៅ', to ? escapeText(branchName(to)) : '<span class="text-slate-400 font-normal">ជ្រើសសាខា</span>')
+            document.getElementById('summary').innerHTML = row('ពីទីតាំង', escapeText(MERCHANT.branch)) + row('ទៅទីតាំង', to ? escapeText(branchName(to)) : '<span class="text-slate-400 font-normal">ជ្រើសទីតាំង</span>')
                 + row('ទំនិញ', `<span class="sm-figure">${lines.length} មុខ · ${lines.reduce((n, l) => n + lineQty(l), 0)} ឯកតា</span>`);
         }
 
         async function submitForm(e) {
             e.preventDefault();
-            if (!to) { showToast('សូមជ្រើសសាខាដែលទទួល', 'warning'); return false; }
+            if (!to) { showToast('សូមជ្រើសទីតាំងដែលទទួល', 'warning'); return false; }
             if (!lines.length) { showToast('សូមបន្ថែមទំនិញយ៉ាងហោចណាស់ 1 មុខ', 'warning'); document.getElementById('search').focus(); return false; }
             const bad = lines.findIndex(l => lineError(l));
             if (bad >= 0) { setQty(bad, lines[bad].n); document.getElementById('q' + bad).focus(); return false; }
@@ -175,7 +175,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            if (!others.length) { flashToast('ហាងមានសាខាតែមួយ'); location.replace('transfers.html'); return; }
+            if (!others.length) { flashToast('ក្រុមហ៊ុនមានទីតាំងតែមួយ'); location.replace('transfers.html'); return; }
             renderTo(); renderLines(); renderSummary();
             document.getElementById('search').addEventListener('input', renderResults);
             const pre = new URLSearchParams(location.search).get('sku');

@@ -163,7 +163,7 @@
             const statusTone = st.isOverdue ? 'text-rose-600' : (st.isDue ? 'text-amber-600' : 'text-emerald-600');
 
             document.getElementById('kpiRow').innerHTML =
-                kpiCard('កាលវិភាគរាប់ស្តុក', st.schedule === 'monthly' ? 'ប្រចាំខែ' : 'ប្រចាំសប្តាហ៍', 'កំណត់ដោយម្ចាស់ហាង') +
+                kpiCard('កាលវិភាគរាប់ស្តុក', st.schedule === 'monthly' ? 'ប្រចាំខែ' : 'ប្រចាំសប្តាហ៍', 'កំណត់ដោយម្ចាស់ក្រុមហ៊ុន') +
                 kpiCard('ស្ថានភាពកាលវិភាគ', statusLabel, `បន្ទាប់: ${fmtDate(st.nextDueDate)}`, statusTone) +
                 kpiCard('ការរាប់ចុងក្រោយ', lastDate, sessions.length ? fmtTime(sessions[0].at) : '') +
                 kpiCard('ចំនួនដងរាប់សរុប', `${sessions.length}`, 'វគ្គរាប់ដែលបានកត់ត្រា');

@@ -5,7 +5,7 @@
    - តុ ការបញ្ជូនទៅផ្ទះបាយ អេក្រង់ផ្ទះបាយ (KDS) និងម្ហូបខូច
    - ការកម្មង់អនឡាញ (Telegram) ការដឹកជញ្ជូន និងការទទួលប្រាក់ពីអ្នកដឹក (COD)
    - អតិថិជនជំពាក់ វិក្កយបត្រលក់ និងការទូទាត់ជាដំណាក់កាល
-   - វិក្កយបត្រអ្នកផ្គត់ផ្គង់ និងការបង់ប្រាក់ (ម្ចាស់ហាង · មានថ្លៃដើម)
+   - វិក្កយបត្រអ្នកផ្គត់ផ្គង់ និងការបង់ប្រាក់ (ម្ចាស់ក្រុមហ៊ុន · មានថ្លៃដើម)
    - បិទស្តុកប្រចាំថ្ងៃ (រូបមន្ត ធៀប ការរាប់ពិត)
    - តួនាទី និងសិទ្ធិ · Telegram bot
    ទំព័រទាំងអស់ផ្ទុកឯកសារនេះ បន្ទាប់ពី data.js (និង manager-data.js / admin-data.js) មុន portal.js
@@ -73,7 +73,7 @@ const STOCK_MODES = {
     recipeDaily: { label: 'កាត់គ្រឿងផ្សំតាមរូបមន្ត · បិទស្តុករាល់ល្ងាច', note: 'ភោជនីយដ្ឋាន កាហ្វេ' },
     none: { label: 'មិនតាមដានស្តុក', note: 'សេវាកម្ម' }
 };
-/* មុខងារដែលម្ចាស់ហាងបិទ/បើកតាមសាខា (FEATURE_TAGS ក្នុង data.js) */
+/* មុខងារដែលម្ចាស់ក្រុមហ៊ុនបិទ/បើកតាមសាខា (FEATURE_TAGS ក្នុង data.js) */
 const OPS_FEATURES = FEATURE_TAGS;
 
 /* ប្រភេទសាខា = ប្រភេទអាជីវកម្មរបស់វា (ដំណាក់កាលទី 2) · ហាងថ្មីគ្មានអាជីវកម្មកំណត់ → មើលទំនិញ (ម្ហូបតាមរូបមន្ត = ភោជនីយដ្ឋាន) */
@@ -112,15 +112,15 @@ function saveOpsBranchCfg(branchId, patch) {
     posWrite(OPS_KEYS.cfg, all);
 }
 
-/* ទីតាំងស្តុកក្នុងសាខា (រចនាសម្ព័ន្ធគោលដៅ · ក្នុងគំរូនេះស្តុកនៅតែរាប់តាមសាខា) */
+/* កន្លែងស្តុកក្នុងទីតាំង (រចនាសម្ព័ន្ធគោលដៅ · ក្នុងគំរូនេះស្តុកនៅតែរាប់តាមទីតាំង) */
 function opsLocations(branchId) {
     const cfg = opsBranchCfg(branchId);
     if (cfg.type === 'restaurant') return [
         { name: 'ផ្ទះបាយ', note: 'សាច់ បន្លែ គ្រឿងផ្សំម្ហូប', till: false },
         { name: 'បារភេសជ្ជៈ', note: 'កាហ្វេ ទឹកដោះគោ តែ', till: true },
         { name: 'បន្ទប់ស្តុកស្ងួត', note: 'អង្ករ មី ប្រេង កែវ', till: false }];
-    if (cfg.type === 'warehouse') return [{ name: 'ឃ្លាំងធំ', note: 'ទទួលពីអ្នកផ្គត់ផ្គង់ ហើយផ្ទេរទៅសាខា', till: false }];
-    return [{ name: 'ផ្ទៃលក់', note: 'ធ្នើរ និងទូទឹកកក', till: true }, { name: 'ឃ្លាំងក្រោយហាង', note: 'កេសទំនិញ', till: false }];
+    if (cfg.type === 'warehouse') return [{ name: 'បន្ទប់ស្តុកស្ងួត', note: 'ទទួលពីអ្នកផ្គត់ផ្គង់ ហើយផ្ទេរទៅសាខា', till: false }];
+    return [{ name: 'ផ្ទៃលក់', note: 'ធ្នើរ និងទូទឹកកក', till: true }, { name: 'បន្ទប់ស្តុក', note: 'កេសទំនិញ', till: false }];
 }
 
 /* ធាតុម៉ឺនុយ ops (portal.js) · បង្ហាញតែពេលសាខាបើកមុខងារនោះ */
@@ -151,7 +151,7 @@ function opsNoteChoices(p) {
 }
 
 /* ===== តុ =====
-   តុគំរូ (ប្រព័ន្ធពិត៖ ម្ចាស់ហាងគូរប្លង់តុនៅការកំណត់) */
+   តុគំរូ (ប្រព័ន្ធពិត៖ ម្ចាស់ក្រុមហ៊ុនគូរប្លង់តុនៅការកំណត់) */
 function opsTables() {
     if (!opsBranchCfg().tables) return [];
     const t = [];
@@ -576,8 +576,8 @@ function opsRecordSale(items, pay, channel, ref) {
 
 /* ===== អ្នកដឹក និងការទទួលប្រាក់ពីអ្នកដឹក (COD) ===== */
 const OPS_RIDERS = [
-    { id: 'RD-01', name: 'ស៊ុន វិបុល', phone: '012 640 118', type: 'own', typeLabel: 'អ្នកដឹករបស់ហាង' },
-    { id: 'RD-02', name: 'កែវ សំណាង', phone: '096 771 205', type: 'own', typeLabel: 'អ្នកដឹករបស់ហាង' },
+    { id: 'RD-01', name: 'ស៊ុន វិបុល', phone: '012 640 118', type: 'own', typeLabel: 'អ្នកដឹករបស់ក្រុមហ៊ុន' },
+    { id: 'RD-02', name: 'កែវ សំណាង', phone: '096 771 205', type: 'own', typeLabel: 'អ្នកដឹករបស់ក្រុមហ៊ុន' },
     { id: 'RD-03', name: 'ក្រុមហ៊ុនដឹកជញ្ជូនទៅខេត្ត', phone: '023 990 880', type: 'courier', typeLabel: 'ក្រុមហ៊ុនដឹកជញ្ជូន' },
     { id: 'RD-04', name: 'ហ៊ាង រ៉ូហ្សា', phone: '096 525 804', type: 'own', typeLabel: 'អ្នកដឹករបស់ហាងអនឡាញ' }
 ];
@@ -711,7 +711,7 @@ function opsVoidPayment(id, payId, reason) {
     saveOpsInvoices(list);
 }
 
-/* ===== វិក្កយបត្រអ្នកផ្គត់ផ្គង់ (ម្ចាស់ហាង · មានថ្លៃដើម) =====
+/* ===== វិក្កយបត្រអ្នកផ្គត់ផ្គង់ (ម្ចាស់ក្រុមហ៊ុន · មានថ្លៃដើម) =====
    { id, supplierId, supplierName, poId, supplierInvoice, date, due, lines: [{ sku, qty, cost }], payments, status: open|cancelled } */
 function opsBills() { return (posRead(OPS_KEYS.bills, []) || []).slice().sort((a, b) => b.date.localeCompare(a.date)); }
 function opsBillById(id) { return opsBills().find(b => b.id === id) || null; }
@@ -720,7 +720,7 @@ function opsBillPaid(b) { return (b.payments || []).filter(p => !p.voided).reduc
 function opsBillBalance(b) { return b.status === 'cancelled' ? 0 : Math.max(0, opsBillTotal(b) - opsBillPaid(b)); }
 /* ===== ពិនិត្យវិក្កយបត្រធៀបការបញ្ជាទិញ (Phase 4 C) =====
    ចំនួនគិត > ចំនួនទទួល · តម្លៃ > តម្លៃព្រមព្រៀងលើការបញ្ជាទិញ · ទំនិញមិនមានលើការបញ្ជាទិញ → ដាក់ទង់
-   វិក្កយបត្រមានទង់ ត្រូវហិរញ្ញវត្ថុ ឬម្ចាស់ហាងអនុម័តមុនបង់ (មិនមែនអ្នកដែលកត់វិក្កយបត្រ)
+   វិក្កយបត្រមានទង់ ត្រូវហិរញ្ញវត្ថុ ឬម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបង់ (មិនមែនអ្នកដែលកត់វិក្កយបត្រ)
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាទង់ពីការបញ្ជាទិញ និងការទទួលដោយខ្លួនឯង ហើយបដិសេធការបង់ដែលមិនទាន់អនុម័ត */
 const BILL_FLAG = { qty: 'គិតច្រើនជាងទទួល', price: 'តម្លៃលើសការបញ្ជាទិញ', extra: 'មិនមានលើការបញ្ជាទិញ' };
 function opsBillFlags(bill) {
@@ -841,13 +841,13 @@ const TG_RULES = {
     order_new: { label: 'ការកម្មង់អនឡាញថ្មី', to: 'branch', note: 'ក្រុមបុគ្គលិកសាខា' },
     approval: { label: 'សំណើរង់ចាំអនុម័ត', to: 'manager', note: 'អ្នកគ្រប់គ្រងម្នាក់ៗ · អនុម័តត្រូវវាយលេខសម្ងាត់' },
     low_stock: { label: 'ស្តុកជិតអស់', to: 'manager', note: 'អ្នកគ្រប់គ្រង និងអ្នកទិញ · ម្តងក្នុងមួយថ្ងៃ' },
-    daily: { label: 'សង្ខេបប្រចាំថ្ងៃ', to: 'owner', note: 'ម្ចាស់ហាង · ម៉ោង 22:00' },
-    close: { label: 'បិទស្តុក និងស្តុកខ្វះ', to: 'owner', note: 'ម្ចាស់ហាង · ពេលបិទស្តុក' },
-    cod: { label: 'ប្រាក់ពីអ្នកដឹកខុស', to: 'owner', note: 'ម្ចាស់ហាង' },
+    daily: { label: 'សង្ខេបប្រចាំថ្ងៃ', to: 'owner', note: 'ម្ចាស់ក្រុមហ៊ុន · ម៉ោង 22:00' },
+    close: { label: 'បិទស្តុក និងស្តុកខ្វះ', to: 'owner', note: 'ម្ចាស់ក្រុមហ៊ុន · ពេលបិទស្តុក' },
+    cod: { label: 'ប្រាក់ពីអ្នកដឹកខុស', to: 'owner', note: 'ម្ចាស់ក្រុមហ៊ុន' },
     customer: { label: 'ស្ថានភាពការកម្មង់ទៅភ្ញៀវ', to: 'customer', note: 'ភ្ញៀវដែលកម្មង់' },
     po: { label: 'ការបញ្ជាទិញទៅអ្នកផ្គត់ផ្គង់', to: 'supplier', note: 'អ្នកផ្គត់ផ្គង់ដែលមាន Telegram' }
 };
-const TG_AUDIENCE = { branch: 'ក្រុមបុគ្គលិកសាខា', manager: 'អ្នកគ្រប់គ្រង', owner: 'ម្ចាស់ហាង', customer: 'ភ្ញៀវ', supplier: 'អ្នកផ្គត់ផ្គង់' };
+const TG_AUDIENCE = { branch: 'ក្រុមបុគ្គលិកសាខា', manager: 'អ្នកគ្រប់គ្រង', owner: 'ម្ចាស់ក្រុមហ៊ុន', customer: 'ភ្ញៀវ', supplier: 'អ្នកផ្គត់ផ្គង់' };
 
 function opsTgConfig() {
     const def = {
@@ -894,7 +894,7 @@ function opsTg(kind, text, to, ref) {
 function seedOpsBranch() {
     const resto = opsIsRestaurantShop();
     const type = opsBranchType();
-    // ទិន្នន័យគំរូនៅសាខាទីមួយនៃអាជីវកម្មនីមួយៗ (ម៉ាត BR-01 · ភោជនីយដ្ឋាន BR-04 ឬ SHOP-02 BR-01 · អនឡាញ BR-05)
+    // ទិន្នន័យគំរូនៅសាខាទីមួយនៃអាជីវកម្មនីមួយៗ (ម៉ាត BR-01 · ភោជនីយដ្ឋាន BR-04)
     const here = (businessBranches(ACTIVE_BUSINESS_ID)[0] || {}).id === ACTIVE_BRANCH_ID;
     const R = sku => restoSku(ACTIVE_SHOP_ID, sku);
     const mk = (min, status, o) => Object.assign({ id: newId('ORD'), at: opsMinutesAgo(min), channel: 'telegram', fulfil: 'delivery', fee: DELIVERY_FEE, pay: 'cod', status, timeline: [{ at: opsMinutesAgo(min), status: 'pending', by: '', note: 'Telegram' }] }, o);
@@ -932,7 +932,7 @@ function seedOpsBranch() {
     saveOpsOnline(orders);
 
     if (resto && here) {
-        const by = ACTIVE_SHOP_ID === 'SHOP-01' ? 'CAS-16' : 'CAS-13';
+        const by = 'CAS-16';
         const tabs = [
             { id: newId('TAB'), tableId: 'T2', guests: 4, openedAt: opsMinutesAgo(38), openedBy: by, status: 'open', rounds: [
                 { at: opsMinutesAgo(36), by, items: [it('1402', 2), it('1401', 1, 'មិនហឹរ'), it('1001', 2)] },
@@ -974,7 +974,7 @@ function seedOpsBranch() {
                 const diff = rng() < 0.35 ? -Math.max(1, Math.round(used * (0.02 + rng() * 0.06))) : 0;
                 return { sku: p.sku, opening, received, used, waste, other: 0, expected, counted: expected + diff, diff };
             });
-            closes.push({ id: newId('DC'), date: addDaysIso(-d), at: opsDaysAgo(d, '21:40'), by: ACTIVE_SHOP_ID === 'SHOP-01' ? 'MGR-07' : 'MGR-06', lines, seeded: true });
+            closes.push({ id: newId('DC'), date: addDaysIso(-d), at: opsDaysAgo(d, '21:40'), by: 'MGR-07', lines, seeded: true });
         }
         posWrite(OPS_KEYS.closes, closes);
     }

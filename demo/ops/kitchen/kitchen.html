@@ -37,7 +37,7 @@
         <div id="headerHost" data-title="អេក្រង់ផ្ទះបាយ"
              data-subtitle="សំបុត្រពីតុ បញ្ជរ និងការកម្មង់អនឡាញ · ចុចប៊ូតុងដើម្បីប្តូរស្ថានភាព"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
-            <!-- ទំព័រនេះ = សំបុត្រផ្ទះបាយក្នុងប្លង់ច្រកធម្មតា (អ្នកគ្រប់គ្រង អ្នកគិតលុយ ម្ចាស់ហាង)
+            <!-- ទំព័រនេះ = សំបុត្រផ្ទះបាយក្នុងប្លង់ច្រកធម្មតា (អ្នកគ្រប់គ្រង អ្នកគិតលុយ ម្ចាស់ក្រុមហ៊ុន)
                  គណនីផ្ទះបាយប្រើអេក្រង់ពេញ cashier/display/kitchen.html ដែលរចនាសម្រាប់ព្យួរនៅផ្ទះបាយ -->
             <div id="page" class="w-full space-y-5">
                 <div id="kpis" class="ctl-kpis"></div>
@@ -136,7 +136,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             if (!opsBranchCfg().kitchen) {
-                document.getElementById('page').innerHTML = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">${opsEmpty('fa-fire-burner', 'សាខានេះមិនប្រើអេក្រង់ផ្ទះបាយ', 'ម្ចាស់អាជីវកម្មបើកនៅ «ប្រភេទអាជីវកម្ម និងទីតាំង»')}</section>`;
+                document.getElementById('page').innerHTML = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">${opsEmpty('fa-fire-burner', 'សាខានេះមិនប្រើអេក្រង់ផ្ទះបាយ', 'ម្ចាស់ក្រុមហ៊ុនបើកនៅ «ប្រភេទអាជីវកម្ម និងទីតាំង»')}</section>`;
                 return;
             }
             render();

@@ -148,12 +148,12 @@ const ACTIVE_SHOP_ID = (() => {
 })();
 const IS_DEMO_SHOP = ACTIVE_SHOP_ID === 'SHOP-01';
 
-/* សាខា៖ ហាងមួយមានសាខាច្រើន (BR-01 = សាខាដំបូង)។ ទំនិញ តម្លៃ ការកំណត់ បុគ្គលិក និងកំណត់ហេតុម្ចាស់ហាងរួមគ្នាទូទាំងហាង
+/* សាខា៖ ក្រុមហ៊ុនមួយមានសាខាច្រើន (BR-01 = សាខាដំបូង)។ ទំនិញក្រុមហ៊ុន ការកំណត់ បុគ្គលិក និងកំណត់ហេតុម្ចាស់ក្រុមហ៊ុនរួមគ្នាទូទាំងក្រុមហ៊ុន · តម្លៃ ស្តុក វេន ការលក់ និងសាច់ប្រាក់ដាច់តាមសាខា
    វេន ការលក់ បញ្ជរ ស្តុក ចលនាសាច់ប្រាក់ និងសំណើ ដាច់តាមសាខា (គ្រាប់ចុច pos_xxx@SHOP-NN#BR-NN · សាខាដំបូងគ្មាន #)
    សាខាដែលកំពុងប្រើ = វគ្គចូលប្រើ → ឧបករណ៍បញ្ជរ → BR-01 */
 const ACTIVE_BRANCH_ID = (() => {
     try {
-        // សង្ខេបសាខា (iframe លាក់នៅផ្ទាំងម្ចាស់ហាង)៖ អានសាខាផ្សេងដោយមិនប្តូរវគ្គចូលប្រើ
+        // សង្ខេបសាខា (iframe លាក់នៅផ្ទាំងម្ចាស់ក្រុមហ៊ុន)៖ អានសាខាផ្សេងដោយមិនប្តូរវគ្គចូលប្រើ
         const q = new URLSearchParams(location.search).get('summaryBranch');
         if (q && /\/admin\/branches\/branch-summary\.html$/.test(location.pathname)) return q;
         // Telegram Mini App៖ តំណបូតនាំសាខាមកជាមួយ (?branch=BR-05) · ភ្ញៀវមិនមានវគ្គចូលប្រើ
@@ -170,7 +170,7 @@ const ACTIVE_BRANCH_ID = (() => {
 })();
 /* ទិន្នន័យគំរូ (ប្រវត្តិ 14 ថ្ងៃ វេនបើក ការលក់)៖ សាខាទាំងបីនៃ DIGITECHKH និងហាងកាហ្វេ
    តម្លៃ = ទំហំការលក់ និងស្តុកធៀបនឹងសាខាកណ្តាល · ហាង ឬសាខាផ្សេងទៀតចាប់ផ្តើមទទេ */
-const DEMO_SCOPES = { 'SHOP-01|BR-01': 1, 'SHOP-01|BR-02': 0.6, 'SHOP-01|BR-03': 0.4, 'SHOP-01|BR-04': 0.8, 'SHOP-01|BR-06': 1, 'SHOP-02|BR-01': 0.8 };
+const DEMO_SCOPES = { 'SHOP-01|BR-01': 1, 'SHOP-01|BR-02': 0.6, 'SHOP-01|BR-03': 0.4, 'SHOP-01|BR-04': 0.8, 'SHOP-01|BR-06': 1 };
 const DEMO_SCALE = DEMO_SCOPES[`${ACTIVE_SHOP_ID}|${ACTIVE_BRANCH_ID}`] || 0;
 const IS_DEMO_DATA = DEMO_SCALE > 0;
 // គ្រាប់ពូជចៃដន្យដាច់តាមសាខា (សាខាកណ្តាលរក្សាប្រវត្តិដដែល)
@@ -188,7 +188,7 @@ function storeKey(key, branchId, shopId) {
     return key + (shop === 'SHOP-01' ? '' : `@${shop}`) + (BRANCH_KEYS.includes(key) && b !== 'BR-01' ? `#${b}` : '');
 }
 
-/* អានទិន្នន័យសាខាផ្សេង (ផ្ទាំងម្ចាស់ហាងប្រៀបធៀបសាខា) ឬហាងផ្សេង (ច្រកអ្នកគ្រប់គ្រងប្រព័ន្ធ រាប់ការប្រើប្រាស់) */
+/* អានទិន្នន័យសាខាផ្សេង (ផ្ទាំងម្ចាស់ក្រុមហ៊ុនប្រៀបធៀបសាខា) ឬហាងផ្សេង (ច្រកអ្នកគ្រប់គ្រងប្រព័ន្ធ រាប់ការប្រើប្រាស់) */
 function posReadAt(key, fallback, branchId, shopId) {
     try {
         const raw = localStorage.getItem(storeKey(key, branchId, shopId));
@@ -270,17 +270,17 @@ window.addEventListener('storage', e => {
 
 /* ===== ហាង មនុស្ស និងបញ្ជរ ===== */
 
-/* ព័ត៌មានហាង (ហាងគំរូសម្រាប់បង្ហាញ) — ហាងពិតកែតែនៅទីនេះ (ឈ្មោះ សាខា ឡូហ្គោ)
+/* ព័ត៌មានក្រុមហ៊ុន (ហាងគំរូសម្រាប់បង្ហាញ) — ហាងពិតកែតែនៅទីនេះ (ឈ្មោះ សាខា ឡូហ្គោ)
    nameKh បង្ហាញលើអេក្រង់ វិក្កយបត្រ និងរបាយការណ៍ · name (អក្សរឡាតាំង) សម្រាប់ KHQR តាមស្តង់ដារធនាគារ
-   DIGITECHKH = ក្រុមអ្នកអភិវឌ្ឍប្រព័ន្ធ មិនមែនហាងទេ (បង្ហាញតែជា «អភិវឌ្ឍដោយ») */
+   Rv-Tech Consultant & Solution = ក្រុមអ្នកអភិវឌ្ឍប្រព័ន្ធ មិនមែនក្រុមហ៊ុនអតិថិជនទេ (បង្ហាញតែជា «អភិវឌ្ឍដោយ») */
 const MERCHANT = {
-    nameKh: 'DIGITECHKH',
-    name: 'DIGITECHKH SHOP',
+    nameKh: 'SP Group',
+    name: 'SP GROUP',
     logo: 'shared/assets/logo-mark-transparent.png',
-    branch: 'សាខាកណ្តាល ភ្នំពេញ',
+    branch: 'ម៉ាត សាខាកណ្តាល ភ្នំពេញ',
     tin: 'K001-901234567',
     phone: '023 999 888',
-    account: 'digitechkh@aclb',
+    account: 'spgroup@aclb',
     city: 'PHNOM PENH'
 };
 
@@ -290,15 +290,15 @@ const MERCHANT = {
    គំរូនេះមានទិន្នន័យតែមួយឈុត៖ ហាងទីពីរប្រើវេន ការលក់ និងស្តុកដូចហាងទីមួយ (ខុសតែឈ្មោះ និងសាខា)
    MERCHANT ប្តូរទៅជាហាងដែលកំពុងប្រើ (មើល CURRENT_SHOP_ID ខាងក្រោម) */
 const SHOPS = [
-    Object.assign({ id: 'SHOP-01' }, MERCHANT),
-    { id: 'SHOP-02', nameKh: 'ភោជនីយដ្ឋាន និងកាហ្វេ សុគន្ធា', name: 'SOKUNTHEA RESTAURANT', branch: 'សាខាបឹងកេងកង ភ្នំពេញ', tin: 'K001-907654321', phone: '023 777 666', account: 'sokuntheacoffee@aclb', city: 'PHNOM PENH' }
+    Object.assign({ id: 'SHOP-01' }, MERCHANT)
+    // v3៖ ក្រុមហ៊ុនគំរូតែមួយ (DIGITECHKH) · ភោជនីយដ្ឋានជាអាជីវកម្មក្នុង DIGITECHKH មិនមែនក្រុមហ៊ុនទីពីរ · កូដហាងច្រើននៅតែដំណើរការ
 ];
 
 function shopById(id) {
     return SHOPS.find(s => s.id === id) || null;
 }
 
-/* ឡូហ្គោហាង៖ រូបដែលម្ចាស់ហាងផ្ទុកឡើង (data:… ក្នុង pos_shop_profile) · ឯកសារក្នុង shared/assets (ហាងគំរូ)
+/* ឡូហ្គោក្រុមហ៊ុន៖ រូបដែលម្ចាស់ក្រុមហ៊ុនផ្ទុកឡើង (data:… ក្នុង pos_shop_profile) · ឯកសារក្នុង shared/assets (ហាងគំរូ)
    · បើគ្មាន → អក្សរកាត់ពីឈ្មោះ KHQR លើផ្ទៃបៃតង ដូច្នេះហាងនីមួយៗមានរូបសម្គាល់ខ្លួនឯងជានិច្ច
    root = ផ្លូវទៅ src/ (data-role-root) */
 function shopLogoSrc(shop, root) {
@@ -307,13 +307,13 @@ function shopLogoSrc(shop, root) {
     if (shop.logo) return `${root || (document.body && document.body.dataset.roleRoot) || '.'}/${shop.logo}`;
     const latin = /[A-Za-z]/.test(shop.name || '');
     const words = String((latin && shop.name) || shop.nameKh || shop.name || '?').trim().split(/\s+/);
-    // ឈ្មោះខ្មែរ៖ ពាក្យដំបូងច្រើនតែជាប្រភេទហាង (ហាង ឱសថស្ថាន កាហ្វេ) · យកអក្សរដំបូងនៃពាក្យចុងក្រោយ (ឈ្មោះហាងពិត)
+    // ឈ្មោះខ្មែរ៖ ពាក្យដំបូងច្រើនតែជាប្រភេទហាង (ហាង ឱសថស្ថាន កាហ្វេ) · យកអក្សរដំបូងនៃពាក្យចុងក្រោយ (ឈ្មោះក្រុមហ៊ុនពិត)
     const letters = !latin ? words[words.length - 1][0] : (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#047857"/><text x="32" y="${latin ? 41 : 43}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="${latin ? 24 : 32}" font-weight="700" fill="#fff">${letters.replace(/[<&>]/g, '')}</text></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
-/* អានឡូហ្គោដែលម្ចាស់ហាងជ្រើស → រូបការ៉េ 160px (រក្សាសមាមាត្រ ផ្ទៃថ្លា) ជា data URL តូច
+/* អានឡូហ្គោដែលម្ចាស់ក្រុមហ៊ុនជ្រើស → រូបការ៉េ 160px (រក្សាសមាមាត្រ ផ្ទៃថ្លា) ជា data URL តូច
    ប្រព័ន្ធពិត៖ ផ្ញើទៅសេវាឯកសារ (file service) ហើយរក្សាតែតំណ */
 function readLogoFile(file) {
     return new Promise((resolve, reject) => {
@@ -338,7 +338,7 @@ function readLogoFile(file) {
     });
 }
 
-/* ព័ត៌មានហាងដែលម្ចាស់ហាងបញ្ចូលនៅការរៀបចំហាង (pos_shop_profile) ឈ្នះលើតម្លៃគំរូ */
+/* ព័ត៌មានក្រុមហ៊ុនដែលម្ចាស់ក្រុមហ៊ុនបញ្ចូលនៅការរៀបចំក្រុមហ៊ុន (pos_shop_profile) ឈ្នះលើតម្លៃគំរូ */
 (function applyShopProfiles() {
     const prof = posRead('pos_shop_profile', {}) || {};
     SHOPS.forEach(sh => Object.assign(sh, prof[sh.id] || {}));
@@ -350,11 +350,11 @@ function saveShopProfile(shopId, patch) {
     posWrite('pos_shop_profile', all);
 }
 
-/* ===== ការរៀបចំហាងលើកដំបូង (admin/setup/setup.html) =====
-   ម្ចាស់ហាងនៃហាងថ្មីចូលលើកដំបូង → ជំនួយការរៀបចំ 3 ជំហាន (ហាង · ទទួលប្រាក់ · បញ្ជរ និងវេន)
-   ទំព័រម្ចាស់ហាងផ្សេងទៀតបញ្ជូនមកទីនេះ រហូតដល់រួចរាល់ ឬជ្រើស «ធ្វើពេលក្រោយ» (ចងចាំក្នុងផ្ទាំងកម្មវិធីរុករកនេះ)
-   ហាងចាស់ SHOP-01 រៀបចំរួចហើយ · SHOP-02 ជាហាងទីពីរ */
-const SETUP_SEED = { 'SHOP-01': { done: true }, 'SHOP-02': { done: true, registers: 2, hours: 'day' } };
+/* ===== ការរៀបចំក្រុមហ៊ុនលើកដំបូង (admin/setup/setup.html) =====
+   ម្ចាស់ក្រុមហ៊ុននៃហាងថ្មីចូលលើកដំបូង → ជំនួយការរៀបចំ 3 ជំហាន (ហាង · ទទួលប្រាក់ · បញ្ជរ និងវេន)
+   ទំព័រម្ចាស់ក្រុមហ៊ុនផ្សេងទៀតបញ្ជូនមកទីនេះ រហូតដល់រួចរាល់ ឬជ្រើស «ធ្វើពេលក្រោយ» (ចងចាំក្នុងផ្ទាំងកម្មវិធីរុករកនេះ)
+   ហាងគំរូ SHOP-01 រៀបចំរួចហើយ · ក្រុមហ៊ុនថ្មីចាប់ផ្តើមពីអ្នកជំនួយរៀបចំ */
+const SETUP_SEED = { 'SHOP-01': { done: true } };
 
 function shopSetup(shopId) {
     return (posRead('pos_shop_setup', {}) || {})[shopId] || SETUP_SEED[shopId] || { done: false };
@@ -366,15 +366,15 @@ function saveShopSetup(shopId, patch) {
     posWrite('pos_shop_setup', all);
 }
 
-/* ===== ចាប់ផ្តើមប្រើ (ម្ចាស់ហាង) =====
+/* ===== ចាប់ផ្តើមប្រើ (ម្ចាស់ក្រុមហ៊ុន) =====
    ជំហានដែលហាងថ្មី ឬសាខាថ្មីត្រូវធ្វើមុនលក់បាន · ពិនិត្យដោយស្វ័យប្រវត្តិ (មិនមែនធីកដោយដៃ)
    href ទាក់ទងពីទំព័រក្នុង admin/* · លាក់បានក្រោយរួចរាល់ទាំងអស់ */
 function startChecklist() {
     const dev = deviceList().some(d => d.shopId === ACTIVE_SHOP_ID && (d.branchId || 'BR-01') === ACTIVE_BRANCH_ID);
     return [
-        { done: shopSetup(ACTIVE_SHOP_ID).done, icon: 'fa-store', title: 'ព័ត៌មានហាង', note: 'ឈ្មោះ ឡូហ្គោ គណនី KHQR និងម៉ោងបើក', href: '../setup/setup.html', action: 'រៀបចំហាង' },
-        { done: PRODUCTS.length > 0, icon: 'fa-tags', title: 'បន្ថែមទំនិញ', note: 'ទំនិញ តម្លៃ និងលេខកូដ · ប្រើរួមគ្រប់សាខា', href: '../products/create-product.html', action: 'បន្ថែមទំនិញ' },
-        { done: stockTracked(), icon: 'fa-boxes-stacked', title: 'ទទួលស្តុក', note: `ចំនួនទំនិញក្នុង${shopBranches().length > 1 ? ` ${branchName(ACTIVE_BRANCH_ID)}` : 'ហាង'}`, href: '../../manager/stock/create-stock-in.html', action: 'ទទួលស្តុក' },
+        { done: shopSetup(ACTIVE_SHOP_ID).done, icon: 'fa-store', title: 'ព័ត៌មានក្រុមហ៊ុន', note: 'ឈ្មោះ ឡូហ្គោ គណនី KHQR និងម៉ោងបើក', href: '../setup/setup.html', action: 'រៀបចំក្រុមហ៊ុន' },
+        { done: PRODUCTS.length > 0, icon: 'fa-tags', title: 'បន្ថែមទំនិញ', note: 'ទំនិញបញ្ចូលម្តងសម្រាប់ក្រុមហ៊ុន · តម្លៃកំណត់តាមអាជីវកម្ម និងសាខា', href: '../products/create-product.html', action: 'បន្ថែមទំនិញ' },
+        { done: stockTracked(), icon: 'fa-boxes-stacked', title: 'ទទួលស្តុក', note: `ចំនួនទំនិញក្នុង${shopBranches().length > 1 ? ` ${branchName(ACTIVE_BRANCH_ID)}` : 'ក្រុមហ៊ុន'}`, href: '../../manager/stock/create-stock-in.html', action: 'ទទួលស្តុក' },
     ].concat(typeof featureOn === 'function' && !featureOn('till') ? [
         // សាខាគ្មានបញ្ជរ (ឃ្លាំងកណ្តាល)៖ គ្មានអ្នកគិតលុយ កុំព្យូទ័របញ្ជរ ឬការលក់ · ជំហានជាបុគ្គលិកឃ្លាំង និងការផ្ទេរដំបូង
         { done: BRANCH_STAFF.some(p => p.active && p.role !== 'admin'), icon: 'fa-user-plus', title: 'បន្ថែមបុគ្គលិកឃ្លាំង', note: 'អ្នកគ្រប់គ្រងឃ្លាំង (អនុម័តសំណើ) និងបុគ្គលិក (រៀបចំ និងផ្ញើ)', href: '../staff/staff.html', action: 'បន្ថែមបុគ្គលិក' },
@@ -411,9 +411,9 @@ function daysUntil(dateStr) {
     return Math.round((new Date(dateStr + 'T12:00') - new Date(isoDate(new Date()) + 'T12:00')) / 86400000);
 }
 
-/* បុគ្គលិក៖ តួនាទី 3 — ម្ចាស់ហាង (admin) · អ្នកគ្រប់គ្រង (manager) · អ្នកគិតលុយ (cashier)
+/* បុគ្គលិក៖ តួនាទី 3 — ម្ចាស់ក្រុមហ៊ុន (admin) · អ្នកគ្រប់គ្រង (manager) · អ្នកគិតលុយ (cashier)
    លេខសម្ងាត់សម្រាប់គំរូសាកល្បងប៉ុណ្ណោះ — ប្រព័ន្ធពិតរក្សាទុកជាសញ្ញាកូដនៅម៉ាស៊ីនមេ។
-   ម្ចាស់ហាងបន្ថែមបុគ្គលិក ប្តូរតួនាទី ឬផ្អាកគណនីនៅទំព័រ «បុគ្គលិក» (រក្សាក្នុង pos_staff)។
+   ម្ចាស់ក្រុមហ៊ុនបន្ថែមបុគ្គលិក ប្តូរតួនាទី ឬផ្អាកគណនីនៅទំព័រ «បុគ្គលិក» (រក្សាក្នុង pos_staff)។
    គណនីដែលផ្អាកមិនអាចចូលប្រើបាន ប៉ុន្តែឈ្មោះនៅតែបង្ហាញក្នុងប្រវត្តិ (personById រកឃើញជានិច្ច)។ */
 /* គណនីចូលប្រើ៖ អ៊ីមែល ឬលេខទូរស័ព្ទ + ពាក្យសម្ងាត់ (ទំព័រចូលប្រើ) · pin = លេខកូដ 6 ខ្ទង់សម្រាប់អនុម័ត និងដោះសោផ្ទាំងគិតលុយ */
 const STAFF_SEED = [
@@ -428,11 +428,7 @@ const STAFF_SEED = [
     { id: 'MGR-03', name: 'នួន សុខលី', initials: 'នស', pin: '111111', phone: '011 606 275', email: 'sokly@digitechkh.com', password: '111111', role: 'manager' },
     { id: 'ADM-01', name: 'ហេង ចាន់ថា', initials: 'ហច', pin: '111111', phone: '012 999 000', email: 'chantha@digitechkh.com', password: '111111', role: 'admin' },
     { id: 'SLS-01', name: 'លឹម ស្រីមុំ', initials: 'លស', pin: '111111', phone: '012 710 225', email: 'sales@digitechkh.com', password: '111111', role: 'sales' },
-    { id: 'PUR-01', name: 'គង់ ប៊ុនធឿន', initials: 'គប', pin: '111111', phone: '017 620 334', email: 'purchaser@digitechkh.com', password: '111111', role: 'purchaser' },
-    { id: 'FIN-01', name: 'សុខ សុវណ្ណា', initials: 'សស', pin: '111111', phone: '011 830 445', email: 'finance@digitechkh.com', password: '111111', role: 'finance' },
-    { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '111111', phone: '012 640 118', email: 'vibol@digitechkh.com', password: '111111', role: 'delivery', riderId: 'RD-01' },
-    { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '111111', phone: '096 771 205', email: 'samnang@digitechkh.com', password: '111111', role: 'delivery', riderId: 'RD-02' },
-    // ម្ចាស់ហាងទីពីរ · ម្ចាស់ម្នាក់ = ហាងមួយ · ទីតាំងច្រើន = សាខា
+    // ម្ចាស់ក្រុមហ៊ុនទីពីរ · ម្ចាស់ម្នាក់ = ហាងមួយ · ទីតាំងច្រើន = សាខា
     // DIGITECHKH សាខាទួលគោក (BR-02) និងសាខាសែនសុខ (BR-03)
     { id: 'MGR-04', name: 'ហ៊ុន សុផល', initials: 'ហស', pin: '111111', phone: '012 470 118', email: 'sophal@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-02' },
     { id: 'CAS-07', name: 'ស៊ាង ស្រីល័ក្ខ', initials: 'សស', pin: '111111', phone: '093 210 447', email: 'sreyleak@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-02' },
@@ -442,23 +438,14 @@ const STAFF_SEED = [
     { id: 'MGR-05', name: 'កែវ ចិន្តា', initials: 'កច', pin: '111111', phone: '017 845 209', email: 'chenda@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-03' },
     { id: 'CAS-11', name: 'ផល ស្រីនិច', initials: 'ផស', pin: '111111', phone: '088 913 274', email: 'sreynich@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-03' },
     { id: 'CAS-12', name: 'រស់ វិចិត្រ', initials: 'រវ', pin: '111111', phone: '069 420 583', email: 'vichet@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-03' },
-    // អាជីវកម្មថ្មីរបស់ DIGITECHKH (ដំណាក់កាលទី 2)៖ ភោជនីយដ្ឋាន BR-04 · ឃ្លាំងកណ្តាល BR-06 · អ្នកគ្រប់គ្រងតំបន់ (BR-01 + BR-04) · ហាងអនឡាញ = ពេលក្រោយ
+    // អាជីវកម្មថ្មីរបស់ DIGITECHKH (ដំណាក់កាលទី 2)៖ ភោជនីយដ្ឋាន BR-04 · ឃ្លាំងកណ្តាល BR-06
+    // v3៖ គណនីគំរូមានតែតួនាទីដែលប្រើពិត · តួនាទីគំរូ (អ្នកបញ្ជាទិញ ហិរញ្ញវត្ថុ អ្នកគ្រប់គ្រងតំបន់ អ្នករត់តុ អ្នកដឹកជញ្ជូន) នៅតែមាន ម្ចាស់បន្ថែមបុគ្គលិកពេលត្រូវការ
     { id: 'MGR-07', name: 'ទេព សុជាតា', initials: 'ទស', pin: '111111', phone: '012 515 707', email: 'resto.manager@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-04' },
     { id: 'CAS-16', name: 'យឹម សុខណា', initials: 'យស', pin: '111111', phone: '093 515 716', email: 'resto.cashier1@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-04' },
     { id: 'CAS-17', name: 'ខៀវ ពិសី', initials: 'ខព', pin: '111111', phone: '093 515 717', email: 'resto.cashier2@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-04' },
     { id: 'KIT-02', name: 'មាស វុទ្ធី', initials: 'មវ', pin: '111111', phone: '016 515 702', email: 'resto.kitchen@digitechkh.com', password: '111111', role: 'kitchen', branchId: 'BR-04' },
-    { id: 'WAI-01', name: 'សួង ដាលីន', initials: 'សដ', pin: '111111', phone: '070 515 701', email: 'resto.waiter@digitechkh.com', password: '111111', role: 'waiter', branchId: 'BR-04' },
     { id: 'MGR-09', name: 'ជា វិរៈ', initials: 'ជវ', pin: '111111', phone: '012 535 909', email: 'wh.manager@digitechkh.com', password: '111111', roleId: 'warehouse_manager', branchId: 'BR-06' },
     { id: 'STK-01', name: 'ប៊ុន សារ៉េត', initials: 'បស', pin: '111111', phone: '017 535 901', email: 'wh.store@digitechkh.com', password: '111111', roleId: 'warehouse_staff', branchId: 'BR-06' },
-    { id: 'MGR-10', name: 'លី សុវត្ថិ', initials: 'លស', pin: '111111', phone: '012 545 010', email: 'area.manager@digitechkh.com', password: '111111', roleId: 'area_manager', branchId: 'BR-01', branchIds: ['BR-01', 'BR-04'] },
-    // ហាងទីពីរ «កាហ្វេ សុគន្ធា» · ម្ចាស់ម្នាក់ = ហាងមួយ · ទីតាំងច្រើន = សាខា
-    { id: 'ADM-02', name: 'លឹម សុគន្ធា', initials: 'លស', pin: '111111', phone: '012 888 111', email: 'sokunthea@gmail.com', password: '111111', role: 'admin', shopId: 'SHOP-02' },
-    { id: 'MGR-06', name: 'ចាន់ សុភ័ក្ត្រ', initials: 'ចស', pin: '111111', phone: '092 635 018', email: 'sopheak.coffee@gmail.com', password: '111111', role: 'manager', shopId: 'SHOP-02' },
-    { id: 'CAS-13', name: 'អ៊ុំ ស្រីពេជ្រ', initials: 'អស', pin: '111111', phone: '096 184 552', email: 'sreypich.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
-    { id: 'CAS-14', name: 'សេង ពិសិដ្ឋ', initials: 'សព', pin: '111111', phone: '070 291 846', email: 'piseth.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
-    { id: 'CAS-15', name: 'ណុប ម៉ានិត', initials: 'ណម', pin: '111111', phone: '081 557 903', email: 'manith.coffee@gmail.com', password: '111111', role: 'cashier', shopId: 'SHOP-02' },
-    { id: 'KIT-01', name: 'សោម ភារម្យ', initials: 'សភ', pin: '111111', phone: '016 512 889', email: 'kitchen.coffee@gmail.com', password: '111111', role: 'kitchen', shopId: 'SHOP-02' },
-    { id: 'DEL-03', name: 'ប៉ែន ពិសាល', initials: 'បព', pin: '111111', phone: '097 823 441', email: 'delivery.coffee@gmail.com', password: '111111', role: 'delivery', shopId: 'SHOP-02', riderId: 'RD-01' }
 ];
 const STAFF_KEY = 'pos_staff';
 
@@ -498,7 +485,7 @@ function loadStaff() {
 /* ===== សាខា (pos_branches ក្នុងហាង) =====
    { id, name, address, phone, registers } · registers = ចំនួនបញ្ជរនៃសាខា
    លេខបញ្ជររត់ជាប់គ្នាទូទាំងហាង (សាខាទី 1 POS-01..03 · សាខាទី 2 POS-04..) ដូច្នេះលេខវិក្កយបត្រមិនជាន់គ្នារវាងសាខា
-   មុនពេលម្ចាស់ហាងបន្ថែមសាខា មានតែសាខាដំបូងដែលយកពីព័ត៌មានហាង */
+   មុនពេលម្ចាស់ក្រុមហ៊ុនបន្ថែមសាខា មានតែសាខាដំបូងដែលយកពីព័ត៌មានក្រុមហ៊ុន */
 const BRANCHES_KEY = 'pos_branches';
 
 function shopBranches(shopId) {
@@ -508,9 +495,9 @@ function shopBranches(shopId) {
     const sh = shopById(shop) || {};
     // ហាងគំរូ DIGITECHKH មានបីសាខា (6 បញ្ជរ)
     if (shop === 'SHOP-01') return [
-        { id: 'BR-01', name: sh.branch || 'សាខាកណ្តាល ភ្នំពេញ', address: 'ផ្លូវ 271 សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ', phone: sh.phone || '023 999 888', registers: 3 },
-        { id: 'BR-02', name: 'សាខាទួលគោក', address: 'ផ្លូវ 516 សង្កាត់បឹងកក់ 1 ខណ្ឌទួលគោក', phone: '023 999 777', registers: 2, shiftCodes: ['A', 'B'] },
-        { id: 'BR-03', name: 'សាខាសែនសុខ', address: 'ផ្លូវ 1986 សង្កាត់ភ្នំពេញថ្មី ខណ្ឌសែនសុខ', phone: '023 999 666', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-MART' }
+        { id: 'BR-01', name: sh.branch || 'ម៉ាត សាខាកណ្តាល ភ្នំពេញ', address: 'ផ្លូវ 271 សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ', phone: sh.phone || '023 999 888', registers: 3 },
+        { id: 'BR-02', name: 'ម៉ាត សាខាទួលគោក', address: 'ផ្លូវ 516 សង្កាត់បឹងកក់ 1 ខណ្ឌទួលគោក', phone: '023 999 777', registers: 2, shiftCodes: ['A', 'B'] },
+        { id: 'BR-03', name: 'ម៉ាត សាខាសែនសុខ', address: 'ផ្លូវ 1986 សង្កាត់ភ្នំពេញថ្មី ខណ្ឌសែនសុខ', phone: '023 999 666', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-MART' }
     ].map(b => Object.assign({ businessId: 'BIZ-MART' }, b)).concat(EXTRA_BRANCH_SEED.map(b => Object.assign({}, b)));
     return [{ id: 'BR-01', name: sh.branch || 'សាខាទី 1', address: '', phone: sh.phone || '', businessId: shopBusinesses(shop)[0].id,
         registers: shop === 'SHOP-01' ? 3 : Math.max(1, shopSetup(shop).registers || 1) }];
@@ -548,24 +535,23 @@ function branchRegisters(branchId) {
    ហាង (SHOP-NN) = ក្រុមហ៊ុន៖ ម្ចាស់មួយ បុគ្គលិកមួយឈុត ទំនិញក្រុមហ៊ុនមួយបញ្ជី អ្នកផ្គត់ផ្គង់មួយបញ្ជី
    អាជីវកម្ម = ម៉ាត · ភោជនីយដ្ឋាន · អនឡាញ · ឃ្លាំង (កាតាឡុក តម្លៃ ប្រភេទ និងមុខងារផ្ទាល់ខ្លួន) · ដឹកជញ្ជូនជាមុខងារ មិនមែនប្រភេទ
    សាខា = ទីតាំងមួយនៃអាជីវកម្មមួយ (មាន ឬគ្មានបញ្ជរ) · ទីតាំងក្នុងសាខា (ធ្នើរ ផ្ទះបាយ បារ) មានតែរចនាសម្ព័ន្ធ · ស្តុកនៅតែរាប់តាមសាខា
-   ហាងតូច (SHOP-02) = ក្រុមហ៊ុនមួយ អាជីវកម្មមួយ
+   ហាងតូច (ក្រុមហ៊ុនថ្មី) = ក្រុមហ៊ុនមួយ អាជីវកម្មមួយ
    ប្រព័ន្ធពិត៖ តារាង companies · businesses · branches · locations (tenant_id លើគ្រប់តារាង) */
 const BUSINESSES_KEY = 'pos_businesses';
 const BUSINESS_SEED = {
     'SHOP-01': [
-        { id: 'BIZ-MART', name: 'DIGITECHKH ម៉ាត', type: 'mart', delivery: true },
-        { id: 'BIZ-REST', name: 'ភោជនីយដ្ឋាន និងកាហ្វេ DIGITECHKH', type: 'restaurant', delivery: true },
-        { id: 'BIZ-WH', name: 'ឃ្លាំងកណ្តាល DIGITECHKH', type: 'warehouse', delivery: false }
+        { id: 'BIZ-MART', name: 'SP Group ម៉ាត', type: 'mart', delivery: true },
+        { id: 'BIZ-REST', name: 'ភោជនីយដ្ឋាន និងកាហ្វេ SP Group', type: 'restaurant', delivery: true },
+        { id: 'BIZ-WH', name: 'ឃ្លាំងកណ្តាល SP Group', type: 'warehouse', delivery: false }
         // ប្រភេទ «online» នៅតែកំណត់ (BUSINESS_TYPES · FEATURE_PRESETS) សម្រាប់ហាងអនឡាញពេលក្រោយ
-    ],
-    'SHOP-02': [{ id: 'BIZ-01', name: 'ភោជនីយដ្ឋាន និងកាហ្វេ សុគន្ធា', type: 'restaurant', delivery: true }]
+    ]
 };
 /* សាខាថ្មីរបស់អាជីវកម្មផ្សេងៗរបស់ DIGITECHKH (បន្ថែមលើបីសាខាម៉ាត) */
 const EXTRA_BRANCH_SEED = [
     { id: 'BR-04', name: 'ភោជនីយដ្ឋាន បឹងកេងកង', address: 'ផ្លូវ 57 សង្កាត់បឹងកេងកង 1 ខណ្ឌបឹងកេងកង', phone: '023 999 555', registers: 2, businessId: 'BIZ-REST',
         locations: [{ id: 'kitchen', name: 'ផ្ទះបាយ' }, { id: 'bar', name: 'បារភេសជ្ជៈ' }, { id: 'dry', name: 'បន្ទប់ស្តុកស្ងួត' }] },
     { id: 'BR-06', name: 'ឃ្លាំងកណ្តាល ចោមចៅ', address: 'ផ្លូវជាតិលេខ 4 សង្កាត់ចោមចៅ ខណ្ឌពោធិ៍សែនជ័យ', phone: '023 999 333', registers: 0, till: false, businessId: 'BIZ-WH',
-        locations: [{ id: 'main', name: 'ឃ្លាំងធំ' }, { id: 'cold', name: 'បន្ទប់ត្រជាក់' }] }
+        locations: [{ id: 'main', name: 'បន្ទប់ស្តុកស្ងួត' }, { id: 'cold', name: 'បន្ទប់ត្រជាក់' }] }
 ];
 
 function shopBusinesses(shopId) {
@@ -591,6 +577,12 @@ function branchHasTill(branchOrId) {
     const b = typeof branchOrId === 'string' ? shopBranches().find(x => x.id === branchOrId) : branchOrId;
     return !(b && b.till === false);
 }
+function siteCountText(list) {
+    const arr = Array.isArray(list) ? list : shopBranches();
+    const wh = arr.filter(b => b && (typeof branchTypeOf === 'function' ? branchTypeOf(b.id) === 'warehouse' : b.till === false)).length;
+    const br = arr.length - wh;
+    return [br ? `${br} សាខា` : '', wh ? `${wh} ឃ្លាំង` : ''].filter(Boolean).join(' · ') || '0 សាខា';
+}
 
 /* ===== តួនាទី និងសិទ្ធិ — ប្រភពតែមួយ (ដំណាក់កាលទី 1) =====
    សិទ្ធិតូចៗ (PERMISSIONS) → តួនាទី (roles(): id · name · perms · scope · limits · home · multiApp · base)
@@ -602,28 +594,28 @@ const PERMISSIONS = [
     { group: 'លក់នៅបញ្ជរ', items: [['sale.sell', 'លក់ និងទទួលប្រាក់នៅបញ្ជរ'], ['sale.discount', 'បញ្ចុះតម្លៃលើវិក្កយបត្រ (ក្នុងដែនកំណត់)'], ['sale.request', 'ស្នើលុបចោល ឬប្រគល់ទំនិញវិញ'], ['sale.approve', 'អនុម័តសំណើ (លុបចោល ប្រគល់ប្រាក់ កែស្តុក)'], ['sale.negativeStock', 'លក់ពេលស្តុកបង្ហាញ 0'], ['discount.manage', 'កំណត់ការបញ្ចុះតម្លៃទំនិញ'], ['shift.review', 'ពិនិត្យ និងបិទវេនអ្នកគិតលុយ'], ['cash.manage', 'ចលនាសាច់ប្រាក់ និងទូដែក']] },
     { group: 'តុ និងផ្ទះបាយ', items: [['table.serve', 'បើកតុ និងបញ្ជូនម្ហូប'], ['table.cancel', 'លុបម្ហូបដែលបានបញ្ជូនទៅផ្ទះបាយ'], ['kitchen.view', 'មើលអេក្រង់ផ្ទះបាយ'], ['kitchen.waste', 'កត់ត្រាម្ហូប និងគ្រឿងផ្សំខូច']] },
     { group: 'អនឡាញ និងដឹកជញ្ជូន', items: [['online.view', 'មើលការកម្មង់អនឡាញ'], ['online.accept', 'ទទួល ឬបដិសេធការកម្មង់'], ['delivery.assign', 'ចាត់អ្នកដឹក'], ['delivery.deliver', 'ដឹក និងប្រមូលប្រាក់ពីភ្ញៀវ'], ['cod.settle', 'ទទួលប្រាក់ពីអ្នកដឹក']] },
-    { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់'], ['invoice.confirm', 'បញ្ជាក់ និងលុបវិក្កយបត្រ'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស'], ['bill.pay', 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់']] },
-    { group: 'ស្តុក និងការទិញ', items: [['stock.view', 'មើលចំនួនស្តុក'], ['stock.receive', 'ទទួលទំនិញ'], ['stock.adjust', 'កែតម្រូវស្តុក'], ['stock.count', 'រាប់ស្តុក និងបិទស្តុកប្រចាំថ្ងៃ'], ['stock.transfer', 'ផ្ទេរស្តុករវាងសាខា'], ['stock.request', 'ស្នើសុំស្តុកពីឃ្លាំងកណ្តាល'], ['stock.request.approve', 'អនុម័ត រៀបចំ និងផ្ញើសំណើស្តុក (ឃ្លាំងកណ្តាល)'], ['po.create', 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់'], ['cost.view', 'មើលថ្លៃដើម និងប្រាក់ចំណេញ']] },
+    { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់ដុំ'], ['invoice.confirm', 'បញ្ជាក់ និងលុបវិក្កយបត្រ'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស'], ['bill.pay', 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់']] },
+    { group: 'ស្តុក និងការទិញ', items: [['stock.view', 'មើលចំនួនស្តុក'], ['stock.receive', 'ទទួលទំនិញ'], ['stock.adjust', 'កែតម្រូវស្តុក'], ['stock.count', 'រាប់ស្តុក និងបិទស្តុកប្រចាំថ្ងៃ'], ['stock.transfer', 'ផ្ទេរស្តុករវាងទីតាំង'], ['stock.request', 'ស្នើសុំស្តុកពីឃ្លាំងកណ្តាល'], ['stock.request.approve', 'អនុម័ត រៀបចំ និងផ្ញើសំណើស្តុក (ឃ្លាំងកណ្តាល)'], ['po.create', 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់'], ['cost.view', 'មើលថ្លៃដើម និងប្រាក់ចំណេញ']] },
     { group: 'ទំនិញ និងតម្លៃ', items: [['product.manage', 'កែទំនិញ កាតាឡុក និងតម្លៃ'], ['price.override', 'ប្តូរតម្លៃនៅសាខា (±10%)']] },
-    { group: 'គ្រប់គ្រងប្រព័ន្ធ', items: [['dashboard.branch', 'ផ្ទាំងគ្រប់គ្រងសាខា'], ['dashboard.owner', 'ទិដ្ឋភាពរួមអាជីវកម្ម'], ['report.sales', 'របាយការណ៍លក់'], ['roster.manage', 'កាលវិភាគវេន'], ['branch.settings', 'ការកំណត់សាខា (អត្រាប្តូរប្រាក់ ដែនសាច់ប្រាក់)'], ['staff.manage', 'បន្ថែម និងកែបុគ្គលិក'], ['role.manage', 'កំណត់តួនាទី និងសិទ្ធិ'], ['settings.manage', 'ការកំណត់ហាង និងសាខា'], ['payroll.view', 'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍'], ['audit.view', 'កំណត់ហេតុសវនកម្ម'], ['telegram.manage', 'ការកំណត់ Telegram']] }
+    { group: 'គ្រប់គ្រងប្រព័ន្ធ', items: [['dashboard.branch', 'ផ្ទាំងគ្រប់គ្រងសាខា'], ['dashboard.owner', 'ទិដ្ឋភាពរួមអាជីវកម្ម'], ['report.sales', 'របាយការណ៍លក់'], ['roster.manage', 'កាលវិភាគវេន'], ['branch.settings', 'ការកំណត់សាខា (អត្រាប្តូរប្រាក់ ដែនសាច់ប្រាក់)'], ['staff.manage', 'បន្ថែម និងកែបុគ្គលិក'], ['role.manage', 'កំណត់តួនាទី និងសិទ្ធិ'], ['settings.manage', 'ការកំណត់ក្រុមហ៊ុន និងសាខា'], ['payroll.view', 'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍'], ['audit.view', 'កំណត់ហេតុសវនកម្ម'], ['telegram.manage', 'ការកំណត់ Telegram']] }
 ];
 const ALL_PERMS = PERMISSIONS.flatMap(g => g.items.map(i => i[0]));
-const ROLE_SCOPES = { all: 'គ្រប់សាខា', some: 'សាខាដែលបានចាត់', own: 'តែសាខារបស់ខ្លួន' };
+const ROLE_SCOPES = { all: 'គ្រប់ទីតាំង', some: 'ទីតាំងដែលបានចាត់', own: 'តែទីតាំងរបស់ខ្លួន' };
 const ROLES_KEY = 'pos_ops_roles';
 const SCHEMA_KEY = 'pos_schema_version';
 
 /* ព័ត៌មានរូបរាងតាមប្រភេទតួនាទី (base) · មិនកំណត់សិទ្ធិទៀតទេ */
 const ROLE_REGISTRY = {
-    admin: { label: 'ម្ចាស់អាជីវកម្ម', home: 'admin/dashboard/dashboard.html', dest: 'ផ្ទាំងម្ចាស់អាជីវកម្ម', portal: 'adminPortal', order: 1, prefix: 'ADM', icon: 'fa-crown', desc: 'ប្រាក់ចំណេញ បុគ្គលិក តម្លៃទំនិញ សាខា និងច្បាប់ហាង' },
-    manager: { label: 'អ្នកគ្រប់គ្រង', home: 'manager/dashboard/dashboard.html', dest: 'ផ្ទាំងអ្នកគ្រប់គ្រង', portal: 'managerPortal', order: 2, prefix: 'MGR', icon: 'fa-user-shield', desc: 'អនុម័ត ត្រួតពិនិត្យវេន ស្តុក កាលវិភាគ និងអត្រាប្ដូរប្រាក់' },
+    admin: { label: 'ម្ចាស់ក្រុមហ៊ុន', home: 'admin/dashboard/dashboard.html', dest: 'ផ្ទាំងម្ចាស់ក្រុមហ៊ុន', portal: 'adminPortal', order: 1, prefix: 'ADM', icon: 'fa-crown', desc: 'ប្រាក់ចំណេញ បុគ្គលិក តម្លៃទំនិញ សាខា និងច្បាប់ក្រុមហ៊ុន' },
+    manager: { label: 'អ្នកគ្រប់គ្រងសាខា', home: 'manager/dashboard/dashboard.html', dest: 'ផ្ទាំងអ្នកគ្រប់គ្រងសាខា', portal: 'managerPortal', order: 2, prefix: 'MGR', icon: 'fa-user-shield', desc: 'អនុម័ត ត្រួតពិនិត្យវេន ស្តុក កាលវិភាគ និងអត្រាប្តូរប្រាក់' },
     cashier: { label: 'អ្នកគិតលុយ', home: 'cashier/terminal/pos-terminal.html', dest: 'ប្រព័ន្ធគិតលុយ (POS)', portal: 'posPortal', order: 3, prefix: 'CAS', icon: 'fa-cash-register', desc: 'លក់ ទទួលប្រាក់ បើក និងបិទវេននៅប្រព័ន្ធ POS' },
-    sales: { label: 'អ្នកលក់', home: 'manager/invoices/invoices.html', dest: 'ផ្ទាំងការលក់', portal: 'salesPortal', order: 4, prefix: 'SLS', icon: 'fa-briefcase', desc: 'វិក្កយបត្រលក់ អតិថិជន ការកម្មង់អនឡាញ ទទួលប្រាក់ និងពិនិត្យស្តុក' },
+    sales: { label: 'អ្នកលក់', home: 'manager/invoices/invoices.html', dest: 'ផ្ទាំងការលក់', portal: 'salesPortal', order: 4, prefix: 'SLS', icon: 'fa-briefcase', desc: 'វិក្កយបត្រលក់ដុំ អតិថិជន ការកម្មង់អនឡាញ ទទួលប្រាក់ និងពិនិត្យស្តុក' },
     purchaser: { label: 'អ្នកបញ្ជាទិញ', home: 'manager/purchase/purchase-orders.html', dest: 'ផ្ទាំងបញ្ជាទិញ', portal: 'purchaserPortal', order: 5, prefix: 'PUR', icon: 'fa-cart-arrow-down', desc: 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់ គ្រប់គ្រងអ្នកផ្គត់ផ្គង់ និងពិនិត្យទំនិញជិតអស់' },
     finance: { label: 'ហិរញ្ញវត្ថុ', home: 'admin/bills/bills.html', dest: 'ផ្ទាំងហិរញ្ញវត្ថុ', portal: 'financePortal', order: 6, prefix: 'FIN', icon: 'fa-file-invoice-dollar', desc: 'បង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ ផ្ទៀងការបង់ លុបការបង់ខុស COD និងរបាយការណ៍' },
-    kitchen: { label: 'ផ្ទះបាយ', home: 'cashier/display/kitchen.html', dest: 'ផ្ទាំងផ្ទះបាយ', portal: 'kitchenPortal', order: 7, prefix: 'KIT', icon: 'fa-fire-burner', desc: 'ទទួលសំបុត្រម្ហូប កត់ម្ហូបខូច និងរាប់ស្តុកពេលបិទថ្ងៃ' },
+    kitchen: { label: 'អេក្រង់ផ្ទះបាយ', home: 'cashier/display/kitchen.html', dest: 'អេក្រង់ផ្ទះបាយ', portal: 'kitchenPortal', order: 7, prefix: 'KIT', icon: 'fa-fire-burner', desc: 'ទទួលសំបុត្រម្ហូប កត់ម្ហូបខូច និងរាប់ស្តុកពេលបិទថ្ងៃ' },
     delivery: { label: 'អ្នកដឹកជញ្ជូន', home: 'ops/delivery/delivery.html', dest: 'ផ្ទាំងដឹកជញ្ជូន', portal: 'deliveryPortal', order: 8, prefix: 'DEL', icon: 'fa-motorcycle', desc: 'ដឹកការកម្មង់ជូនភ្ញៀវ កត់ត្រាដឹកដល់ និងតាមដានប្រាក់ COD' },
     waiter: { label: 'អ្នករត់តុ', home: 'cashier/tables/tables.html', dest: 'ផ្ទាំងតុអាហារ', portal: 'posPortal', order: 9, prefix: 'WTR', icon: 'fa-utensils', desc: 'បើកតុ កត់ម្ហូប និងបញ្ជូនទៅផ្ទះបាយ' },
-    storekeeper: { label: 'អ្នកថែឃ្លាំង', home: 'manager/stock/stock.html', dest: 'ផ្ទាំងស្តុកទំនិញ', portal: 'stockPortal', order: 10, prefix: 'STK', icon: 'fa-boxes-stacked', desc: 'ទទួលទំនិញ រាប់ស្តុក និងផ្ទេរស្តុករវាងសាខា' }
+    storekeeper: { label: 'អ្នកថែស្តុក', home: 'manager/stock/stock.html', dest: 'ផ្ទាំងស្តុកទំនិញ', portal: 'stockPortal', order: 10, prefix: 'STK', icon: 'fa-boxes-stacked', desc: 'ទទួលទំនិញ រាប់ស្តុក និងផ្ទេរស្តុករវាងទីតាំង' }
 };
 // តួនាទីមិនស្គាល់ = គ្មានសិទ្ធិអ្វីទាំងអស់ (បិទជានិច្ច · មិនធ្លាក់ទៅជាអ្នកគិតលុយទៀតទេ)
 const NO_ROLE = { label: 'គ្មានតួនាទី', home: 'index.html', dest: 'ទំព័រចូលប្រើ', portal: '', order: 99, prefix: 'USR', icon: 'fa-user-slash', desc: '' };
@@ -636,20 +628,16 @@ function roleSeed() {
     const P = s => s.split(' ');
     const R = (id, name, base, scope, perms, limits, extra) => Object.assign({ id, name, base, scope, perms, limits, home: ROLE_REGISTRY[base].home, multiApp: true }, extra || {});
     return [
-        R('owner', 'ម្ចាស់អាជីវកម្ម', 'admin', 'all', ALL_PERMS.slice(), { discount: null, refund: null, adjust: null }, { system: true }),
-        R('area_manager', 'អ្នកគ្រប់គ្រងតំបន់', 'manager', 'some', ALL_PERMS.filter(p => !['role.manage', 'settings.manage', 'telegram.manage', 'payroll.view', 'stock.request.approve'].includes(p)), { discount: 40, refund: 500, adjust: 300 }),
+        R('owner', 'ម្ចាស់ក្រុមហ៊ុន', 'admin', 'all', ALL_PERMS.slice(), { discount: null, refund: null, adjust: null }, { system: true }),
         R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste online.view online.accept delivery.assign cod.settle invoice.create invoice.confirm payment.receive stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),
         // ឃ្លាំងកណ្តាល៖ អនុម័តសំណើស្តុក បញ្ជាទិញសម្រាប់ឃ្លាំង បញ្ជាក់ភាពខុសគ្នាពេលផ្ទេរ · បុគ្គលិកឃ្លាំង៖ ទទួល រៀបចំ វេចខ្ចប់ រាប់
         R('warehouse_manager', 'អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល', 'manager', 'own', P('stock.view stock.receive stock.adjust stock.count stock.transfer stock.request.approve po.create cost.view dashboard.branch roster.manage branch.settings'), { discount: 0, refund: 0, adjust: 200 }),
         R('warehouse_staff', 'បុគ្គលិកឃ្លាំងកណ្តាល', 'storekeeper', 'own', P('stock.view stock.receive stock.count stock.transfer'), { discount: 0, refund: 0, adjust: 20 }, { multiApp: false }),
         R('cashier', 'អ្នកគិតលុយ', 'cashier', 'own', P('sale.sell sale.discount sale.request table.serve kitchen.view online.view online.accept payment.receive'), { discount: 5, refund: 0, adjust: 0 }),
-        R('waiter', 'អ្នករត់តុ', 'waiter', 'own', P('table.serve kitchen.view'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
-        R('kitchen', 'ផ្ទះបាយ · ចុងភៅ', 'kitchen', 'own', P('kitchen.view kitchen.waste stock.view stock.count'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
-        R('storekeeper', 'អ្នកថែឃ្លាំង', 'storekeeper', 'own', P('stock.view stock.receive stock.count stock.transfer'), { discount: 0, refund: 0, adjust: 20 }, { multiApp: false }),
-        R('purchaser', 'អ្នកបញ្ជាទិញ', 'purchaser', 'all', P('stock.view po.create'), { discount: 0, refund: 0, adjust: 0 }),
-        R('sales', 'អ្នកលក់', 'sales', 'some', P('online.view online.accept delivery.assign invoice.create payment.receive stock.view report.sales'), { discount: 10, refund: 0, adjust: 0 }),
-        R('rider', 'អ្នកដឹកជញ្ជូន', 'delivery', 'own', P('delivery.deliver online.view'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
-        R('finance', 'ហិរញ្ញវត្ថុ', 'finance', 'all', P('invoice.confirm payment.receive payment.void bill.pay cod.settle cost.view report.sales audit.view cash.manage online.view'), { discount: 0, refund: 1000, adjust: 0 })
+        R('kitchen', 'ចុងភៅ', 'kitchen', 'own', P('kitchen.view kitchen.waste stock.view stock.count'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
+        R('sales', 'អ្នកលក់', 'sales', 'some', P('online.view online.accept delivery.assign invoice.create payment.receive stock.view report.sales'), { discount: 10, refund: 0, adjust: 0 })
+        // v3៖ តួនាទីគំរូដែលមិនទាន់ប្រើ (អ្នកគ្រប់គ្រងតំបន់ អ្នករត់តុ អ្នកឆុងភេសជ្ជៈ អ្នកថែស្តុក អ្នកបញ្ជាទិញ អ្នកដឹកជញ្ជូន ហិរញ្ញវត្ថុ) ត្រូវបានដកចេញ
+        // ម្ចាស់ក្រុមហ៊ុនបង្កើតវិញនៅ «តួនាទី និងសិទ្ធិ» ពេលត្រូវការ (ប្រភេទមូលដ្ឋាននៅ ROLE_REGISTRY នៅតែមាន)
     ];
 }
 
@@ -660,7 +648,7 @@ const SCHEMA_MIGRATIONS = [];
 function lsGet(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* មិនអាចរក្សាទុក */ } }
 function schemaShops() {
-    const ids = new Set(['SHOP-01', 'SHOP-02']);
+    const ids = new Set(['SHOP-01']);
     try { Object.keys(localStorage).forEach(k => { const m = k.match(/@(SHOP-[^#]+)/); if (m) ids.add(m[1]); }); } catch (e) { /* */ }
     return [...ids];
 }
@@ -763,6 +751,25 @@ SCHEMA_MIGRATIONS[3] = function migrateV3() {
         if (biz) lsSet(k(BUSINESSES_KEY), biz.filter(z => z.id !== 'BIZ-ONLINE'));
     });
 };
+/* v4៖ ដកតួនាទីគំរូដែលមិនប្រើចេញពីទិន្នន័យដែលបានរក្សាទុក · រក្សាទុកតួនាទីដែលបុគ្គលិកនៅប្រើ (ម្ចាស់បានចាត់) */
+const REMOVED_ROLE_IDS = ['area_manager', 'waiter', 'barista', 'storekeeper', 'purchaser', 'rider', 'finance'];
+SCHEMA_MIGRATIONS[4] = function migrateV4() {
+    const st = lsGet('pos_staff', { added: [], changes: {} });
+    const used = new Set((st.added || []).map(p => p.roleId).concat(Object.values(st.changes || {}).map(c => c.roleId)));
+    schemaShops().forEach(shop => {
+        const key = storeKey(ROLES_KEY, 'BR-01', shop);
+        const roles = lsGet(key, null);
+        if (roles) lsSet(key, roles.filter(r => !REMOVED_ROLE_IDS.includes(r.id) || used.has(r.id)));
+    });
+};
+/* v5៖ ក្រុមហ៊ុនគំរូទីពីរ (SHOP-02 «សុគន្ធា») ត្រូវបានដកចេញ · ភោជនីយដ្ឋានជារបស់ DIGITECHKH
+   លុបទិន្នន័យរបស់វាពី localStorage · ឧបករណ៍ ឬវគ្គចូលប្រើដែលជាប់នឹង SHOP-02 ត្រូវចេញ */
+SCHEMA_MIGRATIONS[5] = function migrateV5() {
+    try { Object.keys(localStorage).filter(k => /@SHOP-02/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* */ }
+    ['pos_session', 'pos_device'].forEach(k => { const v = lsGet(k, null); if (v && v.shopId === 'SHOP-02') localStorage.removeItem(k); });
+    const st = lsGet('pos_staff', null);
+    if (st && st.added) { st.added = st.added.filter(p => p.shopId !== 'SHOP-02'); lsSet('pos_staff', st); }
+};
 function runSchemaMigrations() {
     const from = Number(lsGet(SCHEMA_KEY, 0)) || 0;
     for (let v = from + 1; v < SCHEMA_MIGRATIONS.length; v++) {
@@ -771,7 +778,7 @@ function runSchemaMigrations() {
     if (from < SCHEMA_MIGRATIONS.length - 1) lsSet(SCHEMA_KEY, SCHEMA_MIGRATIONS.length - 1);
 }
 
-/* តួនាទីរបស់ហាងមួយ (ម្ចាស់ហាងកែ ឬបង្កើតថ្មីនៅ «តួនាទី និងសិទ្ធិ») */
+/* តួនាទីរបស់ហាងមួយ (ម្ចាស់ក្រុមហ៊ុនកែ ឬបង្កើតថ្មីនៅ «តួនាទី និងសិទ្ធិ») */
 function rolesOf(shopId) {
     const shop = shopId || ACTIVE_SHOP_ID;
     const list = shop === ACTIVE_SHOP_ID ? posRead(ROLES_KEY, null) : posReadAt(ROLES_KEY, null, 'BR-01', shop);
@@ -899,7 +906,7 @@ const PAGE_PERMS = {
     'ops/delivery/': ['delivery.deliver', 'delivery.assign', 'cod.settle'],
     'ops/catalog/': ['product.manage', 'price.override']
 };
-// ផ្ទាំងដើមបម្រុង ពេលផ្ទាំងដើមនៃតួនាទីមិនមានសិទ្ធិ (តួនាទីថ្មីដែលម្ចាស់ហាងបង្កើត)
+// ផ្ទាំងដើមបម្រុង ពេលផ្ទាំងដើមនៃតួនាទីមិនមានសិទ្ធិ (តួនាទីថ្មីដែលម្ចាស់ក្រុមហ៊ុនបង្កើត)
 const HOME_FALLBACKS = ['admin/dashboard/dashboard.html', 'manager/dashboard/dashboard.html', 'cashier/terminal/pos-terminal.html', 'cashier/tables/tables.html',
     'cashier/display/kitchen.html', 'manager/stock/stock.html', 'manager/purchase/purchase-orders.html', 'manager/invoices/invoices.html', 'admin/bills/bills.html',
     'ops/online/online-orders.html', 'ops/delivery/delivery.html', 'manager/reports/sales-report.html'];
@@ -918,13 +925,13 @@ function pagePerms(path) {
     return dir ? PAGE_PERMS[dir] : [];
 }
 /* ===== មុខងារសាខា (ដំណាក់កាលទី 3) =====
-   ប្រភេទអាជីវកម្មនីមួយៗមានមុខងារលំនាំដើម · ម្ចាស់អាជីវកម្មបិទ/បើកតាមសាខានៅ «ប្រភេទអាជីវកម្ម និងទីតាំង»
+   ប្រភេទអាជីវកម្មនីមួយៗមានមុខងារលំនាំដើម · ម្ចាស់ក្រុមហ៊ុនបិទ/បើកតាមសាខានៅ «ប្រភេទអាជីវកម្ម និងទីតាំង»
    ធាតុម៉ឺនុយ ក្រឡាកម្មវិធី កាតផ្ទាំងគ្រប់គ្រង និងទំព័រ បង្ហាញតែពេល មុខងារសាខាបើក និង can(perm)
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យមុខងារសាខាលើរាល់ API (ឧ. សាខាគ្មានបញ្ជរ មិនអាចបើកវេនបាន) */
 const FEATURE_TAGS = {
     till: 'បញ្ជរគិតលុយ (វេន ថតប្រាក់ ការអនុម័ត ករណីមិនប្រក្រតី)',
     tables: 'តុ និងបញ្ជូនម្ហូបច្រើនដង',
-    kitchen: 'អេក្រង់ផ្ទះបាយ និងបារភេសជ្ជៈ',
+    kitchen: 'អេក្រង់ផ្ទះបាយ និងអេក្រង់បារភេសជ្ជៈ',
     recipe: 'រូបមន្ត · បិទស្តុកប្រចាំថ្ងៃ និងម្ហូបខូច',
     markdown: 'បញ្ចុះតម្លៃទំនិញជិតផុតកំណត់',
     invoices: 'វិក្កយបត្រលក់ដុំ និងបំណុលអតិថិជន',
@@ -934,7 +941,7 @@ const FEATURE_TAGS = {
     online: 'ការកម្មង់តាម Telegram Mini App',
     delivery: 'ដឹកជញ្ជូន និងប្រមូលប្រាក់ពេលដឹកដល់ (COD)'
 };
-/* មុខងារ «ពេលក្រោយ»៖ ហាងអនឡាញ អ្នកដឹក និង COD បិទគ្រប់សាខា (កូដនៅដដែល · ម្ចាស់ហាងមិនទាន់បើកបាន) */
+/* មុខងារ «ពេលក្រោយ»៖ ហាងអនឡាញ អ្នកដឹក និង COD បិទគ្រប់សាខា (កូដនៅដដែល · ម្ចាស់ក្រុមហ៊ុនមិនទាន់បើកបាន) */
 const LATER_FEATURES = ['online', 'delivery'];
 const FEATURE_PRESETS = {
     mart: { till: true, tables: false, kitchen: false, recipe: false, markdown: true, invoices: true, cycleCount: true, stockRequest: true, warehouse: false, online: false, delivery: false },
@@ -951,7 +958,7 @@ function branchTypeOf(branchId) {
 function featurePreset(branchId) {
     return Object.assign({}, FEATURE_PRESETS[branchTypeOf(branchId)]);
 }
-/* មុខងារសាខា៖ លំនាំដើមតាមប្រភេទ + ការកំណត់របស់ម្ចាស់ហាង · «restaurant» (ឈ្មោះចាស់) = recipe */
+/* មុខងារសាខា៖ លំនាំដើមតាមប្រភេទ + ការកំណត់របស់ម្ចាស់ក្រុមហ៊ុន · «restaurant» (ឈ្មោះចាស់) = recipe */
 function branchFeatures(branchId) {
     const id = branchId || ACTIVE_BRANCH_ID;
     const stored = (posRead(BRANCH_CFG_KEY, {}) || {})[id] || {};
@@ -976,6 +983,8 @@ const PAGE_FEATURES = {
     'manager/shifts/': 'till', 'manager/cash/': 'till', 'manager/exceptions/': 'till',
     // កាលវិភាគវេនបញ្ជរ និងរបាយការណ៍ចំណូលពីការលក់ · មិនមាននៅឃ្លាំងកណ្តាល (គ្មានបញ្ជរ)
     'manager/roster/': 'till', 'admin/reports/profit-report.html': 'till', 'admin/discounts/': 'markdown',
+    // សំណើលុប/ប្រគល់ពីអ្នកគិតលុយ និងរបាយការណ៍លក់តាមបញ្ជរ · ម៉ាស៊ីនមេពិតក៏ត្រូវបដិសេធនៅសាខាគ្មានបញ្ជរដែរ
+    'manager/approvals/': 'till', 'manager/reports/sales-report.html': 'till',
     'cashier/tables/': 'tables', 'cashier/table/': 'tables',
     'ops/kitchen/': 'kitchen', 'cashier/display/kitchen.html': 'kitchen',
     'manager/daily-close/': 'recipe', 'manager/waste/': 'recipe', 'admin/reports/daily-variance.html': 'recipe',
@@ -1053,7 +1062,7 @@ runSchemaMigrations();
 
 const ALL_STAFF = loadAllPeople();
 const SHOP_STAFF = loadStaff();
-/* បុគ្គលិកនៃសាខាដែលកំពុងប្រើ (p.branchId · គំរូ BR-01) · ម្ចាស់ហាងជាកម្មសិទ្ធិគ្រប់សាខា */
+/* បុគ្គលិកនៃសាខាដែលកំពុងប្រើ (p.branchId · គំរូ BR-01) · ម្ចាស់ក្រុមហ៊ុនជាកម្មសិទ្ធិគ្រប់សាខា */
 const BRANCH_STAFF = SHOP_STAFF.filter(p => p.role === 'admin' || branchesOf(p).includes(ACTIVE_BRANCH_ID));
 const CASHIERS = BRANCH_STAFF.filter(p => p.active && p.role === 'cashier');
 const MANAGERS = BRANCH_STAFF.filter(p => p.active && p.role === 'manager');
@@ -1134,7 +1143,7 @@ function effectivePassword(id) {
     return custom[id] || (p ? p.password || '' : '');
 }
 
-/* ឈ្មោះអ្នកប្រើ៖ កំណត់ដោយម្ចាស់ហាង (p.username) · គំរូនេះយកផ្នែកមុខ @ នៃអ៊ីមែល (makara@… → makara)
+/* ឈ្មោះអ្នកប្រើ៖ កំណត់ដោយម្ចាស់ក្រុមហ៊ុន (p.username) · គំរូនេះយកផ្នែកមុខ @ នៃអ៊ីមែល (makara@… → makara)
    ប្រព័ន្ធពិត៖ ឈ្មោះអ្នកប្រើមិនជាន់គ្នាទូទាំងប្រព័ន្ធ (ពិនិត្យនៅម៉ាស៊ីនមេពេលបង្កើតគណនី) */
 function usernameOf(p) {
     if (!p) return '';
@@ -1165,8 +1174,8 @@ function verifyLogin(identifier, password, dev) {
 }
 
 /* ការចូលប្រើទូទៅនៃប្រព័ន្ធ BMS (ពាក្យសម្ងាត់ និង PIN)៖
-   · របៀបទូទៅ BMS (dev = null)៖ គ្រប់តួនាទី (ម្ចាស់អាជីវកម្ម អ្នកគ្រប់គ្រង អ្នកគិតលុយ ផ្ទះបាយ អ្នកដឹក…) ចូលប្រើបានធម្មតា រួចបញ្ជូនទៅផ្ទាំងតាមតួនាទី
-   · របៀបបញ្ជរដែលបានចុះឈ្មោះ (dev != null · សម្រាប់ម៉ាស៊ីន POS)៖ ចូលបានតែបុគ្គលិកនៃហាង និងសាខានោះ ឬម្ចាស់អាជីវកម្ម
+   · របៀបទូទៅ BMS (dev = null)៖ គ្រប់តួនាទី (ម្ចាស់ក្រុមហ៊ុន អ្នកគ្រប់គ្រង អ្នកគិតលុយ ផ្ទះបាយ អ្នកដឹក…) ចូលប្រើបានធម្មតា រួចបញ្ជូនទៅផ្ទាំងតាមតួនាទី
+   · របៀបបញ្ជរដែលបានចុះឈ្មោះ (dev != null · សម្រាប់ម៉ាស៊ីន POS)៖ ចូលបានតែបុគ្គលិកនៃហាង និងសាខានោះ ឬម្ចាស់ក្រុមហ៊ុន
    លទ្ធផល៖ '' = អនុញ្ញាត · shop · branch */
 function loginBlockReason(p, dev) {
     if (!p) return 'shop';
@@ -1215,8 +1224,8 @@ const POS_SETTINGS_DEFAULTS = {
     holdLimit: 5,
     /* គណនីធនាគារដែលហាងទទួលប្រាក់តាមកូដស្កេន KHQR (លំដាប់ = លំដាប់នៅបញ្ជរ) · account = លេខសម្គាល់បាគង */
     payBanks: [
-        { id: 'aba', account: 'digitechkh@abaa', on: true },
-        { id: 'acleda', account: 'digitechkh@aclb', on: true },
+        { id: 'aba', account: 'spgroup@abaa', on: true },
+        { id: 'acleda', account: 'spgroup@aclb', on: true },
         { id: 'wing', account: '', on: false },
         { id: 'canadia', account: '', on: false },
         { id: 'prince', account: '', on: false },
@@ -1229,7 +1238,7 @@ const POS_SETTINGS_DEFAULTS = {
         { icon: 'fa-qrcode', text: 'ទូទាត់ងាយស្រួលដោយស្កេនបាគង', on: true },
         { icon: 'fa-receipt', text: 'សូមទទួលវិក្កយបត្រគ្រប់ពេលទិញទំនិញ', on: true }
     ],
-    /* អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញបានដល់ % នេះ · លើសនេះ ឬទាបជាងថ្លៃដើម ម្ចាស់ហាងអនុម័ត */
+    /* អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញបានដល់ % នេះ · លើសនេះ ឬទាបជាងថ្លៃដើម ម្ចាស់ក្រុមហ៊ុនអនុម័ត */
     managerDiscountLimit: 30,
     /* វេនព្រឹក រសៀល យប់ — ហាងបើក 24 ម៉ោង · ចំនួនវេន = ម៉ោងបើកហាង ÷ ប្រមាណ 8 ម៉ោង (ស្រាវជ្រាវ §11) */
     shiftTemplates: [
@@ -1250,7 +1259,7 @@ const POS_SETTINGS_DEFAULTS = {
     /* ស្តុក៖ លក់បានទោះប្រព័ន្ធបង្ហាញថាអស់ (កត់ត្រាជាករណីមិនប្រក្រតី) · ការកែតម្រូវលើសដែនកំណត់
        ណាមួយ (ចំនួនឯកតា ឬតម្លៃលក់រាយ) ត្រូវបានកត់ត្រា · ការរាប់ស្តុកប្រចាំសប្តាហ៍ ឬប្រចាំខែ */
     allowNegativeStock: true,
-    /* ការបែងចែកភារកិច្ច៖ អ្នកបង្កើតការបញ្ជាទិញ មិនអាចទទួលទំនិញនៃការបញ្ជាទិញនោះបាន (ម្ចាស់ហាងលើកលែង) */
+    /* ការបែងចែកភារកិច្ច៖ អ្នកបង្កើតការបញ្ជាទិញ មិនអាចទទួលទំនិញនៃការបញ្ជាទិញនោះបាន (ម្ចាស់ក្រុមហ៊ុនលើកលែង) */
     poSegregation: true,
     adjustLimitQty: 10,
     adjustLimitUSD: 50,
@@ -1281,32 +1290,12 @@ const POS_SETTINGS_DEFAULTS = {
     }
 };
 
-/* ការកំណត់គំរូរបស់ហាងផ្សេង (ជំនួសតម្លៃលំនាំដើមខាងលើ) · ហាងកាហ្វេបើក 06:00–21:00 ពីរវេន */
+/* ការកំណត់គំរូរបស់ហាងផ្សេង (ជំនួសតម្លៃលំនាំដើមខាងលើ) · v3៖ មានតែ DIGITECHKH ដូច្នេះទទេ */
 const SHOP_SETTINGS_SEED = {
-    'SHOP-02': {
-        fxRate: 4100,
-        payBanks: [{ id: 'aba', account: 'sokuntheacoffee@aba', on: true }, { id: 'acleda', account: 'sokuntheacoffee@aclb', on: true }],
-        shiftTemplates: [
-            { code: 'A', name: 'វេនព្រឹក', start: '06:00', end: '14:00' },
-            { code: 'B', name: 'វេនល្ងាច', start: '14:00', end: '21:00' }
-        ],
-        staffDefaults: {
-            'CAS-13': { template: 'A', dayOff: 1 },
-            'CAS-14': { template: 'A', dayOff: 4 },
-            'CAS-15': { template: 'B', dayOff: 2 },
-            'MGR-06': { template: '', dayOff: 0 }
-        },
-        quickKeys: ['1401', '1402', '1403', '1001', '1004', '1101'],
-        cfdMessages: [
-            { icon: 'fa-mug-hot', text: 'សូមស្វាគមន៍មកកាន់ ភោជនីយដ្ឋាន និងកាហ្វេ សុគន្ធា', on: true },
-            { icon: 'fa-qrcode', text: 'ទូទាត់ងាយស្រួលដោយស្កេនបាគង', on: true },
-            { icon: 'fa-tag', text: 'ទិញ 10 កែវ ថែម 1 កែវ', on: true }
-        ]
-    }
 };
 
 const SETTING_LABELS = {
-    fxRate: 'អត្រាប្ដូរប្រាក់ថ្ងៃនេះ',
+    fxRate: 'អត្រាប្តូរប្រាក់ថ្ងៃនេះ',
     nbcRate: 'អត្រាផ្លូវការធនាគារជាតិ',
     varianceTolerance: 'ល្បឹមភាពខុសគ្នាសាច់ប្រាក់',
     drawerLimitUSD: 'ពិដានសាច់ប្រាក់ដុល្លារក្នុងថត',
@@ -1336,7 +1325,7 @@ function clone(v) {
 function posSettings() {
     const stored = posRead(POS_KEYS.settings, null);
     const defaults = clone(POS_SETTINGS_DEFAULTS);
-    // ហាងថ្មី៖ គ្មានគណនីធនាគាររបស់ហាងគំរូ · គ្មានវេនប្រចាំរបស់បុគ្គលិកគំរូ (បំពេញនៅការរៀបចំហាង)
+    // ហាងថ្មី៖ គ្មានគណនីធនាគាររបស់ហាងគំរូ · គ្មានវេនប្រចាំរបស់បុគ្គលិកគំរូ (បំពេញនៅការរៀបចំក្រុមហ៊ុន)
     if (!IS_DEMO_SHOP) {
         defaults.payBanks = defaults.payBanks.map(b => Object.assign(b, { account: '', on: false }));
         defaults.staffDefaults = {};
@@ -1585,9 +1574,9 @@ const MART_SEED = [
 
 /* ហាងអនឡាញ៖ អាវយឺត (ប្រភេទរងទំហំ S M L) · គ្រឿងអេឡិចត្រូនិកប្រើមុខទំនិញដដែលនឹងម៉ាត */
 const ONLINE_SEED = [
-    { sku: '8900101', barcode: '8900101', name: 'អាវយឺត DIGITECHKH ទំហំ S', category: 'fashion', price: 6.50, unit: 'អាវ', opening: 30, icon: 'fa-shirt', tone: 'slate', group: 'TSHIRT', groupName: 'អាវយឺត DIGITECHKH', variant: 'S', cost: 3.20 },
-    { sku: '8900102', barcode: '8900102', name: 'អាវយឺត DIGITECHKH ទំហំ M', category: 'fashion', price: 6.50, unit: 'អាវ', opening: 40, icon: 'fa-shirt', tone: 'slate', group: 'TSHIRT', groupName: 'អាវយឺត DIGITECHKH', variant: 'M', cost: 3.20 },
-    { sku: '8900103', barcode: '8900103', name: 'អាវយឺត DIGITECHKH ទំហំ L', category: 'fashion', price: 7.00, unit: 'អាវ', opening: 30, icon: 'fa-shirt', tone: 'slate', group: 'TSHIRT', groupName: 'អាវយឺត DIGITECHKH', variant: 'L', cost: 3.40 }
+    { sku: '8900101', barcode: '8900101', name: 'អាវយឺត SP Group ទំហំ S', category: 'fashion', price: 6.50, unit: 'អាវ', opening: 30, icon: 'fa-shirt', tone: 'slate', group: 'TSHIRT', groupName: 'អាវយឺត SP Group', variant: 'S', cost: 3.20 },
+    { sku: '8900102', barcode: '8900102', name: 'អាវយឺត SP Group ទំហំ M', category: 'fashion', price: 6.50, unit: 'អាវ', opening: 40, icon: 'fa-shirt', tone: 'slate', group: 'TSHIRT', groupName: 'អាវយឺត SP Group', variant: 'M', cost: 3.20 },
+    { sku: '8900103', barcode: '8900103', name: 'អាវយឺត SP Group ទំហំ L', category: 'fashion', price: 7.00, unit: 'អាវ', opening: 30, icon: 'fa-shirt', tone: 'slate', group: 'TSHIRT', groupName: 'អាវយឺត SP Group', variant: 'L', cost: 3.40 }
 ];
 const ONLINE_ELECTRONICS = ['8890002', '8890004', '8890005', '8890007', '8890009'];
 /* ថ្លៃដឹកជញ្ជូន = ទំនិញប្រភេទសេវា (មិនតាមដានស្តុក · មិនបង្ហាញលើក្រឡាលក់) */
@@ -1616,95 +1605,92 @@ const PRODUCTS_SEED_SKUS = MART_SEED.map(p => ({ sku: p.sku, cat: p.category }))
 const CATALOG_KEY = 'pos_catalog';
 const PRODUCTS_KEY = 'pos_products';
 
-/* ភោជនីយដ្ឋាន និងកាហ្វេ៖ ហាង SHOP-02 «សុគន្ធា» ហើយក៏ជាគំរូនៃអាជីវកម្មភោជនីយដ្ឋានរបស់ DIGITECHKH (BR-04)
+/* ភោជនីយដ្ឋាន និងកាហ្វេ៖ កាតាឡុកអាជីវកម្មភោជនីយដ្ឋានរបស់ DIGITECHKH (BR-04)
    ក្នុង DIGITECHKH ទឹកសុទ្ធ 1301 = មុខទំនិញក្រុមហ៊ុន 8850001 (មិនបង្កើតពីរដង) */
-const SHOP_CATALOG_SEED = {
-    'SHOP-02': {
-        categories: [
-            { id: 'food', label: 'ម្ហូប', icon: 'fa-bowl-food' },
-            { id: 'coffee', label: 'កាហ្វេ', icon: 'fa-mug-hot' },
-            { id: 'tea', label: 'តែ និងភេសជ្ជៈ', icon: 'fa-leaf' },
-            { id: 'bakery', label: 'នំ', icon: 'fa-bread-slice' },
-            { id: 'bottle', label: 'ភេសជ្ជៈដប', icon: 'fa-bottle-water' }
-        ],
-        products: [
-            ['1001', 'កាហ្វេទឹកដោះគោទឹកកក', 'coffee', 1.75, 'កែវ', 300, 10, 'កាហ្វេដោះគោ', 0.55],
-            ['1002', 'កាហ្វេខ្មៅទឹកកក', 'coffee', 1.25, 'កែវ', 200, 6, 'កាហ្វេខ្មៅ', 0.35],
-            ['1003', 'អាមេរិកាណូ', 'coffee', 1.75, 'កែវ', 150, 4, 'អាមេរិកាណូ', 0.45],
-            ['1004', 'ឡាតេទឹកកក', 'coffee', 2.25, 'កែវ', 220, 7, 'ឡាតេ', 0.75],
-            ['1005', 'កាពូឈីណូក្តៅ', 'coffee', 2.25, 'កែវ', 100, 3, 'កាពូឈីណូ', 0.70],
-            ['1006', 'ម៉ូកាទឹកកក', 'coffee', 2.50, 'កែវ', 100, 3, 'ម៉ូកា', 0.85],
-            ['1007', 'ការ៉ាមែលម៉ាគីយ៉ាតូ', 'coffee', 2.75, 'កែវ', 80, 2, 'ការ៉ាមែល', 0.95],
-            ['1101', 'តែបៃតងទឹកដោះគោទឹកកក', 'tea', 2.00, 'កែវ', 160, 5, 'តែបៃតង', 0.65],
-            ['1102', 'តែក្រូចឆ្មាទឹកកក', 'tea', 1.50, 'កែវ', 100, 3, 'តែក្រូចឆ្មា', 0.40],
-            ['1103', 'សូកូឡាទឹកកក', 'tea', 2.25, 'កែវ', 100, 3, 'សូកូឡា', 0.75],
-            ['1104', 'តែទឹកដោះគោគុជ', 'tea', 2.25, 'កែវ', 130, 4, 'តែគុជ', 0.70],
-            ['1105', 'ទឹកក្រូចច្របាច់', 'tea', 2.00, 'កែវ', 60, 2, 'ទឹកក្រូច', 0.80],
-            ['1201', 'នំក្រូសង់', 'bakery', 1.50, 'ដុំ', 30, 4, 'ក្រូសង់', 0.70],
-            ['1202', 'នំបុ័ងសាច់ក្រក', 'bakery', 1.75, 'ដុំ', 20, 2.5, 'នំបុ័ង', 0.85],
-            ['1203', 'នំខេកសូកូឡា', 'bakery', 2.50, 'ចំណិត', 16, 1.5, 'នំខេក', 1.10],
-            ['1204', 'នំម៉ាហ្វីនប្លូបឺរី', 'bakery', 1.25, 'ដុំ', 18, 2, 'ម៉ាហ្វីន', 0.55],
-            ['1205', 'នំខូឃីសូកូឡា', 'bakery', 0.75, 'ដុំ', 40, 2, 'ខូឃី', 0.30],
-            ['1301', 'ទឹកសុទ្ធ 500 មីលីលីត្រ', 'bottle', 0.50, 'ដប', 96, 3, 'ទឹកសុទ្ធ', 0.25],
-            ['1302', 'ទឹកដូងស្រស់', 'bottle', 1.25, 'ផ្លែ', 24, 1, 'ទឹកដូង', 0.70],
-            // ម្ហូប (ភោជនីយដ្ឋាន · កាត់គ្រឿងផ្សំតាមរូបមន្ត)
-            ['1401', 'បាយឆាសាច់មាន់', 'food', 3.50, 'ចាន', 0, 6, 'បាយឆា', 0],
-            ['1402', 'ឡុកឡាក់សាច់គោ', 'food', 5.50, 'ចាន', 0, 4, 'ឡុកឡាក់', 0],
-            ['1403', 'គុយទាវសាច់ជ្រូក', 'food', 3.00, 'ចាន', 0, 5, 'គុយទាវ', 0],
-            ['1404', 'មីឆាគ្រឿងសមុទ្រ', 'food', 4.00, 'ចាន', 0, 3, 'មីឆា', 0],
-            ['1405', 'បាយសាច់ជ្រូកពងទា', 'food', 2.75, 'ចាន', 0, 5, 'បាយជ្រូក', 0],
-            ['1406', 'សម្លម្ជូរគ្រឿងសាច់គោ', 'food', 6.00, 'ឆ្នាំង', 0, 1.5, 'សម្លម្ជូរ', 0]
-        ],
-        // គ្រឿងផ្សំ [sku, ឈ្មោះ, ឯកតា, ស្តុកបើក, អប្បបរមា, កេស, ចំនួនក្នុងកេស, ថ្លៃដើម/ឯកតា, ឈ្មោះខ្លី]
-        ingredients: [
-            ['2001', 'គ្រាប់កាហ្វេកិន', 'ក្រាម', 13000, 4000, 'បាវ', 1000, 0.012, 'កាហ្វេ'],
-            ['2002', 'ទឹកដោះគោស្រស់', 'មីលីលីត្រ', 90000, 30000, 'ប្រអប់', 1000, 0.0018, 'ដោះគោ'],
-            ['2003', 'ទឹកដោះគោខាប់', 'ក្រាម', 8580, 2730, 'កំប៉ុង', 390, 0.004, 'ដោះខាប់'],
-            ['2004', 'កែវប្លាស្ទិក', 'កែវ', 1100, 350, 'បាច់', 50, 0.05, 'កែវ'],
-            ['2005', 'កែវក្រដាសក្តៅ', 'កែវ', 100, 40, 'បាច់', 50, 0.07, 'កែវក្តៅ'],
-            ['2006', 'ម្សៅតែបៃតង', 'ក្រាម', 1500, 450, 'កញ្ចប់', 500, 0.03, 'តែបៃតង'],
-            ['2007', 'ម្សៅសូកូឡា', 'ក្រាម', 3500, 1200, 'កញ្ចប់', 1000, 0.015, 'សូកូឡា'],
-            ['2008', 'តែក្រហម', 'ក្រាម', 1500, 500, 'កញ្ចប់', 500, 0.01, 'តែ'],
-            ['2009', 'ក្រូចឆ្មា', 'ផ្លែ', 70, 25, '', 0, 0.10, 'ក្រូចឆ្មា'],
-            ['2010', 'គុជ', 'ក្រាម', 4500, 1500, 'កញ្ចប់', 1000, 0.004, 'គុជ'],
-            ['2011', 'ស៊ីរ៉ូការ៉ាមែល', 'មីលីលីត្រ', 750, 250, 'ដប', 750, 0.012, 'ស៊ីរ៉ូ'],
-            ['2012', 'ក្រូចពោធិ៍សាត់', 'ផ្លែ', 140, 50, '', 0, 0.25, 'ក្រូច'],
-            ['2013', 'អង្ករ', 'ក្រាម', 60000, 15000, 'បាវ', 50000, 0.0009, 'អង្ករ'],
-            ['2014', 'សាច់មាន់', 'ក្រាម', 9000, 3000, '', 0, 0.0045, 'មាន់'],
-            ['2015', 'សាច់គោ', 'ក្រាម', 9000, 3000, '', 0, 0.011, 'គោ'],
-            ['2016', 'សាច់ជ្រូក', 'ក្រាម', 9000, 3000, '', 0, 0.006, 'ជ្រូក'],
-            ['2017', 'ពងមាន់', 'គ្រាប់', 240, 60, 'ផ្ទាំង', 30, 0.13, 'ពង'],
-            ['2018', 'គុយទាវ', 'ក្រាម', 7000, 2000, 'កញ្ចប់', 1000, 0.002, 'គុយទាវ'],
-            ['2019', 'មី', 'ក្រាម', 5000, 1500, 'កញ្ចប់', 500, 0.0025, 'មី'],
-            ['2020', 'គ្រឿងសមុទ្រ', 'ក្រាម', 4000, 1200, '', 0, 0.012, 'សមុទ្រ'],
-            ['2021', 'ប្រេងឆា', 'មីលីលីត្រ', 12000, 3000, 'ដប', 1000, 0.002, 'ប្រេង'],
-            ['2022', 'បន្លែចម្រុះ', 'ក្រាម', 12000, 3000, '', 0, 0.0015, 'បន្លែ'],
-            ['2023', 'ប្រអប់ខ្ចប់អាហារ', 'ប្រអប់', 300, 100, 'បាច់', 50, 0.08, 'ប្រអប់']
-        ],
-        // រូបមន្តមួយកែវ sku → [[គ្រឿងផ្សំ, ចំនួន]]
-        recipes: {
-            '1001': [['2001', 18], ['2003', 40], ['2004', 1]],
-            '1002': [['2001', 18], ['2004', 1]],
-            '1003': [['2001', 18], ['2004', 1]],
-            '1004': [['2001', 18], ['2002', 200], ['2004', 1]],
-            '1005': [['2001', 18], ['2002', 150], ['2005', 1]],
-            '1006': [['2001', 18], ['2002', 150], ['2007', 20], ['2004', 1]],
-            '1007': [['2001', 18], ['2002', 180], ['2011', 20], ['2004', 1]],
-            '1101': [['2006', 10], ['2002', 180], ['2004', 1]],
-            '1102': [['2008', 8], ['2009', 1], ['2004', 1]],
-            '1103': [['2007', 30], ['2002', 180], ['2004', 1]],
-            '1104': [['2008', 8], ['2002', 120], ['2010', 50], ['2004', 1]],
-            '1105': [['2012', 3], ['2004', 1]],
-            '1401': [['2013', 200], ['2014', 120], ['2017', 1], ['2021', 15], ['2022', 50]],
-            '1402': [['2015', 180], ['2013', 200], ['2017', 1], ['2021', 10], ['2022', 60]],
-            '1403': [['2018', 150], ['2016', 80], ['2022', 40]],
-            '1404': [['2019', 150], ['2020', 120], ['2021', 20], ['2022', 60]],
-            '1405': [['2013', 200], ['2016', 120], ['2017', 1]],
-            '1406': [['2015', 300], ['2022', 200], ['2021', 10]]
-        }
+const RESTO_SEED = {
+    categories: [
+        { id: 'food', label: 'ម្ហូប', icon: 'fa-bowl-food' },
+        { id: 'coffee', label: 'កាហ្វេ', icon: 'fa-mug-hot' },
+        { id: 'tea', label: 'តែ និងភេសជ្ជៈ', icon: 'fa-leaf' },
+        { id: 'bakery', label: 'នំ', icon: 'fa-bread-slice' },
+        { id: 'bottle', label: 'ភេសជ្ជៈដប', icon: 'fa-bottle-water' }
+    ],
+    products: [
+        ['1001', 'កាហ្វេទឹកដោះគោទឹកកក', 'coffee', 1.75, 'កែវ', 300, 10, 'កាហ្វេដោះគោ', 0.55],
+        ['1002', 'កាហ្វេខ្មៅទឹកកក', 'coffee', 1.25, 'កែវ', 200, 6, 'កាហ្វេខ្មៅ', 0.35],
+        ['1003', 'អាមេរិកាណូ', 'coffee', 1.75, 'កែវ', 150, 4, 'អាមេរិកាណូ', 0.45],
+        ['1004', 'ឡាតេទឹកកក', 'coffee', 2.25, 'កែវ', 220, 7, 'ឡាតេ', 0.75],
+        ['1005', 'កាពូឈីណូក្តៅ', 'coffee', 2.25, 'កែវ', 100, 3, 'កាពូឈីណូ', 0.70],
+        ['1006', 'ម៉ូកាទឹកកក', 'coffee', 2.50, 'កែវ', 100, 3, 'ម៉ូកា', 0.85],
+        ['1007', 'ការ៉ាមែលម៉ាគីយ៉ាតូ', 'coffee', 2.75, 'កែវ', 80, 2, 'ការ៉ាមែល', 0.95],
+        ['1101', 'តែបៃតងទឹកដោះគោទឹកកក', 'tea', 2.00, 'កែវ', 160, 5, 'តែបៃតង', 0.65],
+        ['1102', 'តែក្រូចឆ្មាទឹកកក', 'tea', 1.50, 'កែវ', 100, 3, 'តែក្រូចឆ្មា', 0.40],
+        ['1103', 'សូកូឡាទឹកកក', 'tea', 2.25, 'កែវ', 100, 3, 'សូកូឡា', 0.75],
+        ['1104', 'តែទឹកដោះគោគុជ', 'tea', 2.25, 'កែវ', 130, 4, 'តែគុជ', 0.70],
+        ['1105', 'ទឹកក្រូចច្របាច់', 'tea', 2.00, 'កែវ', 60, 2, 'ទឹកក្រូច', 0.80],
+        ['1201', 'នំក្រូសង់', 'bakery', 1.50, 'ដុំ', 30, 4, 'ក្រូសង់', 0.70],
+        ['1202', 'នំបុ័ងសាច់ក្រក', 'bakery', 1.75, 'ដុំ', 20, 2.5, 'នំបុ័ង', 0.85],
+        ['1203', 'នំខេកសូកូឡា', 'bakery', 2.50, 'ចំណិត', 16, 1.5, 'នំខេក', 1.10],
+        ['1204', 'នំម៉ាហ្វីនប្លូបឺរី', 'bakery', 1.25, 'ដុំ', 18, 2, 'ម៉ាហ្វីន', 0.55],
+        ['1205', 'នំខូឃីសូកូឡា', 'bakery', 0.75, 'ដុំ', 40, 2, 'ខូឃី', 0.30],
+        ['1301', 'ទឹកសុទ្ធ 500 មីលីលីត្រ', 'bottle', 0.50, 'ដប', 96, 3, 'ទឹកសុទ្ធ', 0.25],
+        ['1302', 'ទឹកដូងស្រស់', 'bottle', 1.25, 'ផ្លែ', 24, 1, 'ទឹកដូង', 0.70],
+        // ម្ហូប (ភោជនីយដ្ឋាន · កាត់គ្រឿងផ្សំតាមរូបមន្ត)
+        ['1401', 'បាយឆាសាច់មាន់', 'food', 3.50, 'ចាន', 0, 6, 'បាយឆា', 0],
+        ['1402', 'ឡុកឡាក់សាច់គោ', 'food', 5.50, 'ចាន', 0, 4, 'ឡុកឡាក់', 0],
+        ['1403', 'គុយទាវសាច់ជ្រូក', 'food', 3.00, 'ចាន', 0, 5, 'គុយទាវ', 0],
+        ['1404', 'មីឆាគ្រឿងសមុទ្រ', 'food', 4.00, 'ចាន', 0, 3, 'មីឆា', 0],
+        ['1405', 'បាយសាច់ជ្រូកពងទា', 'food', 2.75, 'ចាន', 0, 5, 'បាយជ្រូក', 0],
+        ['1406', 'សម្លម្ជូរគ្រឿងសាច់គោ', 'food', 6.00, 'ឆ្នាំង', 0, 1.5, 'សម្លម្ជូរ', 0]
+    ],
+    // គ្រឿងផ្សំ [sku, ឈ្មោះ, ឯកតា, ស្តុកបើក, អប្បបរមា, កេស, ចំនួនក្នុងកេស, ថ្លៃដើម/ឯកតា, ឈ្មោះខ្លី]
+    ingredients: [
+        ['2001', 'គ្រាប់កាហ្វេកិន', 'ក្រាម', 13000, 4000, 'បាវ', 1000, 0.012, 'កាហ្វេ'],
+        ['2002', 'ទឹកដោះគោស្រស់', 'មីលីលីត្រ', 90000, 30000, 'ប្រអប់', 1000, 0.0018, 'ដោះគោ'],
+        ['2003', 'ទឹកដោះគោខាប់', 'ក្រាម', 8580, 2730, 'កំប៉ុង', 390, 0.004, 'ដោះខាប់'],
+        ['2004', 'កែវប្លាស្ទិក', 'កែវ', 1100, 350, 'បាច់', 50, 0.05, 'កែវ'],
+        ['2005', 'កែវក្រដាសក្តៅ', 'កែវ', 100, 40, 'បាច់', 50, 0.07, 'កែវក្តៅ'],
+        ['2006', 'ម្សៅតែបៃតង', 'ក្រាម', 1500, 450, 'កញ្ចប់', 500, 0.03, 'តែបៃតង'],
+        ['2007', 'ម្សៅសូកូឡា', 'ក្រាម', 3500, 1200, 'កញ្ចប់', 1000, 0.015, 'សូកូឡា'],
+        ['2008', 'តែក្រហម', 'ក្រាម', 1500, 500, 'កញ្ចប់', 500, 0.01, 'តែ'],
+        ['2009', 'ក្រូចឆ្មា', 'ផ្លែ', 70, 25, '', 0, 0.10, 'ក្រូចឆ្មា'],
+        ['2010', 'គុជ', 'ក្រាម', 4500, 1500, 'កញ្ចប់', 1000, 0.004, 'គុជ'],
+        ['2011', 'ស៊ីរ៉ូការ៉ាមែល', 'មីលីលីត្រ', 750, 250, 'ដប', 750, 0.012, 'ស៊ីរ៉ូ'],
+        ['2012', 'ក្រូចពោធិ៍សាត់', 'ផ្លែ', 140, 50, '', 0, 0.25, 'ក្រូច'],
+        ['2013', 'អង្ករ', 'ក្រាម', 60000, 15000, 'បាវ', 50000, 0.0009, 'អង្ករ'],
+        ['2014', 'សាច់មាន់', 'ក្រាម', 9000, 3000, '', 0, 0.0045, 'មាន់'],
+        ['2015', 'សាច់គោ', 'ក្រាម', 9000, 3000, '', 0, 0.011, 'គោ'],
+        ['2016', 'សាច់ជ្រូក', 'ក្រាម', 9000, 3000, '', 0, 0.006, 'ជ្រូក'],
+        ['2017', 'ពងមាន់', 'គ្រាប់', 240, 60, 'ផ្ទាំង', 30, 0.13, 'ពង'],
+        ['2018', 'គុយទាវ', 'ក្រាម', 7000, 2000, 'កញ្ចប់', 1000, 0.002, 'គុយទាវ'],
+        ['2019', 'មី', 'ក្រាម', 5000, 1500, 'កញ្ចប់', 500, 0.0025, 'មី'],
+        ['2020', 'គ្រឿងសមុទ្រ', 'ក្រាម', 4000, 1200, '', 0, 0.012, 'សមុទ្រ'],
+        ['2021', 'ប្រេងឆា', 'មីលីលីត្រ', 12000, 3000, 'ដប', 1000, 0.002, 'ប្រេង'],
+        ['2022', 'បន្លែចម្រុះ', 'ក្រាម', 12000, 3000, '', 0, 0.0015, 'បន្លែ'],
+        ['2023', 'ប្រអប់ខ្ចប់អាហារ', 'ប្រអប់', 300, 100, 'បាច់', 50, 0.08, 'ប្រអប់']
+    ],
+    // រូបមន្តមួយកែវ sku → [[គ្រឿងផ្សំ, ចំនួន]]
+    recipes: {
+        '1001': [['2001', 18], ['2003', 40], ['2004', 1]],
+        '1002': [['2001', 18], ['2004', 1]],
+        '1003': [['2001', 18], ['2004', 1]],
+        '1004': [['2001', 18], ['2002', 200], ['2004', 1]],
+        '1005': [['2001', 18], ['2002', 150], ['2005', 1]],
+        '1006': [['2001', 18], ['2002', 150], ['2007', 20], ['2004', 1]],
+        '1007': [['2001', 18], ['2002', 180], ['2011', 20], ['2004', 1]],
+        '1101': [['2006', 10], ['2002', 180], ['2004', 1]],
+        '1102': [['2008', 8], ['2009', 1], ['2004', 1]],
+        '1103': [['2007', 30], ['2002', 180], ['2004', 1]],
+        '1104': [['2008', 8], ['2002', 120], ['2010', 50], ['2004', 1]],
+        '1105': [['2012', 3], ['2004', 1]],
+        '1401': [['2013', 200], ['2014', 120], ['2017', 1], ['2021', 15], ['2022', 50]],
+        '1402': [['2015', 180], ['2013', 200], ['2017', 1], ['2021', 10], ['2022', 60]],
+        '1403': [['2018', 150], ['2016', 80], ['2022', 40]],
+        '1404': [['2019', 150], ['2020', 120], ['2021', 20], ['2022', 60]],
+        '1405': [['2013', 200], ['2016', 120], ['2017', 1]],
+        '1406': [['2015', 300], ['2022', 200], ['2021', 10]]
     }
 };
-const RESTO_SEED = SHOP_CATALOG_SEED['SHOP-02'];
 function restoSku(shopId, sku) { return shopId === 'SHOP-01' && sku === '1301' ? '8850001' : sku; }
 // ថ្លៃដើមគំរូនៃទំនិញដែលមិនមាននៅ COST_SEED (admin-data.js បញ្ចូល)
 const SHOP_COST_SEED = {};
@@ -1737,7 +1723,7 @@ function companyItemSeed(shopId) {
         MART_SEED.forEach(p => add(Object.assign({ kind: 'goods' }, p)));
         LOCAL_ITEM_SEED.forEach(p => add(Object.assign({ kind: 'goods' }, p)));
     }
-    if (shopId === 'SHOP-01' || shopId === 'SHOP-02') {
+    if (shopId === 'SHOP-01') {
         const R = RESTO_SEED;
         R.products.forEach(([sku, name, category, price, unit, opening, weight, short, cost]) => {
             if (restoSku(shopId, sku) !== sku) return;
@@ -1767,7 +1753,6 @@ function bizCatalogSeed(shopId) {
         items[DELIVERY_SKU] = { price: DELIVERY_FEE_DEFAULT };
         return items;
     };
-    if (shopId === 'SHOP-02') return { 'BIZ-01': { categories: R.categories, items: restoItems('SHOP-02') } };
     if (shopId !== 'SHOP-01') return {};
     const mart = {};
     MART_SEED.forEach(p => { mart[p.sku] = { price: p.price, category: p.category, opening: p.opening }; });
@@ -1951,7 +1936,7 @@ function updateBranchItem(branchId, sku, patch) {
     posWrite(BRANCH_ITEMS_KEY, all);
     invalidateCatalog();
 }
-/* តម្លៃផ្ទាល់សាខា៖ ក្នុង ±10% នៃតម្លៃអាជីវកម្ម ហើយត្រូវមានសិទ្ធិ price.override (ម្ចាស់ហាងគ្មានដែន) */
+/* តម្លៃផ្ទាល់សាខា៖ ក្នុង ±10% នៃតម្លៃអាជីវកម្ម ហើយត្រូវមានសិទ្ធិ price.override (ម្ចាស់ក្រុមហ៊ុនគ្មានដែន) */
 const PRICE_OVERRIDE_PCT = 10;
 function branchPriceError(sku, price, branchId) {
     const p = catalogFor(branchId).find(x => x.sku === sku);
@@ -1963,7 +1948,7 @@ function branchPriceError(sku, price, branchId) {
 }
 
 /* ការកំណត់សាខាគំរូ (ម្តង)៖ សាខាទួលគោកបិទ 3 មុខ ហើយតម្លៃកូកា-កូឡា $0.65 (±10%) · សាខាសែនសុខលក់ទំនិញក្នុងស្រុក (ទិញផ្ទាល់)
-   សរសេរចូល pos_branch_items ដូច្នេះម្ចាស់ហាងកែ ឬបើកវិញបានធម្មតា */
+   សរសេរចូល pos_branch_items ដូច្នេះម្ចាស់ក្រុមហ៊ុនកែ ឬបើកវិញបានធម្មតា */
 const ASSORT_SEED_KEY = 'pos_assort_seed';
 const BRANCH_ITEMS_DEMO = {
     'BR-02': { '8880003': { active: false }, '8880004': { active: false }, '8890002': { active: false }, '8850005': { price: 0.65 } },
@@ -2025,7 +2010,7 @@ function parseDelimited(text) {
 }
 
 /* ===== ទិញជាកេស លក់ជាដុំ =====
-   ទំនិញមួយមានកេសមួយប្រភេទ (packUnit + packQty: 1 កេស = N ឯកតាលក់) · ម្ចាស់ហាងកែនៅទំព័រទំនិញ (កម្រិតស្តុក)
+   ទំនិញមួយមានកេសមួយប្រភេទ (packUnit + packQty: 1 កេស = N ឯកតាលក់) · ម្ចាស់ក្រុមហ៊ុនកែនៅទំព័រទំនិញ (កម្រិតស្តុក)
    ស្តុកនៅតែរាប់ និងរក្សាទុកជាឯកតាលក់ · កេសសម្រាប់តែការបង្ហាញ ការណែនាំបញ្ជាទិញ និងការវាយបញ្ចូលលឿន */
 function packOf(p) {
     return p && Number(p.packQty) > 1 ? { unit: p.packUnit || 'កេស', qty: Number(p.packQty) } : null;
@@ -2060,9 +2045,9 @@ function variantsOf(group) {
 }
 
 /* ===== រូបមន្ត និងគ្រឿងផ្សំ =====
-   ភេសជ្ជៈធ្វើតាមកម្ម៉ង់ (កាហ្វេ តែ) មាន recipe [{ sku, qty }] · លក់មួយកែវ = កាត់គ្រឿងផ្សំ (គ្រាប់កាហ្វេ ទឹកដោះគោ កែវ)
+   ភេសជ្ជៈធ្វើតាមកម្មង់ (កាហ្វេ តែ) មាន recipe [{ sku, qty }] · លក់មួយកែវ = កាត់គ្រឿងផ្សំ (គ្រាប់កាហ្វេ ទឹកដោះគោ កែវ)
    គ្រឿងផ្សំ (ingredient: true) ទទួល រាប់ និងបញ្ជាទិញដូចទំនិញធម្មតា តែមិនលក់នៅបញ្ជរ
-   ស្តុករបស់ភេសជ្ជៈ = ចំនួនកែវដែលធ្វើបានពីគ្រឿងផ្សំដែលមាន (គណនា មិនរក្សាទុក) · ម្ចាស់ហាងកែរូបមន្តនៅទំព័រទំនិញ */
+   ស្តុករបស់ភេសជ្ជៈ = ចំនួនកែវដែលធ្វើបានពីគ្រឿងផ្សំដែលមាន (គណនា មិនរក្សាទុក) · ម្ចាស់ក្រុមហ៊ុនកែរូបមន្តនៅទំព័រទំនិញ */
 function isRecipe(p) { return !!(p && Array.isArray(p.recipe) && p.recipe.length); }
 function isIngredient(p) { return !!(p && p.ingredient); }
 
@@ -2110,7 +2095,7 @@ function categoryLabel(id) {
 
 /* ===== រូបភាពទំនិញ =====
    រូបថតរក្សាទុកក្នុង shared/assets/products/<sku>.png ជាទម្រង់ដែលផ្ទៃខាងក្រោយថ្លា។
-   ទំនិញដែលគ្មានរូបថត បង្ហាញក្រឡាពណ៌តាមប្រភេទ និងឈ្មោះខ្លី ដូចម៉ាស៊ីនគិតលុយទូទៅ
+   ទំនិញដែលគ្មានរូបថត បង្ហាញក្រឡាពណ៌តាមប្រភេទ និងឈ្មោះខ្លី ដូចបញ្ជរទូទៅ
    (មិនស្នើរូបភាពដែលគ្មាន ដូច្នេះគ្មានកំហុស 404)។ ពេលបន្ថែមរូបថត ត្រូវបន្ថែមលេខកូដក្នុងបញ្ជីខាងក្រោម។ */
 
 const PRODUCT_PHOTOS = [
@@ -2237,7 +2222,7 @@ function saleTotals(items, discountPercent) {
    • date    — គ្រប់ឯកតានៃទំនិញ ពីថ្ងៃ from ដល់ថ្ងៃ to (លក់យឺត ការផ្សព្វផ្សាយ)
    • sticker — តែឯកតាដែលមានស្លាក (បាកូដ MD0007-03 ប្រើបានម្តង) ទំនិញជិតផុតកំណត់ ឬកញ្ចប់ខូច
    មួយជួរមានការបញ្ចុះតែមួយ · ច្រើនត្រូវគ្នា → តម្លៃទាបបំផុតសម្រាប់អតិថិជន។
-   អ្នកគ្រប់គ្រងបញ្ចុះបានដល់ managerDiscountLimit · លើសនេះ = pending រហូតម្ចាស់ហាងអនុម័ត
+   អ្នកគ្រប់គ្រងបញ្ចុះបានដល់ managerDiscountLimit · លើសនេះ = pending រហូតម្ចាស់ក្រុមហ៊ុនអនុម័ត
    status៖ pending · active · rejected · ended (បញ្ចប់មុនពេល) · ទុកដាច់តាមសាខា */
 const MARKDOWN_KEY = 'pos_markdowns';
 const STICKER_RE = /^MD(\d{4})-(\d{2,3})$/;
@@ -2308,7 +2293,7 @@ function markdownState(md, today, used) {
 const MARKDOWN_STATE = {
     live: { label: 'កំពុងប្រើ', tone: 'slate' },
     scheduled: { label: 'នឹងចាប់ផ្តើម', tone: 'slate' },
-    pending: { label: 'រង់ចាំម្ចាស់ហាងអនុម័ត', tone: 'amber' },
+    pending: { label: 'រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត', tone: 'amber' },
     rejected: { label: 'មិនអនុម័ត', tone: 'rose' },
     ended: { label: 'បានបញ្ចប់', tone: 'slate' },
     expired: { label: 'ផុតពេល', tone: 'slate' },
@@ -2402,7 +2387,7 @@ function markdownStats(md, sales) {
     return out;
 }
 
-/* ការបញ្ចុះលើសដែនកំណត់អ្នកគ្រប់គ្រង → ម្ចាស់ហាងអនុម័ត (ម្ចាស់ហាងបង្កើតខ្លួនឯង = ប្រើភ្លាម) */
+/* ការបញ្ចុះលើសដែនកំណត់អ្នកគ្រប់គ្រង → ម្ចាស់ក្រុមហ៊ុនអនុម័ត (ម្ចាស់ក្រុមហ៊ុនបង្កើតខ្លួនឯង = ប្រើភ្លាម) */
 function markdownNeedsOwner(md, byId) {
     if (isAdminId(byId)) return false;
     return markdownPct(md, markdownListPrice(md)) > managerDiscountLimit() + 1e-9;
@@ -2444,7 +2429,7 @@ function endMarkdown(id, byId, reason) {
     return out;
 }
 
-/* ការបញ្ចុះតម្លៃគំរូ (ហាងគំរូ សាខាកណ្តាល)៖ មួយបានបញ្ចប់ (ប្រវត្តិ) មួយកំពុងប្រើ ស្លាកនំប៉័ង និងមួយរង់ចាំម្ចាស់ហាង */
+/* ការបញ្ចុះតម្លៃគំរូ (ហាងគំរូ សាខាកណ្តាល)៖ មួយបានបញ្ចប់ (ប្រវត្តិ) មួយកំពុងប្រើ ស្លាកនំប៉័ង និងមួយរង់ចាំម្ចាស់ក្រុមហ៊ុន */
 function ensureDemoMarkdowns() {
     if (`${ACTIVE_SHOP_ID}|${ACTIVE_BRANCH_ID}` !== 'SHOP-01|BR-01' || posRead(MARKDOWN_KEY, null)) return;
     const day = n => addDaysIso(n);
@@ -3172,13 +3157,13 @@ const STOCK_MOVE_TYPE = {
     stock_in: { label: 'ទទួលស្តុក', icon: 'fa-truck-ramp-box', tone: 'slate' },
     adjust: { label: 'កែតម្រូវស្តុក', icon: 'fa-sliders', tone: 'slate' },
     count: { label: 'រាប់ស្តុក', icon: 'fa-clipboard-check', tone: 'slate' },
-    transfer_out: { label: 'ផ្ទេរទៅសាខា', icon: 'fa-right-from-bracket', tone: 'slate' },
-    transfer_in: { label: 'ទទួលពីសាខា', icon: 'fa-right-to-bracket', tone: 'slate' },
+    transfer_out: { label: 'ផ្ទេរទៅទីតាំងផ្សេង', icon: 'fa-right-from-bracket', tone: 'slate' },
+    transfer_in: { label: 'ទទួលពីទីតាំងផ្សេង', icon: 'fa-right-to-bracket', tone: 'slate' },
     kitchen: { label: 'ផ្ញើទៅផ្ទះបាយ', icon: 'fa-fire-burner', tone: 'slate' },
     kitchen_return: { label: 'ម្ហូបលុបមុនធ្វើ · ត្រឡប់ចូលស្តុក', icon: 'fa-rotate-left', tone: 'amber' }
 };
 
-/* ===== ផ្ទេរស្តុករវាងសាខា (pos_transfers · រួមទូទាំងហាង ដូច្នេះសាខាទាំងពីរឃើញ) =====
+/* ===== ផ្ទេរស្តុករវាងទីតាំង (pos_transfers · រួមទូទាំងហាង ដូច្នេះសាខាទាំងពីរឃើញ) =====
    ផ្ញើ៖ ស្តុកចេញពីសាខាផ្ញើភ្លាម (transfer_out) · ទទួល៖ អ្នកគ្រប់គ្រងសាខាទទួលរាប់ ហើយបញ្ជាក់
    មានតែចំនួនដែលទទួលពិតប្រាកដចូលស្តុក (transfer_in) · ខ្វះ = កត់លើការផ្ទេរ (បាត់ ឬខូចតាមផ្លូវ)
    { id, from, to, lines: [{ sku, qty, received }], status: sent|received, note, sentBy, sentAt, receivedBy, receivedAt, receiveNote } */
@@ -3544,7 +3529,7 @@ function openingQty(p) {
     return IS_DEMO_DATA ? Math.round((p.opening || 0) * DEMO_SCALE) : 0;
 }
 
-/* ចំនួននៅក្នុងហាងបច្ចុប្បន្ន { sku: qty } — អាចអវិជ្ជមាន ពេលលក់លើសស្តុកក្នុងប្រព័ន្ធ */
+/* ចំនួននៅក្នុងក្រុមហ៊ុនបច្ចុប្បន្ន { sku: qty } — អាចអវិជ្ជមាន ពេលលក់លើសស្តុកក្នុងប្រព័ន្ធ */
 function onHandLevels() {
     const lv = {};
     // ស្តុកបើកមានតែសាខាដំបូង · សាខាថ្មីទទួលស្តុកតាមការនាំចូល ឬការរាប់ស្តុក
@@ -4335,7 +4320,7 @@ function posSession() {
     return (why && why !== 'role') || tillBusyFor(p, thisDevice()) ? null : s;
 }
 
-/* សាខានៃវគ្គចូលប្រើ៖ បញ្ជរដែលបានចុះឈ្មោះ → សាខារបស់បុគ្គលិក → សាខាចុងក្រោយដែលម្ចាស់ហាងប្រើ → BR-01 */
+/* សាខានៃវគ្គចូលប្រើ៖ បញ្ជរដែលបានចុះឈ្មោះ → សាខារបស់បុគ្គលិក → សាខាចុងក្រោយដែលម្ចាស់ក្រុមហ៊ុនប្រើ → BR-01 */
 function posLogin(userId, shopId, via, branchId) {
     const dev = thisDevice();
     const shop = shopId || 'SHOP-01';
@@ -4355,7 +4340,7 @@ function posLogin(userId, shopId, via, branchId) {
     posWrite('pos_last_branch', lb);
 }
 
-/* ម្ចាស់ហាងប្តូរសាខា (របារចំហៀង → ប្តូរសាខា · ផ្ទាំងម្ចាស់ហាង → ប្រៀបធៀបសាខា) */
+/* ម្ចាស់ក្រុមហ៊ុនប្តូរសាខា (របារចំហៀង → ប្តូរសាខា · ផ្ទាំងម្ចាស់ក្រុមហ៊ុន → ប្រៀបធៀបសាខា) */
 function posSwitchBranch(branchId) {
     const s = posRead(SESSION_KEY, null);
     if (!s) return;
@@ -4363,7 +4348,7 @@ function posSwitchBranch(branchId) {
 }
 
 /* ===== ឧបករណ៍បញ្ជរដែលបានចុះឈ្មោះ =====
-   ម្ចាស់ហាងចុះឈ្មោះកុំព្យូទ័របញ្ជរម្តង (ការកំណត់ → ឧបករណ៍បញ្ជរ)។ ឧបករណ៍ចងចាំហាង និងបញ្ជររបស់ខ្លួន
+   ម្ចាស់ក្រុមហ៊ុនចុះឈ្មោះកុំព្យូទ័របញ្ជរម្តង (ការកំណត់ → ឧបករណ៍បញ្ជរ)។ ឧបករណ៍ចងចាំហាង និងបញ្ជររបស់ខ្លួន
    ដូច្នេះអ្នកគិតលុយចូលដោយលេខកូដ PIN 6 ខ្ទង់តែប៉ុណ្ណោះ (PIN ត្រូវមិនជាន់គ្នាតែក្នុងហាងមួយ)។
    ឧបករណ៍ដែលមិនបានចុះឈ្មោះ (ទូរស័ព្ទ ឬកុំព្យូទ័រផ្ទាល់ខ្លួន) ចូលបានតែដោយអ៊ីមែល ឬលេខទូរស័ព្ទ + ពាក្យសម្ងាត់។
    ដកឧបករណ៍ចេញ (ឧ. បាត់) = ការចូលដោយ PIN លើឧបករណ៍នោះឈប់ភ្លាម។
@@ -4396,8 +4381,8 @@ function removeDevice(id) {
 }
 
 /* ចូលដោយ PIN លើឧបករណ៍ដែលបានចុះឈ្មោះ៖ រកតែក្នុងចំណោមសមាជិកហាងរបស់ឧបករណ៍ */
-/* បញ្ជរនៃសាខាមួយ៖ បុគ្គលិកនៃសាខានោះ ឬម្ចាស់ហាង */
-/* បញ្ជរកំពុងប្រើ៖ ថតប្រាក់បើកលើបញ្ជរនេះដោយអ្នកផ្សេង → មានតែម្ចាស់ថតប្រាក់ចូលបាន (រួមទាំងអ្នកគ្រប់គ្រង និងម្ចាស់ហាង)
+/* បញ្ជរនៃសាខាមួយ៖ បុគ្គលិកនៃសាខានោះ ឬម្ចាស់ក្រុមហ៊ុន */
+/* បញ្ជរកំពុងប្រើ៖ ថតប្រាក់បើកលើបញ្ជរនេះដោយអ្នកផ្សេង → មានតែម្ចាស់ថតប្រាក់ចូលបាន (រួមទាំងអ្នកគ្រប់គ្រង និងម្ចាស់ក្រុមហ៊ុន)
    អ្នកផ្សេងប្រើបញ្ជរទំនេរ · ការអនុម័តនៅបញ្ជរនេះប្រើផ្ទាំង PIN អ្នកគ្រប់គ្រង មិនមែនការចូលប្រើ */
 function tillBusyFor(p, dev) {
     if (!p || !dev) return null;
@@ -4722,7 +4707,7 @@ if (CURRENT_SHOP_ID === ACTIVE_SHOP_ID) {
     if (br.phone) MERCHANT.phone = br.phone;
 }
 const ME_CASHIER = SESSION ? SESSION.userId : 'CAS-01';
-// ម្ចាស់អាជីវកម្ម អ្នកគ្រប់គ្រង និងតួនាទីឯកទេស (Sales · Purchaser · Finance) កត់ត្រាសកម្មភាពក្នុងនាមខ្លួនឯង
+// ម្ចាស់ក្រុមហ៊ុន អ្នកគ្រប់គ្រង និងតួនាទីឯកទេស (Sales · Purchaser · Finance) កត់ត្រាសកម្មភាពក្នុងនាមខ្លួនឯង
 const ME_MANAGER = SESSION ? SESSION.userId : 'MGR-01';
 let MY_REGISTER = resolveRegister(ME_CASHIER); // គណនាឡើងវិញក្រោយ ensurePosSeed() ខាងក្រោម
 
@@ -4739,7 +4724,7 @@ const PAGE_ALLOWED = (function guardPage() {
     }
     if (!roleOfPerson(personById(SESSION.userId))) {
         posLogout();
-        flashToast('តួនាទីរបស់លោកអ្នកមិនត្រឹមត្រូវ ឬត្រូវបានលុប · សូមទាក់ទងម្ចាស់ហាង', 'error');
+        flashToast('តួនាទីរបស់លោកអ្នកមិនត្រឹមត្រូវ ឬត្រូវបានលុប · សូមទាក់ទងម្ចាស់ក្រុមហ៊ុន', 'error');
         location.replace('../../index.html?denied=role');
         return false;
     }
@@ -4755,7 +4740,7 @@ const PAGE_ALLOWED = (function guardPage() {
         location.replace(`../../${homeOf(SESSION.userId)}`);
         return false;
     }
-    // ហាងថ្មីដែលមិនទាន់រៀបចំ៖ ម្ចាស់អាជីវកម្មទៅជំនួយការរៀបចំមុន
+    // ហាងថ្មីដែលមិនទាន់រៀបចំ៖ ម្ចាស់ក្រុមហ៊ុនទៅជំនួយការរៀបចំមុន
     if (/(^|\/)admin\//.test(pagePathKey(path)) && !path.includes('/setup/') && can('settings.manage') && !shopSetup(CURRENT_SHOP_ID).done && !setupLater()) {
         location.replace('../../admin/setup/setup.html');
     }

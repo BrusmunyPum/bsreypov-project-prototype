@@ -1,5 +1,5 @@
-/* ===== ទិន្នន័យម្ចាស់ហាង (ផ្ទុកតែលើទំព័រ admin/* ប៉ុណ្ណោះ) =====
-   ឯកសាររចនាលេខ 03៖ ថ្លៃដើម និងប្រាក់ចំណេញ មានតែម្ចាស់ហាងប៉ុណ្ណោះដែលឃើញ។
+/* ===== ទិន្នន័យម្ចាស់ក្រុមហ៊ុន (ផ្ទុកតែលើទំព័រ admin/* ប៉ុណ្ណោះ) =====
+   ឯកសាររចនាលេខ 03៖ ថ្លៃដើម និងប្រាក់ចំណេញ មានតែម្ចាស់ក្រុមហ៊ុនប៉ុណ្ណោះដែលឃើញ។
    data.js និង manager-data.js មិនដែលផ្ទុកថ្លៃដើមទេ ដូច្នេះអ្នកគិតលុយ និងអ្នកគ្រប់គ្រងមិនអាចមើលឃើញ។
    លំដាប់ស្គ្រីប៖ ui-components → data → manager-data → admin-data → portal */
 
@@ -43,12 +43,12 @@ function stockMoveUnitCost(move) {
 }
 
 /* ===== ថ្លៃដើមមធ្យម (មធ្យមភាគថ្លឹងទម្ងន់) =====
-   ពេលម្ចាស់ហាងបញ្ជាក់ថ្លៃដើមការទទួលស្តុក៖
+   ពេលម្ចាស់ក្រុមហ៊ុនបញ្ជាក់ថ្លៃដើមការទទួលស្តុក៖
    មធ្យមថ្មី = (ស្តុកមុនទទួល × មធ្យមចាស់ + ចំនួនទទួល × ថ្លៃទិញ) ÷ (ស្តុកមុនទទួល + ចំនួនទទួល)
    គណនាឡើងវិញពីប្រវត្តិរាល់ពេល (មិនរក្សាទុកលទ្ធផល) ដូច្នេះការបញ្ជាក់វិក្កយបត្រចាស់ក្រោយ ក៏នៅត្រឹមត្រូវ។
    ការលក់នីមួយៗប្រើថ្លៃដើមនៅពេលលក់ (costAt) → ការកែថ្លៃដើមថ្ងៃនេះ មិនប្តូរប្រាក់ចំណេញខែមុនទេ។
    • ការទទួលដែលមិនទាន់បញ្ជាក់ មិនប្តូរមធ្យម (ប្រើមធ្យមបច្ចុប្បន្នជាបណ្តោះអាសន្ន)
-   • ម្ចាស់ហាងកែថ្លៃដើមដោយដៃ (pos_cost_edits) = មធ្យមថ្មីចាប់ពីពេលនោះទៅ
+   • ម្ចាស់ក្រុមហ៊ុនកែថ្លៃដើមដោយដៃ (pos_cost_edits) = មធ្យមថ្មីចាប់ពីពេលនោះទៅ
    • ការផ្ទេររវាងសាខាមិនប្តូរមធ្យមរបស់សាខាទទួលទេ */
 const COST_EDITS_KEY = 'pos_cost_edits';
 let COST_TL_CACHE = null;
@@ -268,7 +268,7 @@ function totalStockValueAtCost() {
         const cost = costOf(p.sku);
         const val = Math.max(0, qty) * cost;
         const status = typeof stockStatusOf === 'function' ? stockStatusOf(p, qty) : 'ok';
-        // គ្មានថ្លៃដើម = តម្លៃស្តុកមិនពេញលេញ (ម្ចាស់ហាងត្រូវបញ្ចូលថ្លៃដើម)
+        // គ្មានថ្លៃដើម = តម្លៃស្តុកមិនពេញលេញ (ម្ចាស់ក្រុមហ៊ុនត្រូវបញ្ចូលថ្លៃដើម)
         const confirmed = cost > 0;
 
         totalValue += val;
@@ -641,7 +641,7 @@ function pctChange(now, before) {
     return (now - before) / Math.abs(before) * 100;
 }
 
-/* ===== ការកែប្រែដោយម្ចាស់ហាង (បុគ្គលិក ទំនិញ) — រាល់ការកែត្រូវកត់ត្រាក្នុងកំណត់ហេតុសវនកម្ម ===== */
+/* ===== ការកែប្រែដោយម្ចាស់ក្រុមហ៊ុន (បុគ្គលិក ទំនិញ) — រាល់ការកែត្រូវកត់ត្រាក្នុងកំណត់ហេតុសវនកម្ម ===== */
 
 function adminLog(type, note, extra) {
     const list = posRead(ADMIN_LOG_KEY, []);
@@ -670,8 +670,8 @@ function nextStaffId(role) {
 
 function addStaff(person) {
     const st = staffStore();
-    // បុគ្គលិកថ្មីជាសមាជិកនៃហាងដែលម្ចាស់ហាងកំពុងប្រើ
-    // បុគ្គលិក (មិនមែនម្ចាស់ហាង) ធ្វើការនៅសាខាដែលកំពុងប្រើ លុះត្រាជ្រើសសាខាផ្សេង
+    // បុគ្គលិកថ្មីជាសមាជិកនៃហាងដែលម្ចាស់ក្រុមហ៊ុនកំពុងប្រើ
+    // បុគ្គលិក (មិនមែនម្ចាស់ក្រុមហ៊ុន) ធ្វើការនៅសាខាដែលកំពុងប្រើ លុះត្រាជ្រើសសាខាផ្សេង
     st.added = (st.added || []).concat([Object.assign({ shopId: ACTIVE_SHOP_ID }, person.role === 'admin' ? {} : { branchId: ACTIVE_BRANCH_ID }, person)]);
     posWrite(STAFF_KEY, st);
     adminLog('staff', `បន្ថែម${(roleById(person.roleId) || {}).name || ROLE_NAME[person.role] || ''} ${person.name}`, { target: person.id });
@@ -788,7 +788,7 @@ const DEFAULT_STAFF_COMPENSATION = {
         payType: 'monthly', baseSalaryUSD: 420, foodAllowanceUSD: 30, attendanceBonusUSD: 15,
         bankName: 'ABA Bank', accountName: 'NUON SOKLY', accountNumber: '000 901 234'
     },
-    // ម្ចាស់ហាង៖ មិនស្ថិតក្នុងតារាងបៀវត្សរ៍ · គ្មានប្រាក់ខែ ឬគណនីធនាគារ
+    // ម្ចាស់ក្រុមហ៊ុន៖ មិនស្ថិតក្នុងតារាងបៀវត្សរ៍ · គ្មានប្រាក់ខែ ឬគណនីធនាគារ
     'ADM-01': {
         employeeCode: 'EMP-006', phone: '012 999 000', joinedDate: '2025-08-01',
         payType: 'none', baseSalaryUSD: 0, foodAllowanceUSD: 0, attendanceBonusUSD: 0,
@@ -900,7 +900,7 @@ function saveStaffCompensation(id, patch, note) {
 }
 
 function getPayrollDisbursements() {
-    const stored = (posRead(PAYROLL_DISBURSEMENTS_KEY, null) || []).filter(d => d.role !== 'admin'); // ម្ចាស់ហាងមិនបើកប្រាក់ខែ
+    const stored = (posRead(PAYROLL_DISBURSEMENTS_KEY, null) || []).filter(d => d.role !== 'admin'); // ម្ចាស់ក្រុមហ៊ុនមិនបើកប្រាក់ខែ
     if (!stored.length) {
         return SEED_PAYROLL_DISBURSEMENTS.slice();
     }
@@ -963,7 +963,7 @@ function disburseAllPendingPayroll(payrollList, periodKey, periodLabel) {
 /* ===== ម៉ោងធ្វើការពិត និងប្រាក់បៀវត្សរ៍ (docs/spec/04-staff-worktime-payroll.md) =====
    ម៉ោងពិត = ពេលបើកថតប្រាក់ → ពេលបិទ (វេនកំពុងបើក គិតដល់ឥឡូវ) · មិនប្រើម៉ោងតាមកាលវិភាគទេ
    អ្នកគិតលុយ៖ គិតម៉ោងពិតលម្អិត · អ្នកគ្រប់គ្រង៖ ប្រាក់ខែថេរ (ការងារភាគច្រើនមិនមែនលើបញ្ជរ)
-   ម្ចាស់ហាង៖ មិនស្ថិតក្នុងតារាងបៀវត្សរ៍ */
+   ម្ចាស់ក្រុមហ៊ុន៖ មិនស្ថិតក្នុងតារាងបៀវត្សរ៍ */
 const PAY_RULES = {
     dayHours: 8,          // ម៉ោងធម្មតាក្នុងមួយថ្ងៃ
     weekHours: 48,        // ម៉ោងធម្មតាក្នុងមួយសប្តាហ៍ (ច័ន្ទ → អាទិត្យ)

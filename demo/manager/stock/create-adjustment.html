@@ -104,7 +104,7 @@
                             <div class="flex items-center justify-between py-2.5"><dt class="text-slate-500">មូលហេតុ</dt><dd id="sumReason" class="font-medium text-slate-800">—</dd></div>
                             <div class="flex items-center justify-between py-2.5"><dt class="text-slate-500">តម្លៃលក់</dt><dd id="sumValue" class="font-semibold text-slate-800 sm-figure">—</dd></div>
                         </dl>
-                        <p id="shrinkageNotice" class="hidden sm-td-sub text-slate-500 mt-2 flex items-start gap-2"><i class="fas fa-circle-info text-slate-400 mt-1"></i><span>រាប់ជាការបាត់បង់ក្នុងរបាយការណ៍ម្ចាស់ហាង</span></p>
+                        <p id="shrinkageNotice" class="hidden sm-td-sub text-slate-500 mt-2 flex items-start gap-2"><i class="fas fa-circle-info text-slate-400 mt-1"></i><span>រាប់ជាការបាត់បង់ក្នុងរបាយការណ៍ម្ចាស់ក្រុមហ៊ុន</span></p>
                     </div>
                     <div class="px-5 pb-5">
                         <button id="saveBtn" onclick="saveAdjustment()" type="button" disabled
@@ -135,7 +135,7 @@
             damaged: { icon: 'fa-heart-crack', help: 'ទំនិញបែក ខូច ឬលែងអាចលក់បាន', notes: ['ធ្លាក់បែក', 'កញ្ចប់រហែក', 'ខូចពេលដឹកជញ្ជូន'] },
             expired: { icon: 'fa-calendar-xmark', help: 'ទំនិញហួសកាលបរិច្ឆេទប្រើប្រាស់', notes: ['ហួសកាលបរិច្ឆេទ', 'ជិតផុតកំណត់ · ដកចេញពីធ្នើ'] },
             lost: { icon: 'fa-magnifying-glass-minus', help: 'ទំនិញបាត់ដោយមិនដឹងមូលហេតុ', notes: ['រាប់ខ្វះពេលពិនិត្យធ្នើ', 'សង្ស័យលួច'] },
-            found: { icon: 'fa-box-open', help: 'ទំនិញដែលធ្លាប់បាត់ រកឃើញវិញ · បន្ថែមចូលស្តុក', notes: ['រកឃើញក្នុងឃ្លាំង', 'ដាក់ខុសធ្នើ'] },
+            found: { icon: 'fa-box-open', help: 'ទំនិញដែលធ្លាប់បាត់ រកឃើញវិញ · បន្ថែមចូលស្តុក', notes: ['រកឃើញក្នុងបន្ទប់ស្តុក', 'ដាក់ខុសធ្នើ'] },
             internal: { icon: 'fa-shop', help: 'យកទៅប្រើក្នុងហាង · មិនរាប់ជាការបាត់បង់', notes: ['ប្រើសម្អាតហាង', 'ផ្តល់ឱ្យបុគ្គលិក', 'គំរូសាកល្បង'] },
             // មូលហេតុផ្ទះបាយ (បន្ថែមដោយ ops-data.js)
             kitchen_waste: { icon: 'fa-fire-burner', help: 'គ្រឿងផ្សំខូចពេលចម្អិន ឬរៀបចំក្នុងផ្ទះបាយ', notes: ['ឆេះពេលចម្អិន', 'ធ្លាក់ពេលរៀបចំ'] },
@@ -243,7 +243,7 @@
         }
 
         function renderReasonChips() {
-            document.getElementById('reasonChips').innerHTML = Object.entries(STOCK_ADJUST_REASONS).filter(([, m]) => !m.system).map(([k, meta]) => {
+            document.getElementById('reasonChips').innerHTML = Object.entries(STOCK_ADJUST_REASONS).filter(([k, m]) => !m.system && (k !== 'kitchen_waste' || featureOn('kitchen'))).map(([k, meta]) => {
                 const sel = selectedReason === k;
                 return `<button type="button" role="radio" aria-checked="${sel}" onclick="pickReason('${k}')"
                     class="relative min-h-[72px] px-3 py-2.5 rounded-xl border text-left transition flex flex-col justify-center gap-1 ${sel
@@ -330,7 +330,7 @@
             // ដែនកំណត់តួនាទី (ដុល្លារ) · លើស = ត្រូវការអ្នកអនុម័ត
             if (!withinLimit(ME_MANAGER, 'adjust', value)) over.unshift(`លើសដែនកំណត់តួនាទី ${limitText(roleLimit(ME_MANAGER, 'adjust'), fmtUSD)} · ត្រូវការអ្នកអនុម័ត`);
             document.getElementById('limitWarning').classList.toggle('hidden', !over.length);
-            document.getElementById('limitWarningText').textContent = over.length ? `${over.join(' និង')} · នឹងកត់ត្រាជាករណីមិនប្រក្រតី ឱ្យម្ចាស់ហាងឃើញ` : '';
+            document.getElementById('limitWarningText').textContent = over.length ? `${over.join(' និង')} · នឹងកត់ត្រាជាករណីមិនប្រក្រតី ឱ្យម្ចាស់ក្រុមហ៊ុនឃើញ` : '';
         }
 
         async function saveAdjustment() {

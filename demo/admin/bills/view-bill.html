@@ -83,7 +83,7 @@
                 <ul class="mt-2 space-y-1 sm-td-sub">${c.flags.map(f => { const p = getProduct(f.sku); return `<li class="flex justify-between gap-3"><span>${escapeText(p.name)} · ${BILL_FLAG[f.kind]}</span><span class="sm-figure whitespace-nowrap">${f.kind === 'price' ? `${fmtUSD(f.expected)} → ${fmtUSD(f.billed)}${f.extra ? ` (+${fmtUSD(f.extra)})` : ''}` : `${f.expected} → ${f.billed} ${p.unit || ''}`}</span></li>`; }).join('')}</ul>
                 ${c.note ? `<p class="sm-td-sub mt-2">${escapeText(c.note)}</p>` : ''}
                 ${mayDecide ? `<div class="flex gap-2 mt-3"><button type="button" onclick="decide(true)" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold">អនុម័ត និងអនុញ្ញាតឲ្យបង់</button><button type="button" onclick="decide(false)" class="h-10 px-4 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 sm-td font-semibold">បដិសេធ</button></div>`
-                    : c.status === 'pending' ? '<p class="sm-td-sub mt-2">រង់ចាំហិរញ្ញវត្ថុ ឬម្ចាស់ហាងអនុម័ត (មិនមែនអ្នកដែលកត់វិក្កយបត្រនេះ)</p>' : ''}
+                    : c.status === 'pending' ? '<p class="sm-td-sub mt-2">រង់ចាំហិរញ្ញវត្ថុ ឬម្ចាស់ក្រុមហ៊ុនអនុម័ត (មិនមែនអ្នកដែលកត់វិក្កយបត្រនេះ)</p>' : ''}
             </div>`;
         }
         async function decide(ok) {

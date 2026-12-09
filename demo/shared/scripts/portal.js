@@ -54,12 +54,12 @@ const PORTAL_CONFIGS = {
        badgeFn = ឈ្មោះអនុគមន៍ក្នុង manager-data.js ដែលត្រឡប់ចំនួនសម្រាប់ផ្លាកលេខ */
     managerPortal: {
         sidebarV2: true,
-        title: 'អ្នកគ្រប់គ្រង',
-        roleName: 'អ្នកគ្រប់គ្រង',
+        title: 'អ្នកគ្រប់គ្រងសាខា',
+        roleName: 'អ្នកគ្រប់គ្រងសាខា',
         roleIcon: 'mdi:shield-account-outline',
         userInitials: 'សវ',
         userName: 'សុខ វណ្ណា',
-        userRole: 'អ្នកគ្រប់គ្រង',
+        userRole: 'អ្នកគ្រប់គ្រងសាខា',
         policyNote: 'មើលឃើញគ្រប់វេនក្នុងសាខា · មិនមើលឃើញថ្លៃដើម · មិនអាចអនុម័តសំណើរបស់ខ្លួនឯង · រាល់ការអនុម័តត្រូវបានកត់ត្រា ហើយមិនអាចត្រឡប់វិញបាន។',
         nav: [
             { group: 'ថ្ងៃនេះ', id: 'dashboard', label: 'ផ្ទាំងគ្រប់គ្រង', icon: 'mdi:view-dashboard-outline', href: 'manager/dashboard/dashboard.html' },
@@ -72,7 +72,7 @@ const PORTAL_CONFIGS = {
             { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', ops: 'tables', badgeFn: 'opsTablesBadge', badgeTone: 'amber' },
             { id: 'daily-close', label: 'បិទស្តុកប្រចាំថ្ងៃ', icon: 'mdi:weather-night', href: 'manager/daily-close/daily-close.html', ops: 'restaurant', badgeFn: 'opsCloseBadge', badgeTone: 'amber' },
             { id: 'waste', label: 'ម្ហូប និងគ្រឿងផ្សំខូច', icon: 'mdi:delete-variant', href: 'manager/waste/waste.html', ops: 'restaurant' },
-            { group: 'លក់ដុំ និងបំណុល', id: 'invoices', label: 'វិក្កយបត្រលក់', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
+            { group: 'លក់ដុំ និងបំណុល', id: 'invoices', label: 'វិក្កយបត្រលក់ដុំ', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
             { id: 'customers', label: 'អតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html', ops: 'invoices' },
             { group: 'ស្តុក', id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', badgeFn: 'mgrLowStockCount', badgeTone: 'amber' },
             { id: 'catalog', label: 'ទំនិញ និងតម្លៃសាខា', icon: 'mdi:tag-outline', href: 'ops/catalog/catalog.html?tab=branch' },
@@ -90,16 +90,16 @@ const PORTAL_CONFIGS = {
             { group: 'ប្រព័ន្ធ', id: 'settings', label: 'ការកំណត់', icon: 'mdi:cog-outline', href: 'manager/settings/settings.html' }
         ]
     },
-    /* ម្ចាស់ហាង (ឯកសាររចនាលេខ 03) — ទិដ្ឋភាពអាជីវកម្ម បុគ្គលិក ទំនិញ ច្បាប់ និងសវនកម្ម
+    /* ម្ចាស់ក្រុមហ៊ុន (ឯកសាររចនាលេខ 03) — ទិដ្ឋភាពអាជីវកម្ម បុគ្គលិក ទំនិញ ច្បាប់ និងសវនកម្ម
        មិនឈរបញ្ជរ · អាចប្តូរទៅទិដ្ឋភាពអ្នកគ្រប់គ្រងដើម្បីជួយសម្រេចពេលចាំបាច់ */
     adminPortal: {
         sidebarV2: true,
-        title: 'ម្ចាស់អាជីវកម្ម',
-        roleName: 'ម្ចាស់អាជីវកម្ម',
+        title: 'ម្ចាស់ក្រុមហ៊ុន',
+        roleName: 'ម្ចាស់ក្រុមហ៊ុន',
         roleIcon: 'mdi:crown-outline',
         userInitials: 'ហច',
         userName: 'ហេង ចាន់ថា',
-        userRole: 'ម្ចាស់ហាង',
+        userRole: 'ម្ចាស់ក្រុមហ៊ុន',
         policyNote: 'មើលឃើញថ្លៃដើម ប្រាក់ចំណេញ និងប្រវត្តិទាំងអស់ · កំណត់បុគ្គលិក តម្លៃ និងច្បាប់សាច់ប្រាក់ · មិនអាចកែ ឬលុបប្រតិបត្តិការដែលបានកត់ត្រារួច · រាល់ការកែប្រែត្រូវកត់ត្រាក្នុងសវនកម្ម។',
         nav: [
             { group: 'អាជីវកម្ម', id: 'dashboard', label: 'ទិដ្ឋភាពរួម', icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html' },
@@ -112,7 +112,7 @@ const PORTAL_CONFIGS = {
             { id: 'stock-places', label: 'ស្តុកតាមទីតាំង', icon: 'mdi:map-marker-radius-outline', href: 'manager/reports/stock-places.html' },
             { id: 'shrinkage', label: 'ការខាតបង់ស្តុក', icon: 'mdi:package-variant-closed-remove', href: 'admin/reports/shrinkage.html' },
             { id: 'daily-variance', label: 'ស្តុកខ្វះប្រចាំថ្ងៃ', icon: 'mdi:scale-unbalanced', href: 'admin/reports/daily-variance.html', ops: 'restaurant' },
-            { group: 'គ្រប់គ្រង', id: 'branches', label: 'សាខា', icon: 'mdi:source-branch', href: 'admin/branches/branches.html' },
+            { group: 'គ្រប់គ្រង', id: 'branches', label: 'អាជីវកម្ម និងសាខា', icon: 'mdi:source-branch', href: 'admin/branches/branches.html' },
             { id: 'locations', label: 'ប្រភេទអាជីវកម្ម និងទីតាំង', icon: 'mdi:store-cog-outline', href: 'admin/locations/locations.html' },
             { id: 'roles', label: 'តួនាទី និងសិទ្ធិ', icon: 'mdi:shield-key-outline', href: 'admin/roles/roles.html' },
             { id: 'telegram', label: 'Telegram', icon: 'mdi:send-circle-outline', href: 'admin/telegram/telegram.html' },
@@ -134,7 +134,7 @@ const PORTAL_CONFIGS = {
         userInitials: 'ដក',
         userName: 'អ្នកដឹកជញ្ជូន',
         userRole: 'អ្នកដឹកជញ្ជូន',
-        policyNote: 'មើលការកម្មង់ដែលត្រូវដឹក កត់ត្រាដឹកដល់ និងតាមដានប្រាក់ COD ដែលត្រូវប្រគល់ជូនហាង · ការទទួល និងផ្ទៀងផ្ទាត់ប្រាក់ COD ធ្វើដោយអ្នកគ្រប់គ្រង ឬហិរញ្ញវត្ថុ។',
+        policyNote: 'មើលការកម្មង់ដែលត្រូវដឹក កត់ត្រាដឹកដល់ និងតាមដានប្រាក់ COD ដែលត្រូវប្រគល់ជូនក្រុមហ៊ុន · ការទទួល និងផ្ទៀងផ្ទាត់ប្រាក់ COD ធ្វើដោយអ្នកគ្រប់គ្រង ឬហិរញ្ញវត្ថុ។',
         nav: [
             { group: 'ដឹកជញ្ជូន', id: 'delivery', label: 'ផ្ទាំងដឹកជញ្ជូន', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
             { id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' }
@@ -148,9 +148,9 @@ const PORTAL_CONFIGS = {
         userInitials: 'លក',
         userName: 'អ្នកលក់',
         userRole: 'អ្នកលក់',
-        policyNote: 'បង្កើតវិក្កយបត្រលក់ គ្រប់គ្រងអតិថិជន ទទួលការកម្មង់អនឡាញ ទទួលប្រាក់ និងពិនិត្យស្តុក · ការបញ្ជាក់វិក្កយបត្រ និងលុបការបង់ធ្វើដោយអ្នកគ្រប់គ្រង ឬហិរញ្ញវត្ថុ។',
+        policyNote: 'បង្កើតវិក្កយបត្រលក់ដុំ គ្រប់គ្រងអតិថិជន ទទួលការកម្មង់អនឡាញ ទទួលប្រាក់ និងពិនិត្យស្តុក · ការបញ្ជាក់វិក្កយបត្រ និងលុបការបង់ធ្វើដោយអ្នកគ្រប់គ្រង ឬហិរញ្ញវត្ថុ។',
         nav: [
-            { group: 'ការលក់', id: 'invoices', label: 'វិក្កយបត្រលក់', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
+            { group: 'ការលក់', id: 'invoices', label: 'វិក្កយបត្រលក់ដុំ', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
             { id: 'customers', label: 'បញ្ជីអតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html' },
             { id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
             { id: 'delivery', label: 'ដឹកជញ្ជូន', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
@@ -166,7 +166,7 @@ const PORTAL_CONFIGS = {
         userInitials: 'ទញ',
         userName: 'អ្នកបញ្ជាទិញ',
         userRole: 'អ្នកបញ្ជាទិញ',
-        policyNote: 'បង្កើតការបញ្ជាទិញ គ្រប់គ្រងអ្នកផ្គត់ផ្គង់ ពិនិត្យទំនិញជិតអស់ និងទទួលទំនិញចូលស្តុក · ការបង់ប្រាក់ឱ្យអ្នកផ្គត់ផ្គង់ធ្វើដោយហិរញ្ញវត្ថុ ឬម្ចាស់អាជីវកម្ម។',
+        policyNote: 'បង្កើតការបញ្ជាទិញ គ្រប់គ្រងអ្នកផ្គត់ផ្គង់ ពិនិត្យទំនិញជិតអស់ និងទទួលទំនិញចូលស្តុក · ការបង់ប្រាក់ឱ្យអ្នកផ្គត់ផ្គង់ធ្វើដោយហិរញ្ញវត្ថុ ឬម្ចាស់ក្រុមហ៊ុន។',
         nav: [
             { group: 'ការទិញ', id: 'purchase', label: 'បញ្ជាទិញ', icon: 'mdi:cart-arrow-down', href: 'manager/purchase/purchase-orders.html', badgeFn: 'lateOrderCount', badgeTone: 'amber' },
             { id: 'suppliers', label: 'អ្នកផ្គត់ផ្គង់', icon: 'mdi:truck-outline', href: 'manager/suppliers/suppliers.html' },
@@ -182,10 +182,10 @@ const PORTAL_CONFIGS = {
         userInitials: 'ហវ',
         userName: 'ហិរញ្ញវត្ថុ',
         userRole: 'ហិរញ្ញវត្ថុ',
-        policyNote: 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ បញ្ជាក់វិក្កយបត្រលក់ លុបការបង់ដែលកត់ខុស ទទួលប្រាក់ COD បញ្ជាក់ថ្លៃដើម និងពិនិត្យរបាយការណ៍ · មិនកែបុគ្គលិក តម្លៃ ឬការកំណត់ប្រព័ន្ធ។',
+        policyNote: 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ បញ្ជាក់វិក្កយបត្រលក់ដុំ លុបការបង់ដែលកត់ខុស ទទួលប្រាក់ COD បញ្ជាក់ថ្លៃដើម និងពិនិត្យរបាយការណ៍ · មិនកែបុគ្គលិក តម្លៃ ឬការកំណត់ប្រព័ន្ធ។',
         nav: [
             { group: 'ការទូទាត់', id: 'bills', label: 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់', icon: 'mdi:file-document-multiple-outline', href: 'admin/bills/bills.html', badgeFn: 'opsBillDueCount', badgeTone: 'amber' },
-            { id: 'invoices', label: 'វិក្កយបត្រលក់', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
+            { id: 'invoices', label: 'វិក្កយបត្រលក់ដុំ', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
             { id: 'customers', label: 'អតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html', ops: 'invoices' },
             { id: 'delivery', label: 'ប្រាក់ពីអ្នកដឹក (COD)', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
             { id: 'cash', label: 'ចលនាសាច់ប្រាក់', icon: 'mdi:safe', href: 'manager/cash/cash.html', badgeFn: 'mgrPendingDropCount', badgeTone: 'amber' },
@@ -201,12 +201,12 @@ const PORTAL_CONFIGS = {
     /* ផ្ទះបាយ · ចុងភៅ៖ អេក្រង់ផ្ទះបាយ ម្ហូបខូច និងបិទស្តុកប្រចាំថ្ងៃ (ពេលតួនាទីមានសិទ្ធិ) */
     kitchenPortal: {
         sidebarV2: true,
-        title: 'ផ្ទះបាយ',
-        roleName: 'ផ្ទះបាយ',
+        title: 'អេក្រង់ផ្ទះបាយ',
+        roleName: 'អេក្រង់ផ្ទះបាយ',
         roleIcon: 'mdi:chef-hat',
         userInitials: 'ផប',
-        userName: 'ផ្ទះបាយ',
-        userRole: 'ផ្ទះបាយ',
+        userName: 'អេក្រង់ផ្ទះបាយ',
+        userRole: 'អេក្រង់ផ្ទះបាយ',
         policyNote: 'មើលសំបុត្រម្ហូប កត់ម្ហូប និងគ្រឿងផ្សំខូច និងរាប់ស្តុកពេលបិទថ្ងៃ · មិនមើលឃើញថ្លៃដើម និងការលក់។',
         nav: [
             { group: 'ផ្ទះបាយ', id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'cashier/display/kitchen.html', badgeFn: 'opsKitchenBadge' },
@@ -218,13 +218,13 @@ const PORTAL_CONFIGS = {
     },
     stockPortal: {
         sidebarV2: true,
-        title: 'អ្នកថែឃ្លាំង',
-        roleName: 'អ្នកថែឃ្លាំង',
+        title: 'អ្នកថែស្តុក',
+        roleName: 'អ្នកថែស្តុក',
         roleIcon: 'mdi:package-variant-closed',
         userInitials: 'ឃល',
-        userName: 'អ្នកថែឃ្លាំង',
-        userRole: 'អ្នកថែឃ្លាំង',
-        policyNote: 'ទទួលទំនិញ រាប់ស្តុក និងផ្ទេរស្តុករវាងសាខា · មិនមើលឃើញថ្លៃដើម និងប្រាក់ចំណេញ។',
+        userName: 'អ្នកថែស្តុក',
+        userRole: 'អ្នកថែស្តុក',
+        policyNote: 'ទទួលទំនិញ រាប់ស្តុក និងផ្ទេរស្តុករវាងទីតាំង · មិនមើលឃើញថ្លៃដើម និងប្រាក់ចំណេញ។',
         nav: [
             { group: 'ស្តុក', id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', badgeFn: 'mgrLowStockCount', badgeTone: 'amber' },
             { id: 'stock-count', label: 'រាប់ស្តុក', icon: 'mdi:clipboard-check-outline', href: 'manager/stock-count/stock-count.html' },
@@ -235,7 +235,7 @@ const PORTAL_CONFIGS = {
     }
 };
 
-/* ប្តូរសាខា (ដំណាក់កាលទី 3)៖ អ្នកគ្រប់គ្រងតំបន់ និងម្ចាស់ហាង ដែលមានសាខាច្រើន ប្តូរពីក្បាលម៉ឺនុយ
+/* ប្តូរសាខា (ដំណាក់កាលទី 3)៖ អ្នកគ្រប់គ្រងតំបន់ និងម្ចាស់ក្រុមហ៊ុន ដែលមានសាខាច្រើន ប្តូរពីក្បាលម៉ឺនុយ
    ម៉ឺនុយ ផ្ទាំងគ្រប់គ្រង និងទំព័រ ប្តូរតាមប្រភេទសាខាថ្មី · ទំព័របច្ចុប្បន្នមិនមាននៅសាខាថ្មី → ទៅទំព័រដើម
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យថាសាខាថ្មីនៅក្នុងវិសាលភាពតួនាទី មុនចេញ token ថ្មី */
 /* ប្តូរសាខា (អ្នកមានសាខាច្រើន)៖ ប៊ូតុងតូចនៅក្បាលទំព័រ → ម៉ឺនុយតាមអាជីវកម្ម · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យវិសាលភាពសាខារាល់សំណើ */
@@ -247,7 +247,7 @@ function branchSwitcherHtml() {
     const groups = shopBusinesses().map(z => [z, list.filter(b => branchBusinessId(b) === z.id)]).filter(([, bs]) => bs.length);
     const icon = id => ({ mart: 'mdi:storefront-outline', restaurant: 'mdi:silverware-fork-knife', warehouse: 'mdi:warehouse' })[branchTypeOf(id)] || 'mdi:map-marker-outline';
     return `<div class="relative">
-        <button id="hdBranchBtn" type="button" onclick="toggleRowActionMenu(event, 'hdBranchMenu')" aria-label="ប្តូរសាខា" aria-haspopup="menu"
+        <button id="hdBranchBtn" type="button" onclick="toggleRowActionMenu(event, 'hdBranchMenu')" aria-label="ប្តូរទីតាំង" title="ប្តូរទីតាំង" aria-haspopup="menu"
             class="h-10 pl-2.5 pr-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 inline-flex items-center gap-1.5 max-w-[240px] transition">
             <iconify-icon icon="${icon(ACTIVE_BRANCH_ID)}" class="text-lg text-slate-500 flex-shrink-0"></iconify-icon>
             <span class="sm-badge font-semibold truncate">${escapeText(branchName(ACTIVE_BRANCH_ID))}</span>
@@ -263,7 +263,7 @@ function branchSwitcherHtml() {
 }
 function switchBranch(branchId) {
     const me = SESSION.userId;
-    if (!branchesOf(personById(me)).includes(branchId)) { showToast('សាខានេះនៅក្រៅវិសាលភាពរបស់លោកអ្នក', 'error'); return; }
+    if (!branchesOf(personById(me)).includes(branchId)) { showToast('ទីតាំងនេះនៅក្រៅវិសាលភាពរបស់លោកអ្នក', 'error'); return; }
     const sess = lsGet('pos_session', null);
     if (!sess) return;
     sess.branchId = branchId;
@@ -328,7 +328,7 @@ function togglePolicyNote() {
 /* អ្នកដែលបានចូលប្រើ (data.js) ជំនួសឈ្មោះថេរក្នុងការកំណត់ច្រក
    ប៊ូតុងប្តូរតួនាទីបង្ហាញលើផ្ទាំងគិតលុយ តែពេលអ្នកចូលប្រើជាអ្នកគ្រប់គ្រងប៉ុណ្ណោះ */
 const ROLE_VIEW = {
-    admin: { label: 'ម្ចាស់អាជីវកម្ម', icon: 'mdi:crown-outline', href: 'admin/dashboard/dashboard.html', portal: 'adminPortal' },
+    admin: { label: 'ម្ចាស់ក្រុមហ៊ុន', icon: 'mdi:crown-outline', href: 'admin/dashboard/dashboard.html', portal: 'adminPortal' },
     manager: { label: 'អ្នកគ្រប់គ្រង', icon: 'mdi:shield-account-outline', href: 'manager/dashboard/dashboard.html', portal: 'managerPortal' },
     cashier: { label: 'ប្រព័ន្ធគិតលុយ (POS)', icon: 'mdi:point-of-sale', href: 'cashier/terminal/pos-terminal.html', portal: 'posPortal' }
 };
@@ -347,7 +347,7 @@ function sessionPortalConfig(cfg, portalId) {
         userRole: (role === 'manager' || role === 'cashier') && portalId === 'posPortal' && typeof MY_REGISTER !== 'undefined'
             ? `${label} · ${MY_REGISTER}` : label
     });
-    // ទិដ្ឋភាពដែលអ្នកប្រើម្នាក់ៗអាចប្តូរបាន៖ ម្ចាស់អាជីវកម្ម ↔ អ្នកគ្រប់គ្រង · អ្នកគ្រប់គ្រង ↔ ប្រព័ន្ធគិតលុយ (POS)
+    // ទិដ្ឋភាពដែលអ្នកប្រើម្នាក់ៗអាចប្តូរបាន៖ ម្ចាស់ក្រុមហ៊ុន ↔ អ្នកគ្រប់គ្រង · អ្នកគ្រប់គ្រង ↔ ប្រព័ន្ធគិតលុយ (POS)
     const views = { admin: ['admin', 'manager'], manager: ['manager', 'cashier'] }[role] || [];
     out.views = views.map(v => Object.assign({ id: v, current: ROLE_VIEW[v].portal === portalId }, ROLE_VIEW[v]))
         .filter(v => v.current || typeof canOpenPage !== 'function' || canOpenPage(v.href));
@@ -355,7 +355,7 @@ function sessionPortalConfig(cfg, portalId) {
 }
 
 /* ស្ថានភាពផ្ទាល់ក្រោមឈ្មោះម៉ាក៖ មានតែអ្នកគិតលុយទេ (វេន និងពេលនៅសល់)
-   អ្នកគ្រប់គ្រង និងម្ចាស់ហាងឃើញតួលេខទាំងនេះនៅលើផ្ទាំងគ្រប់គ្រងរួចហើយ */
+   អ្នកគ្រប់គ្រង និងម្ចាស់ក្រុមហ៊ុនឃើញតួលេខទាំងនេះនៅលើផ្ទាំងគ្រប់គ្រងរួចហើយ */
 /* កំណត់ច្រករបារចំហៀងតាមតួនាទីអ្នកចូលប្រើ៖ តួនាទីឯកទេស (Sales · Purchaser · Finance · Delivery · Storekeeper) ប្រើរបារចំហៀងផ្ទាល់របស់ខ្លួនគ្រប់ទំព័រ */
 function effectivePortalId() {
     const raw = (document.body && (document.body.dataset.portal || document.body.id)) || 'smPortal';
@@ -462,15 +462,15 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
         ? avatarHtml(cfg.userId, 'w-8 h-8')
         : `<div class="w-8 h-8 rounded-full sb-avatar border flex items-center justify-center font-semibold text-xs flex-shrink-0">${cfg.userInitials}</div>`;
     const roleLabel = {
-        adminPortal: 'ម្ចាស់អាជីវកម្ម',
-        managerPortal: 'អ្នកគ្រប់គ្រង',
+        adminPortal: 'ម្ចាស់ក្រុមហ៊ុន',
+        managerPortal: 'អ្នកគ្រប់គ្រងសាខា',
         posPortal: 'ប្រព័ន្ធគិតលុយ (POS)',
         salesPortal: 'ផ្ទាំងការលក់',
         purchaserPortal: 'ផ្ទាំងបញ្ជាទិញ',
         financePortal: 'ផ្ទាំងហិរញ្ញវត្ថុ',
         deliveryPortal: 'ផ្ទាំងដឹកជញ្ជូន',
-        stockPortal: 'អ្នកថែឃ្លាំង',
-        kitchenPortal: 'ផ្ទះបាយ'
+        stockPortal: 'អ្នកថែស្តុក',
+        kitchenPortal: 'អេក្រង់ផ្ទះបាយ'
     }[portalId] || cfg.title;
     const canSwitch = (cfg.views || []).length > 1;
     // ចំណុចពណ៌ទិដ្ឋភាព៖ សម្គាល់ទិដ្ឋភាពនីមួយៗ (របារចំហៀងខ្លួនឯងនៅតែអព្យាក្រឹត)
@@ -534,7 +534,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
                 ${typeof SESSION !== 'undefined' && SESSION && (typeof myRole !== 'function' || (myRole() || {}).multiApp) ? menuItem('mdi:apps', 'ផ្ទាំងកម្មវិធី BMS', `onclick="location.href='${roleRoot}/apps/home/home.html'"`) : ''}
                 ${(cfg.views || []).filter(v => !v.current).map(v => menuItem(v.icon, `ប្តូរទៅ${v.label}`, `onclick="location.href='${roleRoot}/${v.href}'"`)).join('')}
                 ${typeof SESSION !== 'undefined' && SESSION && typeof branchesOf === 'function' && branchesOf(personById(SESSION.userId)).length > 1
-                    ? menuItem('mdi:source-branch', `ប្តូរសាខា · ${escapeText(MERCHANT.branch)}`, `onclick="location.href='${roleRoot}/index.html?branch=1'"`) : ''}
+                    ? menuItem('mdi:source-branch', `ប្តូរទីតាំង · ${escapeText(MERCHANT.branch)}`, `onclick="location.href='${roleRoot}/index.html?branch=1'"`) : ''}
                 ${menuItem('mdi:lifebuoy', 'ជំនួយ និងទំនាក់ទំនង', 'onclick="closeSidebarMenus(); showSupportInfo()"')}
                 ${menuItem('mdi:theme-light-dark', 'ទម្រង់ភ្លឺ ឬងងឹត', 'onclick="toggleDarkMode(); closeSidebarMenus()"')}
                 ${menuItem('mdi:shield-check-outline', 'គោលការណ៍សិទ្ធិ', "onclick=\"document.getElementById('sbPolicyBody').classList.toggle('hidden')\"")}
@@ -874,15 +874,15 @@ function renderPortalSidebar() {
         </aside>`;
 }
 
-/* ជំនួយសម្រាប់ហាងដែលជាវ៖ របៀបទាក់ទងក្រុម DIGITECHKH (មិនមែនព័ត៌មានបច្ចេកទេស) */
+/* ជំនួយសម្រាប់ក្រុមហ៊ុនដែលប្រើប្រព័ន្ធ៖ របៀបទាក់ទងក្រុម Rv-Tech Consultant & Solution (មិនមែនព័ត៌មានបច្ចេកទេស) */
 function showSupportInfo() {
     showCustomConfirm({
         title: 'ជំនួយ និងទំនាក់ទំនង',
-        message: `សេវាថែទាំប្រព័ន្ធ (ប្រចាំខែ ឬប្រចាំឆ្នាំ)៖ ក្រុម DIGITECHKH ជួសជុលបញ្ហា ធ្វើបច្ចុប្បន្នភាព និងជួយបុគ្គលិករៀនប្រើ<br><br>
+        message: `សេវាថែទាំប្រព័ន្ធ (ប្រចាំខែ ឬប្រចាំឆ្នាំ)៖ ក្រុម Rv-Tech Consultant &amp; Solution ជួសជុលបញ្ហា ធ្វើបច្ចុប្បន្នភាព និងជួយបុគ្គលិករៀនប្រើ<br><br>
             <span class="block">ទូរស័ព្ទ៖ <b class="sm-figure">010 888 777</b></span>
-            <span class="block">តេឡេក្រាម៖ <b>@digitechkh_pos</b></span>
+            <span class="block">តេឡេក្រាម៖ <b>@rvtech_support</b></span>
             <span class="block">ម៉ោង៖ ថ្ងៃច័ន្ទ ដល់ថ្ងៃសៅរ៍ <span class="sm-figure">08:00–20:00</span></span>
-            <span class="block mt-2">ពេលទាក់ទង សូមប្រាប់ឈ្មោះហាង សាខា និងរៀបរាប់បញ្ហា។</span>`,
+            <span class="block mt-2">ពេលទាក់ទង សូមប្រាប់ឈ្មោះក្រុមហ៊ុន សាខា និងរៀបរាប់បញ្ហា។</span>`,
         confirmText: 'យល់ព្រម',
         hideCancel: true
     });
@@ -1801,7 +1801,7 @@ window.addEventListener('bms-theme-change', () => {
     }
 });
 
-/* ឈ្មោះ និងឡូហ្គោហាងលើទំព័រឋិតិវន្ត៖ <span class="shop-name"> · <span class="shop-branch"> · <img class="shop-logo">
+/* ឈ្មោះ និងឡូហ្គោក្រុមហ៊ុនលើទំព័រឋិតិវន្ត៖ <span class="shop-name"> · <span class="shop-branch"> · <img class="shop-logo">
    ប្រភពតែមួយគឺ MERCHANT (data.js) ដូច្នេះហាងពិតកែតែម្តង */
 document.addEventListener('DOMContentLoaded', () => {
     if (typeof MERCHANT === 'undefined') return;

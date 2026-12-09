@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - វិក្កយបត្រលក់</title>
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - វិក្កយបត្រលក់ដុំ</title>
     <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,7 +34,7 @@
     <div id="sidebarHost"></div>
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
-        <div id="headerHost" data-title="វិក្កយបត្រលក់"
+        <div id="headerHost" data-title="វិក្កយបត្រលក់ដុំ"
              data-subtitle="ព័ត៌មានវិក្កយបត្រ និងការបង់"
              data-back="invoices.html"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
@@ -89,7 +89,7 @@
                 ${i.status === 'cancelled' ? `<p class="px-5 pb-4 sm-td text-rose-700">លុបចោល៖ ${escapeText(i.cancelReason || '')} · ${opsPersonName(i.cancelledBy)}</p>` : ''}
             </section>
             <div class="space-y-5 min-w-0">
-                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការបង់</h3><p class="sm-card-sub text-slate-500">${canVoid ? 'អ្នកអាចលុបការបង់ដែលកត់ខុស' : 'លុបការបង់ = សិទ្ធិហិរញ្ញវត្ថុ ឬម្ចាស់ហាងប៉ុណ្ណោះ'}</p></div>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការបង់</h3><p class="sm-card-sub text-slate-500">${canVoid ? 'អ្នកអាចលុបការបង់ដែលកត់ខុស' : 'លុបការបង់ = សិទ្ធិហិរញ្ញវត្ថុ ឬម្ចាស់ក្រុមហ៊ុនប៉ុណ្ណោះ'}</p></div>
                     <div class="divide-y divide-slate-100">${(i.payments || []).slice().reverse().map(p => `<div class="px-5 py-3 flex items-center gap-3 ${p.voided ? 'opacity-50' : ''}"><span class="flex-1 min-w-0"><span class="sm-td text-slate-800 block">${fmtKhDate(p.at.slice(0, 10))} · ${PAYMENT_METHODS[p.method].label}</span><span class="sm-td-sub text-slate-500 block truncate">${p.ref ? escapeText(p.ref) + ' · ' : ''}${opsPersonName(p.by)}${p.voided ? ` · លុប៖ ${escapeText(p.voidReason)}` : ''}</span></span>
                         <span class="sm-figure font-semibold ${p.voided ? 'line-through' : ''}">${fmtUSD(p.amount)}</span>${!p.voided && canVoid ? `<button type="button" onclick="voidPay('${p.id}')" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" aria-label="លុបការបង់"><i class="fas fa-rotate-left"></i></button>` : ''}</div>`).join('') || '<p class="px-5 py-4 sm-td-sub text-slate-400">មិនទាន់មានការបង់</p>'}</div></section>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-1.5 sm-td-sub text-slate-500">

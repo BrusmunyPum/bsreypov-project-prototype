@@ -153,7 +153,7 @@
                 class="text-left p-4 rounded-xl border transition ${disabled ? 'opacity-50 cursor-not-allowed border-slate-200' : f.kind === id ? 'border-blue-600 ring-2 ring-blue-600/15' : 'border-slate-200 hover:bg-slate-50'}">
                 <p class="sm-value text-slate-800"><i class="fas ${icon} mr-2 text-slate-500"></i>${title}</p><p class="sm-td-sub text-slate-500 mt-1">${desc}</p></button>`;
             document.getElementById('kindBox').innerHTML =
-                card('sticker', 'fa-tags', 'ស្លាកបញ្ចុះតម្លៃ', recipe ? 'ភេសជ្ជៈធ្វើតាមកម្ម៉ង់ មិនអាចបិទស្លាកបានទេ' : 'បោះពុម្ពស្លាកបិទលើទំនិញមួយចំនួន ឧ. ជិតផុតកំណត់ ឬកញ្ចប់ខូច · ទំនិញថ្មីលក់តម្លៃធម្មតា', recipe)
+                card('sticker', 'fa-tags', 'ស្លាកបញ្ចុះតម្លៃ', recipe ? 'ភេសជ្ជៈធ្វើតាមកម្មង់ មិនអាចបិទស្លាកបានទេ' : 'បោះពុម្ពស្លាកបិទលើទំនិញមួយចំនួន ឧ. ជិតផុតកំណត់ ឬកញ្ចប់ខូច · ទំនិញថ្មីលក់តម្លៃធម្មតា', recipe)
                 + card('date', 'fa-calendar-days', 'តាមថ្ងៃ', 'គ្រប់ឯកតានៃទំនិញនេះ ក្នុងរយៈពេលដែលកំណត់ ឧ. លក់យឺត ឬការផ្សព្វផ្សាយ');
         }
 
@@ -166,7 +166,7 @@
             const p = product();
             const limit = managerDiscountLimit();
             const owner = isAdminId(ME_MANAGER);
-            document.getElementById('limitHint').textContent = owner ? 'ម្ចាស់ហាងបញ្ចុះបានគ្រប់កម្រិត' : `អ្នកបញ្ចុះបានដល់ ${limit}% · លើសនេះ ម្ចាស់ហាងត្រូវអនុម័តមុនបញ្ជរប្រើ`;
+            document.getElementById('limitHint').textContent = owner ? 'ម្ចាស់ក្រុមហ៊ុនបញ្ចុះបានគ្រប់កម្រិត' : `អ្នកបញ្ចុះបានដល់ ${limit}% · លើសនេះ ម្ចាស់ក្រុមហ៊ុនត្រូវអនុម័តមុនបញ្ជរប្រើ`;
             document.getElementById('typeBox').innerHTML = [['pct', 'បញ្ចុះជា %'], ['price', 'តម្លៃថ្មី']].map(([id, label]) =>
                 `<button type="button" onclick="f.type='${id}'; f.value=''; renderAll(); document.getElementById('value').focus()" class="sm-badge h-9 px-4 rounded-lg transition ${f.type === id ? 'bg-white shadow-sm text-slate-800 font-semibold' : 'text-slate-500'}">${label}</button>`).join('');
             document.getElementById('valueLabel').textContent = f.type === 'pct' ? 'បញ្ចុះប៉ុន្មានភាគរយ' : 'តម្លៃលក់ថ្មីក្នុងមួយឯកតា';
@@ -186,7 +186,7 @@
             const over = !owner && pct > limit;
             pv.innerHTML = `<div class="rounded-xl border ${over ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-slate-50'} px-4 py-3">
                 <p class="sm-value text-slate-800 sm-figure"><span class="line-through text-slate-400">${fmtUSD(p.price)}</span> → ${fmtUSD(markdownPrice(md, p.price))} <span class="sm-td-sub text-slate-500">· បញ្ចុះ ${pct}%</span></p>
-                ${over ? `<p class="sm-td-sub text-amber-700 font-semibold mt-1"><i class="fas fa-hourglass-half mr-1"></i>លើសដែនកំណត់ ${limit}% · នឹងរង់ចាំម្ចាស់ហាងអនុម័ត ទើបបញ្ជរប្រើ</p>` : ''}</div>`;
+                ${over ? `<p class="sm-td-sub text-amber-700 font-semibold mt-1"><i class="fas fa-hourglass-half mr-1"></i>លើសដែនកំណត់ ${limit}% · នឹងរង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត ទើបបញ្ជរប្រើ</p>` : ''}</div>`;
         }
 
         function renderDates() {
@@ -212,7 +212,7 @@
                 Number(f.value) > 0 ? row('តម្លៃ', `<span class="sm-figure">${fmtUSD(markdownPrice(md, p.price))}</span>`) : '',
                 f.to ? row('រយៈពេល', `<span class="sm-figure">${markdownPeriod(md)}</span>`) : ''
             ].join('') : '<p class="sm-td-sub text-slate-500"><i class="fas fa-circle-info text-slate-400 mr-1.5"></i>ជ្រើសទំនិញ ប្រភេទ តម្លៃ និងរយៈពេល</p>';
-            document.getElementById('submitBtn').innerHTML = needOwner ? '<i class="fas fa-paper-plane"></i> ស្នើម្ចាស់ហាងអនុម័ត'
+            document.getElementById('submitBtn').innerHTML = needOwner ? '<i class="fas fa-paper-plane"></i> ស្នើម្ចាស់ក្រុមហ៊ុនអនុម័ត'
                 : f.kind === 'sticker' ? '<i class="fas fa-print"></i> បង្កើត និងបោះពុម្ពស្លាក' : '<i class="fas fa-check"></i> ចាប់ផ្តើមបញ្ចុះតម្លៃ';
         }
 
@@ -253,7 +253,7 @@
             const rec = createMarkdown(data, ME_MANAGER);
             markRecordViewed(rec.id);
             if (rec.status === 'pending') {
-                flashToast(`បានស្នើម្ចាស់ហាងអនុម័ត · ${p.name} បញ្ចុះ ${markdownPct(rec, p.price)}%`);
+                flashToast(`បានស្នើម្ចាស់ក្រុមហ៊ុនអនុម័ត · ${p.name} បញ្ចុះ ${markdownPct(rec, p.price)}%`);
                 location.href = 'discounts.html?tab=pending';
             } else if (rec.kind === 'sticker' && rec.from === TODAY) {
                 location.href = `view-discount.html?id=${rec.id}#print`;

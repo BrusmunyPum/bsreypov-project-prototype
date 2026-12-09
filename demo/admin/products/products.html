@@ -170,7 +170,7 @@
                 kpiCard('ទំនិញកំពុងលក់', `${live.length}`, `ក្នុង ${PRODUCTS.filter(p => !p.ingredient).length} មុខ${HAS_ING ? ` · គ្រឿងផ្សំ ${PRODUCTS.filter(p => p.ingredient).length}` : ''}`) +
                 kpiCard('អត្រាចំណេញជាមធ្យម', blended.toFixed(1) + '%', 'ថ្លឹងតាមការលក់ 14 ថ្ងៃ', 'text-emerald-700') +
                 kpiCard('ចំណេញទាប', `${low.length}`, `អត្រាក្រោម ${LOW}%`, low.length ? 'text-rose-600' : '') +
-                kpiCard('បានផ្អាកលក់', `${PRODUCTS.filter(p => !p.ingredient && p.active === false).length}`, 'មិនបង្ហាញលើផ្ទាំងគិតលុយ');
+                kpiCard('បានផ្អាកលក់', `${PRODUCTS.filter(p => !p.ingredient && p.active === false).length}`, 'មិនបង្ហាញសម្រាប់លក់');
         }
 
         function renderTabs() {

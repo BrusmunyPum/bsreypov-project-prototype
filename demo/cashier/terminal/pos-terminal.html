@@ -479,7 +479,7 @@
                         </button>
                         <p class="sm-td-sub text-slate-500 pt-1 flex gap-2">
                             <i class="fas fa-circle-info mt-1"></i>
-                            <span id="khqrHint">ចុច «បានទទួលប្រាក់» ពេលឃើញការជូនដំណឹងបាគងលើទូរស័ព្ទហាង</span>
+                            <span id="khqrHint">ចុច «បានទទួលប្រាក់» ពេលឃើញការជូនដំណឹងបាគងលើទូរស័ព្ទក្រុមហ៊ុន</span>
                         </p>
                     </div>
                 </div>
@@ -499,7 +499,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-6">
                 <button onclick="printLastReceipt()" type="button"
                         class="sm-value px-4 rounded-lg border border-white/15 hover:bg-white/10 text-white font-semibold transition inline-flex items-center justify-center gap-2">
-                    <i class="fas fa-print"></i> បោះពុម្ពបង្កាន់ដៃ
+                    <i class="fas fa-print"></i> បោះពុម្ពវិក្កយបត្រ
                 </button>
                 <button onclick="dismissSuccess()" type="button"
                         class="sm-value px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition inline-flex items-center justify-center gap-2">
@@ -960,7 +960,7 @@
             return stockStatusOf(p, leftAfterCart(p.sku, levels));
         }
 
-        /* បិទការលក់តែពេលម្ចាស់ហាងមិនអនុញ្ញាតឱ្យលក់លើសស្តុកក្នុងប្រព័ន្ធ */
+        /* បិទការលក់តែពេលម្ចាស់ក្រុមហ៊ុនមិនអនុញ្ញាតឱ្យលក់លើសស្តុកក្នុងប្រព័ន្ធ */
         function stockBlocked(sku, extra, levels) {
             return !allowNegativeStock() && leftAfterCart(sku, levels) < (extra || 1);
         }
@@ -1025,8 +1025,8 @@
                 const none = !sellableProducts().length;
                 empty.innerHTML = none
                     ? `<i class="fas fa-box-open text-[32px] text-slate-500 mb-3"></i>
-                       <h3 class="sm-card-title text-slate-200">ហាងមិនទាន់មានទំនិញសម្រាប់លក់</h3>
-                       <p class="sm-card-sub text-slate-400 mt-1">សូមឱ្យម្ចាស់ហាងបន្ថែមទំនិញនៅទំព័រ «ទំនិញ និងតម្លៃ» · ទំនិញថ្មីលេចនៅទីនេះភ្លាម</p>`
+                       <h3 class="sm-card-title text-slate-200">សាខានេះមិនទាន់មានទំនិញសម្រាប់លក់</h3>
+                       <p class="sm-card-sub text-slate-400 mt-1">សូមឱ្យម្ចាស់ក្រុមហ៊ុនបន្ថែមទំនិញនៅទំព័រ «ទំនិញ និងតម្លៃ» · ទំនិញថ្មីលេចនៅទីនេះភ្លាម</p>`
                     : `<i class="fas fa-magnifying-glass text-[32px] text-slate-500 mb-3"></i>
                        <h3 class="sm-card-title text-slate-200">រកមិនឃើញទំនិញទេ</h3>
                        <p class="sm-card-sub text-slate-400 mt-1">សូមពិនិត្យបាកូដ ឬជ្រើសរើសប្រភេទផ្សេង។</p>`;
@@ -1785,7 +1785,7 @@
         }
 
         function renderCheckout(t) {
-            // ម្ចាស់ហាងបិទធនាគារទាំងអស់ពេលកំពុងទូទាត់ → ត្រឡប់ទៅដុល្លារ ហើយលុបទឹកប្រាក់តាមកូដស្កេនចេញ
+            // ម្ចាស់ក្រុមហ៊ុនបិទធនាគារទាំងអស់ពេលកំពុងទូទាត់ → ត្រឡប់ទៅដុល្លារ ហើយលុបទឹកប្រាក់តាមកូដស្កេនចេញ
             if (!activePayBanks().length && (tenderMode === 'khqr' || pay.khqr > 0)) {
                 if (tenderMode === 'khqr') { tenderMode = 'usd'; entry = ''; pay = { usdCash: 0, khrCash: 0, khqr: 0 }; }
                 else pay.khqr = 0;
@@ -2062,7 +2062,7 @@
             const paid = paidTotal(pay, fxRate());
             if (!cart.length || paid < t.gross - 0.005) return;
             if (pay.khqr > 0.005) {
-                if (!currentPayBank()) return showToast('ហាងមិនទាន់កំណត់ធនាគារទទួលប្រាក់ · សូមស្នើម្ចាស់ហាង', 'warning');
+                if (!currentPayBank()) return showToast('ក្រុមហ៊ុនមិនទាន់កំណត់ធនាគារទទួលប្រាក់ · សូមស្នើម្ចាស់ក្រុមហ៊ុន', 'warning');
                 openKhqr(snapshot(), payWithBank(pay));
                 return;
             }
@@ -2095,7 +2095,7 @@
             const account = payBankAccount(pending.pay.bank);
             document.getElementById('khqrMerchantName').textContent = MERCHANT.name;
             document.getElementById('khqrCaption').textContent = `ប្រាក់ចូលគណនី ${bank} · ស្កេនបានពីកម្មវិធីធនាគារទាំងអស់`;
-            document.getElementById('khqrHint').textContent = `ចុច «បានទទួលប្រាក់» ពេលឃើញការជូនដំណឹងពី ${bank} លើទូរស័ព្ទហាង`;
+            document.getElementById('khqrHint').textContent = `ចុច «បានទទួលប្រាក់» ពេលឃើញការជូនដំណឹងពី ${bank} លើទូរស័ព្ទក្រុមហ៊ុន`;
             const others = activePayBanks().filter(b => b.id !== pending.pay.bank);
             document.getElementById('khqrBank').innerHTML = `
                 <p class="sm-td-sub text-slate-400 mb-1.5">ប្រាក់ចូលគណនី</p>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - រៀបចំហាង</title>
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - រៀបចំក្រុមហ៊ុន</title>
     <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="../../shared/styles/custom.css">
     <link rel="stylesheet" href="../../shared/styles/portal.css">
     <style>
-        /* ជំនួយការរៀបចំហាង៖ ទំព័រផ្តោតតែមួយ (គ្មានរបារចំហៀង) · បណ្ណកណ្តាល · ជំហានខាងលើ · ប៊ូតុងថយក្រោយ/បន្ទាប់ខាងក្រោម */
+        /* ជំនួយការរៀបចំក្រុមហ៊ុន៖ ទំព័រផ្តោតតែមួយ (គ្មានរបារចំហៀង) · បណ្ណកណ្តាល · ជំហានខាងលើ · ប៊ូតុងថយក្រោយ/បន្ទាប់ខាងក្រោម */
         #loginPortal > header, body > header { background: transparent !important; border: 0 !important; box-shadow: none !important; }
         .setup-card { background: #ffffff; }
         html.dark .setup-card { background: #171717; border-color: #292929 !important; }
@@ -48,7 +48,7 @@
         <img src="../../shared/assets/logo-mark-transparent.png" alt="" class="shop-logo w-10 h-10 object-contain flex-shrink-0">
         <span class="min-w-0">
             <span id="topName" class="block sm-card-title text-slate-900 leading-tight truncate"></span>
-            <span class="block sm-td-sub text-slate-500 truncate">រៀបចំហាងលើកដំបូង</span>
+            <span class="block sm-td-sub text-slate-500 truncate">រៀបចំក្រុមហ៊ុនលើកដំបូង</span>
         </span>
         <button id="laterBtn" type="button" onclick="later()" class="ml-auto sm-td-sub font-semibold text-slate-500 hover:text-slate-800 h-10 px-3 rounded-xl hover:bg-slate-100 whitespace-nowrap">ធ្វើពេលក្រោយ</button>
         <button onclick="toggleDarkMode()" type="button" aria-label="ប្តូររវាងទម្រង់ភ្លឺ និងទម្រង់ងងឹត" id="darkModeToggleBtn"
@@ -72,7 +72,7 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
-        /* ការរៀបចំហាងលើកដំបូង (ផែនការ P8-05)
+        /* ការរៀបចំក្រុមហ៊ុនលើកដំបូង (ផែនការ P8-05)
            ជំហាន 1 ហាង (ឈ្មោះ ឈ្មោះ KHQR សាខា ទូរស័ព្ទ លេខអាករ) → MERCHANT តាមរយៈ saveShopProfile
            ជំហាន 2 ទទួលប្រាក់ (អត្រាប្តូរប្រាក់ ធនាគារ និងគណនីបាគង) · ជំហាន 3 បញ្ជរ (≤ ដែនកំណត់កញ្ចប់) និងម៉ោងបើក
            ជំហាន 4 រួចរាល់ + ជំហានបន្ទាប់ (ចុះឈ្មោះបញ្ជរ ទំនិញ បុគ្គលិក)
@@ -92,7 +92,7 @@
             { id: 'day', label: 'ពេលថ្ងៃ 07:00–21:00', note: '2 វេន · ព្រឹក 07:00–14:00 · រសៀល 14:00–21:00' },
             { id: 'long', label: 'ពេលថ្ងៃ 06:00–22:00', note: '2 វេន · ព្រឹក 06:00–14:00 · រសៀល 14:00–22:00' },
             { id: '24h', label: 'បើក 24 ម៉ោង', note: '3 វេន · ព្រឹក · រសៀល · យប់ 22:00–06:00 (ម៉ោងយប់គុណ 130%)' },
-            { id: 'one', label: 'វេនតែមួយ 08:00–17:00', note: '1 វេន · ម្ចាស់ហាង ឬបុគ្គលិកម្នាក់' }
+            { id: 'one', label: 'វេនតែមួយ 08:00–17:00', note: '1 វេន · ម្ចាស់ក្រុមហ៊ុន ឬបុគ្គលិកម្នាក់' }
         ];
 
         const saved = shopSetup(SHOP_ID).draft || {};
@@ -113,7 +113,7 @@
                 dark: document.documentElement.classList.contains('dark'),
                 variant: 'icon', size: 'md', tone: 'accent', doneTone: 'accent',
                 current: step,
-                steps: [{ icon: 'fa-store', label: 'ហាង' }, { icon: 'fa-qrcode', label: 'ទទួលប្រាក់' }, { icon: 'fa-cash-register', label: 'បញ្ជរ និងវេន' }, { icon: 'fa-flag-checkered', label: 'រួចរាល់' }],
+                steps: [{ icon: 'fa-store', label: 'ក្រុមហ៊ុន' }, { icon: 'fa-qrcode', label: 'ទទួលប្រាក់' }, { icon: 'fa-cash-register', label: 'បញ្ជរ និងវេន' }, { icon: 'fa-flag-checkered', label: 'រួចរាល់' }],
                 onStep: n => { if (n < step && step < 4) { collect(); step = n; render(); } }
             });
         }
@@ -139,24 +139,24 @@
 
         /* ===== ជំហាន 1៖ ហាង ===== */
         function stepShop() {
-            return `<h1 class="text-[24px] leading-tight font-semibold text-slate-900">សួស្តី ${escapeText(personName(ME_MANAGER))} · តោះរៀបចំហាងរបស់អ្នក</h1>
+            return `<h1 class="text-[24px] leading-tight font-semibold text-slate-900">សួស្តី ${escapeText(personName(ME_MANAGER))} · តោះរៀបចំក្រុមហ៊ុនរបស់អ្នក</h1>
                 <p class="sm-td text-slate-500 mt-2">ព័ត៌មាននេះបង្ហាញលើវិក្កយបត្រ អេក្រង់អតិថិជន និងកូដ KHQR · កែបានពេលក្រោយ</p>
                 <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_260px]">
                     <div class="grid gap-x-4 md:grid-cols-2">
-                        ${field('nameKh', 'ឈ្មោះហាង', { ph: 'ឧ. កាហ្វេ ចាន់ថា', live: true })}
+                        ${field('nameKh', 'ឈ្មោះក្រុមហ៊ុន', { ph: 'ឧ. កាហ្វេ ចាន់ថា', live: true })}
                         ${field('nameLatin', 'ឈ្មោះសម្រាប់ KHQR', { ph: 'ឧ. CHANTHA COFFEE', live: true, hint: 'អក្សរឡាតាំងធំ · ធនាគារបង្ហាញឈ្មោះនេះពេលអតិថិជនស្កេន' })}
-                        ${field('branch', 'សាខា ឬទីតាំង', { ph: 'ឧ. សាខាទួលគោក', live: true })}
-                        ${field('phone', 'ទូរស័ព្ទហាង', { ph: 'ឧ. 023 777 666', mode: 'tel', live: true })}
+                        ${field('branch', 'សាខា ឬទីតាំង', { ph: 'ឧ. ម៉ាត សាខាទួលគោក', live: true })}
+                        ${field('phone', 'ទូរស័ព្ទក្រុមហ៊ុន', { ph: 'ឧ. 023 777 666', mode: 'tel', live: true })}
                         ${field('tin', 'លេខអត្តសញ្ញាណកម្មអាករ', { ph: 'ឧ. K001-907654321', optional: true, wide: true, live: true, hint: 'ត្រូវការពេលចេញវិក្កយបត្រអាករឱ្យក្រុមហ៊ុន' })}
                     </div>
                     <div>
                         <p class="sm-td-sub font-semibold text-slate-500 mb-2">មើលជាមុន · ក្បាលវិក្កយបត្រ</p>
                         <div id="preview" class="preview rounded-xl border border-slate-200 px-4 py-5 text-center"></div>
                         <label class="mt-3 w-full h-11 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 sm-td font-semibold inline-flex items-center justify-center gap-2 cursor-pointer">
-                            <i class="fas fa-image text-slate-400"></i> ${v.logo ? 'ប្តូរឡូហ្គោ' : 'ដាក់ឡូហ្គោហាង'}
+                            <i class="fas fa-image text-slate-400"></i> ${v.logo ? 'ប្តូរឡូហ្គោ' : 'ដាក់ឡូហ្គោក្រុមហ៊ុន'}
                             <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr-only" onchange="pickLogo(this)">
                         </label>
-                        <p class="sm-td-sub text-slate-500 mt-1.5 text-center">${v.logo ? '<button type="button" onclick="v.logo=\'\'; render()" class="font-semibold text-slate-600 hover:underline">ដកឡូហ្គោចេញ</button>' : 'មិនចាំបាច់ · បើគ្មាន ប្រើអក្សរកាត់ឈ្មោះហាង'}</p>
+                        <p class="sm-td-sub text-slate-500 mt-1.5 text-center">${v.logo ? '<button type="button" onclick="v.logo=\'\'; render()" class="font-semibold text-slate-600 hover:underline">ដកឡូហ្គោចេញ</button>' : 'មិនចាំបាច់ · បើគ្មាន ប្រើអក្សរកាត់ឈ្មោះក្រុមហ៊ុន'}</p>
                     </div>
                 </div>`;
         }
@@ -182,7 +182,7 @@
 
         function checkShop() {
             let bad = 0;
-            bad += setErr('nameKh', v.nameKh.length < 2 ? 'សូមវាយឈ្មោះហាង' : '');
+            bad += setErr('nameKh', v.nameKh.length < 2 ? 'សូមវាយឈ្មោះក្រុមហ៊ុន' : '');
             bad += setErr('nameLatin', !/^[A-Z0-9 &'.-]{3,25}$/.test(v.nameLatin) ? 'អក្សរឡាតាំងធំ ឬលេខ 3 ដល់ 25 តួ' : '');
             bad += setErr('branch', v.branch.length < 2 ? 'សូមវាយសាខា ឬទីតាំង' : '');
             bad += setErr('phone', normPhone(v.phone).length < 9 ? 'លេខទូរស័ព្ទមិនគ្រប់ខ្ទង់ · ឧ. 023 777 666' : '');
@@ -286,7 +286,7 @@
             body.classList.remove('fade-up'); void body.offsetWidth; body.classList.add('fade-up');
             if (step === 1) livePreview();
             const back = step > 1 && step < 4 ? `<button type="button" onclick="go(-1)" class="sm-value h-12 px-5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2"><i class="fas fa-arrow-left text-[13px]"></i> ថយក្រោយ</button>` : '<span></span>';
-            const label = step === 3 ? 'បញ្ចប់ការរៀបចំ' : step === 4 ? 'ទៅផ្ទាំងម្ចាស់ហាង' : `បន្ទាប់៖ ${['', 'ទទួលប្រាក់', 'បញ្ជរ និងវេន'][step]}`;
+            const label = step === 3 ? 'បញ្ចប់ការរៀបចំ' : step === 4 ? 'ទៅផ្ទាំងម្ចាស់ក្រុមហ៊ុន' : `បន្ទាប់៖ ${['', 'ទទួលប្រាក់', 'បញ្ជរ និងវេន'][step]}`;
             document.getElementById('stepFoot').innerHTML = `${back}
                 <span class="flex items-center gap-3"><span class="sm-td-sub text-slate-400 max-sm:hidden">${step < 4 ? `ជំហាន ${step} / 3` : ''}</span>
                 <button type="button" onclick="go(1)" class="sm-value h-12 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2">${label} <i class="fas fa-arrow-right text-[13px]"></i></button></span>`;
@@ -324,10 +324,10 @@
             document.getElementById('laterBtn').classList.add('hidden');
             step = 4;
             render();
-            showToast('រៀបចំហាងរួចរាល់', 'success');
+            showToast('រៀបចំក្រុមហ៊ុនរួចរាល់', 'success');
         }
 
-        /* ធ្វើពេលក្រោយ៖ មិនបញ្ជូនមកទីនេះទៀតក្នុងផ្ទាំងនេះ · ផ្ទាំងម្ចាស់ហាងបង្ហាញការរំលឹក */
+        /* ធ្វើពេលក្រោយ៖ មិនបញ្ជូនមកទីនេះទៀតក្នុងផ្ទាំងនេះ · ផ្ទាំងម្ចាស់ក្រុមហ៊ុនបង្ហាញការរំលឹក */
         function later() {
             collect();
             if (step < 4) persist();

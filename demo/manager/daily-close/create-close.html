@@ -97,13 +97,13 @@
         async function save() {
             const missing = lines.filter(l => val(l.sku) === null);
             if (missing.length) {
-                const go = await showCustomConfirm({ title: `មិនទាន់រាប់ ${missing.length} មុខ`, message: 'មុខដែលមិនទាន់រាប់ នឹងកត់ថា «មិនបានរាប់» · ស្តុកមិនកែ ហើយម្ចាស់ហាងឃើញក្នុងរបាយការណ៍ និងសារ Telegram។ បន្តទេ?', confirmText: 'បន្ត' });
+                const go = await showCustomConfirm({ title: `មិនទាន់រាប់ ${missing.length} មុខ`, message: 'មុខដែលមិនទាន់រាប់ នឹងកត់ថា «មិនបានរាប់» · ស្តុកមិនកែ ហើយម្ចាស់ក្រុមហ៊ុនឃើញក្នុងរបាយការណ៍ និងសារ Telegram។ បន្តទេ?', confirmText: 'បន្ត' });
                 if (!go) return;
             }
-            // មិនបានរាប់ (notCounted) ≠ រាប់បានត្រូវ៖ មិនកែស្តុក មិនរាប់ជាខាត ប៉ុន្តែបង្ហាញឲ្យម្ចាស់ហាងឃើញ
+            // មិនបានរាប់ (notCounted) ≠ រាប់បានត្រូវ៖ មិនកែស្តុក មិនរាប់ជាខាត ប៉ុន្តែបង្ហាញឲ្យម្ចាស់ក្រុមហ៊ុនឃើញ
             const out = lines.map(l => { const skip = val(l.sku) === null; const c = skip ? l.expected : val(l.sku); return Object.assign({}, l, { counted: skip ? null : c, diff: skip ? 0 : Math.round((c - l.expected) * 100) / 100, notCounted: skip || undefined }); });
             const short = out.filter(l => l.diff < 0).length;
-            const go = await showCustomConfirm({ title: 'បិទស្តុកថ្ងៃនេះ', message: `${out.length - missing.length} មុខបានរាប់${missing.length ? ` · មិនបានរាប់ ${missing.length} មុខ` : ''} · ខ្វះ ${short} មុខ · ស្តុកនឹងកែតាមចំនួនរាប់ ហើយម្ចាស់ហាងទទួលសារ Telegram`, confirmText: 'បិទស្តុក' });
+            const go = await showCustomConfirm({ title: 'បិទស្តុកថ្ងៃនេះ', message: `${out.length - missing.length} មុខបានរាប់${missing.length ? ` · មិនបានរាប់ ${missing.length} មុខ` : ''} · ខ្វះ ${short} មុខ · ស្តុកនឹងកែតាមចំនួនរាប់ ហើយម្ចាស់ក្រុមហ៊ុនទទួលសារ Telegram`, confirmText: 'បិទស្តុក' });
             if (!go) return;
             opsSaveClose(out);
             location.href = `daily-close.html?date=${DATE}`;

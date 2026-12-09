@@ -206,7 +206,8 @@
                 icon: 'fa-clock', tone: 'rose', title: `${x.register} ហួសម៉ោងវេន ${fmtDuration(now - shiftEndDate(x))}`,
                 note: `${personName(x.cashierId)} · ${x.templateName}`, href: `../shifts/view-shift.html?id=${x.id}`, cta: 'មើល'
             }));
-            const slot = rosterSlotNow();
+            // វេនបញ្ជរ៖ តែសាខាមានបញ្ជរ (ឃ្លាំងកណ្តាលគ្មានវេនអ្នកគិតលុយ)
+            const slot = featureOn('till') ? rosterSlotNow() : null;
             if (slot) {
                 const gaps = shiftTemplates()
                     .filter(t => dateAt(slot.date, t.start) > now || t.code === slot.template.code)

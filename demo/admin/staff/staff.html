@@ -76,7 +76,7 @@
     <script src="../../shared/scripts/staff-actions.js"></script>
     <script>
 
-        /* បុគ្គលិក និងសិទ្ធិ (ឯកសាររចនាលេខ 03 ផ្នែក 5) — មានតែម្ចាស់ហាងប៉ុណ្ណោះដែលបន្ថែម ប្តូរតួនាទី ឬផ្អាកគណនី
+        /* បុគ្គលិក និងសិទ្ធិ (ឯកសាររចនាលេខ 03 ផ្នែក 5) — មានតែម្ចាស់ក្រុមហ៊ុនប៉ុណ្ណោះដែលបន្ថែម ប្តូរតួនាទី ឬផ្អាកគណនី
            សកម្មភាពលើបុគ្គលិកម្នាក់ៗនៅក្នុង staff-actions.js (ប្រើរួមជាមួយទំព័រមើលបុគ្គលិក) */
 
         // ផ្ទាំងតាមប្រភេទតួនាទី (មានតែប្រភេទដែលមានបុគ្គលិក) · ឈ្មោះតួនាទីពិតបង្ហាញលើជួរនីមួយៗ
@@ -93,7 +93,7 @@
             return `<span class="text-slate-700 sm-figure">${fmtDate(s.openedAt)}</span><span class="block sm-td-sub text-slate-400">${s.register}${s.status === 'open' ? ' · កំពុងបើក' : ''}</span>`;
         }
 
-        /* ម្ចាស់ហាងមិនមានប្រាក់ខែ */
+        /* ម្ចាស់ក្រុមហ៊ុនមិនមានប្រាក់ខែ */
         function salaryCell(p) {
             if (!staffOnPayroll(p)) return '<span class="text-slate-400">—</span>';
             const comp = getStaffCompensation(p.id);

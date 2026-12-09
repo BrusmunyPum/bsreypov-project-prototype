@@ -47,7 +47,7 @@ function genShift(dateStr, register, tpl, cashierId, ctx) {
     let end = dateAt(dateStr, tpl.end);
     if (end <= start) end = addDays(end, 1);
     // អ្នកដែលមានករណីមិនប្រក្រតីញឹកជាងគេ (ម្នាក់ក្នុងមួយសាខា ឬហាង)
-    const risky = ['CAS-03', 'CAS-09', 'CAS-12', 'CAS-15'].includes(cashierId);
+    const risky = ['CAS-03', 'CAS-09', 'CAS-12'].includes(cashierId);
     const managers = MANAGERS.map(m => m.id);
     const st = posSettings();
     const reasons = st.reasons;
@@ -562,16 +562,8 @@ const SUPPLIER_SEED = (() => {
         { id: 'SUP-11', name: 'រោងចក្រកាត់ដេរ ស្រីពេជ្រ', phone: '088 610 911', telegram: '@sreypich_garment', leadDays: 7, skus: ['8900101', '8900102', '8900103'], active: true }
     ];
 })();
-/* អ្នកផ្គត់ផ្គង់គំរូរបស់ហាងកាហ្វេ */
-const SHOP_SUPPLIER_SEED = {
-    'SHOP-02': [
-        { id: 'SUP-01', name: 'រោងកិនកាហ្វេ មណ្ឌលគិរី', phone: '012 735 410', telegram: '@mondulkiri_beans', leadDays: 3, skus: ['2001'], active: true },
-        { id: 'SUP-02', name: 'ហាងលក់ដុំ តែ និងទឹកដោះគោ សុខា', phone: '096 520 337', telegram: '', leadDays: 2, skus: ['2002', '2003', '2004', '2005', '2006', '2007', '2008', '2009', '2010', '2011', '2012', '2023'], active: true },
-        { id: 'SUP-05', name: 'អ្នកលក់សាច់ និងបន្លែ ផ្សារដើមគរ', phone: '011 902 554', telegram: '@deumkor_fresh', leadDays: 1, skus: ['2013', '2014', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022'], active: true },
-        { id: 'SUP-03', name: 'ហាងនំ ប៉ាន់ឌីស', phone: '017 448 902', telegram: '@pandis_bakery', leadDays: 1, skus: ['1201', '1202', '1203', '1204', '1205'], active: true },
-        { id: 'SUP-04', name: 'ក្រុមហ៊ុន ទឹកសុទ្ធ វីតាល់', phone: '023 880 202', telegram: '@vitalwater', leadDays: 1, skus: ['1301', '1302'], active: true }
-    ]
-};
+/* អ្នកផ្គត់ផ្គង់គំរូរបស់ក្រុមហ៊ុនផ្សេង */
+const SHOP_SUPPLIER_SEED = {};   // v3៖ មានតែក្រុមហ៊ុនគំរូ DIGITECHKH (SUPPLIER_SEED)
 
 function shopSuppliers() {
     const list = posRead(SUPPLIERS_KEY, null);
@@ -589,7 +581,7 @@ function supplierById(id) {
 /* ===== ការបញ្ជាទិញ (pos_purchase_orders · តាមសាខា) =====
    { id, supplierId, lines: [{ sku, qty, received }], expectedOn, note, status: ordered|partial|received|closed,
      createdBy, createdAt, receipts: [{ at, by, invoice, lines: [{ sku, qty }] }], closeReason }
-   ទទួលទំនិញតាមការបញ្ជាទិញ = ទទួលស្តុកធម្មតា (stock_in) ដូច្នេះម្ចាស់ហាងបញ្ជាក់ថ្លៃដើមដូចមុន */
+   ទទួលទំនិញតាមការបញ្ជាទិញ = ទទួលស្តុកធម្មតា (stock_in) ដូច្នេះម្ចាស់ក្រុមហ៊ុនបញ្ជាក់ថ្លៃដើមដូចមុន */
 const PO_KEY = 'pos_purchase_orders';
 const PO_STATUS = {
     ordered: { label: 'រង់ចាំដឹក', cls: 'bg-slate-50 text-slate-700 border-slate-200' },
@@ -1458,7 +1450,7 @@ function markdownPeriod(md) {
     return md.from === md.to ? fmtDate(md.from) : `${fmtDate(md.from)} – ${fmtDate(md.to)}`;
 }
 
-/* ផ្លាកលេខអ្នកគ្រប់គ្រង = ទំនិញជិតផុតកំណត់ដែលគួរបញ្ចុះតម្លៃ · ម្ចាស់ហាង = ការបញ្ចុះរង់ចាំអនុម័ត */
+/* ផ្លាកលេខអ្នកគ្រប់គ្រង = ទំនិញជិតផុតកំណត់ដែលគួរបញ្ចុះតម្លៃ · ម្ចាស់ក្រុមហ៊ុន = ការបញ្ចុះរង់ចាំអនុម័ត */
 function mgrMarkdownBadge() {
     return markdownSuggestions().length;
 }
@@ -1966,9 +1958,10 @@ function renderScopeCard(hostId, kind, range) {
         rows.push({ label: z.name, v: sub, biz: true, type: z.type });
         brRows.forEach(r => rows.push(r));
     });
-    const opts = [['company', 'ក្រុមហ៊ុនទាំងមូល']].concat(bizList.map(z => [`biz:${z.id}`, `អាជីវកម្ម · ${z.name}`])).concat(branches.map(b => [`br:${b.id}`, `សាខា · ${b.name}`]));
+    const opts = [['company', 'ក្រុមហ៊ុនទាំងមូល']].concat(bizList.map(z => [`biz:${z.id}`, `អាជីវកម្ម · ${z.name}`])).concat(branches.map(b => [`br:${b.id}`, `${branchTypeOf(b.id) === 'warehouse' ? 'ឃ្លាំងកណ្តាល' : 'សាខា'} · ${b.name}`]));
+    const needList = branches.filter(b => bizList.some(z => branchBusinessId(b) === z.id) && inScope(b));
     host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0"><p class="sm-card-title text-slate-800">តាមក្រុមហ៊ុន · អាជីវកម្ម · សាខា</p><p class="sm-card-sub text-slate-500">${loaded < need ? `កំពុងគណនា ${loaded}/${need} សាខា…` : `${need} សាខា · តារាងលម្អិតខាងក្រោមជារបស់ ${escapeText(MERCHANT.branch)}`}</p></div>
+            <div class="min-w-0"><p class="sm-card-title text-slate-800">តាមក្រុមហ៊ុន · អាជីវកម្ម · ទីតាំង</p><p class="sm-card-sub text-slate-500">${loaded < need ? `កំពុងគណនា ${loaded}/${need} ទីតាំង…` : `${siteCountText(needList)} · តារាងលម្អិតខាងក្រោមជារបស់ ${escapeText(MERCHANT.branch)}`}</p></div>
             <select onchange="SCOPE_FILTER=this.value; renderScopeCard('${hostId}', '${kind}', getSelectedRange ? getSelectedRange() : null)" class="f-input" style="height:38px;max-width:320px">${opts.map(([v, l]) => `<option value="${v}" ${v === SCOPE_FILTER ? 'selected' : ''}>${escapeText(l)}</option>`).join('')}</select></div>
         <div class="overflow-x-auto"><table class="w-full min-w-[520px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
             <th class="sm-th py-2.5 px-5 text-left text-slate-500"></th><th class="sm-th py-2.5 px-3 text-right text-slate-500">${cols[0]}</th><th class="sm-th py-2.5 px-5 text-right text-slate-500">${kind === 'profit' && !showCost ? '' : cols[1]}</th></tr></thead>
@@ -2010,7 +2003,7 @@ function renderSameItemCard(hostId) {
                 <td class="py-2 px-5 text-right sm-figure font-semibold">${fmtUSD(r.value)}</td></tr>`; }).join('') || `<tr><td colspan="${bizList.length + 2}" class="py-6 text-center sm-td-sub text-slate-400">កំពុងគណនា…</td></tr>`}</tbody></table></div>`;
 }
 
-/* ទំនិញជិតអស់ទូទាំងក្រុមហ៊ុន ក្រុមតាមអ្នកផ្គត់ផ្គង់ (ម្ចាស់ហាង · អ្នកបញ្ជាទិញ) · ការបញ្ជាទិញនីមួយៗនៅតែសម្រាប់សាខាមួយ ឬឃ្លាំង */
+/* ទំនិញជិតអស់ទូទាំងក្រុមហ៊ុន ក្រុមតាមអ្នកផ្គត់ផ្គង់ (ម្ចាស់ក្រុមហ៊ុន · អ្នកបញ្ជាទិញ) · ការបញ្ជាទិញនីមួយៗនៅតែសម្រាប់សាខាមួយ ឬឃ្លាំង */
 function renderLowBySupplierCard(hostId) {
     const host = document.getElementById(hostId);
     if (!host) return;
@@ -2028,12 +2021,12 @@ function renderLowBySupplierCard(hostId) {
     });
     const sups = shopSuppliers().filter(s => groups[s.id]).sort((a, b) => groups[b.id].length - groups[a.id].length);
     host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100"><p class="sm-card-title text-slate-800">ត្រូវបញ្ជាទិញទូទាំងក្រុមហ៊ុន · តាមអ្នកផ្គត់ផ្គង់</p>
-            <p class="sm-card-sub text-slate-500">${loaded < branches.length ? `កំពុងគណនា ${loaded}/${branches.length} សាខា…` : `${branches.length} សាខា · ការបញ្ជាទិញមួយសម្រាប់សាខាមួយ ឬឃ្លាំង`}</p></div>
+            <p class="sm-card-sub text-slate-500">${loaded < branches.length ? `កំពុងគណនា ${loaded}/${branches.length} ទីតាំង…` : `${siteCountText(branches)} · ការបញ្ជាទិញមួយសម្រាប់សាខាមួយ ឬឃ្លាំង`}</p></div>
         <div class="divide-y divide-slate-100">${sups.map(sup => { const rows = groups[sup.id]; const brs = [...new Set(rows.map(r => r.branchId))]; return `<div class="px-5 py-3">
-            <p class="sm-td font-semibold text-slate-800">${escapeText(sup.name)} <span class="sm-td-sub font-normal text-slate-500">· ${rows.length} មុខ · ${brs.length} សាខា</span></p>
+            <p class="sm-td font-semibold text-slate-800">${escapeText(sup.name)} <span class="sm-td-sub font-normal text-slate-500">· ${rows.length} មុខ · ${siteCountText(brs.map(id => branchById(id)).filter(Boolean))}</span></p>
             ${brs.map(bid => `<div class="mt-1.5 flex flex-wrap items-center gap-2"><span class="sm-td-sub font-semibold text-slate-600 w-44 truncate">${escapeText(branchName(bid))}</span>
                 <span class="flex-1 sm-td-sub text-slate-500">${rows.filter(r => r.branchId === bid).map(r => `${escapeText((companyItem(r.sku) || {}).name || r.sku)} <span class="sm-figure">${r.qty}/${r.min}</span>`).join(' · ')}</span>
-                ${bid === ACTIVE_BRANCH_ID ? `<a href="create-order.html?supplier=${sup.id}" class="sm-td-sub font-semibold text-blue-700 hover:underline">បញ្ជាទិញ</a>` : `<button type="button" onclick="posSwitchBranch('${bid}'); location.href='create-order.html?supplier=${sup.id}'" class="sm-td-sub font-semibold text-blue-700 hover:underline">ប្តូរសាខា ហើយបញ្ជាទិញ</button>`}</div>`).join('')}
+                ${bid === ACTIVE_BRANCH_ID ? `<a href="create-order.html?supplier=${sup.id}" class="sm-td-sub font-semibold text-blue-700 hover:underline">បញ្ជាទិញ</a>` : `<button type="button" onclick="posSwitchBranch('${bid}'); location.href='create-order.html?supplier=${sup.id}'" class="sm-td-sub font-semibold text-blue-700 hover:underline">ប្តូរទីតាំង ហើយបញ្ជាទិញ</button>`}</div>`).join('')}
         </div>`; }).join('') || `<p class="px-5 py-6 text-center sm-td-sub text-slate-400">${loaded < branches.length ? 'កំពុងគណនា…' : 'គ្មានទំនិញត្រូវបញ្ជាទិញ'}</p>`}</div>`;
 }
 

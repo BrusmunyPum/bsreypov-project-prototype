@@ -108,7 +108,7 @@
                 <input type="checkbox" ${picked.has(p.sku) ? 'checked' : ''} onchange="this.checked ? picked.add('${p.sku}') : picked.delete('${p.sku}'); renderProducts()" class="w-4 h-4 accent-[#047857]">
                 <span class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(p)}</span>
                 <span class="sm-td text-slate-800 truncate">${escapeText(p.name)}</span></label>`).join('')
-                : '<p class="sm-td-sub text-slate-400 md:col-span-2">' + (PRODUCTS.length ? 'រកមិនឃើញទំនិញ' : 'ហាងមិនទាន់មានទំនិញ · ម្ចាស់ហាងបន្ថែមទំនិញជាមុន') + '</p>';
+                : '<p class="sm-td-sub text-slate-400 md:col-span-2">' + (PRODUCTS.length ? 'រកមិនឃើញទំនិញ' : 'ក្រុមហ៊ុនមិនទាន់មានទំនិញ · ម្ចាស់ក្រុមហ៊ុនបន្ថែមទំនិញជាមុន') + '</p>';
             document.getElementById('pickedNote').textContent = `បានជ្រើស ${picked.size} មុខ · ចុចប្រភេទ ដើម្បីជ្រើសទាំងប្រភេទ`;
         }
 

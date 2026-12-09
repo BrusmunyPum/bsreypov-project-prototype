@@ -34,7 +34,7 @@
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="ផ្ទេរស្តុក"
-             data-subtitle="ផ្ញើទំនិញទៅសាខាផ្សេង និងទទួលពីសាខាផ្សេង"></div>
+             data-subtitle="ផ្ទេរស្តុករវាងទីតាំង · ផ្ញើទៅ និងទទួលពីទីតាំងផ្សេង"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full space-y-5">
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
@@ -67,11 +67,11 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
-        /* ផ្ទេរស្តុក (អ្នកគ្រប់គ្រង · ម្ចាស់ហាង)៖ ត្រូវទទួល · បានផ្ញើ · ទាំងអស់ · ⋮ តែមួយក្នុងជួរ */
+        /* ផ្ទេរស្តុក (អ្នកគ្រប់គ្រង · ម្ចាស់ក្រុមហ៊ុន)៖ ត្រូវទទួល · បានផ្ញើ · ទាំងអស់ · ⋮ តែមួយក្នុងជួរ */
         function statusChip(t) {
             const c = (label, tone) => `<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border whitespace-nowrap ${tone === 'amber' ? 'bg-amber-50 text-amber-800 border-amber-200' : tone === 'rose' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-50 text-slate-700 border-slate-200'}">${label}</span>`;
             if (t.status === 'sent') return c(t.to === ACTIVE_BRANCH_ID ? 'កំពុងដឹក · រង់ចាំអ្នកទទួល' : 'កំពុងដឹក', 'amber');
-            if (t.status === 'received_diff') return c(t.variance && t.variance.status === 'pending' ? (t.from === ACTIVE_BRANCH_ID ? 'ខុសចំនួន · ត្រូវបញ្ជាក់' : 'ខុសចំនួន · រង់ចាំសាខាផ្ញើ') : 'ខុសចំនួន · បានបញ្ជាក់', 'rose');
+            if (t.status === 'received_diff') return c(t.variance && t.variance.status === 'pending' ? (t.from === ACTIVE_BRANCH_ID ? 'ខុសចំនួន · ត្រូវបញ្ជាក់' : 'ខុសចំនួន · រង់ចាំទីតាំងផ្ញើ') : 'ខុសចំនួន · បានបញ្ជាក់', 'rose');
             return c('បានទទួល');
         }
         function units(t, key) { return t.lines.reduce((n, l) => n + (Number(l[key]) || 0), 0); }
@@ -106,7 +106,7 @@
             const empty = document.getElementById('empty');
             empty.classList.toggle('hidden', !!list.length);
             empty.innerHTML = list.length ? '' : emptyState('fa-truck-ramp-box', tab === 'incoming' ? 'គ្មានស្តុករង់ចាំទទួល' : 'មិនទាន់មានការផ្ទេរ',
-                tab === 'incoming' ? 'ពេលសាខាផ្សេងផ្ញើទំនិញមក វាលេចនៅទីនេះ' : 'ផ្ទេរទំនិញពីសាខានេះទៅសាខាផ្សេង',
+                tab === 'incoming' ? 'ពេលទីតាំងផ្សេងផ្ញើទំនិញមក វាលេចនៅទីនេះ' : 'ផ្ទេរទំនិញពីទីតាំងនេះទៅទីតាំងផ្សេង',
                 '<button type="button" onclick="location.href=\'create-transfer.html\'" class="mt-4 sm-badge h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2"><i class="fas fa-plus text-slate-400"></i> ផ្ទេរស្តុក</button>');
             const open = id => `onclick="if (!event.target.closest('button')) location.href='view-transfer.html?id=${id}'"`;
             document.getElementById('rows').innerHTML = pg.rows.map(t => `<tr data-row-id="${t.id}" ${open(t.id)} class="cursor-pointer hover:bg-slate-50 transition">

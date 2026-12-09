@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - សាខា</title>
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - អាជីវកម្ម និងសាខា</title>
     <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,8 +33,8 @@
     <div id="sidebarHost"></div>
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
-        <div id="headerHost" data-title="សាខា"
-             data-subtitle="ទំនិញ តម្លៃ និងបុគ្គលិករួមគ្នា · វេន ការលក់ ស្តុក និងសាច់ប្រាក់ដាច់តាមសាខា"></div>
+        <div id="headerHost" data-title="អាជីវកម្ម និងសាខា"
+             data-subtitle="ទំនិញបញ្ចូលម្តងសម្រាប់ក្រុមហ៊ុន · សាខានីមួយៗមានតម្លៃ ស្តុក វេន និងសាច់ប្រាក់ផ្ទាល់ខ្លួន"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full space-y-5">
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
@@ -44,7 +44,7 @@
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                     <div class="max-md:hidden overflow-x-auto"><table class="w-full">
                         <thead><tr class="border-b border-slate-100 bg-slate-50/60">
-                            <th class="sm-th py-2.5 px-5 text-left text-slate-500">សាខា</th>
+                            <th class="sm-th py-2.5 px-5 text-left text-slate-500">ទីតាំង</th>
                             <th class="sm-th py-2.5 px-3 text-left text-slate-500">បញ្ជរ</th>
                             <th class="sm-th py-2.5 px-3 text-right text-slate-500">ឧបករណ៍</th>
                             <th class="sm-th py-2.5 px-3 text-right text-slate-500">បុគ្គលិក</th>
@@ -68,7 +68,7 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
-        /* សាខា (ម្ចាស់ហាង) — បញ្ជី · បន្ថែម និងកែជាទំព័រពេញ (create-branch · edit-branch) · ⋮ តែមួយក្នុងជួរ */
+        /* សាខា (ម្ចាស់ក្រុមហ៊ុន) — បញ្ជី · បន្ថែម និងកែជាទំព័រពេញ (create-branch · edit-branch) · ⋮ តែមួយក្នុងជួរ */
         function stats(b) {
             const t = branchTodayFor(b.id);
             return {
@@ -82,9 +82,10 @@
 
         function menu(b, mid) {
             const item = (icon, label, act) => `<button type="button" onclick="closeAllFloatingDropdowns(); ${act}" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50"><i class="fas ${icon} w-4 text-center text-[13px] text-slate-400"></i>${label}</button>`;
+            const isWh = branchTypeOf(b.id) === 'warehouse';
             return `<div id="${mid}" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 text-left min-w-[220px]">
-                ${b.id === ACTIVE_BRANCH_ID ? '' : item('fa-right-left', 'ប្តូរទៅសាខានេះ', `switchTo('${b.id}')`)}
-                ${item('fa-pen', 'កែព័ត៌មានសាខា', `location.href='edit-branch.html?id=${b.id}'`)}
+                ${b.id === ACTIVE_BRANCH_ID ? '' : item('fa-right-left', 'ប្តូរទៅទីតាំងនេះ', `switchTo('${b.id}')`)}
+                ${item('fa-pen', isWh ? 'កែព័ត៌មានឃ្លាំងកណ្តាល' : 'កែព័ត៌មានសាខា', `location.href='edit-branch.html?id=${b.id}'`)}
             </div>`;
         }
 
@@ -100,26 +101,30 @@
 
         function render() {
             const list = shopBranches();
-            const regsUsed = list.reduce((n, b) => n + (Number(b.registers) || 1), 0);
-            document.getElementById('usage').innerHTML = `<span class="sm-figure font-semibold text-slate-800">${list.length}</span> សាខា · <span class="sm-figure font-semibold text-slate-800">${regsUsed}</span> បញ្ជរ`;
+            const wh = list.filter(b => branchTypeOf(b.id) === 'warehouse').length;
+            const br = list.length - wh;
+            const regsUsed = list.reduce((n, b) => n + branchRegisters(b.id).length, 0);
+            document.getElementById('usage').innerHTML = `<span class="sm-figure font-semibold text-slate-800">${br}</span> សាខា${wh ? ` · <span class="sm-figure font-semibold text-slate-800">${wh}</span> ឃ្លាំង` : ''} · <span class="sm-figure font-semibold text-slate-800">${regsUsed}</span> បញ្ជរ`;
             document.getElementById('addHost').innerHTML = '<button type="button" onclick="location.href=\'create-branch.html\'" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> បន្ថែមសាខា</button>';
             const here = b => b.id === ACTIVE_BRANCH_ID ? '<span class="ml-2 sm-td-sub font-semibold text-slate-500 border border-slate-200 rounded-full px-2 py-0.5">កំពុងមើល</span>' : '';
-            const rows = list.map(b => ({ b, s: stats(b) }));
-            document.getElementById('rows').innerHTML = rows.map(({ b, s }) => `<tr data-row-id="${b.id}" class="hover:bg-slate-50 transition">
+            const rows = list.map(b => ({ b, s: stats(b), hasTill: branchHasTill(b) }));
+            const groups = shopBusinesses().map(z => ({ z, items: rows.filter(({ b }) => branchBusinessId(b) === z.id) })).filter(g => g.items.length);
+            const grpCount = g => g.z.type === 'warehouse' ? `${g.items.length} ឃ្លាំង` : `${g.items.length} សាខា`;
+            document.getElementById('rows').innerHTML = groups.map(g => `<tr class="bg-slate-50/80"><td colspan="7" class="py-2.5 px-5"><span class="sm-td font-semibold text-slate-700"><i class="fas ${(BUSINESS_TYPES[g.z.type] || {}).icon || 'fa-store'} mr-2 text-slate-400"></i>${escapeText(g.z.name)}</span><span class="sm-td-sub text-slate-500 ml-2">· ${(BUSINESS_TYPES[g.z.type] || {}).label || ''} · ${grpCount(g)}</span></td></tr>` + g.items.map(({ b, s, hasTill }) => `<tr data-row-id="${b.id}" class="hover:bg-slate-50 transition">
                 <td class="py-2.5 px-5"><p class="sm-td-strong text-slate-800">${escapeText(b.name)}${here(b)}</p><p class="sm-td-sub text-slate-400">${[escapeText(b.address || ''), b.phone ? `<span class="sm-figure">${escapeText(b.phone)}</span>` : ''].filter(Boolean).join(' · ') || 'មិនទាន់មានអាសយដ្ឋាន'}</p></td>
-                <td class="py-2.5 px-3 sm-td sm-figure text-slate-700">${s.regs[0]}${s.regs.length > 1 ? `–${s.regs[s.regs.length - 1]}` : ''}</td>
-                <td class="py-2.5 px-3 sm-td sm-figure text-right text-slate-700">${s.devices} / ${s.regs.length}</td>
+                <td class="py-2.5 px-3 sm-td sm-figure text-slate-700">${hasTill && s.regs.length ? `${s.regs[0]}${s.regs.length > 1 ? `–${s.regs[s.regs.length - 1]}` : ''}` : '<span class="text-slate-400">—</span>'}</td>
+                <td class="py-2.5 px-3 sm-td sm-figure text-right text-slate-700">${hasTill ? `${s.devices} / ${s.regs.length}` : '<span class="text-slate-400">—</span>'}</td>
                 <td class="py-2.5 px-3 sm-td sm-figure text-right text-slate-700">${s.staff}</td>
-                <td class="py-2.5 px-3 sm-td text-slate-700">${s.open ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>${s.open} កំពុងបើក` : '<span class="text-slate-400">គ្មាន</span>'}</td>
-                <td class="py-2.5 px-3 sm-td sm-figure text-right font-medium text-slate-800">${fmtUSD(s.total)}</td>
+                <td class="py-2.5 px-3 sm-td text-slate-700">${hasTill ? (s.open ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>${s.open} កំពុងបើក` : '<span class="text-slate-400">គ្មាន</span>') : '<span class="text-slate-400">—</span>'}</td>
+                <td class="py-2.5 px-3 sm-td sm-figure text-right font-medium text-slate-800">${hasTill ? fmtUSD(s.total) : '<span class="text-slate-400">—</span>'}</td>
                 <td class="py-2.5 px-5 text-right">${dots('m-' + b.id)}${menu(b, 'm-' + b.id)}</td>
-            </tr>`).join('');
-            document.getElementById('cards').innerHTML = rows.map(({ b, s }) => `<div data-row-id="${b.id}" class="p-4 flex items-start gap-3">
+            </tr>`).join('')).join('');
+            document.getElementById('cards').innerHTML = groups.map(g => `<div class="px-4 py-2.5 bg-slate-50/80"><p class="sm-td font-semibold text-slate-700"><i class="fas ${(BUSINESS_TYPES[g.z.type] || {}).icon || 'fa-store'} mr-2 text-slate-400"></i>${escapeText(g.z.name)} <span class="sm-td-sub font-normal text-slate-500">· ${grpCount(g)}</span></p></div>` + g.items.map(({ b, s, hasTill }) => `<div data-row-id="${b.id}" class="p-4 flex items-start gap-3">
                 <div class="min-w-0 flex-1"><p class="sm-value text-slate-800">${escapeText(b.name)}${here(b)}</p>
-                    <p class="sm-td-sub text-slate-500 sm-figure">${s.regs.join(' ')} · ${s.devices} ឧបករណ៍ · ${s.staff} បុគ្គលិក</p>
-                    <p class="sm-td-sub text-slate-500">ថ្ងៃនេះ <span class="sm-figure">${fmtUSD(s.total)}</span>${s.open ? ` · ${s.open} វេនកំពុងបើក` : ''}</p></div>
+                    <p class="sm-td-sub text-slate-500 sm-figure">${hasTill ? `${s.regs.join(' ')} · ${s.devices} ឧបករណ៍ · ` : 'គ្មានបញ្ជរ · '}${s.staff} បុគ្គលិក</p>
+                    ${hasTill ? `<p class="sm-td-sub text-slate-500">ថ្ងៃនេះ <span class="sm-figure">${fmtUSD(s.total)}</span>${s.open ? ` · ${s.open} វេនកំពុងបើក` : ''}</p>` : ''}</div>
                 ${dots('c-' + b.id)}${menu(b, 'c-' + b.id)}
-            </div>`).join('');
+            </div>`).join('')).join('');
         }
 
         window.onStoreChanged = render;

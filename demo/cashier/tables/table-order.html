@@ -271,7 +271,7 @@
             if (!reason) return;
             const cooked = await showOptionDialog({ title: 'ផ្ទះបាយធ្វើរួចហើយឬនៅ?', message: 'ធ្វើរួច = គ្រឿងផ្សំត្រូវកាត់ជាខូច (មិនចូលស្តុកវិញ)', options: [
                 { value: 'no', label: 'មិនទាន់ធ្វើ', desc: 'គ្រឿងផ្សំនៅដដែល', icon: 'fa-hand' },
-                { value: 'yes', label: 'ធ្វើរួចហើយ', desc: 'កត់ជាម្ហូបខូច · ម្ចាស់ហាងឃើញក្នុងរបាយការណ៍ខាតបង់', icon: 'fa-fire-burner' }] });
+                { value: 'yes', label: 'ធ្វើរួចហើយ', desc: 'កត់ជាម្ហូបខូច · ម្ចាស់ក្រុមហ៊ុនឃើញក្នុងរបាយការណ៍ខាតបង់', icon: 'fa-fire-burner' }] });
             if (!cooked) return;
             // ម្ហូបបានបញ្ជូនទៅផ្ទះបាយហើយ៖ គ្មានសិទ្ធិ table.cancel → អ្នកគ្រប់គ្រងវាយលេខសម្ងាត់ (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ)
             let approvedBy = '';

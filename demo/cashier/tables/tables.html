@@ -68,7 +68,7 @@
         function render() {
             const tables = opsTables();
             if (!tables.length) {
-                document.getElementById('zones').innerHTML = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">${opsEmpty('fa-chair', 'សាខានេះមិនប្រើតុ', 'ម្ចាស់ហាងបើក «តុ» នៅ ប្រភេទអាជីវកម្ម និងទីតាំង')}</section>`;
+                document.getElementById('zones').innerHTML = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">${opsEmpty('fa-chair', 'សាខានេះមិនប្រើតុ', 'ម្ចាស់ក្រុមហ៊ុនបើក «តុ» នៅ ប្រភេទអាជីវកម្ម និងទីតាំង')}</section>`;
                 return;
             }
             const tabs = opsTabs().filter(t => t.status === 'open' || t.status === 'billed');
