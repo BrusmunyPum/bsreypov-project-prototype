@@ -91,6 +91,9 @@
         border: 0 !important;
         box-shadow: none !important;
       }
+      html:not(.dark) .lock-art {
+        mix-blend-mode: multiply;
+      }
       /* ផ្ទាំងដែលលាក់ (PIN · ជ្រើសទីតាំង) មិនកំណត់កម្ពស់បណ្ណ */
       #loginPanel .invisible {
         position: absolute;
@@ -117,6 +120,25 @@
       html.dark .login-card {
         background: #171717;
         border-color: #292929 !important;
+      }
+      /* រូបភាពមានផ្ទៃសស្រអាប់ · ទម្រង់ភ្លឺលាយចូលផ្ទាំង កុំឱ្យឃើញប្រអប់ */
+      /* រូបភាពតាមទម្រង់៖ ភ្លឺ = pos-login.jpg · ងងឹត = pos-login-dark.jpg (ផ្ទៃពណ៌ខៀវងងឹតដូចរូប) */
+      .lock-art-dark {
+        display: none;
+      }
+      html.dark .lock-art-light {
+        display: none;
+      }
+      html.dark .lock-art-dark {
+        display: block;
+      }
+      html.dark .lock-art-wrap {
+        background: #141414;
+        border-color: #292929 !important;
+      }
+      html.dark .lock-art-wrap #todayLine {
+        background: rgba(20, 20, 20, 0.6) !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
       }
       .field {
         height: 52px;
@@ -401,9 +423,9 @@
       <img
         id="topLogo"
         alt=""
-        class="hidden"
+        class="w-10 h-10 object-contain flex-shrink-0 rounded-[10px]"
       />
-      <span class="hidden">
+      <span class="min-w-0">
         <span
           id="topName"
           class="block sm-card-title text-slate-900 leading-tight truncate"
@@ -443,8 +465,40 @@
       <!-- បណ្ណតែមួយ៖ រូបភាពខាងឆ្វេង · ទម្រង់ចូលប្រើខាងស្តាំ (ទូរស័ព្ទ = តែទម្រង់) -->
       <div
         id="loginCard"
-        class="login-card w-full max-w-[440px] border border-slate-200 rounded-2xl overflow-hidden flex shadow-[0_1px_2px_rgba(23,23,23,.04),0_8px_24px_-12px_rgba(23,23,23,.12)] fade-up"
+        class="login-card w-full max-w-[960px] border border-slate-200 rounded-2xl overflow-hidden flex shadow-[0_1px_2px_rgba(23,23,23,.04),0_8px_24px_-12px_rgba(23,23,23,.12)] fade-up"
       >
+        <div
+          class="lock-art-wrap max-lg:hidden w-1/2 flex-shrink-0 relative border-r border-slate-100 flex flex-col justify-end pt-[72px]"
+        >
+          <!-- អត្ថបទនៅលើផ្ទៃទំនេរខាងលើរូបភាព -->
+          <div class="absolute inset-x-0 top-0 px-10 pt-10 z-10">
+            <span
+              id="greeting"
+              class="block text-[22px] font-semibold text-slate-900 leading-tight"
+              >សូមស្វាគមន៍មកកាន់ BMS</span
+            >
+            <span class="block sm-td text-slate-500 mt-1.5"
+              >ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) ·
+              ចូលប្រើដើម្បីបើកផ្ទាំងការងារតាមតួនាទី (គ្រប់គ្រង · POS · ផ្ទះបាយ ·
+              ឃ្លាំង)</span
+            >
+            <span
+              id="todayLine"
+              class="mt-4 inline-flex items-center gap-2 sm-td-sub font-semibold text-slate-700 px-3 h-8 rounded-full border border-slate-200 bg-white/80"
+            ></span>
+          </div>
+          <img
+            src="shared/assets/pos-login.jpg"
+            alt=""
+            class="lock-art lock-art-light block w-full h-auto"
+          />
+          <img
+            src="shared/assets/pos-login-dark.jpg"
+            alt=""
+            class="lock-art-dark w-full h-auto"
+          />
+        </div>
+
         <div
           id="loginPanel"
           class="relative flex-1 min-w-0 px-6 py-8 sm:px-12 sm:py-10 flex flex-col justify-center"
@@ -458,16 +512,30 @@
                 novalidate
                 class="w-full"
               >
-                <!-- ឡូហ្គោ និងឈ្មោះក្រុមហ៊ុន · ចំណងជើង (សាមញ្ញ) -->
-                <div class="text-center">
-                  <img id="cardLogo" alt="" class="w-14 h-14 mx-auto rounded-2xl object-contain" />
-                  <p id="cardName" class="mt-3 sm-td font-semibold text-slate-500"></p>
-                  <h1 class="mt-1 text-[26px] leading-tight font-semibold text-slate-900">ចូលប្រើ</h1>
+                <div class="flex items-start justify-between gap-4">
+                  <div class="min-w-0">
+                    <h1
+                      class="text-[26px] leading-tight font-semibold text-slate-900"
+                    >
+                      ចូលប្រើប្រព័ន្ធ BMS
+                    </h1>
+                    <span class="block sm-td text-slate-500 mt-2"
+                      >វាយឈ្មោះអ្នកប្រើ អ៊ីមែល ឬលេខទូរស័ព្ទ
+                      និងពាក្យសម្ងាត់</span
+                    >
+                  </div>
+                  <img
+                    src="shared/assets/KH.svg"
+                    alt="ទង់ជាតិកម្ពុជា"
+                    width="32"
+                    height="24"
+                    class="mt-1.5 flex-shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgba(23,23,23,0.08)]"
+                  />
                 </div>
 
                 <label
                   for="ident"
-                  class="block mt-7 sm-td font-semibold text-slate-700"
+                  class="block mt-8 sm-td font-semibold text-slate-700"
                   >ឈ្មោះអ្នកប្រើ អ៊ីមែល ឬលេខទូរស័ព្ទ</label
                 >
                 <div class="relative mt-1.5">
@@ -482,7 +550,7 @@
                     autocomplete="username"
                     autocapitalize="off"
                     spellcheck="false"
-                    placeholder="ឧ. chantha ឬ 012 999 000"
+                    placeholder="ឧ. chantha, vanna, makara…"
                     class="field w-full rounded-lg border border-slate-300 bg-white pl-10 pr-12 text-slate-900 transition-colors"
                     oninput="
                       clearError('ident');
@@ -586,6 +654,16 @@
                     ចូលប្រើដោយលេខកូដ PIN
                   </button>
                 </div>
+                <!-- របៀបចូលប្រើទូទៅ BMS៖ ពិនិត្យតួនាទីដោយស្វ័យប្រវត្តិ បញ្ជូនទៅផ្ទាំងការងាររបស់តួនាទីនីមួយៗ -->
+                <p
+                  id="noDeviceNote"
+                  class="hidden mt-5 rounded-lg border border-slate-200 px-3 py-2.5 sm-td-sub text-slate-500 leading-relaxed"
+                >
+                  <i class="fas fa-sitemap mr-1.5 text-emerald-600"></i
+                  >ចូលប្រើធម្មតាតាមគណនី · ប្រព័ន្ធពិនិត្យតួនាទីដោយស្វ័យប្រវត្តិ
+                  (ម្ចាស់ក្រុមហ៊ុន · អ្នកគ្រប់គ្រងសាខា · POS · អ្នកលក់ · ផ្ទះបាយ
+                  · ឃ្លាំងកណ្តាល)
+                </p>
                 <p
                   class="mt-6 flex items-center justify-center gap-2 sm-td-sub text-slate-400"
                 >
@@ -666,13 +744,13 @@
       </div>
 
       <div
-        class="mt-6 w-full max-w-[440px] flex flex-col items-center gap-1 text-center sm-td-sub text-slate-400"
+        class="mt-6 w-full max-w-[960px] flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm-td-sub text-slate-400"
       >
         <span
-          >© <span id="footYear"></span> ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) ជំនាន់ 1.0 ·
-          អភិវឌ្ឍដោយ Rv-Tech Consultant &amp; Solution</span
+          >© <span id="footYear"></span> ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) ជំនាន់
+          1.0 · អភិវឌ្ឍដោយ Rv-Tech Consultant &amp; Solution</span
         >
-        <span class="flex flex-wrap items-center justify-center gap-x-4">
+        <span class="text-slate-300 max-sm:hidden">·</span>
         <button
           onclick="toggleDemo()"
           type="button"
@@ -684,13 +762,13 @@
             class="fas fa-chevron-up text-[10px] transition-transform"
           ></i>
         </button>
+        <span class="text-slate-300 max-sm:hidden">·</span>
         <a
           href="guide/flows/flows.html"
           class="inline-flex items-center gap-1.5 h-8 text-slate-500 hover:text-slate-800 transition-colors"
         >
           <i class="fas fa-route text-[11px]"></i> ការណែនាំគំរូបង្ហាញ
         </a>
-        </span>
       </div>
     </main>
 
@@ -1388,6 +1466,19 @@
 
       function tick() {
         const now = new Date();
+        const tpl = templateAt(now);
+        const h = now.getHours();
+        document.getElementById("greeting").textContent =
+          h >= 5 && h < 12
+            ? "អរុណសួស្តី"
+            : h < 17 && h >= 12
+              ? "ទិវាសួស្តី"
+              : "សាយណ្ហសួស្តី";
+        document.getElementById("todayLine").innerHTML = DEVICE
+          ? tpl
+            ? `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>ឥឡូវ${tpl.name} ${tpl.start}–${tpl.end}`
+            : '<i class="far fa-clock text-slate-400"></i>ក្រៅម៉ោងវេន'
+          : '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)';
         document.getElementById("clock").textContent =
           `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
         document.getElementById("dateLine").textContent = fmtKhDate(now);
@@ -1400,9 +1491,12 @@
         // របៀបចូលប្រើទូទៅ BMS៖ មិនចងជាប់នឹងហាង ឬបញ្ជរណាមួយទេ
         if (!DEVICE) {
           document.getElementById("branchLabel").parentElement.textContent =
-            "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)";
+            "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) · ចូលប្រើតាមតួនាទី";
         }
         document.getElementById("pinAlt").classList.toggle("hidden", !DEVICE);
+        document
+          .getElementById("noDeviceNote")
+          .classList.toggle("hidden", !!DEVICE);
         if (DEVICE) {
           const openHere = liveShifts().find(
             (x) => x.status === "open" && x.register === DEVICE.register,
@@ -1524,16 +1618,10 @@
         const shop = DEVICE ? shopById(DEVICE.shopId) : null;
         const logo = shop ? shopLogoSrc(shop, ".") : GENERIC_LOGO;
         document.getElementById("splashLogo").src = logo;
-        // ក្រុមហ៊ុនតែមួយ៖ ក្បាលទំព័រប្រើឡូហ្គោក្រុមហ៊ុន (ផ្ទាំងចាប់ផ្តើមនៅតែជាសញ្ញាប្រព័ន្ធ)
-        document.getElementById("topLogo").src = !shop && SHOPS.length === 1 ? shopLogoSrc(SHOPS[0], ".") : logo;
-        document.getElementById("cardLogo").src = document.getElementById("topLogo").src;
-        // ក្រុមហ៊ុនតែមួយ = បង្ហាញឈ្មោះក្រុមហ៊ុន · ក្រុមហ៊ុនច្រើន (គ្មានបញ្ជរ) = ឈ្មោះប្រព័ន្ធ
-        const brandShop = shop || (SHOPS.length === 1 ? SHOPS[0] : null);
-        document.getElementById("topName").textContent = brandShop
-          ? brandShop.nameKh
+        document.getElementById("topLogo").src = logo;
+        document.getElementById("topName").textContent = shop
+          ? shop.nameKh
           : "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)";
-        document.getElementById("cardName").textContent =
-          document.getElementById("topName").textContent;
         // ឡូហ្គោអក្សរ ឬសញ្ញាប្រព័ន្ធមានផ្ទៃរបស់វារួចហើយ · ឡូហ្គោរូបភាពដាក់លើផ្ទាំងស
         document
           .getElementById("splashTile")
