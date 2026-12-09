@@ -24,14 +24,6 @@
     <link rel="stylesheet" href="../../shared/styles/custom.css">
     <link rel="stylesheet" href="../../shared/styles/portal.css">
     <style>
-        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
-        .form-card { background: #ffffff; }
-        html.dark .form-card { background: #171717; border-color: #292929 !important; }
-        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
-        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
-        .f-input.is-error { border-color: #fb7185; }
-        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
-        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
         .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
         @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -62,7 +54,7 @@
                         <div><h3 class="sm-card-title text-slate-800">ទំនិញលើវិក្កយបត្រ</h3><p class="sm-card-sub text-slate-500">ចំនួន និងថ្លៃដើមតាមវិក្កយបត្រអ្នកផ្គត់ផ្គង់</p></div><button type="button" onclick="addItem()" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>បន្ថែមទំនិញ</button></div>
                     <div id="lines" class="overflow-x-auto"></div>
                     <div class="px-5 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3"><span id="eLines" class="f-err"></span><p id="total" class="sm-value text-slate-900"></p></div>
-                    <div class="px-5 pb-5 flex justify-end gap-2"><a href="bills.html" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap">បោះបង់</a><button type="button" onclick="save()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-check"></i>រក្សាទុក</button></div>
+                    <div class="px-5 pb-5 flex justify-end gap-2"><a href="bills.html" class="h-12 px-5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 sm-td font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap">បោះបង់</a><button type="button" onclick="save()" class="h-12 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap"><i class="fas fa-check"></i>រក្សាទុក</button></div>
                 </section>
             </div>
         </main>

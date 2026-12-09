@@ -29,11 +29,6 @@
         @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         .ctl-meter { height: 6px; border-radius: 9999px; background: #f4f4f4; overflow: hidden; }
         html.dark .ctl-meter { background: #292929; }
-        .ctl-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
-        .ctl-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
-        .ctl-input.is-error { border-color: #fb7185; }
-        html.dark .ctl-input { background: #171717; border-color: #404040; color: #e7e7e7; }
-        .ctl-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
         /* custom.css §17 ពង្រីកប៊ូតុងក្នុងទម្រង់មាន submit · ជម្រើសខេត្តត្រូវនៅតូចដដែល */
         @media (max-width: 767px) { .ctl-form #cityPick button, .ctl-form #monthPick button { width: auto !important; } }
     </style>
@@ -66,25 +61,25 @@
                                 </div>
                             </div>
                             <label class="block"><span class="sm-td font-semibold text-slate-700">ឈ្មោះហាង</span>
-                                <input id="nameKh" type="text" placeholder="ឧ. ម៉ាតមីនី សុខសាន្ត" class="ctl-input mt-1.5"><span id="nameKhErr" class="ctl-err"></span></label>
+                                <input id="nameKh" type="text" placeholder="ឧ. ម៉ាតមីនី សុខសាន្ត" class="f-input mt-1.5"><span id="nameKhErr" class="f-err"></span></label>
                             <label class="block"><span class="sm-td font-semibold text-slate-700">ឈ្មោះសម្រាប់ KHQR</span>
-                                <input id="nameLatin" type="text" placeholder="ឧ. SOKHSAN MART" autocapitalize="characters" class="ctl-input mt-1.5"><span id="nameLatinErr" class="ctl-err"></span>
+                                <input id="nameLatin" type="text" placeholder="ឧ. SOKHSAN MART" autocapitalize="characters" class="f-input mt-1.5"><span id="nameLatinErr" class="f-err"></span>
                                 <span class="block sm-td-sub text-slate-500 mt-1">អក្សរឡាតាំងធំ · ធនាគារបង្ហាញឈ្មោះនេះពេលអតិថិជនស្កេន</span></label>
                             <div class="block"><span class="sm-td font-semibold text-slate-700">ខេត្ត ឬក្រុង</span>
                                 <div id="cityPick" class="mt-1.5 flex flex-wrap gap-1.5"></div></div>
                             <label class="block"><span class="sm-td font-semibold text-slate-700">សាខា ឬទីតាំង</span>
-                                <input id="branch" type="text" placeholder="ឧ. សាខាសែនសុខ" class="ctl-input mt-1.5"><span id="branchErr" class="ctl-err"></span></label>
+                                <input id="branch" type="text" placeholder="ឧ. សាខាសែនសុខ" class="f-input mt-1.5"><span id="branchErr" class="f-err"></span></label>
                         </div>
                     </section>
                     <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                         <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ម្ចាស់ហាង</h3><p class="sm-card-sub text-slate-500">មនុស្សម្នាក់ គណនីមួយ · បើម្ចាស់មានគណនីរួចហើយ ប្រើលេខដដែលមិនបាន</p></div>
                         <div class="px-5 py-5 grid gap-4 md:grid-cols-2">
                             <label class="block md:col-span-2"><span class="sm-td font-semibold text-slate-700">ឈ្មោះពេញ</span>
-                                <input id="ownerName" type="text" placeholder="ឧ. សុខ សាន្ត" class="ctl-input mt-1.5"><span id="ownerNameErr" class="ctl-err"></span></label>
+                                <input id="ownerName" type="text" placeholder="ឧ. សុខ សាន្ត" class="f-input mt-1.5"><span id="ownerNameErr" class="f-err"></span></label>
                             <label class="block"><span class="sm-td font-semibold text-slate-700">លេខទូរស័ព្ទ</span>
-                                <input id="ownerPhone" type="tel" inputmode="tel" placeholder="ឧ. 012 345 678" class="ctl-input mt-1.5"><span id="ownerPhoneErr" class="ctl-err"></span></label>
+                                <input id="ownerPhone" type="tel" inputmode="tel" placeholder="ឧ. 012 345 678" class="f-input mt-1.5"><span id="ownerPhoneErr" class="f-err"></span></label>
                             <label class="block"><span class="sm-td font-semibold text-slate-700">អ៊ីមែល <span class="font-normal text-slate-400">មិនចាំបាច់</span></span>
-                                <input id="ownerEmail" type="email" placeholder="ឧ. owner@gmail.com" class="ctl-input mt-1.5"><span id="ownerEmailErr" class="ctl-err"></span></label>
+                                <input id="ownerEmail" type="email" placeholder="ឧ. owner@gmail.com" class="f-input mt-1.5"><span id="ownerEmailErr" class="f-err"></span></label>
                         </div>
                     </section>
                 </div>
@@ -99,7 +94,7 @@
                             <div><span class="sm-td font-semibold text-slate-700">រយៈពេល</span><div id="monthPick" class="mt-1.5 flex flex-wrap gap-1.5"></div></div>
                             <div><span class="sm-td font-semibold text-slate-700">វិធីបង់</span><div id="methodPick" class="mt-1.5 space-y-2"></div></div>
                             <label class="block"><span class="sm-td font-semibold text-slate-700" id="refLabel">លេខយោងប្រតិបត្តិការ</span>
-                                <input id="ref" type="text" placeholder="ឧ. ABA-123456" class="ctl-input mt-1.5"><span id="refErr" class="ctl-err"></span></label>
+                                <input id="ref" type="text" placeholder="ឧ. ABA-123456" class="f-input mt-1.5"><span id="refErr" class="f-err"></span></label>
                         </div>
                     </section>
                     <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm px-5 py-4 space-y-3">
@@ -189,7 +184,7 @@
             bad += setErr('ownerPhone', normPhone(v.ownerPhone).length < 9 ? 'លេខទូរស័ព្ទមិនគ្រប់ខ្ទង់ · ឧ. 012 345 678' : taken.startsWith('លេខ') ? taken : '');
             bad += setErr('ownerEmail', v.ownerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.ownerEmail) ? 'ទម្រង់អ៊ីមែលមិនត្រឹមត្រូវ' : taken.startsWith('អ៊ីមែល') ? taken : '');
             bad += setErr('ref', method !== 'cash' && v.ref.length < 4 ? 'សូមបញ្ចូលលេខយោងពីធនាគារ' : '');
-            if (bad) { document.querySelector('.ctl-input.is-error').focus(); return false; }
+            if (bad) { document.querySelector('.f-input.is-error').focus(); return false; }
             const res = ctlCreateCompany(v);
             const c = res.company, o = res.owner;
             // ព័ត៌មានចូលប្រើបង្ហាញតែម្តង · អ្នកគ្រប់គ្រងប្រព័ន្ធផ្ញើទៅម្ចាស់ហាង
@@ -209,7 +204,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             renderPicks();
             renderLogo();
-            document.querySelectorAll('.ctl-input').forEach(i => i.addEventListener('input', () => setErr(i.id, '')));
+            document.querySelectorAll('.f-input').forEach(i => i.addEventListener('input', () => setErr(i.id, '')));
             ['nameKh', 'nameLatin'].forEach(id => document.getElementById(id).addEventListener('input', renderLogo));
         });
     </script>

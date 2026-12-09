@@ -3,6 +3,19 @@
  * Replaces native browser elements (alert, confirm, select) with elegant enterprise-grade UI
  */
 
+/* ផ្ទាំង «រកមិនឃើញ» រួមសម្រាប់ទំព័រមើលលម្អិត (view-*)៖ សារ + ប៊ូតុងត្រឡប់ទៅបញ្ជី
+   ប្រើជំនួសការបញ្ជូនទៅបញ្ជីដោយស្ងាត់ៗ ដើម្បីឱ្យអ្នកប្រើដឹងមូលហេតុ */
+function notFoundCard(icon, title, note, backHref, backLabel) {
+    return `<section class="xl:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="py-14 px-6 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3"><i class="fas ${icon} text-2xl"></i></div>
+            <h3 class="sm-card-title text-slate-700">${title}</h3>
+            <p class="sm-card-sub text-slate-500 mt-1">${note || 'កំណត់ត្រានេះមិនមាន ឬត្រូវបានលុប'}</p>
+            <a href="${backHref}" class="mt-4 sm-badge h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-arrow-left"></i> ${backLabel}</a>
+        </div>
+    </section>`;
+}
+
 // 1. Toast Notification System (Replaces window.alert)
 function showToast(message, type = 'success', duration = 3200, options = null) {
     if (typeof duration === 'object' && duration !== null) {

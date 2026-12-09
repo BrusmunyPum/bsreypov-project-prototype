@@ -510,3 +510,14 @@ html.dark .bms-dialog :is(#bmsConfirmCancelBtn, #bmsReasonCancelBtn, [data-quick
 #posPortal #portalNotifDot { top: 3px; right: 2px; }
 html.dark #portalNotifDot { background: #e7e7e7; color: #171717; box-shadow: 0 0 0 2px #292929; }
 html.dark #portalNotifDot.is-urgent { background: #f43f5e; color: #fff; }
+
+/* ===== ទម្រង់បញ្ចូលទិន្នន័យ (រួមគ្រប់ទំព័រ) =====
+   ពីមុនចម្លងក្នុង <style> នៃទំព័រនីមួយៗ · ឥឡូវកែម្តងនៅទីនេះ
+   បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
+.form-card { background: #ffffff; }
+html.dark .form-card { background: #171717; border-color: #292929 !important; }
+.f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
+.f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
+.f-input.is-error { border-color: #fb7185; }
+html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
+.f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }

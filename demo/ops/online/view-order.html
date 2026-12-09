@@ -24,14 +24,6 @@
     <link rel="stylesheet" href="../../shared/styles/custom.css">
     <link rel="stylesheet" href="../../shared/styles/portal.css">
     <style>
-        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
-        .form-card { background: #ffffff; }
-        html.dark .form-card { background: #171717; border-color: #292929 !important; }
-        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
-        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
-        .f-input.is-error { border-color: #fb7185; }
-        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
-        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
         .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
         @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -148,7 +140,7 @@
             if (ID) opsSyncOnlineFromTickets(ID);
             const o = opsOnlineById(ID);
             const root = document.getElementById('root');
-            if (!o) { root.innerHTML = `<section class="xl:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-sm">${opsEmpty('fa-paper-plane', 'រកមិនឃើញការកម្មង់', '', '<a href="online-orders.html" class="inline-block mt-4 text-blue-700 font-semibold">ត្រឡប់ទៅបញ្ជី</a>')}</section>`; return; }
+            if (!o) { root.innerHTML = notFoundCard('fa-paper-plane', 'រកមិនឃើញការកម្មង់', '', 'online-orders.html', 'ទៅបញ្ជីការកម្មង់'); return; }
             const ch = ONLINE_CHANNELS[o.channel] || ONLINE_CHANNELS.telegram;
             const mid = 'm-view';
             const ts = opsTickets().filter(t => t.source.type === 'online' && t.source.id === o.id);

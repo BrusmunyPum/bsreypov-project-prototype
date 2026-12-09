@@ -72,8 +72,7 @@
             const a = req();
             const host = document.getElementById('page');
             if (!a) {
-                host.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 shadow-sm">${emptyState('fa-circle-question', 'រកមិនឃើញសំណើ', 'សំណើនេះមិនមាន ឬត្រូវបានលុប',
-                    '<a href="approvals.html" class="sm-badge inline-block mt-4 px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold">ត្រឡប់ទៅបញ្ជីសំណើ</a>')}</div>`;
+                host.innerHTML = notFoundCard('fa-circle-question', 'រកមិនឃើញសំណើ', 'សំណើនេះមិនមាន ឬត្រូវបានលុប', 'approvals.html', 'ទៅបញ្ជីសំណើ');
                 return;
             }
             const sale = findAnySale(a.saleId);

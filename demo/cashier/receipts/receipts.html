@@ -95,7 +95,7 @@
         <div id="headerHost" data-title="វិក្កយបត្រក្នុងវេនបច្ចុប្បន្ន"
              data-subtitle="ប្រតិបត្តិការទាំងអស់ក្នុងវេនបច្ចុប្បន្ន"></div>
 
-        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-4">
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full space-y-4">
 
                 <div class="bg-white border border-slate-200 rounded-xl px-4 py-3 flex items-start gap-3">
@@ -247,7 +247,7 @@
                     return !isVoided(s) && methodOf(s) === t.id;
                 }).length;
                 const active = filterMethod === t.id;
-                return `<button onclick="pickMethod('${t.id}')" class="sm-badge px-4 py-2 rounded-xl transition ${active
+                return `<button onclick="pickMethod('${t.id}')" class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center ${active
                     ? 'bg-blue-600 text-white font-semibold shadow-sm'
                     : 'text-slate-600 hover:bg-slate-100 font-medium'}">${t.label} <span class="ml-1 text-[12px] sm-figure ${active ? 'text-blue-100' : 'text-slate-400'}">${count}</span></button>`;
             }).join('');

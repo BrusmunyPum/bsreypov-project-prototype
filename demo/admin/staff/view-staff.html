@@ -232,7 +232,7 @@
             const p = findStaff(staffId);
             if (!p) {
                 setPortalTitle('រកមិនឃើញបុគ្គលិក');
-                host.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 shadow-sm">${emptyState('fa-user-slash', 'រកមិនឃើញបុគ្គលិក', 'គណនីនេះប្រហែលជាត្រូវបានលុប', '<a href="staff.html" class="sm-badge inline-flex mt-4 px-4 h-10 items-center rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">ត្រឡប់ទៅបញ្ជីបុគ្គលិក</a>')}</div>`;
+                host.innerHTML = notFoundCard('fa-user-slash', 'រកមិនឃើញបុគ្គលិក', 'គណនីនេះប្រហែលជាត្រូវបានលុប', 'staff.html', 'ទៅបញ្ជីបុគ្គលិក');
                 return;
             }
             const comp = getStaffCompensation(p.id);

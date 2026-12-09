@@ -832,6 +832,15 @@ function roleCanAccessPath(role, path) {
     return roleConfig(role).areas.includes(area);
 }
 
+/* តើអ្នកចូលប្រើបច្ចុប្បន្នបើកទំព័រនេះបានទេ? ប្រើលាក់ប៊ូតុងដែលនាំទៅទំព័រគ្មានសិទ្ធិ
+   (បើមិនដូច្នោះ guardPage បញ្ជូនត្រឡប់ទៅផ្ទាំងដើមវិញ ដោយគ្មានការពន្យល់) */
+function canOpenPage(href) {
+    if (typeof SESSION === 'undefined' || !SESSION) return false;
+    const path = new URL(href, location.href).pathname;
+    if (!pathAreaOf(path)) return true; // ទំព័រក្រៅតំបន់តួនាទី (ឧ. apps/home) · មិនការពារ
+    return roleCanAccessPath(SESSION.control ? 'control' : roleOf(SESSION.userId), path);
+}
+
 function personById(id) {
     return ALL_STAFF.find(p => p.id === id) || CONTROL_ACCOUNTS.find(a => a.id === id) || null;
 }
@@ -2157,13 +2166,16 @@ function updateLiveSale(id, patch) {
 }
 
 /* សារលទ្ធផលបន្ទាប់ពីទំព័រទម្រង់រក្សាទុក ហើយត្រឡប់ទៅបញ្ជី (បង្ហាញម្តងនៅទំព័របន្ទាប់) */
-function flashToast(msg) {
-    try { sessionStorage.setItem('pos_flash', msg); } catch (e) { /* មិនអាចរក្សាទុក */ }
+function flashToast(msg, type = 'success') {
+    try { sessionStorage.setItem('pos_flash', msg); sessionStorage.setItem('pos_flash_type', type); } catch (e) { /* មិនអាចរក្សាទុក */ }
 }
 document.addEventListener('DOMContentLoaded', () => {
-    let msg = '';
-    try { msg = sessionStorage.getItem('pos_flash') || ''; sessionStorage.removeItem('pos_flash'); } catch (e) { return; }
-    if (msg && typeof showToast === 'function') setTimeout(() => showToast(msg, 'success'), 300);
+    let msg = '', type = 'success';
+    try {
+        msg = sessionStorage.getItem('pos_flash') || ''; type = sessionStorage.getItem('pos_flash_type') || 'success';
+        sessionStorage.removeItem('pos_flash'); sessionStorage.removeItem('pos_flash_type');
+    } catch (e) { return; }
+    if (msg && typeof showToast === 'function') setTimeout(() => showToast(msg, type), 300);
 });
 
 function findLiveSale(id) {
@@ -3958,7 +3970,7 @@ if (CURRENT_SHOP_ID === ACTIVE_SHOP_ID) {
 const ME_CASHIER = SESSION ? SESSION.userId : 'CAS-01';
 // ម្ចាស់អាជីវកម្ម អ្នកគ្រប់គ្រង និងតួនាទីឯកទេស (Sales · Purchaser · Finance) កត់ត្រាសកម្មភាពក្នុងនាមខ្លួនឯង
 const ME_MANAGER = SESSION && !SESSION.control ? SESSION.userId : 'MGR-01';
-const MY_REGISTER = resolveRegister(ME_CASHIER);
+let MY_REGISTER = resolveRegister(ME_CASHIER); // គណនាឡើងវិញក្រោយ ensurePosSeed() ខាងក្រោម
 
 /* ការពារទំព័រតាមតួនាទី (ROLE_REGISTRY)៖
    មិនទាន់ចូលប្រើ → ទំព័រចូលប្រើ BMS · ចូលប្រើរួច តែគ្មានសិទ្ធិលើទំព័រនេះ → បញ្ជូនទៅផ្ទាំងដើមនៃតួនាទីខ្លួន */
@@ -3983,4 +3995,7 @@ const MY_REGISTER = resolveRegister(ME_CASHIER);
 
 
 ensurePosSeed();
+/* ការបើកលើកដំបូង៖ ទិន្នន័យគំរូ (វេនដែលកំពុងបើក) ទើបបង្កើតខាងលើ · គណនាបញ្ជរម្តងទៀត
+   កុំឱ្យអ្នកគិតលុយទទួលបញ្ជរដែលវេនគំរូទើបតែយក (ឧ. POS-01 ខណៈ POS-02 ទំនេរ) */
+MY_REGISTER = resolveRegister(ME_CASHIER);
 stockOpeningAt();

@@ -86,7 +86,7 @@
             const sh = SHIFT();
             const host = document.getElementById('page');
             if (!sh) {
-                host.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 shadow-sm">${emptyState('fa-circle-question', 'រកមិនឃើញវេន', '', '<a href="shifts.html" class="sm-badge inline-block mt-4 px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold">ត្រឡប់ទៅបញ្ជីវេន</a>')}</div>`;
+                host.innerHTML = notFoundCard('fa-circle-question', 'រកមិនឃើញវេន', '', 'shifts.html', 'ទៅបញ្ជីវេន');
                 return;
             }
             const s = summaryOf(sh);

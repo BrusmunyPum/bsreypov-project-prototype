@@ -34,7 +34,7 @@
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full space-y-5">
                 <div class="flex flex-wrap items-center justify-end gap-3">
-                    <a href="create-movement.html" class="sm-value h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-plus"></i> កត់ត្រាចលនាថ្មី</a>
+                    <a href="create-movement.html" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm"><i class="fas fa-plus"></i> កត់ត្រាចលនាថ្មី</a>
                 </div>
                 <div id="kpiRow" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up"></div>
                 <section id="pendingCard"></section>
@@ -150,7 +150,8 @@
             }
             empty.classList.add('hidden');
             const typeChip = m => `<span class="sm-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border bg-${MOVEMENT_TYPE[m.type].tone}-50 text-${MOVEMENT_TYPE[m.type].tone}-700 border-${MOVEMENT_TYPE[m.type].tone}-200"><i class="fas ${MOVEMENT_TYPE[m.type].icon} text-[10px]"></i>${MOVEMENT_TYPE[m.type].label}</span>`;
-            const where = m => m.shiftId ? `<a href="../shifts/view-shift.html?id=${m.shiftId}" class="text-blue-700 hover:underline">${m.register} · ${m.shiftId.split('-').slice(-1)[0]}</a>` : (m.register || 'ទូដែក');
+            const shiftLink = canOpenPage('../shifts/view-shift.html'); // ហិរញ្ញវត្ថុមើលចលនាបាន តែមិនមានសិទ្ធិលើវេន
+            const where = m => m.shiftId && !shiftLink ? `${m.register} · ${m.shiftId.split('-').slice(-1)[0]}` : m.shiftId ? `<a href="../shifts/view-shift.html?id=${m.shiftId}" class="text-blue-700 hover:underline">${m.register} · ${m.shiftId.split('-').slice(-1)[0]}</a>` : (m.register || 'ទូដែក');
             document.getElementById('rows').innerHTML = rows.map(m => `
                 <tr class="hover:bg-slate-50">
                     <td class="py-2.5 px-4"><p class="sm-td-strong">${fmtTime(m.createdAt)}</p><p class="sm-td-sub text-slate-400">${fmtDate(m.createdAt)}</p></td>

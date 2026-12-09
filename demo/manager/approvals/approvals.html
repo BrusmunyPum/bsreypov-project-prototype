@@ -96,7 +96,7 @@
             const list = mgrAllApprovals();
             document.getElementById('statusTabs').innerHTML = TABS.map(t => {
                 const n = t.id === 'pending' ? pendingApprovals().length : list.filter(a => a.status === t.id).length;
-                return `<button onclick="pickTab('${t.id}')" class="sm-badge px-4 py-2 rounded-xl transition ${tab === t.id
+                return `<button onclick="pickTab('${t.id}')" class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center ${tab === t.id
                     ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100 font-medium'}">${t.label}<span class="ml-1 text-[12px] sm-figure ${tab === t.id ? 'text-blue-100' : 'text-slate-400'}">${n}</span></button>`;
             }).join('');
             document.getElementById('lastColHead').textContent = tab === 'pending' ? 'រង់ចាំ' : 'សម្រេចដោយ';

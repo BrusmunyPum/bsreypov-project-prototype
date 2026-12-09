@@ -24,14 +24,6 @@
     <link rel="stylesheet" href="../../shared/styles/custom.css">
     <link rel="stylesheet" href="../../shared/styles/portal.css">
     <style>
-        /* បណ្ណទម្រង់៖ មិនប្រើ .bg-white ព្រោះ custom.css §17 ពង្រីកប៊ូតុងទាំងអស់ក្នុង «.bg-white មាន submit» ពេញទទឹងលើទូរស័ព្ទ */
-        .form-card { background: #ffffff; }
-        html.dark .form-card { background: #171717; border-color: #292929 !important; }
-        .f-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #d4d4d4; background: #fff; color: #171717; }
-        .f-input:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
-        .f-input.is-error { border-color: #fb7185; }
-        html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
-        .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
         .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
         @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -55,7 +47,7 @@
                     <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">បញ្ចុះតម្លៃអតិបរមា (%)</span><input id="lDisc" class="f-input sm-figure" type="text" inputmode="numeric"><span class="f-err"></span></label>
                     <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">អនុម័តប្រគល់ប្រាក់អតិបរមា ($)</span><input id="lRef" class="f-input sm-figure" type="text" inputmode="decimal"><span class="f-err"></span></label>
                     <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">កែតម្រូវស្តុកអតិបរមា ($ ក្នុងមួយដង)</span><input id="lAdj" class="f-input sm-figure" type="text" inputmode="decimal"><span class="f-err"></span></label>
-                    <div class="flex gap-2 pt-2"><a href="roles.html" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap flex-1 justify-center">បោះបង់</a><button id="saveBtn" type="button" onclick="save()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap flex-1 justify-center"><i class="fas fa-check"></i>រក្សាទុក</button></div>
+                    <div class="flex gap-2 pt-2"><a href="roles.html" class="h-12 px-5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 sm-td font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1">បោះបង់</a><button id="saveBtn" type="button" onclick="save()" class="h-12 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap flex-1"><i class="fas fa-check"></i>រក្សាទុក</button></div>
                 </section>
                 <section class="xl:col-span-2 form-card rounded-2xl border border-slate-200/80 shadow-sm min-w-0"><div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
                         <div><h3 class="sm-card-title text-slate-800">សិទ្ធិ</h3><p class="sm-card-sub text-slate-500">ចុចដើម្បីបើក ឬបិទ</p></div><span id="permCount" class="sm-td text-slate-500 sm-figure"></span></div><div id="perms" class="divide-y divide-slate-100"></div></section>

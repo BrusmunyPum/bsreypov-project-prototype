@@ -145,8 +145,7 @@
         function loadShipment() {
             shipment = findStockInShipment(invoiceId);
             if (!shipment) {
-                showToast('រកមិនឃើញព័ត៌មានវិក្កយបត្រនេះទេ', 'error');
-                setTimeout(() => location.href = 'stock-in.html', 1500);
+                document.querySelector('main').innerHTML = notFoundCard('fa-truck-ramp-box', 'រកមិនឃើញការទទួលទំនិញនេះ', '', 'stock-in.html', 'ទៅបញ្ជីទទួលទំនិញ');
                 return;
             }
 

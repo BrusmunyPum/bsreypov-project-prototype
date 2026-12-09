@@ -538,7 +538,7 @@
             <div class="mt-5 p-4 rounded-lg border border-white/10 text-left">
                 <p class="sm-td-sub text-slate-300">មួយថតប្រាក់ មួយអ្នកទទួលខុសត្រូវ។ អ្នកគិតលុយម្នាក់នោះត្រូវបិទវេនជាមុនសិន ទើបលោកអ្នកអាចបើកវេនផ្ទាល់ខ្លួនបាន។</p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-5">
+            <div id="foreignActions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-5">
                 <a id="foreignManagerLink" href="../../manager/dashboard/dashboard.html" class="pos-tap sm-value px-4 rounded-lg border border-white/15 hover:bg-white/10 text-white font-semibold transition inline-flex items-center justify-center gap-2">
                     <i class="fas fa-user-shield"></i> អ្នកគ្រប់គ្រង
                 </a>
@@ -2211,6 +2211,8 @@
             document.getElementById('foreignDetail').textContent =
                 `${f.register} · ${f.templateName} · បើកដោយ ${personName(f.cashierId)} ម៉ោង ${fmtTime(f.openedAt)}${mine ? ` · វេនរបស់អ្នកនៅ ${mine.register}` : ''}`;
             document.getElementById('foreignManagerLink').style.display = isManagerId(ME_CASHIER) ? '' : 'none';
+            // គ្មានប៊ូតុងអ្នកគ្រប់គ្រង → ប៊ូតុងចាកចេញពេញទទឹង (កុំឱ្យនៅជួរឈរឆ្វេងតែឯង)
+            document.getElementById('foreignActions').classList.toggle('sm:grid-cols-2', isManagerId(ME_CASHIER));
             document.getElementById('foreignOverlay').classList.remove('hidden');
         }
 

@@ -174,7 +174,7 @@
             const c = ctlCompany(ID);
             const host = document.getElementById('page');
             if (!c) {
-                host.innerHTML = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">${emptyState('fa-store-slash', 'រកមិនឃើញហាងនេះ', 'ហាងអាចត្រូវបានលុប ឬតំណមិនត្រឹមត្រូវ', '<a href="companies.html" class="inline-flex mt-4 sm-badge h-10 px-4 rounded-xl bg-blue-600 text-white font-semibold items-center">ទៅបញ្ជីហាង</a>')}</section>`;
+                host.innerHTML = notFoundCard('fa-store-slash', 'រកមិនឃើញហាងនេះ', 'ហាងអាចត្រូវបានលុប ឬតំណមិនត្រឹមត្រូវ', 'companies.html', 'ទៅបញ្ជីហាង');
                 return;
             }
             markRecordViewed(c.id);

@@ -44,10 +44,10 @@
                 <div class="flex flex-wrap items-center justify-end gap-3">
                     <div class="flex flex-wrap items-center gap-2.5 max-sm:w-full stock-actions">
                         <!-- ទទួលទំនិញ = ប៊ូតុងតែមួយ៖ សួរថាមកពីការបញ្ជាទិញណា ឬគ្មាន (openReceiveChooser) -->
-                        <button id="btnLabels" type="button" onclick="location.href='print-labels.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-tags text-slate-400"></i> ស្លាក</button>
-                        <button id="btnAdjust" type="button" onclick="location.href='create-adjustment.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-sliders text-slate-400"></i> កែតម្រូវ</button>
-                        <button id="btnPo" type="button" onclick="location.href='../purchase/create-order.html'" class="sm-value h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-cart-arrow-down text-slate-400"></i> បញ្ជាទិញ</button>
-                        <button id="btnReceive" type="button" onclick="openReceiveChooser('../..')" class="sm-value h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 shadow-sm transition"><i class="fas fa-truck-ramp-box"></i> ទទួលទំនិញ</button>
+                        <button id="btnLabels" type="button" onclick="location.href='print-labels.html'" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm transition"><i class="fas fa-tags text-slate-400"></i> ស្លាក</button>
+                        <button id="btnAdjust" type="button" onclick="location.href='create-adjustment.html'" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm transition"><i class="fas fa-sliders text-slate-400"></i> កែតម្រូវ</button>
+                        <button id="btnPo" type="button" onclick="location.href='../purchase/create-order.html'" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm transition"><i class="fas fa-cart-arrow-down text-slate-400"></i> បញ្ជាទិញ</button>
+                        <button id="btnReceive" type="button" onclick="openReceiveChooser('../..')" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm transition"><i class="fas fa-truck-ramp-box"></i> ទទួលទំនិញ</button>
                     </div>
                 </div>
 
@@ -162,7 +162,7 @@
                         <p class="sm-td-sub text-slate-500 mt-0.5">ទទួលស្តុកដែលមកដល់ ឬរាប់ស្តុកលើធ្នើ ដើម្បីចាប់ផ្តើមតាមដាន · ការជូនដំណឹងជិតអស់ចាប់ផ្តើមបន្ទាប់ពីនោះ</p>
                     </div>
                 </div>
-                <a href="../stock-count/create-count.html" class="sm-badge h-10 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 transition"><i class="fas fa-clipboard-check text-slate-400"></i> រាប់ស្តុក</a>
+                ${canOpenPage('../stock-count/create-count.html') ? `<a href="../stock-count/create-count.html" class="sm-badge h-10 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 transition"><i class="fas fa-clipboard-check text-slate-400"></i> រាប់ស្តុក</a>` : ''}
             </div>`;
         }
 
@@ -182,6 +182,9 @@
                     <span class="sm-td text-slate-600">គ្មានអ្វីត្រូវធ្វើ · ស្តុកគ្រប់គ្រាន់ គ្មានទំនិញរង់ចាំទទួល</span></div>`;
                 return;
             }
+            // ការងារដែលតួនាទីនេះធ្វើមិនបាន (ឧ. អ្នកលក់ → បញ្ជាទិញ) នៅបង្ហាញជាព័ត៌មាន តែគ្មានប៊ូតុង
+            const canAct = t => t.action ? (t.key !== 'receive' || opsCan('stock.receive')) : canOpenPage(t.href);
+            const primary = items.find(canAct);
             host.innerHTML = head + `<div class="divide-y divide-slate-100">${items.map(t => {
                 const go = t.action ? t.action : `location.href='${t.href}'`;
                 return `<div class="px-5 py-3 flex items-center gap-3.5">
@@ -190,7 +193,7 @@
                         <span class="block sm-td font-semibold text-slate-800">${escapeText(t.title)}</span>
                         <span class="block sm-td-sub ${t.tone === 'rose' ? 'text-rose-600' : 'text-slate-500'} truncate">${escapeText(t.note)}</span>
                     </span>
-                    <button type="button" onclick="${go}" class="sm-badge h-10 px-4 rounded-xl ${t === items[0] ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'border border-slate-200 hover:bg-slate-50 text-slate-700'} font-semibold whitespace-nowrap flex-shrink-0">${t.cta}</button>
+                    ${canAct(t) ? `<button type="button" onclick="${go}" class="sm-badge h-10 px-4 rounded-xl ${t === primary ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'border border-slate-200 hover:bg-slate-50 text-slate-700'} font-semibold whitespace-nowrap flex-shrink-0">${t.cta}</button>` : ''}
                 </div>`;
             }).join('')}</div>`;
         }
