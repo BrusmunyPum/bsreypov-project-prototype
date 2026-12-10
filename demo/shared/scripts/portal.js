@@ -461,7 +461,10 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
     const avatar = cfg.userId && typeof avatarHtml === 'function'
         ? avatarHtml(cfg.userId, 'w-8 h-8')
         : `<div class="w-8 h-8 rounded-full sb-avatar border flex items-center justify-center font-semibold text-xs flex-shrink-0">${cfg.userInitials}</div>`;
-    const roleLabel = {
+    // ឈ្មោះតួនាទីពិតរបស់អ្នកប្រើ (ឧ. អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល) ពេលនៅទិដ្ឋភាពរបស់ខ្លួន · ប្តូរទិដ្ឋភាព = ឈ្មោះទិដ្ឋភាព
+    const myRole = cfg.userId && typeof roleOfPerson === 'function' && typeof personById === 'function' ? roleOfPerson(personById(cfg.userId)) : null;
+    const ownRoleName = myRole && (ROLE_REGISTRY[myRole.base] || {}).portal === portalId ? myRole.name : '';
+    const roleLabel = ownRoleName || {
         adminPortal: 'ម្ចាស់ក្រុមហ៊ុន',
         managerPortal: 'អ្នកគ្រប់គ្រងសាខា',
         posPortal: 'ប្រព័ន្ធគិតលុយ (POS)',
@@ -485,12 +488,12 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
             <div class="sb-brand h-[72px] px-6 flex items-center justify-between flex-shrink-0 border-b">
                 <button type="button" data-sb-menu onclick="if(${canSwitch}){openSidebarMenu(this, 'sbRoleMenu', 'down');}" aria-haspopup="${canSwitch ? 'menu' : 'false'}" aria-expanded="false"
                     class="sb-switcher relative -mx-2 px-2 py-1.5 flex-1 min-w-0 flex items-center gap-3 rounded-lg text-left transition-colors cursor-pointer" aria-label="${canSwitch ? `ប្តូរទិដ្ឋភាព · ឥឡូវ ${roleLabel}` : roleLabel}">
-                    <span class="sb-logo w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <img src="${typeof shopLogoSrc !== 'function' ? `${sharedRoot}/assets/sp-logo-mark.png` : shopLogoSrc(MERCHANT, roleRoot)}" alt="" class="w-6 h-6 object-contain rounded">
+                    <span class="sb-logo w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <img src="${typeof shopLogoSrc !== 'function' ? `${sharedRoot}/assets/spg-logo-mark.png` : shopLogoSrc(MERCHANT, roleRoot)}" alt="" class="w-[34px] h-[34px] object-contain">
                     </span>
                     <span class="min-w-0 flex-1 sb-brand-text">
-                        <span class="block text-[15px] font-semibold sb-strong leading-tight truncate">SPG System</span>
-                        <span class="flex items-center gap-1.5 sb-sub sb-view truncate">${dot(viewOf[portalId] || 'cashier')}${roleLabel}${typeof shopBranches === 'function' && shopBranches().length > 1 ? ` · ${escapeText(MERCHANT.branch)}` : ''}</span>
+                        <span class="block text-[16px] font-semibold sb-strong leading-tight truncate">SPG System</span>
+                        <span class="flex items-center gap-1.5 sb-sub sb-view truncate">${dot(viewOf[portalId] || 'cashier')}<span class="truncate">${roleLabel}</span></span>
                     </span>
                     ${canSwitch ? '<iconify-icon icon="mdi:unfold-more-horizontal" class="text-lg sb-muted flex-shrink-0"></iconify-icon>' : ''}
                 </button>
@@ -839,7 +842,7 @@ function renderPortalSidebar() {
         <aside class="w-64 bg-[#393939] text-white flex flex-col flex-shrink-0 select-none z-20 border-r border-slate-700">
             <div class="h-[72px] px-6 flex items-center gap-3 border-b border-white/10 flex-shrink-0">
                 <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
-                    <img src="${sharedRoot}/assets/sp-logo-mark.png" alt="" class="w-full h-full object-contain">
+                    <img src="${sharedRoot}/assets/spg-logo-mark.png" alt="" class="w-full h-full object-contain">
                 </div>
                 <div class="min-w-0">
                     <h1 class="text-lg font-semibold whitespace-nowrap text-white">SPG System</h1>
