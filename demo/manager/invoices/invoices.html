@@ -56,7 +56,7 @@
         let tab = new URLSearchParams(location.search).get('tab') || 'open';
         function setTab(t) { tab = t; history.replaceState(null, '', `?tab=${t}`); render(); }
         function render() {
-            const all = opsInvoices();
+            const all = opsMyInvoices();
             const st = i => opsInvoiceState(i).key;
             const month = opsToday().slice(0, 7);
             const open = all.filter(i => ['unpaid', 'partial', 'overdue'].includes(st(i)));

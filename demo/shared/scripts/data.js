@@ -548,7 +548,7 @@ const BUSINESS_SEED = {
 };
 /* សាខាថ្មីរបស់អាជីវកម្មផ្សេងៗរបស់ DIGITECHKH (បន្ថែមលើបីសាខាម៉ាត) */
 const EXTRA_BRANCH_SEED = [
-    { id: 'BR-04', name: 'ភោជនីយដ្ឋាន បឹងកេងកង', address: 'ផ្លូវ 57 សង្កាត់បឹងកេងកង 1 ខណ្ឌបឹងកេងកង', phone: '023 999 555', registers: 2, businessId: 'BIZ-REST',
+    { id: 'BR-04', name: 'ភោជនីយដ្ឋាន បឹងកេងកង', address: 'ផ្លូវ 57 សង្កាត់បឹងកេងកង 1 ខណ្ឌបឹងកេងកង', phone: '023 999 555', registers: 2, shiftCodes: ['A', 'B'], businessId: 'BIZ-REST',
         locations: [{ id: 'kitchen', name: 'ផ្ទះបាយ' }, { id: 'bar', name: 'បារភេសជ្ជៈ' }, { id: 'dry', name: 'បន្ទប់ស្តុកស្ងួត' }] },
     { id: 'BR-06', name: 'ឃ្លាំងកណ្តាល ចោមចៅ', address: 'ផ្លូវជាតិលេខ 4 សង្កាត់ចោមចៅ ខណ្ឌពោធិ៍សែនជ័យ', phone: '023 999 333', registers: 0, till: false, businessId: 'BIZ-WH',
         locations: [{ id: 'main', name: 'បន្ទប់ស្តុកស្ងួត' }, { id: 'cold', name: 'បន្ទប់ត្រជាក់' }] }
@@ -635,7 +635,7 @@ function roleSeed() {
         R('owner', 'ម្ចាស់ក្រុមហ៊ុន', 'admin', 'all', ALL_PERMS.slice(), { discount: null, refund: null, adjust: null }, { system: true }),
         R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste online.view online.accept delivery.assign cod.settle invoice.create invoice.confirm customer.manage payment.receive stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),
         // ឃ្លាំងកណ្តាល៖ អនុម័តសំណើស្តុក បញ្ជាទិញសម្រាប់ឃ្លាំង បញ្ជាក់ភាពខុសគ្នាពេលផ្ទេរ · បុគ្គលិកឃ្លាំង៖ ទទួល រៀបចំ វេចខ្ចប់ រាប់
-        R('warehouse_manager', 'អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល', 'manager', 'own', P('stock.view stock.receive stock.adjust stock.count stock.transfer stock.request.approve po.create cost.view dashboard.branch roster.manage branch.settings'), { discount: 0, refund: 0, adjust: 200 }),
+        R('warehouse_manager', 'អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល', 'manager', 'own', P('stock.view stock.receive stock.adjust stock.count stock.transfer stock.request.approve po.create cost.view dashboard.branch roster.manage branch.settings invoice.create invoice.confirm customer.manage payment.receive'), { discount: 0, refund: 0, adjust: 200 }),
         R('warehouse_staff', 'បុគ្គលិកឃ្លាំងកណ្តាល', 'storekeeper', 'own', P('stock.view stock.receive stock.count stock.transfer'), { discount: 0, refund: 0, adjust: 20 }, { multiApp: false }),
         R('cashier', 'អ្នកគិតលុយ', 'cashier', 'own', P('sale.sell sale.discount sale.request table.serve kitchen.view online.view online.accept payment.receive'), { discount: 5, refund: 0, adjust: 0 }),
         R('kitchen', 'ចុងភៅ', 'kitchen', 'own', P('kitchen.view kitchen.waste stock.view stock.count'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
@@ -787,6 +787,26 @@ SCHEMA_MIGRATIONS[6] = function migrateV6() {
             if (r.id !== 'owner') r.perms = r.perms.filter(x => !OWNER_ONLY_PERMS.includes(x));
         });
         lsSet(key, roles);
+    });
+};
+/* v7៖ វិក្កយបត្រលក់ដុំ = តាមទីតាំង · ម៉ាតបើកជាលំនាំដើម (មុននេះបិទ) · អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាលទទួលសិទ្ធិវិក្កយបត្រ
+   (ប្រើបានតែពេលម្ចាស់ក្រុមហ៊ុនបើក «invoices» នៅឃ្លាំងកណ្តាល) */
+const INVOICE_PERMS = ['invoice.create', 'invoice.confirm', 'customer.manage', 'payment.receive'];
+SCHEMA_MIGRATIONS[7] = function migrateV7() {
+    schemaShops().forEach(shop => {
+        const key = storeKey(ROLES_KEY, 'BR-01', shop);
+        const roles = lsGet(key, null);
+        if (roles) {
+            roles.forEach(r => { if (r.id === 'warehouse_manager') INVOICE_PERMS.forEach(x => { if (!r.perms.includes(x)) r.perms.push(x); }); });
+            lsSet(key, roles);
+        }
+        // ការកំណត់ចាស់រក្សាទុក invoices:false ពីលំនាំដើមចាស់ → ម៉ាតត្រឡប់ទៅលំនាំដើមថ្មី (បើក)
+        const ck = storeKey(BRANCH_CFG_KEY, 'BR-01', shop);
+        const cfg = lsGet(ck, null);
+        if (cfg) {
+            Object.keys(cfg).forEach(bid => { if (cfg[bid] && cfg[bid].invoices === false && (businessOf(bid, shop) || {}).type === 'mart') cfg[bid].invoices = true; });
+            lsSet(ck, cfg);
+        }
     });
 };
 function runSchemaMigrations() {
@@ -964,8 +984,8 @@ const FEATURE_TAGS = {
 /* មុខងារ «ពេលក្រោយ»៖ ហាងអនឡាញ អ្នកដឹក និង COD បិទគ្រប់សាខា (កូដនៅដដែល · ម្ចាស់ក្រុមហ៊ុនមិនទាន់បើកបាន) */
 const LATER_FEATURES = ['online', 'delivery'];
 const FEATURE_PRESETS = {
-    // invoices (លក់ដុំ)៖ បិទជាលំនាំដើម · ម្ចាស់ក្រុមហ៊ុនបើកតាមសាខានៅ «ទីតាំង»
-    mart: { till: true, tables: false, kitchen: false, recipe: false, markdown: true, invoices: false, cycleCount: true, stockRequest: true, warehouse: false, online: false, delivery: false },
+    // invoices (លក់ដុំ)៖ ម៉ាត = បើក · ភោជនីយដ្ឋាន = បិទ · ឃ្លាំងកណ្តាល = ជម្រើស (បិទជាលំនាំដើម) · ម្ចាស់ក្រុមហ៊ុនប្តូរតាមទីតាំង
+    mart: { till: true, tables: false, kitchen: false, recipe: false, markdown: true, invoices: true, cycleCount: true, stockRequest: true, warehouse: false, online: false, delivery: false },
     restaurant: { till: true, tables: true, kitchen: true, recipe: true, markdown: false, invoices: false, cycleCount: false, stockRequest: true, warehouse: false, online: false, delivery: false },
     warehouse: { till: false, tables: false, kitchen: false, recipe: false, markdown: false, invoices: false, cycleCount: true, stockRequest: false, warehouse: true, online: false, delivery: false },
     // ពេលក្រោយ៖ ហាងអនឡាញ (មិនទាន់ប្រើក្នុងទិន្នន័យគំរូ)
@@ -976,11 +996,8 @@ function branchTypeOf(branchId) {
     const biz = businessOf(branchId || ACTIVE_BRANCH_ID);
     return biz && FEATURE_PRESETS[biz.type] ? biz.type : 'mart';
 }
-/* គំរូ (demo)៖ បើកវិក្កយបត្រលក់ដុំនៅ ម៉ាត សាខាកណ្តាល ភ្នំពេញ ដើម្បីបង្ហាញបាន (ប្រភេទម៉ាតនៅតែបិទជាលំនាំដើម)
-   ម្ចាស់ក្រុមហ៊ុននៅតែបិទ ឬបើកបាននៅ «ប្រភេទអាជីវកម្ម និងទីតាំង» · ប្រព័ន្ធពិត៖ ការកំណត់សាខានៅម៉ាស៊ីនមេ */
-const DEMO_BRANCH_FEATURES = { 'BR-01': { invoices: true } };
 function featurePreset(branchId) {
-    return Object.assign({}, FEATURE_PRESETS[branchTypeOf(branchId)], DEMO_BRANCH_FEATURES[branchId] || {});
+    return Object.assign({}, FEATURE_PRESETS[branchTypeOf(branchId)]);
 }
 /* មុខងារសាខា៖ លំនាំដើមតាមប្រភេទ + ការកំណត់របស់ម្ចាស់ក្រុមហ៊ុន · «restaurant» (ឈ្មោះចាស់) = recipe */
 function branchFeatures(branchId) {
@@ -1310,7 +1327,11 @@ const POS_SETTINGS_DEFAULTS = {
         'MGR-04': { template: '', dayOff: 0 },
         'CAS-11': { template: 'A', dayOff: 0 },
         'CAS-12': { template: 'B', dayOff: 3 },
-        'MGR-05': { template: '', dayOff: 6 }
+        'MGR-05': { template: '', dayOff: 6 },
+        // ភោជនីយដ្ឋានបឹងកេងកង (BR-04) បើក 06:00–22:00 · អ្នកគិតលុយមួយនាក់ក្នុងមួយវេន
+        'CAS-16': { template: 'A', dayOff: 1 },
+        'CAS-17': { template: 'B', dayOff: 4 },
+        'MGR-07': { template: '', dayOff: 2 }
     }
 };
 
@@ -3470,6 +3491,92 @@ function ensureDemoTransfers() {
     posWrite(TRANSFERS_KEY, list);
 }
 
+/* ទិន្នន័យគំរូឃ្លាំងកណ្តាល (BR-06) និងភោជនីយដ្ឋាន (BR-04) ដើម្បីឱ្យផ្ទាំងគ្រប់គ្រងគ្រប់តួនាទីមានទិន្នន័យ
+   សំណើពីសាខាគ្រប់ដំណាក់កាល · ឡានដឹកមួយកំពុងដឹក · ការបញ្ជាទិញរបស់ឃ្លាំង · ម្ហូបខូចថ្ងៃនេះនៅភោជនីយដ្ឋាន
+   សរសេរម្តងគត់ (pos_demo_ops_v1) · បន្ថែមលើទិន្នន័យដែលមានស្រាប់ មិនលុបអ្វីទេ */
+const DEMO_OPS_KEY = 'pos_demo_ops_v1';
+function ensureDemoOps() {
+    const wh = warehouseBranchId();
+    if (!IS_DEMO_SHOP || !wh || posRead(DEMO_OPS_KEY, null)) return;
+    // ភោជនីយដ្ឋានបើក 06:00–22:00 (វេនព្រឹក និងរសៀល) · សាខាដែលរក្សាទុកពីមុនគ្មានការកំណត់នេះ
+    const brs = posRead(BRANCHES_KEY, null);
+    const resto = brs && brs.find(b => b.id === 'BR-04');
+    if (resto && !resto.shiftCodes) { resto.shiftCodes = ['A', 'B']; posWrite(BRANCHES_KEY, brs); }
+    const at = (days, h, m) => { const d = new Date(); d.setDate(d.getDate() - days); d.setHours(h, m || 0, 0, 0); return isoLocal(d); };
+    const ago = min => isoLocal(new Date(Date.now() - min * 60000));
+    const ymd = days => isoDate(new Date(Date.now() - days * 86400000)).replace(/-/g, '').slice(2);
+    const readAt = (key, branchId) => { try { return JSON.parse(localStorage.getItem(storeKey(key, branchId)) || 'null'); } catch (e) { return null; } };
+    const writeAt = (key, branchId, v) => { try { localStorage.setItem(storeKey(key, branchId), JSON.stringify(v)); } catch (e) { /* ការផ្ទុកត្រូវបានបិទ */ } };
+    const addMoves = (branchId, moves) => writeAt(STOCK_KEYS.moves, branchId, (readAt(STOCK_KEYS.moves, branchId) || []).concat(moves));
+    const L = (sku, qty, extra) => Object.assign({ sku, qty }, extra || {});
+
+    // ការផ្ទេរពីឃ្លាំង៖ មួយកំពុងដឹកទៅភោជនីយដ្ឋាន · ពីរទទួលរួច (ប្រវត្តិអត្រាបំពេញសំណើ)
+    const transfers = [
+        { id: `TR-${ymd(0)}-91`, from: wh, to: 'BR-04', status: 'sent', note: `សំណើ SR-${ymd(0)}-85`, driver: 'សុខ ពិសិដ្ឋ', requestId: `SR-${ymd(0)}-85`,
+            lines: [L('2013', 50000), L('2021', 6000), L('2018', 5000)], sentBy: 'STK-01', sentAt: ago(50) },
+        { id: `TR-${ymd(2)}-91`, from: wh, to: 'BR-02', status: 'received', note: `សំណើ SR-${ymd(3)}-86`, driver: 'សុខ ពិសិដ្ឋ', requestId: `SR-${ymd(3)}-86`,
+            lines: [L('8850001', 96, { received: 96 }), L('8850005', 48, { received: 48 }), L('8860001', 24, { received: 24 })],
+            sentBy: 'STK-01', sentAt: at(2, 9, 20), receivedBy: 'MGR-04', receivedAt: at(2, 11, 5) },
+        { id: `TR-${ymd(4)}-91`, from: wh, to: 'BR-03', status: 'received', note: `សំណើ SR-${ymd(5)}-87`, driver: 'ម៉ៅ រិទ្ធី', requestId: `SR-${ymd(5)}-87`,
+            lines: [L('8850002', 48, { received: 48 }), L('8850007', 24, { received: 24 })],
+            sentBy: 'STK-01', sentAt: at(4, 8, 40), receivedBy: 'MGR-05', receivedAt: at(4, 10, 30) }
+    ];
+    transfers.forEach(t => {
+        addMoves(t.from, t.lines.map((l, i) => ({ id: `SM-${t.id}-O${i}`, type: 'transfer_out', sku: l.sku, qty: -l.qty, at: t.sentAt, by: t.sentBy,
+            ref: t.id, reason: `ផ្ទេរទៅ ${branchName(t.to)}`, note: t.note })));
+        if (t.status === 'received') addMoves(t.to, t.lines.map((l, i) => ({ id: `SM-${t.id}-I${i}`, type: 'transfer_in', sku: l.sku, qty: l.received,
+            at: t.receivedAt, by: t.receivedBy, ref: t.id, reason: `ទទួលពី ${branchName(t.from)}`, note: '' })));
+    });
+    posWrite(TRANSFERS_KEY, (posRead(TRANSFERS_KEY, []) || []).concat(transfers));
+
+    // សំណើស្តុកពីសាខា៖ រង់ចាំអនុម័ត (2) · អនុម័ត (1) · កំពុងរៀបចំ (1) · កំពុងដឹក (1) · ទទួលរួច (2)
+    const ok = (sku, qty) => ({ sku, qty, approvedQty: qty, decision: 'approve' });
+    const sent = (sku, qty) => Object.assign(ok(sku, qty), { picked: qty });
+    const requests = [
+        { id: `SR-${ymd(0)}-81`, from: 'BR-04', to: wh, status: 'requested', note: 'កាហ្វេ និងកែវសម្រាប់ចុងសប្តាហ៍',
+            lines: [L('2001', 4000), L('2003', 1560), L('2004', 500), L('2010', 2000)], requestedBy: 'MGR-07', requestedAt: ago(35) },
+        { id: `SR-${ymd(0)}-82`, from: 'BR-02', to: wh, status: 'requested', note: '',
+            lines: [L('8850001', 48), L('8850005', 48), L('8850002', 24)], requestedBy: 'MGR-04', requestedAt: ago(80) },
+        { id: `SR-${ymd(0)}-83`, from: 'BR-03', to: wh, status: 'approved', note: '',
+            lines: [ok('8850003', 24), ok('8850007', 24)], requestedBy: 'MGR-05', requestedAt: ago(190), decidedBy: 'MGR-09', decidedAt: ago(120), decisionNote: '' },
+        { id: `SR-${ymd(0)}-84`, from: 'BR-01', to: wh, status: 'picking', note: 'ទំនិញលក់ដាច់',
+            lines: [ok('8850006', 48), ok('8850010', 24)], requestedBy: 'MGR-01', requestedAt: ago(240), decidedBy: 'MGR-09', decidedAt: ago(150), pickedBy: 'STK-01', pickStartedAt: ago(25) },
+        { id: `SR-${ymd(0)}-85`, from: 'BR-04', to: wh, status: 'in_transit', note: '', transferId: transfers[0].id, driver: 'សុខ ពិសិដ្ឋ',
+            lines: [sent('2013', 50000), sent('2021', 6000), sent('2018', 5000)], requestedBy: 'MGR-07', requestedAt: at(1, 16, 30),
+            decidedBy: 'MGR-09', decidedAt: at(1, 17, 10), pickedBy: 'STK-01', sentBy: 'STK-01', sentAt: transfers[0].sentAt },
+        { id: `SR-${ymd(3)}-86`, from: 'BR-02', to: wh, status: 'in_transit', note: '', transferId: transfers[1].id, driver: 'សុខ ពិសិដ្ឋ',
+            lines: [sent('8850001', 96), sent('8850005', 48), sent('8860001', 24)], requestedBy: 'MGR-04', requestedAt: at(3, 15, 0),
+            decidedBy: 'MGR-09', decidedAt: at(3, 16, 0), pickedBy: 'STK-01', sentBy: 'STK-01', sentAt: transfers[1].sentAt },
+        { id: `SR-${ymd(5)}-87`, from: 'BR-03', to: wh, status: 'in_transit', note: '', transferId: transfers[2].id, driver: 'ម៉ៅ រិទ្ធី',
+            lines: [sent('8850002', 48), sent('8850007', 24)], requestedBy: 'MGR-05', requestedAt: at(5, 14, 0),
+            decidedBy: 'MGR-09', decidedAt: at(5, 15, 30), pickedBy: 'STK-01', sentBy: 'STK-01', sentAt: transfers[2].sentAt }
+    ];
+    posWrite(STOCK_REQUESTS_KEY, (posRead(STOCK_REQUESTS_KEY, []) || []).concat(requests));
+
+    // ការបញ្ជាទិញរបស់ឃ្លាំង៖ មកដល់ថ្ងៃនេះ · យឺត · ទទួលខ្លះ · ទទួលគ្រប់ (ប្រវត្តិ)
+    const po = (id, sup, daysAgo, expectIn, lines, extra) => Object.assign({ id, supplierId: sup, expectedOn: isoDate(new Date(Date.now() + expectIn * 86400000)), note: '',
+        lines: lines.map(([sku, qty, received]) => ({ sku, qty, received: received || 0 })), status: 'ordered', createdBy: 'MGR-09', createdAt: at(daysAgo, 10, 15), receipts: [] }, extra || {});
+    const pos = [
+        po(`PO-${ymd(1)}-81`, 'SUP-02', 1, 0, [['8850001', 2400], ['8850008', 480]]),
+        po(`PO-${ymd(5)}-81`, 'SUP-07', 5, -2, [['2001', 20000]]),
+        po(`PO-${ymd(3)}-81`, 'SUP-01', 3, 1, [['8850005', 480, 240], ['8850009', 240, 240]], { status: 'partial',
+            receipts: [{ at: at(1, 14, 30), by: 'STK-01', invoice: 'KB-21904', lines: [{ sku: '8850005', qty: 240, extra: 0 }, { sku: '8850009', qty: 240, extra: 0 }] }] }),
+        po(`PO-${ymd(7)}-81`, 'SUP-08', 7, -5, [['2003', 7800, 7800], ['2004', 2000, 2000]], { status: 'received',
+            receipts: [{ at: at(5, 9, 45), by: 'STK-01', invoice: 'SK-0412', lines: [{ sku: '2003', qty: 7800, extra: 0 }, { sku: '2004', qty: 2000, extra: 0 }] }] })
+    ];
+    writeAt('pos_purchase_orders', wh, (readAt('pos_purchase_orders', wh) || []).concat(pos));
+    pos.forEach(p => p.receipts.forEach((r, k) => addMoves(wh, r.lines.map((l, i) => ({ id: `SM-${p.id}-R${k}${i}`, type: 'stock_in', sku: l.sku, qty: l.qty, at: r.at, by: r.by,
+        supplier: (SUPPLIER_SEED_NAMES[p.supplierId] || ''), invoice: r.invoice, date: r.at.slice(0, 10), costConfirmed: false, reason: 'ទទួលតាមការបញ្ជាទិញ', ref: p.id, note: '' })))));
+
+    // ភោជនីយដ្ឋាន៖ ម្ហូប និងគ្រឿងផ្សំខូចថ្ងៃនេះ (ផ្ទាំងគ្រប់គ្រង · របាយការណ៍ខាតបង់)
+    addMoves('BR-04', [
+        { id: 'SM-DEMO-W1', type: 'adjust', sku: '2015', qty: -200, at: ago(95), by: 'KIT-02', reason: 'kitchen_waste', ref: '', note: 'ឆាឆេះ · ធ្វើថ្មី' },
+        { id: 'SM-DEMO-W2', type: 'adjust', sku: '2002', qty: -1000, at: ago(170), by: 'MGR-07', reason: 'expired', ref: '', note: 'ផុតកំណត់ម្សិលមិញ' }
+    ]);
+    posWrite(DEMO_OPS_KEY, { at: isoLocal(new Date()) });
+}
+const SUPPLIER_SEED_NAMES = { 'SUP-01': 'ក្រុមហ៊ុន ភេសជ្ជៈកម្ពុជា', 'SUP-02': 'ក្រុមហ៊ុន ទឹកសុទ្ធ វីតាល់', 'SUP-07': 'រោងកិនកាហ្វេ មណ្ឌលគិរី', 'SUP-08': 'ហាងលក់ដុំ តែ និងទឹកដោះគោ សុខា' };
+
 function transferShort(t) {
     return transferReceived(t) ? t.lines.reduce((n, l) => n + Math.max(0, l.qty - (l.received || 0)), 0) : 0;
 }
@@ -4249,6 +4356,7 @@ function demoManagerId() {
 function ensurePosSeed() {
     ensureDemoTransfers();
     ensureDemoMarkdowns();
+    ensureDemoOps();
     if (!IS_DEMO_DATA || posRead(POS_KEYS.seed, null)) return;
     const now = new Date();
     const tpl = templateAt(now) || lastStartedTemplate(now);

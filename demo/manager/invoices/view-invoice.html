@@ -52,7 +52,7 @@
 
         const ID = new URLSearchParams(location.search).get('id');
         function render() {
-            const i = opsInvoiceById(ID);
+            const i = opsMyInvoices().find(x => x.id === ID);
             const root = document.getElementById('root');
             if (!i) { root.innerHTML = notFoundCard('fa-file-invoice', 'រកមិនឃើញវិក្កយបត្រ', '', 'invoices.html', 'ទៅបញ្ជីវិក្កយបត្រ'); return; }
             const c = opsCustomerById(i.customerId) || { name: '—' };
@@ -103,19 +103,19 @@
             </div>`;
         }
         async function confirmInv() {
-            const i = opsInvoiceById(ID);
+            const i = opsMyInvoices().find(x => x.id === ID);
             const go = await showCustomConfirm({ title: `បញ្ជាក់ ${i.no}`, message: `ទំនិញ ${i.items.reduce((n, l) => n + l.qty, 0)} ឯកតា នឹងចេញពីស្តុក · បន្ទាប់ពីបញ្ជាក់ កែមិនបាន (ត្រូវលុបចោល ហើយចេញថ្មី)`, confirmText: 'បញ្ជាក់' });
             if (!go) return;
             if (!opsConfirmInvoice(ID)) { showToast('បញ្ជាក់មិនបាន · លើសដែនកំណត់ជំពាក់ ត្រូវឱ្យម្ចាស់ក្រុមហ៊ុនអនុម័ត', 'warning'); render(); return; }
             showToast(`បានបញ្ជាក់ ${i.no}`); render();
         }
         async function askOwner() {
-            const i = opsInvoiceById(ID);
+            const i = opsMyInvoices().find(x => x.id === ID);
             opsSaveInvoice(Object.assign(i, { creditHold: true }));
             showToast('បានផ្ញើទៅម្ចាស់ក្រុមហ៊ុនអនុម័ត'); render();
         }
         async function receive() {
-            const i = opsInvoiceById(ID);
+            const i = opsMyInvoices().find(x => x.id === ID);
             const bal = opsInvoiceBalance(i);
             const method = await showOptionDialog({ title: `ទទួលប្រាក់ ${i.no}`, message: `នៅជំពាក់ ${fmtUSD(bal)}`, options: Object.entries(PAYMENT_METHODS).map(([k, m]) => ({ value: k, label: m.label, icon: m.icon })) });
             if (!method) return;
@@ -132,7 +132,7 @@
             showToast('បានលុបការបង់', 'warning'); render();
         }
         async function cancelInv() {
-            const i = opsInvoiceById(ID);
+            const i = opsMyInvoices().find(x => x.id === ID);
             if (opsInvoicePaid(i) > 0.005) { showToast('មានការបង់រួច · ត្រូវលុបការបង់ជាមុន', 'warning'); return; }
             const reason = await showReasonPrompt({ title: `លុបចោល ${i.no}`, message: 'ទំនិញនឹងត្រឡប់ចូលស្តុកវិញ', reasons: ['អតិថិជនបោះបង់', 'ចេញវិក្កយបត្រខុស'], danger: true, confirmText: 'លុបចោល' });
             if (!reason) return;

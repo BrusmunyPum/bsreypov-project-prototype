@@ -672,6 +672,12 @@ function opsAddCustomer(c) {
 function opsInvoices() { return (posRead(OPS_KEYS.invoices, []) || []).slice().sort((a, b) => (b.date + b.no).localeCompare(a.date + a.no)); }
 function saveOpsInvoices(list) { posWrite(OPS_KEYS.invoices, list); }
 function opsInvoiceById(id) { return opsInvoices().find(i => i.id === id) || null; }
+/* វិក្កយបត្រដែលខ្ញុំមើលបាន៖ ម្ចាស់ក្រុមហ៊ុន = គ្រប់ទីតាំង · អ្នកគ្រប់គ្រង = ទីតាំងខ្លួន (សមតុល្យអតិថិជននៅតែគិតទូទាំងក្រុមហ៊ុន)
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេច្រោះតាមដែនសិទ្ធិ */
+function opsMyInvoices() {
+    const r = myRole();
+    return opsInvoices().filter(i => (r && r.scope === 'all') || (i.branchId || 'BR-01') === ACTIVE_BRANCH_ID);
+}
 function opsInvoiceTotal(inv) { return opsItemsTotal(inv.items); }
 function opsInvoicePaid(inv) { return (inv.payments || []).filter(p => !p.voided).reduce((n, p) => n + p.amount, 0); }
 function opsInvoiceBalance(inv) { return inv.status === 'confirmed' ? Math.max(0, opsInvoiceTotal(inv) - opsInvoicePaid(inv)) : 0; }
@@ -702,7 +708,7 @@ function opsAudit(type, note, extra) {
     list.unshift(Object.assign({ id: newId('AL'), type, note, at: opsNow(), by: currentActorId() }, extra || {}));
     posWrite('pos_admin_log', list.slice(0, 500));
 }
-function opsOverdueInvoiceCount() { return opsInvoices().filter(i => opsInvoiceState(i).key === 'overdue').length; }
+function opsOverdueInvoiceCount() { return opsMyInvoices().filter(i => opsInvoiceState(i).key === 'overdue').length; }
 
 function opsNextInvoiceNo() {
     const d = new Date();
@@ -719,23 +725,35 @@ function opsSaveInvoice(inv) {
     return inv;
 }
 
+/* ចលនាស្តុកទៅទីតាំងជាក់លាក់ (ឧ. ម្ចាស់ក្រុមហ៊ុនអនុម័តវិក្កយបត្រពេលកំពុងមើលសាខាផ្សេង) */
+function opsSiteStockMoves(branchId, list) {
+    if (!list.length) return;
+    if (branchId === ACTIVE_BRANCH_ID) { saveStockMoves(list); return; }
+    const key = storeKey(STOCK_KEYS.moves, branchId);
+    lsSet(key, (lsGet(key, []) || []).concat(list));
+}
+
 /* បញ្ជាក់ → ទំនិញចេញពីស្តុកសាខា (ចលនា invoice) · តម្លៃ និងឈ្មោះថតចម្លងទុកលើវិក្កយបត្រ */
 function opsConfirmInvoice(id) {
     const list = posRead(OPS_KEYS.invoices, []) || [];
     const inv = list.find(x => x.id === id);
     if (!inv || inv.status !== 'draft') return null;
     // លើសដែនកំណត់ជំពាក់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ (invoice.overCredit) · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាសមតុល្យ ហើយបដិសេធ
+    // ទីតាំងរបស់វិក្កយបត្រ = ទីតាំងដែលកាត់ស្តុក · ត្រូវបើក «invoices» · អ្នកគ្រប់គ្រងបញ្ជាក់បានតែទីតាំងខ្លួន
+    // ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យមុខងារទីតាំង និងដែនសិទ្ធិលើរាល់ API
+    const site = inv.branchId || ACTIVE_BRANCH_ID;
+    if (!featureOn('invoices', site)) return null;
     const over = opsInvoiceOverCredit(inv);
-    if (over && !can('invoice.overCredit')) return null;
-    if (!over && !can('invoice.confirm') && !can('invoice.overCredit')) return null;
-    Object.assign(inv, { status: 'confirmed', confirmedAt: opsNow(), confirmedBy: currentActorId(), branchId: ACTIVE_BRANCH_ID });
+    if (over && !can('invoice.overCredit', { branchId: site })) return null;
+    if (!over && !can('invoice.confirm', { branchId: site }) && !can('invoice.overCredit', { branchId: site })) return null;
+    Object.assign(inv, { status: 'confirmed', confirmedAt: opsNow(), confirmedBy: currentActorId(), branchId: site });
     if (over) {
         Object.assign(inv, { creditHold: false, creditApprovedBy: currentActorId(), creditApprovedAt: opsNow() });
         opsAudit('invoice', `អនុម័តវិក្កយបត្រ ${inv.no} លើសដែនកំណត់ជំពាក់ (${(opsCustomerById(inv.customerId) || {}).name || ''})`, { target: inv.id });
     }
     inv.items.forEach(l => { const p = getProduct(l.sku); l.name = p ? p.name : l.sku; l.unit = p ? p.unit : ''; });
     saveOpsInvoices(list);
-    saveStockMoves(inv.items.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice', sku: x.sku, qty: -x.qty, ref: inv.no, note: (opsCustomerById(inv.customerId) || {}).name || '' }))));
+    opsSiteStockMoves(site, inv.items.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice', sku: x.sku, qty: -x.qty, ref: inv.no, note: (opsCustomerById(inv.customerId) || {}).name || '' }))));
     return inv;
 }
 
@@ -747,7 +765,7 @@ function opsCancelInvoice(id, reason) {
     opsAudit('invoice', `លុបចោលវិក្កយបត្រ ${inv.no} · ${reason}`, { target: inv.id });
     Object.assign(inv, { status: 'cancelled', cancelReason: reason, cancelledAt: opsNow(), cancelledBy: currentActorId() });
     saveOpsInvoices(list);
-    if (!inv.seeded) saveStockMoves(inv.items.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice_cancel', sku: x.sku, qty: x.qty, ref: inv.no, reason }))));
+    if (!inv.seeded) opsSiteStockMoves(inv.branchId || ACTIVE_BRANCH_ID, inv.items.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice_cancel', sku: x.sku, qty: x.qty, ref: inv.no, reason }))));
     return inv;
 }
 
