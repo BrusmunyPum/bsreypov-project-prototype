@@ -22,7 +22,7 @@ The system is sold to **one business** (one Owner, many branches). There is no S
 - cancelling a confirmed invoice;
 - voiding a payment.
 
-Ticking these permissions on another role has no effect (`OWNER_ONLY_PERMS`). The **invoices** feature is **off by default** for marts and restaurants. The owner switches it on per branch under Locations → branch features.
+Ticking these permissions on another role has no effect (`OWNER_ONLY_PERMS`). The **invoices** feature is **off by default** for marts and restaurants. The owner switches it on per branch under **ប្រភេទអាជីវកម្ម និងទីតាំង** → the branch card → **មុខងារ** → **វិក្កយបត្រលក់ដុំ និងបំណុលអតិថិជន**. In the demo it is already on for **ម៉ាត សាខាកណ្តាល ភ្នំពេញ** (BR-01, `vanna`), so the screens can be shown straight away.
 
 **One company only (v3):** the demo has one company, SP Group. The restaurant is a business inside it, not a second company. The old second company "សុគន្ធា" (SHOP-02) and its data were removed (migration v5 clears stored copies). The code still supports many companies.
 
@@ -127,7 +127,7 @@ One account per role. All use password `111111` and PIN `111111`.
 | Cashier (`cashier`) | `makara` (mart) · `resto.cashier1` (restaurant) | `cashier/terminal/pos-terminal.html` | Mart till shows no dishes; restaurant: open a table, send to kitchen, **split the bill** (by items or equally by N), pay each part |
 | Kitchen (`kitchen`) | `resto.kitchen` | `cashier/display/kitchen.html` | Tickets, waste, daily close (leave a line empty → "not counted") |
 | Sales (`sales`) — *template / later* | `sales` | `manager/invoices/invoices.html` | Not in the quick-pick. Use `vanna` for wholesale invoices |
-| Wholesale invoice (branch manager) | `vanna` (after `chantha` turns on **invoices** for the branch) | `manager/invoices/invoices.html` | Create → confirm within the credit limit; over the limit → "send to owner" → `chantha` approves (reason, audit log); only `chantha` can cancel a confirmed invoice or void a payment |
+| Wholesale invoice (branch manager) | `vanna` (sidebar **លក់ដុំ និងបំណុល** → **វិក្កយបត្រលក់ដុំ**) | `manager/invoices/invoices.html` | Create → confirm within the credit limit; over the limit → "send to owner" → `chantha` approves (reason, audit log); only `chantha` can cancel a confirmed invoice or void a payment |
 
 ### Phase 4 scenarios to try
 

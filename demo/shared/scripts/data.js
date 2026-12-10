@@ -976,8 +976,11 @@ function branchTypeOf(branchId) {
     const biz = businessOf(branchId || ACTIVE_BRANCH_ID);
     return biz && FEATURE_PRESETS[biz.type] ? biz.type : 'mart';
 }
+/* គំរូ (demo)៖ បើកវិក្កយបត្រលក់ដុំនៅ ម៉ាត សាខាកណ្តាល ភ្នំពេញ ដើម្បីបង្ហាញបាន (ប្រភេទម៉ាតនៅតែបិទជាលំនាំដើម)
+   ម្ចាស់ក្រុមហ៊ុននៅតែបិទ ឬបើកបាននៅ «ប្រភេទអាជីវកម្ម និងទីតាំង» · ប្រព័ន្ធពិត៖ ការកំណត់សាខានៅម៉ាស៊ីនមេ */
+const DEMO_BRANCH_FEATURES = { 'BR-01': { invoices: true } };
 function featurePreset(branchId) {
-    return Object.assign({}, FEATURE_PRESETS[branchTypeOf(branchId)]);
+    return Object.assign({}, FEATURE_PRESETS[branchTypeOf(branchId)], DEMO_BRANCH_FEATURES[branchId] || {});
 }
 /* មុខងារសាខា៖ លំនាំដើមតាមប្រភេទ + ការកំណត់របស់ម្ចាស់ក្រុមហ៊ុន · «restaurant» (ឈ្មោះចាស់) = recipe */
 function branchFeatures(branchId) {
