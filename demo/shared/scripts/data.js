@@ -276,7 +276,7 @@ window.addEventListener('storage', e => {
 const MERCHANT = {
     nameKh: 'SP Group Business',
     name: 'SP GROUP BUSINESS',
-    logo: 'shared/assets/sp-logo-mark.png',
+    logo: 'shared/assets/spg-logo-mark.png',   // SP Group Business · សញ្ញាបេះដូង (កាត់ពី spg-logo.PNG) · ឡូហ្គោពេញ = spg-logo-512.png
     branch: 'ម៉ាត សាខាកណ្តាល ភ្នំពេញ',
     tin: 'K001-901234567',
     phone: '023 999 888',
