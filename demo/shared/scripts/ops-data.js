@@ -430,6 +430,42 @@ function opsTicketLateness(t) {
 }
 function opsKitchenLateCount() { return opsKitchenQueue().filter(t => opsTicketLateness(t)).length; }
 
+/* កាតសំបុត្រផ្ទះបាយ (រួម)៖ អេក្រង់ពេញ cashier/display/kitchen.html និងទំព័រក្នុងច្រក ops/kitchen/kitchen.html
+   ប្រើរចនាដូចគ្នា ដើម្បីកុំឱ្យខុសគ្នាទៀត · ទំព័រត្រូវមាន bump(id) និង recall(id)
+   opts.showStation = បង្ហាញស្ថានីយ (ពេលមើល «ទាំងអស់») · opts.touch = ប៊ូតុងធំសម្រាប់អេក្រង់ប៉ះ */
+const TICKET_SRC_ICON = { table: 'fa-chair', counter: 'fa-cash-register', online: 'fa-paper-plane' };
+function opsTicketCardHtml(t, opts = {}) {
+    const late = opsTicketLateness(t);
+    const st = TICKET_STATUS[t.status];
+    const stn = KITCHEN_STATIONS[t.station] || { icon: 'fa-utensils', label: '' };
+    const border = { 'very-late': 'border-rose-300 ring-1 ring-rose-200', late: 'border-amber-300', '': 'border-slate-200' }[late];
+    const timeCls = { 'very-late': 'text-rose-600 font-semibold', late: 'text-amber-700 font-semibold', '': 'text-slate-400' }[late];
+    const btnH = opts.touch ? 'h-11' : 'h-10';
+    const actionCls = t.status === 'cooking'
+        ? 'bg-blue-600 hover:bg-blue-700 text-white'
+        : t.status === 'new'
+            ? 'bg-white border border-blue-600 text-blue-700 hover:bg-blue-50'
+            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
+    return `<div class="bg-white rounded-xl border ${border} overflow-hidden">
+        <div class="px-4 py-2.5 flex items-center gap-2 border-b border-slate-100">
+            <span class="sm-td-strong text-slate-900 sm-figure">#${t.no}</span>
+            <span class="sm-td-sub text-slate-500 truncate"><i class="fas ${TICKET_SRC_ICON[t.source.type] || 'fa-receipt'} mr-1 text-slate-400"></i>${opsEsc(t.source.label)}</span>
+            <span class="ml-auto sm-badge sm-figure whitespace-nowrap ${timeCls}">${opsMinutesSince(t.at)} នាទី</span>
+        </div>
+        ${opts.showStation ? `<p class="px-4 pt-2 sm-td-sub text-slate-400"><i class="fas ${stn.icon} mr-1"></i>${stn.label}</p>` : ''}
+        <div class="px-4 py-2 space-y-1.5">${t.items.map(l => {
+            const p = getProduct(l.sku) || { name: l.sku };
+            return `<div class="${l.cancelled ? 'line-through text-slate-400' : ''}">
+                <p class="sm-td ${l.cancelled ? '' : 'text-slate-800'}"><span class="font-bold sm-figure">${l.qty}×</span> ${opsEsc(p.name)}</p>
+                ${l.note ? `<p class="sm-td-sub ${l.cancelled ? '' : 'text-amber-700'}">${opsEsc(l.note)}</p>` : ''}</div>`;
+        }).join('')}</div>
+        <div class="px-3 pb-3 flex gap-2">
+            ${st.next ? `<button type="button" onclick="bump('${t.id}')" class="flex-1 ${btnH} rounded-xl sm-badge font-semibold transition ${actionCls}">${st.action}</button>` : ''}
+            ${t.status !== 'new' ? `<button type="button" onclick="recall('${t.id}')" class="w-10 ${btnH} rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-500 transition flex-shrink-0" aria-label="ត្រឡប់ទៅស្ថានភាពមុន" title="ត្រឡប់ទៅស្ថានភាពមុន"><i class="fas fa-rotate-left"></i></button>` : ''}
+        </div>
+    </div>`;
+}
+
 /* ===== ម្ហូប និងគ្រឿងផ្សំខូច =====
    ម្ហូប (រូបមន្ត) → កាត់គ្រឿងផ្សំនីមួយៗ · គ្រឿងផ្សំ → កាត់ផ្ទាល់ · ចលនា adjust ដូចការកែតម្រូវស្តុកធម្មតា */
 function opsRecordWaste(sku, qty, reason, note) {
@@ -653,6 +689,19 @@ function opsInvoiceState(inv) {
 function opsCustomerBalance(customerId) {
     return opsInvoices().filter(i => i.customerId === customerId).reduce((n, i) => n + opsInvoiceBalance(i), 0);
 }
+/* ជំពាក់ក្រោយបញ្ជាក់វិក្កយបត្រព្រាងនេះ លើសដែនកំណត់របស់អតិថិជន? (វិក្កយបត្របានបញ្ជាក់រួច = មិនពិនិត្យទៀត) */
+function opsInvoiceOverCredit(inv) {
+    const c = inv && opsCustomerById(inv.customerId);
+    if (!c || !c.creditLimit || inv.status !== 'draft') return false;
+    return opsCustomerBalance(c.id) + opsInvoiceTotal(inv) > c.creditLimit + 0.005;
+}
+function opsCreditHoldCount() { return opsInvoices().filter(i => i.status === 'draft' && i.creditHold && opsInvoiceOverCredit(i)).length; }
+/* កំណត់ហេតុសវនកម្ម (ដូច adminLog) · ទំព័រអ្នកគ្រប់គ្រងមិនផ្ទុក admin-data.js */
+function opsAudit(type, note, extra) {
+    const list = posRead('pos_admin_log', []) || [];
+    list.unshift(Object.assign({ id: newId('AL'), type, note, at: opsNow(), by: currentActorId() }, extra || {}));
+    posWrite('pos_admin_log', list.slice(0, 500));
+}
 function opsOverdueInvoiceCount() { return opsInvoices().filter(i => opsInvoiceState(i).key === 'overdue').length; }
 
 function opsNextInvoiceNo() {
@@ -675,7 +724,15 @@ function opsConfirmInvoice(id) {
     const list = posRead(OPS_KEYS.invoices, []) || [];
     const inv = list.find(x => x.id === id);
     if (!inv || inv.status !== 'draft') return null;
+    // លើសដែនកំណត់ជំពាក់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ (invoice.overCredit) · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាសមតុល្យ ហើយបដិសេធ
+    const over = opsInvoiceOverCredit(inv);
+    if (over && !can('invoice.overCredit')) return null;
+    if (!over && !can('invoice.confirm') && !can('invoice.overCredit')) return null;
     Object.assign(inv, { status: 'confirmed', confirmedAt: opsNow(), confirmedBy: currentActorId(), branchId: ACTIVE_BRANCH_ID });
+    if (over) {
+        Object.assign(inv, { creditHold: false, creditApprovedBy: currentActorId(), creditApprovedAt: opsNow() });
+        opsAudit('invoice', `អនុម័តវិក្កយបត្រ ${inv.no} លើសដែនកំណត់ជំពាក់ (${(opsCustomerById(inv.customerId) || {}).name || ''})`, { target: inv.id });
+    }
     inv.items.forEach(l => { const p = getProduct(l.sku); l.name = p ? p.name : l.sku; l.unit = p ? p.unit : ''; });
     saveOpsInvoices(list);
     saveStockMoves(inv.items.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice', sku: x.sku, qty: -x.qty, ref: inv.no, note: (opsCustomerById(inv.customerId) || {}).name || '' }))));
@@ -685,7 +742,9 @@ function opsConfirmInvoice(id) {
 function opsCancelInvoice(id, reason) {
     const list = posRead(OPS_KEYS.invoices, []) || [];
     const inv = list.find(x => x.id === id);
-    if (!inv || inv.status !== 'confirmed' || opsInvoicePaid(inv) > 0.005) return null;
+    // លុបចោលវិក្កយបត្របានបញ្ជាក់ = ម្ចាស់ក្រុមហ៊ុន · ត្រូវមានមូលហេតុ · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ
+    if (!inv || inv.status !== 'confirmed' || opsInvoicePaid(inv) > 0.005 || !can('invoice.cancel') || !String(reason || '').trim()) return null;
+    opsAudit('invoice', `លុបចោលវិក្កយបត្រ ${inv.no} · ${reason}`, { target: inv.id });
     Object.assign(inv, { status: 'cancelled', cancelReason: reason, cancelledAt: opsNow(), cancelledBy: currentActorId() });
     saveOpsInvoices(list);
     if (!inv.seeded) saveStockMoves(inv.items.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice_cancel', sku: x.sku, qty: x.qty, ref: inv.no, reason }))));
@@ -706,9 +765,12 @@ function opsVoidPayment(id, payId, reason) {
     const list = posRead(OPS_KEYS.invoices, []) || [];
     const inv = list.find(x => x.id === id);
     const p = inv && (inv.payments || []).find(x => x.id === payId);
-    if (!p || p.voided) return;
+    // លុបការបង់ = ម្ចាស់ក្រុមហ៊ុន · ត្រូវមានមូលហេតុ · កត់ក្នុងសវនកម្ម · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ
+    if (!p || p.voided || !can('payment.void') || !String(reason || '').trim()) return null;
+    opsAudit('payment', `លុបការបង់ ${fmtUSD(p.amount)} លើ ${inv.no} · ${reason}`, { target: inv.id });
     Object.assign(p, { voided: true, voidReason: reason, voidedBy: currentActorId(), voidedAt: opsNow() });
     saveOpsInvoices(list);
+    return p;
 }
 
 /* ===== វិក្កយបត្រអ្នកផ្គត់ផ្គង់ (ម្ចាស់ក្រុមហ៊ុន · មានថ្លៃដើម) =====

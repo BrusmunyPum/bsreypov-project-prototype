@@ -594,12 +594,16 @@ const PERMISSIONS = [
     { group: 'លក់នៅបញ្ជរ', items: [['sale.sell', 'លក់ និងទទួលប្រាក់នៅបញ្ជរ'], ['sale.discount', 'បញ្ចុះតម្លៃលើវិក្កយបត្រ (ក្នុងដែនកំណត់)'], ['sale.request', 'ស្នើលុបចោល ឬប្រគល់ទំនិញវិញ'], ['sale.approve', 'អនុម័តសំណើ (លុបចោល ប្រគល់ប្រាក់ កែស្តុក)'], ['sale.negativeStock', 'លក់ពេលស្តុកបង្ហាញ 0'], ['discount.manage', 'កំណត់ការបញ្ចុះតម្លៃទំនិញ'], ['shift.review', 'ពិនិត្យ និងបិទវេនអ្នកគិតលុយ'], ['cash.manage', 'ចលនាសាច់ប្រាក់ និងទូដែក']] },
     { group: 'តុ និងផ្ទះបាយ', items: [['table.serve', 'បើកតុ និងបញ្ជូនម្ហូប'], ['table.cancel', 'លុបម្ហូបដែលបានបញ្ជូនទៅផ្ទះបាយ'], ['kitchen.view', 'មើលអេក្រង់ផ្ទះបាយ'], ['kitchen.waste', 'កត់ត្រាម្ហូប និងគ្រឿងផ្សំខូច']] },
     { group: 'អនឡាញ និងដឹកជញ្ជូន', items: [['online.view', 'មើលការកម្មង់អនឡាញ'], ['online.accept', 'ទទួល ឬបដិសេធការកម្មង់'], ['delivery.assign', 'ចាត់អ្នកដឹក'], ['delivery.deliver', 'ដឹក និងប្រមូលប្រាក់ពីភ្ញៀវ'], ['cod.settle', 'ទទួលប្រាក់ពីអ្នកដឹក']] },
-    { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់ដុំ'], ['invoice.confirm', 'បញ្ជាក់ និងលុបវិក្កយបត្រ'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស'], ['bill.pay', 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់']] },
+    // វិក្កយបត្រលក់ដុំ៖ អ្នកគ្រប់គ្រងសាខាធ្វើ (សាខាខ្លួន) · អនុម័តលើសដែន លុបចោលវិក្កយបត្របានបញ្ជាក់ និងលុបការបង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
+    { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់ដុំ'], ['invoice.confirm', 'បញ្ជាក់វិក្កយបត្រ (ក្នុងដែនកំណត់ជំពាក់)'], ['customer.manage', 'បន្ថែម និងកែអតិថិជន'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['invoice.overCredit', 'អនុម័តវិក្កយបត្រលើសដែនកំណត់ជំពាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['invoice.cancel', 'លុបចោលវិក្កយបត្រដែលបានបញ្ជាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស (ម្ចាស់ក្រុមហ៊ុន)'], ['bill.pay', 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់']] },
     { group: 'ស្តុក និងការទិញ', items: [['stock.view', 'មើលចំនួនស្តុក'], ['stock.receive', 'ទទួលទំនិញ'], ['stock.adjust', 'កែតម្រូវស្តុក'], ['stock.count', 'រាប់ស្តុក និងបិទស្តុកប្រចាំថ្ងៃ'], ['stock.transfer', 'ផ្ទេរស្តុករវាងទីតាំង'], ['stock.request', 'ស្នើសុំស្តុកពីឃ្លាំងកណ្តាល'], ['stock.request.approve', 'អនុម័ត រៀបចំ និងផ្ញើសំណើស្តុក (ឃ្លាំងកណ្តាល)'], ['po.create', 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់'], ['cost.view', 'មើលថ្លៃដើម និងប្រាក់ចំណេញ']] },
     { group: 'ទំនិញ និងតម្លៃ', items: [['product.manage', 'កែទំនិញ កាតាឡុក និងតម្លៃ'], ['price.override', 'ប្តូរតម្លៃនៅសាខា (±10%)']] },
     { group: 'គ្រប់គ្រងប្រព័ន្ធ', items: [['dashboard.branch', 'ផ្ទាំងគ្រប់គ្រងសាខា'], ['dashboard.owner', 'ទិដ្ឋភាពរួមអាជីវកម្ម'], ['report.sales', 'របាយការណ៍លក់'], ['roster.manage', 'កាលវិភាគវេន'], ['branch.settings', 'ការកំណត់សាខា (អត្រាប្តូរប្រាក់ ដែនសាច់ប្រាក់)'], ['staff.manage', 'បន្ថែម និងកែបុគ្គលិក'], ['role.manage', 'កំណត់តួនាទី និងសិទ្ធិ'], ['settings.manage', 'ការកំណត់ក្រុមហ៊ុន និងសាខា'], ['payroll.view', 'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍'], ['audit.view', 'កំណត់ហេតុសវនកម្ម'], ['telegram.manage', 'ការកំណត់ Telegram']] }
 ];
 const ALL_PERMS = PERMISSIONS.flatMap(g => g.items.map(i => i[0]));
+/* សិទ្ធិសម្រាប់តែម្ចាស់ក្រុមហ៊ុន៖ តួនាទីផ្សេងមិនអាចមានបានទេ ទោះបីម្ចាស់ធីកក្នុងតួនាទីក៏ដោយ
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ role = owner រាល់សំណើ (អនុម័តលើសដែនជំពាក់ · លុបចោលវិក្កយបត្របានបញ្ជាក់ · លុបការបង់) */
+const OWNER_ONLY_PERMS = ['invoice.overCredit', 'invoice.cancel', 'payment.void'];
 const ROLE_SCOPES = { all: 'គ្រប់ទីតាំង', some: 'ទីតាំងដែលបានចាត់', own: 'តែទីតាំងរបស់ខ្លួន' };
 const ROLES_KEY = 'pos_ops_roles';
 const SCHEMA_KEY = 'pos_schema_version';
@@ -629,13 +633,13 @@ function roleSeed() {
     const R = (id, name, base, scope, perms, limits, extra) => Object.assign({ id, name, base, scope, perms, limits, home: ROLE_REGISTRY[base].home, multiApp: true }, extra || {});
     return [
         R('owner', 'ម្ចាស់ក្រុមហ៊ុន', 'admin', 'all', ALL_PERMS.slice(), { discount: null, refund: null, adjust: null }, { system: true }),
-        R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste online.view online.accept delivery.assign cod.settle invoice.create invoice.confirm payment.receive stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),
+        R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste online.view online.accept delivery.assign cod.settle invoice.create invoice.confirm customer.manage payment.receive stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),
         // ឃ្លាំងកណ្តាល៖ អនុម័តសំណើស្តុក បញ្ជាទិញសម្រាប់ឃ្លាំង បញ្ជាក់ភាពខុសគ្នាពេលផ្ទេរ · បុគ្គលិកឃ្លាំង៖ ទទួល រៀបចំ វេចខ្ចប់ រាប់
         R('warehouse_manager', 'អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល', 'manager', 'own', P('stock.view stock.receive stock.adjust stock.count stock.transfer stock.request.approve po.create cost.view dashboard.branch roster.manage branch.settings'), { discount: 0, refund: 0, adjust: 200 }),
         R('warehouse_staff', 'បុគ្គលិកឃ្លាំងកណ្តាល', 'storekeeper', 'own', P('stock.view stock.receive stock.count stock.transfer'), { discount: 0, refund: 0, adjust: 20 }, { multiApp: false }),
         R('cashier', 'អ្នកគិតលុយ', 'cashier', 'own', P('sale.sell sale.discount sale.request table.serve kitchen.view online.view online.accept payment.receive'), { discount: 5, refund: 0, adjust: 0 }),
         R('kitchen', 'ចុងភៅ', 'kitchen', 'own', P('kitchen.view kitchen.waste stock.view stock.count'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
-        R('sales', 'អ្នកលក់', 'sales', 'some', P('online.view online.accept delivery.assign invoice.create payment.receive stock.view report.sales'), { discount: 10, refund: 0, adjust: 0 })
+        R('sales', 'អ្នកលក់', 'sales', 'some', P('online.view online.accept delivery.assign invoice.create customer.manage payment.receive stock.view report.sales'), { discount: 10, refund: 0, adjust: 0 }, { template: true })
         // v3៖ តួនាទីគំរូដែលមិនទាន់ប្រើ (អ្នកគ្រប់គ្រងតំបន់ អ្នករត់តុ អ្នកឆុងភេសជ្ជៈ អ្នកថែស្តុក អ្នកបញ្ជាទិញ អ្នកដឹកជញ្ជូន ហិរញ្ញវត្ថុ) ត្រូវបានដកចេញ
         // ម្ចាស់ក្រុមហ៊ុនបង្កើតវិញនៅ «តួនាទី និងសិទ្ធិ» ពេលត្រូវការ (ប្រភេទមូលដ្ឋាននៅ ROLE_REGISTRY នៅតែមាន)
     ];
@@ -770,6 +774,21 @@ SCHEMA_MIGRATIONS[5] = function migrateV5() {
     const st = lsGet('pos_staff', null);
     if (st && st.added) { st.added = st.added.filter(p => p.shopId !== 'SHOP-02'); lsSet('pos_staff', st); }
 };
+/* v6៖ វិក្កយបត្រលក់ដុំ = អ្នកគ្រប់គ្រងសាខា · អ្នកលក់ = តួនាទីគំរូ · សិទ្ធិថ្មី (customer.manage និងសិទ្ធិម្ចាស់) */
+SCHEMA_MIGRATIONS[6] = function migrateV6() {
+    schemaShops().forEach(shop => {
+        const key = storeKey(ROLES_KEY, 'BR-01', shop);
+        const roles = lsGet(key, null);
+        if (!roles) return;
+        roles.forEach(r => {
+            if (r.id === 'owner') r.perms = ALL_PERMS.slice();
+            if (r.id === 'branch_manager') ['invoice.create', 'invoice.confirm', 'customer.manage', 'payment.receive'].forEach(x => { if (!r.perms.includes(x)) r.perms.push(x); });
+            if (r.id === 'sales') { r.template = true; if (!r.perms.includes('customer.manage')) r.perms.push('customer.manage'); }
+            if (r.id !== 'owner') r.perms = r.perms.filter(x => !OWNER_ONLY_PERMS.includes(x));
+        });
+        lsSet(key, roles);
+    });
+};
 function runSchemaMigrations() {
     const from = Number(lsGet(SCHEMA_KEY, 0)) || 0;
     for (let v = from + 1; v < SCHEMA_MIGRATIONS.length; v++) {
@@ -814,6 +833,7 @@ function canFor(personId, perm, opts) {
     const p = personById(personId);
     const r = roleOfPerson(p);
     if (!p || !p.active || !r || !(r.perms || []).includes(perm)) return false;
+    if (OWNER_ONLY_PERMS.includes(perm) && r.id !== 'owner') return false;
     // ឃ្លាំងកណ្តាលបម្រើគ្រប់សាខា៖ អនុម័តសំណើ និងមើលស្តុកសាខាទាំងអស់ (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេអនុញ្ញាតតែការអានស្តុក)
     if (COMPANY_WIDE_PERMS.includes(perm)) return true;
     const b = (opts && opts.branchId) || ((p.shopId || 'SHOP-01') === ACTIVE_SHOP_ID ? ACTIVE_BRANCH_ID : '');
@@ -882,8 +902,8 @@ const PAGE_PERMS = {
     'manager/waste/': ['kitchen.waste'],
     'manager/invoices/create-invoice.html': ['invoice.create'],
     'manager/invoices/': ['invoice.create', 'invoice.confirm', 'payment.receive'],
-    'manager/customers/create-customer.html': ['invoice.create'],
-    'manager/customers/': ['invoice.create', 'invoice.confirm', 'payment.receive'],
+    'manager/customers/create-customer.html': ['customer.manage'],
+    'manager/customers/': ['invoice.create', 'invoice.confirm', 'customer.manage', 'payment.receive'],
     'manager/stock/create-adjustment.html': ['stock.adjust'],
     'manager/stock/create-stock-in.html': ['stock.receive'],
     'manager/stock/print-labels.html': ['stock.receive', 'discount.manage'],
@@ -944,7 +964,8 @@ const FEATURE_TAGS = {
 /* មុខងារ «ពេលក្រោយ»៖ ហាងអនឡាញ អ្នកដឹក និង COD បិទគ្រប់សាខា (កូដនៅដដែល · ម្ចាស់ក្រុមហ៊ុនមិនទាន់បើកបាន) */
 const LATER_FEATURES = ['online', 'delivery'];
 const FEATURE_PRESETS = {
-    mart: { till: true, tables: false, kitchen: false, recipe: false, markdown: true, invoices: true, cycleCount: true, stockRequest: true, warehouse: false, online: false, delivery: false },
+    // invoices (លក់ដុំ)៖ បិទជាលំនាំដើម · ម្ចាស់ក្រុមហ៊ុនបើកតាមសាខានៅ «ទីតាំង»
+    mart: { till: true, tables: false, kitchen: false, recipe: false, markdown: true, invoices: false, cycleCount: true, stockRequest: true, warehouse: false, online: false, delivery: false },
     restaurant: { till: true, tables: true, kitchen: true, recipe: true, markdown: false, invoices: false, cycleCount: false, stockRequest: true, warehouse: false, online: false, delivery: false },
     warehouse: { till: false, tables: false, kitchen: false, recipe: false, markdown: false, invoices: false, cycleCount: true, stockRequest: false, warehouse: true, online: false, delivery: false },
     // ពេលក្រោយ៖ ហាងអនឡាញ (មិនទាន់ប្រើក្នុងទិន្នន័យគំរូ)

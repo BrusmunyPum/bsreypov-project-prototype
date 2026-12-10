@@ -61,17 +61,23 @@
             const canVoid = opsCan('payment.void');
             const canConfirm = opsCan('invoice.confirm');
             const canReceive = opsCan('payment.receive');
+            const canOver = opsCan('invoice.overCredit');
+            const over = opsInvoiceOverCredit(i);
             const acts = [];
-            if (i.status === 'draft' && canConfirm) acts.push(`<button type="button" onclick="confirmInv()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-check"></i>បញ្ជាក់</button>`);
+            // លើសដែនជំពាក់៖ ម្ចាស់ក្រុមហ៊ុនអនុម័ត និងបញ្ជាក់ · អ្នកគ្រប់គ្រងផ្ញើទៅម្ចាស់ ហើយរង់ចាំ
+            if (i.status === 'draft' && over && canOver) acts.push(`<button type="button" onclick="confirmInv()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-check"></i>អនុម័ត និងបញ្ជាក់</button>`);
+            else if (i.status === 'draft' && over && canConfirm && !i.creditHold) acts.push(`<button type="button" onclick="askOwner()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-paper-plane"></i>ផ្ញើទៅម្ចាស់អនុម័ត</button>`);
+            else if (i.status === 'draft' && !over && canConfirm) acts.push(`<button type="button" onclick="confirmInv()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-check"></i>បញ្ជាក់</button>`);
             if (i.status === 'confirmed' && bal > 0.005 && canReceive) acts.push(`<button type="button" onclick="receive()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-hand-holding-dollar"></i>ទទួលប្រាក់</button>`);
             acts.push(`<button type="button" onclick="window.print()" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-print"></i>បោះពុម្ព</button>`);
             const menu = [];
-            if (i.status === 'confirmed' && canConfirm) menu.push(opsMenuItem('fa-ban', opsInvoicePaid(i) > 0.005 ? 'លុបចោល (ត្រូវលុបការបង់ជាមុន)' : 'លុបចោលវិក្កយបត្រ', 'cancelInv()', true));
+            if (i.status === 'confirmed' && opsCan('invoice.cancel')) menu.push(opsMenuItem('fa-ban', opsInvoicePaid(i) > 0.005 ? 'លុបចោល (ត្រូវលុបការបង់ជាមុន)' : 'លុបចោលវិក្កយបត្រ', 'cancelInv()', true));
             if (c.telegram) menu.push(opsMenuItem('fa-paper-plane', `ផ្ញើតាម Telegram ${escapeText(c.telegram)}`, "showToast('ប្រព័ន្ធពិត៖ ផ្ញើ PDF វិក្កយបត្រ និង KHQR ទៅអតិថិជនតាមបូត', 'info')"));
             root.innerHTML = `<section class="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
                 <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
                     <div><h3 class="sm-card-title text-slate-800 flex items-center gap-2"><span class="sm-figure">${i.no}</span>${opsChip(s.label, s.tone || (s.key === 'paid' ? 'green' : ''))}</h3><p class="sm-card-sub text-slate-500">${branchName(i.branchId)}</p></div>
                     <div class="flex items-center gap-2">${acts.join('')}${menu.length ? opsDots('m-inv') + opsMenu('m-inv', menu) : ''}</div></div>
+                ${i.status === 'draft' && over ? `<p class="mx-5 mt-4 sm-td text-amber-800 bg-amber-50 rounded-lg px-3 py-2.5"><i class="fas fa-triangle-exclamation mr-1.5"></i>ជំពាក់ក្រោយបញ្ជាក់ ${fmtUSD(opsCustomerBalance(i.customerId) + opsInvoiceTotal(i))} លើសដែនកំណត់ ${fmtUSD(c.creditLimit)} · ${canOver ? 'ម្ចាស់ក្រុមហ៊ុនអាចអនុម័ត' : i.creditHold ? 'រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត' : 'ត្រូវឱ្យម្ចាស់ក្រុមហ៊ុនអនុម័ត'}</p>` : ''}
                 <div class="px-5 py-5 grid gap-5 sm:grid-cols-2 border-b border-slate-100">
                     <div><p class="sm-td-sub text-slate-500">ពី</p><p class="sm-value text-slate-800">${escapeText(MERCHANT.nameKh)}</p><p class="sm-td-sub text-slate-500">${escapeText(MERCHANT.name || '')}</p></div>
                     <div><p class="sm-td-sub text-slate-500">ជូន</p><p class="sm-value text-slate-800">${escapeText(c.name)}</p><p class="sm-td-sub text-slate-500">${escapeText(c.address || '')}${c.vattin ? ` · VATTIN ${escapeText(c.vattin)}` : ''}</p></div>
@@ -89,18 +95,24 @@
                 ${i.status === 'cancelled' ? `<p class="px-5 pb-4 sm-td text-rose-700">លុបចោល៖ ${escapeText(i.cancelReason || '')} · ${opsPersonName(i.cancelledBy)}</p>` : ''}
             </section>
             <div class="space-y-5 min-w-0">
-                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការបង់</h3><p class="sm-card-sub text-slate-500">${canVoid ? 'អ្នកអាចលុបការបង់ដែលកត់ខុស' : 'លុបការបង់ = សិទ្ធិហិរញ្ញវត្ថុ ឬម្ចាស់ក្រុមហ៊ុនប៉ុណ្ណោះ'}</p></div>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការបង់</h3><p class="sm-card-sub text-slate-500">${canVoid ? 'អ្នកអាចលុបការបង់ដែលកត់ខុស (ត្រូវមានមូលហេតុ · កត់ក្នុងសវនកម្ម)' : 'លុបការបង់ = ម្ចាស់ក្រុមហ៊ុនប៉ុណ្ណោះ'}</p></div>
                     <div class="divide-y divide-slate-100">${(i.payments || []).slice().reverse().map(p => `<div class="px-5 py-3 flex items-center gap-3 ${p.voided ? 'opacity-50' : ''}"><span class="flex-1 min-w-0"><span class="sm-td text-slate-800 block">${fmtKhDate(p.at.slice(0, 10))} · ${PAYMENT_METHODS[p.method].label}</span><span class="sm-td-sub text-slate-500 block truncate">${p.ref ? escapeText(p.ref) + ' · ' : ''}${opsPersonName(p.by)}${p.voided ? ` · លុប៖ ${escapeText(p.voidReason)}` : ''}</span></span>
                         <span class="sm-figure font-semibold ${p.voided ? 'line-through' : ''}">${fmtUSD(p.amount)}</span>${!p.voided && canVoid ? `<button type="button" onclick="voidPay('${p.id}')" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" aria-label="លុបការបង់"><i class="fas fa-rotate-left"></i></button>` : ''}</div>`).join('') || '<p class="px-5 py-4 sm-td-sub text-slate-400">មិនទាន់មានការបង់</p>'}</div></section>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-1.5 sm-td-sub text-slate-500">
-                    <p>បង្កើត៖ ${opsPersonName(i.createdBy)}</p>${i.confirmedBy ? `<p>បញ្ជាក់៖ ${opsPersonName(i.confirmedBy)} · ${fmtKhDate((i.confirmedAt || i.date).slice(0, 10))}</p>` : ''}<p>បញ្ជាក់ = ទំនិញចេញពីស្តុកសាខា (ចលនា «វិក្កយបត្រ» ក្នុងប្រវត្តិស្តុក)</p></section>
+                    <p>បង្កើត៖ ${opsPersonName(i.createdBy)}</p>${i.confirmedBy ? `<p>បញ្ជាក់៖ ${opsPersonName(i.confirmedBy)} · ${fmtKhDate((i.confirmedAt || i.date).slice(0, 10))}</p>` : ''}${i.creditApprovedBy ? `<p>អនុម័តលើសដែនជំពាក់៖ ${opsPersonName(i.creditApprovedBy)}</p>` : ''}<p>បញ្ជាក់ = ទំនិញចេញពីស្តុកសាខា (ចលនា «វិក្កយបត្រ» ក្នុងប្រវត្តិស្តុក)</p></section>
             </div>`;
         }
         async function confirmInv() {
             const i = opsInvoiceById(ID);
             const go = await showCustomConfirm({ title: `បញ្ជាក់ ${i.no}`, message: `ទំនិញ ${i.items.reduce((n, l) => n + l.qty, 0)} ឯកតា នឹងចេញពីស្តុក · បន្ទាប់ពីបញ្ជាក់ កែមិនបាន (ត្រូវលុបចោល ហើយចេញថ្មី)`, confirmText: 'បញ្ជាក់' });
             if (!go) return;
-            opsConfirmInvoice(ID); showToast(`បានបញ្ជាក់ ${i.no}`); render();
+            if (!opsConfirmInvoice(ID)) { showToast('បញ្ជាក់មិនបាន · លើសដែនកំណត់ជំពាក់ ត្រូវឱ្យម្ចាស់ក្រុមហ៊ុនអនុម័ត', 'warning'); render(); return; }
+            showToast(`បានបញ្ជាក់ ${i.no}`); render();
+        }
+        async function askOwner() {
+            const i = opsInvoiceById(ID);
+            opsSaveInvoice(Object.assign(i, { creditHold: true }));
+            showToast('បានផ្ញើទៅម្ចាស់ក្រុមហ៊ុនអនុម័ត'); render();
         }
         async function receive() {
             const i = opsInvoiceById(ID);
@@ -116,14 +128,16 @@
         async function voidPay(pid) {
             const reason = await showReasonPrompt({ title: 'លុបការបង់', message: 'ការបង់នៅតែបង្ហាញ (គូសឆូត) ក្នុងប្រវត្តិ', reasons: ['កត់ចំនួនខុស', 'កត់វិក្កយបត្រខុស', 'ធនាគារបដិសេធ'], danger: true, confirmText: 'លុប' });
             if (!reason) return;
-            opsVoidPayment(ID, pid, reason); showToast('បានលុបការបង់', 'warning'); render();
+            if (!opsVoidPayment(ID, pid, reason)) { showToast('លុបការបង់មិនបាន · ម្ចាស់ក្រុមហ៊ុនប៉ុណ្ណោះ', 'warning'); return; }
+            showToast('បានលុបការបង់', 'warning'); render();
         }
         async function cancelInv() {
             const i = opsInvoiceById(ID);
             if (opsInvoicePaid(i) > 0.005) { showToast('មានការបង់រួច · ត្រូវលុបការបង់ជាមុន', 'warning'); return; }
             const reason = await showReasonPrompt({ title: `លុបចោល ${i.no}`, message: 'ទំនិញនឹងត្រឡប់ចូលស្តុកវិញ', reasons: ['អតិថិជនបោះបង់', 'ចេញវិក្កយបត្រខុស'], danger: true, confirmText: 'លុបចោល' });
             if (!reason) return;
-            opsCancelInvoice(ID, reason); showToast(`បានលុបចោល ${i.no}`, 'warning'); render();
+            if (!opsCancelInvoice(ID, reason)) { showToast('លុបចោលមិនបាន · ម្ចាស់ក្រុមហ៊ុនប៉ុណ្ណោះ', 'warning'); return; }
+            showToast(`បានលុបចោល ${i.no}`, 'warning'); render();
         }
         document.addEventListener('DOMContentLoaded', render);
     </script>

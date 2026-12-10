@@ -274,6 +274,9 @@
             const rows = [];
             const pend = pendingApprovals().length;
             if (pend) rows.push(attentionRow('fa-shield-halved', 'amber', 'សំណើរង់ចាំអនុម័ត', 'លុបចោល និងប្រគល់វិញពីបញ្ជរ', '../../manager/approvals/approvals.html', pend));
+            // វិក្កយបត្រលក់ដុំលើសដែនជំពាក់ រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត
+            const holds = typeof opsCreditHoldCount === 'function' && featureOn('invoices') ? opsCreditHoldCount() : 0;
+            if (holds) rows.push(attentionRow('fa-file-invoice-dollar', 'amber', 'វិក្កយបត្រលើសដែនកំណត់ជំពាក់', 'អ្នកគ្រប់គ្រងសាខាស្នើ · ត្រូវអនុម័តឬបដិសេធ', '../../manager/invoices/invoices.html?tab=hold', holds));
             const review = mgrAwaitingReviewCount();
             if (review) rows.push(attentionRow('fa-file-signature', 'slate', 'វេនរង់ចាំត្រួតពិនិត្យ', 'បិទរួច តែមិនទាន់ចុះហត្ថលេខា', '../../manager/shifts/shifts.html', review));
             const drops = mgrPendingDropCount();

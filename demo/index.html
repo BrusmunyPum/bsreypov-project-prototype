@@ -82,6 +82,37 @@
       .login-card {
         background: #ffffff;
       }
+      /* ឈ្មោះក្រុមហ៊ុនខាងលើ៖ ដិត ច្បាស់ · បន្ទាត់រងពណ៌ម៉ាក */
+      #loginPortal .top-name {
+        font-size: 18px !important;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      #loginPortal .top-sub {
+        font-size: 13px !important;
+        font-weight: 500;
+        line-height: 1.3;
+      }
+      #loginPortal .top-name .name-green {
+        color: #047857;
+      }
+      #loginPortal .top-name .name-gold {
+        background: linear-gradient(180deg, #d4a017 0%, #a97c10 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      html.dark #loginPortal .top-name .name-green {
+        color: #34d399;
+      }
+      html.dark #loginPortal .top-name .name-gold {
+        background: linear-gradient(180deg, #f5c542 0%, #d4a017 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+      }
+      html.dark #loginPortal .top-sub {
+        color: #6ee7b7;
+      }
       /* ជួរម៉ាកខាងលើគ្មានរបារ ទាំងទម្រង់ភ្លឺ និងងងឹត (custom.css ដាក់ផ្ទៃ និងបន្ទាត់លើ header) */
       html.dark body#loginPortal {
         background: #111111 !important;
@@ -90,9 +121,6 @@
         background: transparent !important;
         border: 0 !important;
         box-shadow: none !important;
-      }
-      html:not(.dark) .lock-art {
-        mix-blend-mode: multiply;
       }
       /* ផ្ទាំងដែលលាក់ (PIN · ជ្រើសទីតាំង) មិនកំណត់កម្ពស់បណ្ណ */
       #loginPanel .invisible {
@@ -121,24 +149,71 @@
         background: #171717;
         border-color: #292929 !important;
       }
-      /* រូបភាពមានផ្ទៃសស្រអាប់ · ទម្រង់ភ្លឺលាយចូលផ្ទាំង កុំឱ្យឃើញប្រអប់ */
-      /* រូបភាពតាមទម្រង់៖ ភ្លឺ = pos-login.jpg · ងងឹត = pos-login-dark.jpg (ផ្ទៃពណ៌ខៀវងងឹតដូចរូប) */
-      .lock-art-dark {
-        display: none;
+      /* ផ្ទាំងម៉ាក៖ ផ្ទៃភ្លឺ ដើម្បីឱ្យឡូហ្គោដើម (មាស បៃតង) លេចធ្លោ · ពន្លឺស្រាលនៅក្រោយឡូហ្គោ */
+      .brand-panel {
+        background:
+          radial-gradient(
+            circle at 50% 38%,
+            rgba(212, 175, 55, 0.14) 0,
+            rgba(4, 120, 87, 0.08) 32%,
+            transparent 62%
+          ),
+          linear-gradient(180deg, #f3fbf7 0%, #ffffff 100%);
       }
-      html.dark .lock-art-light {
-        display: none;
-      }
-      html.dark .lock-art-dark {
-        display: block;
-      }
-      html.dark .lock-art-wrap {
-        background: #141414;
+      html.dark .brand-panel {
+        background:
+          radial-gradient(
+            circle at 50% 38%,
+            rgba(212, 175, 55, 0.12) 0,
+            rgba(52, 211, 153, 0.07) 32%,
+            transparent 62%
+          ),
+          #141414;
         border-color: #292929 !important;
       }
-      html.dark .lock-art-wrap #todayLine {
-        background: rgba(20, 20, 20, 0.6) !important;
-        border-color: rgba(255, 255, 255, 0.12) !important;
+      .panel-logo {
+        display: block;
+        width: 200px;
+        filter: drop-shadow(0 6px 14px rgba(4, 61, 48, 0.18));
+      }
+      /* ផ្ទៃមើលឃើញក្នុងរូប 1536×1024 = (247,83)–(1337,956) · កាត់ត្រឹមគែមឡូហ្គោ */
+      .panel-logo-crop {
+        display: block;
+        overflow: hidden;
+        aspect-ratio: 1090 / 873;
+      }
+      .panel-logo-crop img {
+        display: block;
+        max-width: none;
+        width: 140.92%;
+        margin-left: -22.66%;
+        margin-top: -7.61%;
+      }
+      .role-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 9999px;
+        background: #ffffff;
+        border: 1px solid #e7e7e7;
+        color: #545454;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .role-chip i {
+        color: #047857;
+        font-size: 12px;
+      }
+      html.dark .role-chip {
+        background: #1c1c1c;
+        border-color: #333;
+        color: #d4d4d4;
+      }
+      html.dark .role-chip i {
+        color: #34d399;
       }
       .field {
         height: 52px;
@@ -418,85 +493,89 @@
     </div>
 
     <!-- ជួរម៉ាកខាងលើទំព័រ៖ ម៉ាក និងសាខា · នាឡិកា និងទម្រង់ (គ្មានរបារពណ៌ស) -->
-    <header class="h-[72px] px-6 flex-shrink-0 flex items-center gap-3">
-      <!-- ឡូហ្គោ និងឈ្មោះបំពេញដោយស្គ្រីបខាងក្រោម មុនផ្ទាំងចាប់ផ្តើមបាត់ (មិនប្តូររូបក្រោយបង្ហាញ) -->
-      <img
-        id="topLogo"
-        alt=""
-        class="w-10 h-10 object-contain flex-shrink-0 rounded-[10px]"
-      />
-      <span class="min-w-0">
+    <header class="flex-shrink-0 px-4 pt-5 pb-4">
+      <div class="w-full max-w-[960px] mx-auto flex items-center gap-3">
+        <!-- ឡូហ្គោ និងឈ្មោះបំពេញដោយស្គ្រីបខាងក្រោម មុនផ្ទាំងចាប់ផ្តើមបាត់ (មិនប្តូររូបក្រោយបង្ហាញ) -->
         <span
-          id="topName"
-          class="block sm-card-title text-slate-900 leading-tight truncate"
-        ></span>
-        <span class="block sm-td-sub text-slate-500 truncate"
-          >ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) · <span id="branchLabel"></span
-        ></span>
-      </span>
-      <span class="ml-auto text-right mr-1">
+          class="w-11 h-11 flex-shrink-0 flex items-center justify-center"
+          ><img id="topLogo" alt="" class="w-full h-full object-contain"
+        /></span>
+        <span class="min-w-0">
+          <span
+            id="topName"
+            class="top-name block text-slate-900 leading-tight truncate"
+          ></span>
+          <span class="top-sub block text-blue-700 truncate mt-1"
+            >ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម · <span id="branchLabel"></span
+          ></span>
+        </span>
+        <!-- នាឡិកា និងថ្ងៃខែ ក្នុងប្រអប់តែមួយ កម្ពស់ស្មើប៊ូតុងទម្រង់ -->
         <span
-          id="clock"
-          class="block text-[20px] leading-tight font-bold text-slate-900 sm-figure"
-        ></span>
-        <span
-          id="dateLine"
-          class="block sm-td-sub text-slate-500 max-sm:hidden"
-        ></span>
-      </span>
-      <button
-        onclick="toggleDarkMode()"
-        type="button"
-        aria-label="ប្តូររវាងទម្រង់ភ្លឺ និងទម្រង់ងងឹត"
-        id="darkModeToggleBtn"
-        class="w-10 h-10 flex-shrink-0 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center transition"
-      >
-        <iconify-icon
-          id="darkModeIcon"
-          icon="mdi:weather-night"
-          class="text-xl"
-        ></iconify-icon>
-      </button>
+          class="ml-auto h-10 px-3.5 flex-shrink-0 rounded-xl bg-white border border-slate-200 inline-flex items-center gap-2.5"
+        >
+          <i class="far fa-clock text-[13px] text-blue-600"></i>
+          <span id="clock" class="sm-td font-bold text-slate-900 sm-figure"></span>
+          <span class="w-px h-4 bg-slate-200 max-sm:hidden"></span>
+          <span id="dateLine" class="sm-td-sub text-slate-500 max-sm:hidden"></span>
+        </span>
+        <button
+          onclick="toggleDarkMode()"
+          type="button"
+          aria-label="ប្តូររវាងទម្រង់ភ្លឺ និងទម្រង់ងងឹត"
+          id="darkModeToggleBtn"
+          class="w-10 h-10 flex-shrink-0 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center transition"
+        >
+          <iconify-icon
+            id="darkModeIcon"
+            icon="mdi:weather-night"
+            class="text-xl"
+          ></iconify-icon>
+        </button>
+      </div>
     </header>
 
     <main
-      class="w-full flex-1 bg-slate-50 flex flex-col items-center justify-center px-4 pb-8 pt-2"
+      class="w-full flex-1 flex flex-col items-center justify-center px-4 pb-8 pt-2"
     >
       <!-- បណ្ណតែមួយ៖ រូបភាពខាងឆ្វេង · ទម្រង់ចូលប្រើខាងស្តាំ (ទូរស័ព្ទ = តែទម្រង់) -->
       <div
         id="loginCard"
         class="login-card w-full max-w-[960px] border border-slate-200 rounded-2xl overflow-hidden flex shadow-[0_1px_2px_rgba(23,23,23,.04),0_8px_24px_-12px_rgba(23,23,23,.12)] fade-up"
       >
+        <!-- ផ្ទាំងម៉ាកខាងឆ្វេង៖ ឡូហ្គោដើម · ស្វាគមន៍ · តួនាទី (ទូរស័ព្ទ = តែទម្រង់) -->
         <div
-          class="lock-art-wrap max-lg:hidden w-1/2 flex-shrink-0 relative border-r border-slate-100 flex flex-col justify-end pt-[72px]"
+          class="brand-panel max-lg:hidden w-[44%] flex-shrink-0 border-r border-slate-100 px-10 py-12 flex flex-col items-center justify-center text-center"
         >
-          <!-- អត្ថបទនៅលើផ្ទៃទំនេរខាងលើរូបភាព -->
-          <div class="absolute inset-x-0 top-0 px-10 pt-10 z-10">
-            <span
-              id="greeting"
-              class="block text-[22px] font-semibold text-slate-900 leading-tight"
-              >សូមស្វាគមន៍មកកាន់ BMS</span
+          <span class="panel-logo">
+            <span class="panel-logo-crop"
+              ><img src="shared/assets/spg-logo.PNG" alt="SP Group Business"
+            /></span>
+          </span>
+          <span
+            id="greeting"
+            class="block mt-8 text-[26px] font-semibold text-slate-900 leading-tight"
+            >សូមស្វាគមន៍</span
+          >
+          <span class="block sm-td text-slate-500 mt-2"
+            >ចូលប្រើ ដើម្បីបន្តការងាររបស់អ្នកថ្ងៃនេះ</span
+          >
+          <span
+            id="todayLine"
+            class="mt-5 inline-flex items-center gap-2 sm-td-sub font-semibold text-slate-700 px-3 h-8 rounded-full border border-slate-200 bg-white"
+          ></span>
+
+          <!-- ប្រព័ន្ធបើកផ្ទាំងការងារត្រូវតាមតួនាទីរបស់គណនីដោយស្វ័យប្រវត្តិ -->
+          <div class="mt-10 w-full">
+            <span class="block sm-td-sub text-slate-400 mb-3"
+              >ផ្ទាំងការងារតាមតួនាទី</span
             >
-            <span class="block sm-td text-slate-500 mt-1.5"
-              >ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) ·
-              ចូលប្រើដើម្បីបើកផ្ទាំងការងារតាមតួនាទី (គ្រប់គ្រង · POS · ផ្ទះបាយ ·
-              ឃ្លាំង)</span
-            >
-            <span
-              id="todayLine"
-              class="mt-4 inline-flex items-center gap-2 sm-td-sub font-semibold text-slate-700 px-3 h-8 rounded-full border border-slate-200 bg-white/80"
-            ></span>
+            <div class="flex flex-wrap justify-center gap-2">
+              <span class="role-chip"><i class="fas fa-chart-pie"></i>គ្រប់គ្រង</span>
+              <span class="role-chip"><i class="fas fa-cash-register"></i>POS</span>
+              <span class="role-chip"><i class="fas fa-utensils"></i>ផ្ទះបាយ</span>
+              <span class="role-chip"><i class="fas fa-boxes-stacked"></i>ឃ្លាំង</span>
+            </div>
           </div>
-          <img
-            src="shared/assets/pos-login.jpg"
-            alt=""
-            class="lock-art lock-art-light block w-full h-auto"
-          />
-          <img
-            src="shared/assets/pos-login-dark.jpg"
-            alt=""
-            class="lock-art-dark w-full h-auto"
-          />
         </div>
 
         <div
@@ -551,7 +630,7 @@
                     autocapitalize="off"
                     spellcheck="false"
                     placeholder="ឧ. chantha, vanna, makara…"
-                    class="field w-full rounded-lg border border-slate-300 bg-white pl-10 pr-12 text-slate-900 transition-colors"
+                    class="field w-full rounded-xl border border-slate-300 bg-white pl-10 pr-12 text-slate-900 transition-colors"
                     oninput="
                       clearError('ident');
                       syncClear();
@@ -597,7 +676,7 @@
                     enterkeyhint="go"
                     autocomplete="current-password"
                     placeholder="វាយពាក្យសម្ងាត់"
-                    class="field w-full rounded-lg border border-slate-300 bg-white pl-10 pr-12 text-slate-900 transition-colors"
+                    class="field w-full rounded-xl border border-slate-300 bg-white pl-10 pr-12 text-slate-900 transition-colors"
                     oninput="clearError('pass')"
                     onkeyup="capsHint(event)"
                   />
@@ -618,14 +697,14 @@
 
                 <div
                   id="formMsg"
-                  class="hidden mt-1 rounded-lg border px-3 py-2.5 sm-td-sub"
+                  class="hidden mt-1 rounded-xl border px-3 py-2.5 sm-td-sub"
                   role="alert"
                 ></div>
 
                 <button
                   id="loginBtn"
                   type="submit"
-                  class="mt-3 w-full h-12 rounded-lg bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                  class="mt-3 w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <span id="loginBtnText" class="inline-flex items-center gap-2"
                     >ចូលប្រើ <i class="fas fa-arrow-right text-[13px]"></i
@@ -646,7 +725,7 @@
                   <button
                     type="button"
                     onclick="showPinMode(true)"
-                    class="w-full h-12 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 sm-td font-semibold inline-flex items-center justify-center gap-2.5 transition-colors"
+                    class="w-full h-12 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 sm-td font-semibold inline-flex items-center justify-center gap-2.5 transition-colors"
                   >
                     <i
                       class="fas fa-table-cells text-[14px] text-slate-500"
@@ -657,12 +736,10 @@
                 <!-- របៀបចូលប្រើទូទៅ BMS៖ ពិនិត្យតួនាទីដោយស្វ័យប្រវត្តិ បញ្ជូនទៅផ្ទាំងការងាររបស់តួនាទីនីមួយៗ -->
                 <p
                   id="noDeviceNote"
-                  class="hidden mt-5 rounded-lg border border-slate-200 px-3 py-2.5 sm-td-sub text-slate-500 leading-relaxed"
+                  class="hidden mt-5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 sm-td-sub text-slate-500 leading-relaxed"
                 >
                   <i class="fas fa-sitemap mr-1.5 text-emerald-600"></i
-                  >ចូលប្រើធម្មតាតាមគណនី · ប្រព័ន្ធពិនិត្យតួនាទីដោយស្វ័យប្រវត្តិ
-                  (ម្ចាស់ក្រុមហ៊ុន · អ្នកគ្រប់គ្រងសាខា · POS · អ្នកលក់ · ផ្ទះបាយ
-                  · ឃ្លាំងកណ្តាល)
+                  >ប្រព័ន្ធបើកផ្ទាំងការងារត្រូវតាមតួនាទីរបស់គណនីអ្នកដោយស្វ័យប្រវត្តិ
                 </p>
                 <p
                   class="mt-6 flex items-center justify-center gap-2 sm-td-sub text-slate-400"
@@ -1491,7 +1568,7 @@
         // របៀបចូលប្រើទូទៅ BMS៖ មិនចងជាប់នឹងហាង ឬបញ្ជរណាមួយទេ
         if (!DEVICE) {
           document.getElementById("branchLabel").parentElement.textContent =
-            "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) · ចូលប្រើតាមតួនាទី";
+            "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)";
         }
         document.getElementById("pinAlt").classList.toggle("hidden", !DEVICE);
         document
@@ -1515,8 +1592,8 @@
           "ADM-01",
           "MGR-01",
           "CAS-01",
-          "SLS-01",
           "MGR-07",
+          "CAS-16",
           "KIT-02",
           "MGR-09",
           "STK-01",
@@ -1621,9 +1698,13 @@
         const logo = brand ? shopLogoSrc(brand, ".") : GENERIC_LOGO;
         document.getElementById("splashLogo").src = logo;
         document.getElementById("topLogo").src = logo;
-        document.getElementById("topName").textContent = brand
-          ? brand.nameKh
-          : "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)";
+        // ឈ្មោះតាមពណ៌ឡូហ្គោ៖ ពាក្យចុងក្រោយពណ៌មាស · ផ្នែកមុនពណ៌បៃតង (ឧ. SP Group · Business)
+        const topLabel = brand ? brand.nameKh : "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)";
+        const cut = topLabel.lastIndexOf(" ");
+        document.getElementById("topName").innerHTML =
+          brand && cut > 0
+            ? `<span class="name-green">${escapeText(topLabel.slice(0, cut))}</span> <span class="name-gold">${escapeText(topLabel.slice(cut + 1))}</span>`
+            : `<span class="name-green">${escapeText(topLabel)}</span>`;
         // ឡូហ្គោអក្សរ ឬសញ្ញាប្រព័ន្ធមានផ្ទៃរបស់វារួចហើយ · ឡូហ្គោរូបភាពដាក់លើផ្ទាំងស
         document
           .getElementById("splashTile")

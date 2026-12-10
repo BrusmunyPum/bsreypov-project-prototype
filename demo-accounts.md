@@ -11,11 +11,18 @@ The system is sold to **one business** (one Owner, many branches). There is no S
   1. **Owner (`ម្ចាស់អាជីវកម្ម`)** → Owner dashboard (`admin/dashboard/dashboard.html`)
   2. **Manager (`អ្នកគ្រប់គ្រង`)** → Manager dashboard (`manager/dashboard/dashboard.html`)
   3. **Cashier (`អ្នកគិតលុយ`)** → POS system (`cashier/terminal/pos-terminal.html`)
-  4. **Sales (`អ្នកលក់`)** → Sales dashboard (`manager/invoices/invoices.html` + Customers, Stock view, Sales Report; online orders and delivery are *later*)
+  4. **Sales (`អ្នកលក់`)** → *template / later*: the role and the `sales` account stay in the data, but are not in the login quick-pick. Wholesale invoices are done by the branch manager for now.
   5. **Kitchen (`ផ្ទះបាយ`)** → Kitchen dashboard (`cashier/display/kitchen.html`)
   6. **Warehouse manager / warehouse staff** → stock center screens (stock requests to approve, pick and send)
 
 **Seeded roles (v3):** owner, branch manager, stock center manager, stock center staff, cashier, kitchen, sales. Nothing else is seeded. The owner creates other roles (purchaser, finance, area manager, waiter, bar staff, rider…) under **តួនាទី និងសិទ្ធិ** when they are needed. Their screens are still in the code (`ROLE_REGISTRY`).
+
+**Wholesale invoices (v3):** the **branch manager** creates and confirms invoices, adds customers and records payments, for their own branch only (`invoice.create`, `invoice.confirm`, `customer.manage`, `payment.receive`). Three actions are **owner only**. Each needs a reason, and each writes an entry to the audit log (`pos_admin_log`):
+- approving an invoice that goes over the customer's credit limit (the manager sends it to the owner: **រង់ចាំម្ចាស់អនុម័ត**, which shows on the owner dashboard);
+- cancelling a confirmed invoice;
+- voiding a payment.
+
+Ticking these permissions on another role has no effect (`OWNER_ONLY_PERMS`). The **invoices** feature is **off by default** for marts and restaurants. The owner switches it on per branch under Locations → branch features.
 
 **One company only (v3):** the demo has one company, SP Group. The restaurant is a business inside it, not a second company. The old second company "សុគន្ធា" (SHOP-02) and its data were removed (migration v5 clears stored copies). The code still supports many companies.
 
@@ -99,7 +106,9 @@ The warehouse manager approves stock requests (`stock.request.approve`): approve
 
 `online.manager` and `online.rider` were removed together with the online business. They come back when the online shop is built.
 
-### Sales
+### Sales (template / later)
+
+Kept in the data as a template. Not in the login quick-pick. Wholesale invoices are done by the branch manager.
 
 | Role | Name | Username | Email | Phone | Password | PIN | Scope |
 |---|---|---|---|---|---|---|---|
@@ -117,7 +126,8 @@ One account per role. All use password `111111` and PIN `111111`.
 | Warehouse staff (`warehouse_staff`) | `wh.store` | stock center screens | Pick and send approved requests; cannot approve |
 | Cashier (`cashier`) | `makara` (mart) · `resto.cashier1` (restaurant) | `cashier/terminal/pos-terminal.html` | Mart till shows no dishes; restaurant: open a table, send to kitchen, **split the bill** (by items or equally by N), pay each part |
 | Kitchen (`kitchen`) | `resto.kitchen` | `cashier/display/kitchen.html` | Tickets, waste, daily close (leave a line empty → "not counted") |
-| Sales (`sales`) | `sales` | `manager/invoices/invoices.html` | Invoices and customers (online orders are *later*) |
+| Sales (`sales`) — *template / later* | `sales` | `manager/invoices/invoices.html` | Not in the quick-pick. Use `vanna` for wholesale invoices |
+| Wholesale invoice (branch manager) | `vanna` (after `chantha` turns on **invoices** for the branch) | `manager/invoices/invoices.html` | Create → confirm within the credit limit; over the limit → "send to owner" → `chantha` approves (reason, audit log); only `chantha` can cancel a confirmed invoice or void a payment |
 
 ### Phase 4 scenarios to try
 
@@ -135,7 +145,6 @@ One account per role. All use password `111111` and PIN `111111`.
 | 1. Owner (`ម្ចាស់អាជីវកម្ម`) | `chantha` / `111111` | Owner Dashboard (`admin/dashboard/dashboard.html`) |
 | 2. Manager (`អ្នកគ្រប់គ្រង`) | `vanna` / `111111` | Manager Dashboard (`manager/dashboard/dashboard.html`) |
 | 3. Cashier (`អ្នកគិតលុយ`) | `makara` / `111111` | POS System (`cashier/terminal/pos-terminal.html`) |
-| 4. Sales (`អ្នកលក់`) | `sales` / `111111` | Sales Dashboard (`manager/invoices/invoices.html`) |
 | 5. Kitchen (`ផ្ទះបាយ`) | `resto.kitchen` / `111111` | Kitchen Dashboard (`cashier/display/kitchen.html`) |
 | 6. Central stock center | `wh.manager` / `111111` | Manager Dashboard (stock center cards: requests, picking, in transit) |
 

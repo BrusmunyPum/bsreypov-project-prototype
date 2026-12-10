@@ -75,38 +75,7 @@
         if (typeof SESSION !== 'undefined' && SESSION && roleOf(SESSION.userId) === 'kitchen') location.replace('../../cashier/display/kitchen.html');
 
         let station = new URLSearchParams(location.search).get('station') || '';
-        const SRC_ICON = { table: 'fa-chair', counter: 'fa-cash-register', online: 'fa-paper-plane' };
-        const LATE_CARD = { 'very-late': 'border-rose-300 ring-1 ring-rose-200', late: 'border-amber-300', '': 'border-slate-200' };
-        const LATE_TEXT = { 'very-late': 'text-rose-600 font-semibold', late: 'text-amber-700 font-semibold', '': 'text-slate-400' };
-
-        function ticketCard(t) {
-            const late = opsTicketLateness(t);
-            const st = TICKET_STATUS[t.status];
-            const st_ = KITCHEN_STATIONS[t.station] || { icon: 'fa-utensils', label: '' };
-            const actionCls = t.status === 'cooking'
-                ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                : t.status === 'new'
-                    ? 'bg-white border border-blue-600 text-blue-700 hover:bg-blue-50'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
-            return `<div class="bg-white rounded-xl border ${LATE_CARD[late]} overflow-hidden">
-                <div class="px-4 py-2.5 flex items-center gap-2 border-b border-slate-100">
-                    <span class="sm-td-strong text-slate-900 sm-figure">#${t.no}</span>
-                    <span class="sm-td-sub text-slate-500 truncate"><i class="fas ${SRC_ICON[t.source.type] || 'fa-receipt'} mr-1 text-slate-400"></i>${opsEsc(t.source.label)}</span>
-                    <span class="ml-auto sm-badge sm-figure whitespace-nowrap ${LATE_TEXT[late]}">${opsMinutesSince(t.at)} នាទី</span>
-                </div>
-                ${!station ? `<p class="px-4 pt-2 sm-td-sub text-slate-400"><i class="fas ${st_.icon} mr-1"></i>${st_.label}</p>` : ''}
-                <div class="px-4 py-2 space-y-1.5">${t.items.map(l => {
-                    const p = getProduct(l.sku) || { name: l.sku };
-                    return `<div class="${l.cancelled ? 'line-through text-slate-400' : ''}">
-                        <p class="sm-td ${l.cancelled ? '' : 'text-slate-800'}"><span class="font-bold sm-figure">${l.qty}×</span> ${opsEsc(p.name)}</p>
-                        ${l.note ? `<p class="sm-td-sub ${l.cancelled ? '' : 'text-amber-700'}">${opsEsc(l.note)}</p>` : ''}</div>`;
-                }).join('')}</div>
-                <div class="px-3 pb-3 flex gap-2">
-                    ${st.next ? `<button type="button" onclick="bump('${t.id}')" class="flex-1 h-10 rounded-xl sm-badge font-semibold transition ${actionCls}">${st.action}</button>` : ''}
-                    ${t.status !== 'new' ? `<button type="button" onclick="recall('${t.id}')" class="w-10 h-10 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-500 transition" aria-label="ត្រឡប់ទៅស្ថានភាពមុន" title="ត្រឡប់ទៅស្ថានភាពមុន"><i class="fas fa-rotate-left"></i></button>` : ''}
-                </div>
-            </div>`;
-        }
+        function ticketCard(t) { return opsTicketCardHtml(t, { showStation: !station }); }
 
         function setStation(k) { station = k; render(); }
 

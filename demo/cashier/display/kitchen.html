@@ -6,43 +6,63 @@
     <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) - អេក្រង់ផ្ទះបាយ</title>
     <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
     <script>
-        tailwind.config = { theme: { extend: { colors: { blue: { 500: '#059669', 600: '#047857', 700: '#065f46' } }, fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] } } } }
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
     </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
     <style>
         html, body { height: 100%; }
-        body { background: #0f0f0f; color: #e7e7e7; font-family: 'Kantumruy Pro', sans-serif; }
-        ::-webkit-scrollbar { display: none; }
-        .col { background: #171717; border: 1px solid #262626; }
-        .ticket { background: #1f1f1f; border: 1px solid #333; }
-        .ticket.late { border-color: #d97706; }
-        .ticket.very-late { border-color: #e11d48; }
     </style>
 </head>
-<body data-role-root="../.." class="flex flex-col">
-    <header class="h-[64px] px-5 flex items-center gap-4 border-b border-[#262626] flex-shrink-0">
-        <a id="backLink" href="../../index.html" class="w-10 h-10 rounded-xl border border-[#333] text-slate-300 hover:bg-[#262626] flex items-center justify-center flex-shrink-0" aria-label="ត្រឡប់ទៅផ្ទាំងដើម" title="ត្រឡប់ទៅផ្ទាំងដើម"><i class="fas fa-table-cells text-[15px]"></i></a>
-        <div class="min-w-0"><p id="kdsTitle" class="text-[17px] font-semibold text-white leading-tight">អេក្រង់ផ្ទះបាយ</p><p id="shopLine" class="text-[13px] text-neutral-400 truncate"></p></div>
-        <div id="stations" class="flex gap-1.5 ml-4 overflow-x-auto"></div>
-        <div class="ml-auto flex items-center gap-3 sm:gap-4 flex-shrink-0">
-            <span id="counts" class="text-[14px] text-neutral-400 hidden md:inline"></span>
-            <span id="clock" class="text-[20px] sm:text-[22px] font-semibold text-white tabular-nums"></span>
-            <span class="w-px h-6 bg-[#2a2a2a] hidden sm:inline-block"></span>
-            <div id="kitchenLinks" class="flex items-center gap-1.5"></div>
+<!-- អេក្រង់ផ្ទះបាយ (KDS) សម្រាប់គណនីផ្ទះបាយ៖ ពេញអេក្រង់ គ្មានរបារចំហៀង តែរចនាដូចទំព័រផ្សេងទៀត
+     (ពណ៌ ប៊ូតុង ផ្ទាំង និងកាតសំបុត្ររួម opsTicketCardHtml ក្នុង ops-data.js) -->
+<body id="kitchenPortal" data-role-root="../.." class="bg-slate-50 font-sans text-gray-800 text-[16px] flex flex-col h-screen overflow-hidden">
+    <header class="bg-white border-b border-slate-200 px-4 md:px-5 py-3 flex items-center gap-4 flex-shrink-0">
+        <a id="backLink" href="../../index.html" class="w-10 h-10 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0 transition" aria-label="ត្រឡប់ទៅផ្ទាំងដើម" title="ត្រឡប់ទៅផ្ទាំងដើម"><i class="fas fa-table-cells text-[15px]"></i></a>
+        <div class="min-w-0">
+            <h1 id="kdsTitle" class="sm-card-title text-slate-900 leading-tight">អេក្រង់ផ្ទះបាយ</h1>
+            <p id="shopLine" class="sm-card-sub text-slate-500 truncate"></p>
+        </div>
+        <div id="stations" class="ml-2 overflow-x-auto"></div>
+        <div class="ml-auto flex items-center gap-3 flex-shrink-0">
+            <span id="counts" class="sm-badge text-slate-500 hidden md:inline"></span>
+            <span id="clock" class="text-[22px] font-semibold text-slate-900 sm-figure"></span>
+            <span class="w-px h-6 bg-slate-200 hidden sm:inline-block"></span>
+            <div id="kitchenLinks" class="flex items-center gap-2"></div>
             <div id="userChip" class="hidden sm:flex items-center gap-2"></div>
-            <button type="button" onclick="kitchenLogout()" class="h-10 px-3 rounded-xl border border-[#333] text-neutral-300 hover:text-rose-300 hover:border-rose-500/40 hover:bg-rose-500/10 inline-flex items-center gap-2 text-[14px] font-medium transition" aria-label="ចាកចេញ">
-                <i class="fas fa-right-from-bracket text-[13px]"></i><span class="hidden lg:inline">ចាកចេញ</span>
+            <button type="button" onclick="kitchenLogout()" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 font-semibold inline-flex items-center gap-2 whitespace-nowrap transition" aria-label="ចាកចេញ">
+                <i class="fas fa-right-from-bracket text-slate-400"></i><span class="hidden lg:inline">ចាកចេញ</span>
             </button>
         </div>
     </header>
-    <main class="flex-1 min-h-0 grid grid-cols-3 gap-3 p-3">
-        <section class="col rounded-2xl flex flex-col min-h-0"><h2 class="px-4 py-3 text-[15px] font-semibold text-neutral-300 border-b border-[#262626]">ថ្មី <span id="nNew" class="text-neutral-500"></span></h2><div id="colNew" class="flex-1 overflow-y-auto p-3 space-y-3"></div></section>
-        <section class="col rounded-2xl flex flex-col min-h-0"><h2 class="px-4 py-3 text-[15px] font-semibold text-neutral-300 border-b border-[#262626]">កំពុងធ្វើ <span id="nCooking" class="text-neutral-500"></span></h2><div id="colCooking" class="flex-1 overflow-y-auto p-3 space-y-3"></div></section>
-        <section class="col rounded-2xl flex flex-col min-h-0"><h2 class="px-4 py-3 text-[15px] font-semibold text-neutral-300 border-b border-[#262626]">រួចរាល់ · រង់ចាំយក <span id="nReady" class="text-neutral-500"></span></h2><div id="colReady" class="flex-1 overflow-y-auto p-3 space-y-3"></div></section>
+    <main class="flex-1 min-h-0 grid grid-cols-3 gap-4 p-4">
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col min-h-0 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between"><h2 class="sm-card-title text-slate-800">ថ្មី</h2><span id="nNew" class="sm-badge text-slate-400 sm-figure"></span></div>
+            <div id="colNew" class="flex-1 overflow-y-auto p-3 space-y-3"></div>
+        </section>
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col min-h-0 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between"><h2 class="sm-card-title text-slate-800">កំពុងធ្វើ</h2><span id="nCooking" class="sm-badge text-slate-400 sm-figure"></span></div>
+            <div id="colCooking" class="flex-1 overflow-y-auto p-3 space-y-3"></div>
+        </section>
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col min-h-0 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between"><h2 class="sm-card-title text-slate-800">រួចរាល់ · រង់ចាំយក</h2><span id="nReady" class="sm-badge text-slate-400 sm-figure"></span></div>
+            <div id="colReady" class="flex-1 overflow-y-auto p-3 space-y-3"></div>
+        </section>
     </main>
-    <footer class="px-5 py-2 text-[12.5px] text-neutral-500 border-t border-[#262626] flex-shrink-0">ចុចប៊ូតុងដើម្បីប្តូរស្ថានភាព · ម្ហូបលើស 10 នាទី = លឿង · លើស 20 នាទី = ក្រហម</footer>
+    <footer class="bg-white border-t border-slate-200 px-5 py-2.5 sm-td-sub text-slate-500 flex-shrink-0"><i class="fas fa-circle-info text-slate-400 mr-1"></i><span id="legend"></span></footer>
     <!-- ប្រព័ន្ធពិត៖ ធ្វើបច្ចុប្បន្នភាពភ្លាមៗតាម WebSocket (គំរូនេះ៖ ព្រឹត្តិការណ៍ storage + ផ្ទុកឡើងវិញរៀងរាល់ 15 វិនាទី) -->
 
     <script src="../../shared/scripts/ui-components.js"></script>
@@ -52,44 +72,24 @@
         /* អេក្រង់ផ្ទះបាយ (KDS)៖ សំបុត្រពីតុ បញ្ជរ និងការកម្មង់អនឡាញ · តាមស្ថានីយ (ផ្ទះបាយ · បារភេសជ្ជៈ)
            ការលក់នៅបញ្ជរ (បង់មុន) ការបញ្ជូនពីតុ និងការទទួលការកម្មង់អនឡាញ បង្កើតសំបុត្រដោយស្វ័យប្រវត្ត */
         let station = new URLSearchParams(location.search).get('station') || '';
-        const SRC_ICON = { table: 'fa-chair', counter: 'fa-cash-register', online: 'fa-paper-plane' };
 
-        function card(t) {
-            const mins = opsMinutesSince(t.at);
-            const late = opsTicketLateness(t);
-            const st = TICKET_STATUS[t.status];
-            return `<div class="ticket ${late} rounded-xl overflow-hidden">
-                <div class="px-3.5 py-2.5 flex items-center gap-2 border-b border-[#333]">
-                    <span class="text-[18px] font-bold text-white tabular-nums">#${t.no}</span>
-                    <span class="text-[14px] text-neutral-300 truncate"><i class="fas ${SRC_ICON[t.source.type] || 'fa-receipt'} mr-1 text-neutral-500"></i>${opsEsc(t.source.label)}</span>
-                    <span class="ml-auto text-[13px] tabular-nums ${late === 'very-late' ? 'text-rose-400 font-semibold' : late ? 'text-amber-400 font-semibold' : 'text-neutral-400'}">${mins} នាទី</span>
-                </div>
-                ${!station ? `<p class="px-3.5 pt-2 text-[12px] text-neutral-500"><i class="fas ${KITCHEN_STATIONS[t.station].icon} mr-1"></i>${KITCHEN_STATIONS[t.station].label}</p>` : ''}
-                <div class="px-3.5 py-2 space-y-1.5">${t.items.map(l => { const p = getProduct(l.sku) || { name: l.sku }; return `<div class="${l.cancelled ? 'line-through text-neutral-600' : ''}">
-                    <p class="text-[16px] ${l.cancelled ? '' : 'text-white'}"><span class="font-bold tabular-nums">${l.qty}×</span> ${opsEsc(p.name)}</p>
-                    ${l.note ? `<p class="text-[13.5px] ${l.cancelled ? '' : 'text-amber-300'}">${opsEsc(l.note)}</p>` : ''}</div>`; }).join('')}</div>
-                <div class="px-3 pb-3 flex gap-2">
-                    ${st.next ? `<button type="button" onclick="bump('${t.id}')" class="flex-1 h-11 rounded-lg ${t.status === 'cooking' ? 'bg-blue-600 hover:bg-blue-700 text-white' : t.status === 'new' ? 'border border-blue-500 text-emerald-300 hover:bg-blue-600 hover:text-white' : 'bg-[#2a2a2a] hover:bg-[#333] text-white'} font-semibold text-[15px] transition">${st.action}</button>` : ''}
-                    ${t.status !== 'new' ? `<button type="button" onclick="recall('${t.id}')" class="w-11 h-11 rounded-lg bg-[#2a2a2a] hover:bg-[#333] text-neutral-400 transition" aria-label="ត្រឡប់ទៅស្ថានភាពមុន" title="ត្រឡប់ទៅស្ថានភាពមុន"><i class="fas fa-rotate-left"></i></button>` : ''}
-                </div></div>`;
-        }
+        function setStation(k) { station = k; render(); }
         function render() {
-            const q = opsKitchenQueue(station);
-            const by = s => q.filter(t => t.status === s);
-            [['new', 'colNew', 'nNew'], ['cooking', 'colCooking', 'nCooking'], ['ready', 'colReady', 'nReady']].forEach(([s, col, n]) => {
-                const list = by(s);
-                document.getElementById(col).innerHTML = list.map(card).join('') || '<p class="text-center text-neutral-600 text-[14px] py-10">គ្មាន</p>';
-                document.getElementById(n).textContent = list.length ? `· ${list.length}` : '';
-            });
             const all = opsKitchenQueue();
-            document.getElementById('stations').innerHTML = [['', 'ទាំងអស់']].concat(Object.entries(KITCHEN_STATIONS).map(([k, v]) => [k, v.label])).map(([k, label]) => {
-                const n = all.filter(t => !k || t.station === k).length;
-                return `<button type="button" onclick="station='${k}'; render()" class="h-10 px-4 rounded-xl text-[14px] border transition whitespace-nowrap ${station === k ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-transparent border-white/10 text-neutral-300 hover:border-white/25 hover:text-white font-medium'}">${label} <span class="${station === k ? 'text-white/70' : 'text-neutral-500'}">${n}</span></button>`;
-            }).join('');
-            const titleEl = document.getElementById('kdsTitle');
-            if (titleEl) titleEl.textContent = station === 'bar' ? 'អេក្រង់បារភេសជ្ជៈ' : 'អេក្រង់ផ្ទះបាយ';
+            const q = opsKitchenQueue(station);
+            [['new', 'colNew', 'nNew'], ['cooking', 'colCooking', 'nCooking'], ['ready', 'colReady', 'nReady']].forEach(([s, col, n]) => {
+                const list = q.filter(t => t.status === s);
+                document.getElementById(col).innerHTML = list.map(t => opsTicketCardHtml(t, { showStation: !station, touch: true })).join('')
+                    || '<p class="text-center sm-td-sub text-slate-400 py-8">គ្មាន</p>';
+                document.getElementById(n).textContent = list.length || '';
+            });
+            document.getElementById('stations').innerHTML = opsTabsBar(
+                [{ id: '', label: 'ទាំងអស់', count: all.length }].concat(Object.entries(KITCHEN_STATIONS).map(([k, v]) => ({ id: k, label: v.label, count: all.filter(t => t.station === k).length }))),
+                station, 'setStation');
+            document.getElementById('kdsTitle').textContent = station === 'bar' ? 'អេក្រង់បារភេសជ្ជៈ' : 'អេក្រង់ផ្ទះបាយ';
             const late = opsKitchenLateCount();
-            document.getElementById('counts').innerHTML = late ? `<span class="text-amber-400 font-semibold">យឺត ${late}</span>` : 'ទាន់ពេលទាំងអស់';
+            document.getElementById('counts').innerHTML = late ? `<span class="text-amber-700 font-semibold">យឺត ${late}</span>` : 'ទាន់ពេលទាំងអស់';
+            document.getElementById('legend').textContent = `ចុចប៊ូតុងដើម្បីប្តូរស្ថានភាព · ម្ហូបលើស ${KITCHEN_LATE_MIN} នាទី = លឿង · លើស ${KITCHEN_VERY_LATE_MIN} នាទី = ក្រហម`;
         }
         function bump(id) { opsBumpTicket(id); render(); }
         function recall(id) { opsRecallTicket(id); render(); }
@@ -107,10 +107,10 @@
             const role = roleOf(SESSION.userId);
             document.getElementById('shopLine').textContent = `${MERCHANT.nameKh} · ${typeof branchName === 'function' ? branchName(ACTIVE_BRANCH_ID) : ''}`;
             if (person) {
-                document.getElementById('userChip').innerHTML = `${avatarHtml(person.id, 'w-8 h-8')}<span class="leading-tight"><span class="block text-[13.5px] font-medium text-white truncate max-w-[140px]">${opsEsc(person.name)}</span><span class="block text-[11.5px] text-neutral-400">${opsEsc(roleNameOf(person))}</span></span>`;
+                document.getElementById('userChip').innerHTML = `${avatarHtml(person.id, 'w-8 h-8')}<span class="leading-tight"><span class="block text-[14px] font-semibold text-slate-800 truncate max-w-[140px]">${opsEsc(person.name)}</span><span class="block text-[12px] text-slate-500">${opsEsc(roleNameOf(person))}</span></span>`;
             }
             // ម្ហូបខូច និងបិទស្តុក៖ បង្ហាញតែពេលតួនាទីមានសិទ្ធិ (kitchen.waste · stock.count) ហើយសាខាប្រើរូបមន្ត
-            const link = (href, icon, label) => `<a href="${href}" class="h-10 px-3 rounded-xl border border-[#333] text-neutral-300 hover:text-white hover:bg-white/10 inline-flex items-center gap-2 text-[14px] font-medium transition"><i class="fas ${icon} text-[13px]"></i><span class="hidden lg:inline">${label}</span></a>`;
+            const link = (href, icon, label) => `<a href="${href}" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap transition"><i class="fas ${icon} text-slate-400"></i><span class="hidden lg:inline">${label}</span></a>`;
             const resto = typeof opsNavOn === 'function' && opsNavOn('restaurant');
             document.getElementById('kitchenLinks').innerHTML = [
                 resto && canOpenPage('../../manager/waste/waste.html') ? link('../../manager/waste/waste.html', 'fa-trash-can', 'ម្ហូបខូច') : '',
@@ -124,7 +124,7 @@
             } else {
                 backBtn.classList.add('hidden');
             }
-            if (!opsBranchCfg().kitchen) document.querySelector('main').innerHTML = '<p class="col-span-3 text-center text-neutral-400 py-20">សាខានេះមិនប្រើអេក្រង់ផ្ទះបាយ · ម្ចាស់ក្រុមហ៊ុនបើកនៅ «ប្រភេទអាជីវកម្ម និងទីតាំង»</p>';
+            if (!opsBranchCfg().kitchen) document.querySelector('main').innerHTML = `<section class="col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-sm self-start">${opsEmpty('fa-fire-burner', 'សាខានេះមិនប្រើអេក្រង់ផ្ទះបាយ', 'ម្ចាស់ក្រុមហ៊ុនបើកនៅ «ប្រភេទអាជីវកម្ម និងទីតាំង»')}</section>`;
             else { render(); setInterval(render, 15000); }
             tick(); setInterval(tick, 10000);
         });

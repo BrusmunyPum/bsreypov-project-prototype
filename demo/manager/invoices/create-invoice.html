@@ -87,7 +87,7 @@
                 : `<button type="button" onclick="pickCust()" class="w-full h-14 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-blue-500 hover:text-blue-700 sm-td font-semibold"><i class="fas fa-user-plus mr-2"></i>ជ្រើសអតិថិជន</button>`;
         }
         async function pickCust() {
-            const v = await showOptionDialog({ title: 'ជ្រើសអតិថិជន', options: opsCustomers().map(c => ({ value: c.id, label: c.name, icon: c.type === 'person' ? 'fa-user' : 'fa-building', desc: `ជំពាក់ ${fmtUSD(opsCustomerBalance(c.id))}${c.creditLimit ? ` / ${fmtUSD(c.creditLimit)}` : ''} · ${c.terms} ថ្ងៃ` })).concat([{ value: '__new', label: 'អតិថិជនថ្មី', icon: 'fa-plus', desc: 'បន្ថែមក្នុងបញ្ជីអតិថិជន' }]) });
+            const v = await showOptionDialog({ title: 'ជ្រើសអតិថិជន', options: opsCustomers().map(c => ({ value: c.id, label: c.name, icon: c.type === 'person' ? 'fa-user' : 'fa-building', desc: `ជំពាក់ ${fmtUSD(opsCustomerBalance(c.id))}${c.creditLimit ? ` / ${fmtUSD(c.creditLimit)}` : ''} · ${c.terms} ថ្ងៃ` })).concat(!opsCan('customer.manage') ? [] : [{ value: '__new', label: 'អតិថិជនថ្មី', icon: 'fa-plus', desc: 'បន្ថែមក្នុងបញ្ជីអតិថិជន' }]) });
             if (v === '__new') { location.href = '../customers/create-customer.html'; return; }
             if (v) { custId = v; document.getElementById('eCust').textContent = ''; syncDue(); renderCust(); renderLines(); }
         }
@@ -127,12 +127,18 @@
             document.getElementById('eDue').textContent = due && due >= date ? '' : 'ថ្ងៃផុតកំណត់ត្រូវនៅក្រោយថ្ងៃចេញ';
             if (!custId || !lines.length || !(due && due >= date)) return;
             const c = opsCustomerById(custId);
+            let hold = false;
             if (confirmNow && c.creditLimit && opsCustomerBalance(c.id) + total() > c.creditLimit) {
-                const go = await showCustomConfirm({ title: 'លើសដែនកំណត់ជំពាក់', message: `${escapeText(c.name)} នឹងជំពាក់ ${fmtUSD(opsCustomerBalance(c.id) + total())} (ដែនកំណត់ ${fmtUSD(c.creditLimit)})។ បញ្ជាក់ដដែល?`, confirmText: 'បញ្ជាក់ដដែល', danger: true });
+                const owed = `${escapeText(c.name)} នឹងជំពាក់ ${fmtUSD(opsCustomerBalance(c.id) + total())} (ដែនកំណត់ ${fmtUSD(c.creditLimit)})`;
+                // លើសដែនជំពាក់ = ម្ចាស់ក្រុមហ៊ុនអនុម័ត · អ្នកគ្រប់គ្រងរក្សាទុកជាព្រាង ហើយផ្ញើទៅម្ចាស់
+                const go = opsCan('invoice.overCredit')
+                    ? await showCustomConfirm({ title: 'លើសដែនកំណត់ជំពាក់', message: `${owed}។ អនុម័ត និងបញ្ជាក់?`, confirmText: 'អនុម័ត និងបញ្ជាក់', danger: true })
+                    : await showCustomConfirm({ title: 'លើសដែនកំណត់ជំពាក់', message: `${owed}។ មានតែម្ចាស់ក្រុមហ៊ុនអាចអនុម័តបាន · រក្សាទុកជាព្រាង ហើយផ្ញើទៅម្ចាស់ក្រុមហ៊ុន?`, confirmText: 'ផ្ញើទៅម្ចាស់អនុម័ត' });
                 if (!go) return;
+                hold = !opsCan('invoice.overCredit');
             }
-            const inv = opsSaveInvoice({ id: newId('INV'), no: opsNextInvoiceNo(), customerId: custId, branchId: ACTIVE_BRANCH_ID, date, due, items: lines.map(l => ({ sku: l.sku, qty: l.qty, price: l.price })), note: document.getElementById('note').value.trim(), status: 'draft', payments: [], createdBy: currentActorId() });
-            if (confirmNow) opsConfirmInvoice(inv.id);
+            const inv = opsSaveInvoice({ id: newId('INV'), no: opsNextInvoiceNo(), customerId: custId, branchId: ACTIVE_BRANCH_ID, date, due, items: lines.map(l => ({ sku: l.sku, qty: l.qty, price: l.price })), note: document.getElementById('note').value.trim(), status: 'draft', payments: [], createdBy: currentActorId(), creditHold: hold });
+            if (confirmNow && !hold) opsConfirmInvoice(inv.id);
             location.href = `view-invoice.html?id=${inv.id}`;
         }
         document.addEventListener('DOMContentLoaded', () => {
