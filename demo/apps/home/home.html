@@ -24,36 +24,63 @@
     <link rel="stylesheet" href="../../shared/styles/custom.css">
     <link rel="stylesheet" href="../../shared/styles/portal.css">
     <style>
-        /* ផ្ទាំងកម្មវិធី៖ ក្រឡាការ៉េពណ៌ និងរូបតំណាងស · ផ្លាកលេខការងាររង់ចាំ */
+        /* ផ្ទាំងកម្មវិធី៖ ផ្នែកនីមួយៗមានពណ៌មួយ (ពណ៌ប្រាប់ផ្នែក មិនមែនចៃដន្យ) · ក្រឡាក្នុងបណ្ណស · ផ្លាកលេខការងាររង់ចាំ */
         .app-bar { background: #ffffff; border-color: #e7e7e7; }
+        /* ឈ្មោះក្រុមហ៊ុនតាមពណ៌ឡូហ្គោ (ដូចទំព័រចូលប្រើ)៖ ពាក្យចុងក្រោយពណ៌មាស · បន្ទាត់រងពណ៌ម៉ាក */
+        #appsHome .brand-name { font-size: 18px !important; font-weight: 700; letter-spacing: -0.01em; }
+        .brand-name .name-green { color: #047857; }
+        .brand-name .name-gold { background: linear-gradient(180deg, #d4a017 0%, #a97c10 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        html.dark .brand-name .name-green { color: #34d399; }
+        html.dark .brand-name .name-gold { background: linear-gradient(180deg, #f5c542 0%, #d4a017 100%); -webkit-background-clip: text; background-clip: text; }
+        #appsHome .brand-sub { font-size: 13px !important; font-weight: 500; color: #065f46; line-height: 1.3; }
+        html.dark #appsHome .brand-sub { color: #6ee7b7; }
         html.dark .app-bar { background: #111111; border-color: #262626; }
-        .app-tile { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 6px 12px; border-radius: 16px; text-align: center; transition: background .15s, transform .15s; outline: none; }
-        .app-tile:hover, .app-tile:focus-visible { background: #f0f0f0; }
+        .app-card { background: #fff; border: 1px solid rgba(231, 231, 231, .9); border-radius: 20px; box-shadow: 0 1px 2px rgba(23, 23, 23, .04); }
+        html.dark .app-card { background: #161616; border-color: #262626; box-shadow: none; }
+        .app-sec-head { display: flex; align-items: center; gap: 10px; padding: 16px 20px 6px; }
+        .app-sec-dot { width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; color: #fff;
+            background: linear-gradient(150deg, var(--c1), var(--c2)); flex-shrink: 0; }
+        .app-sec-dot iconify-icon { font-size: 16px; }
+        .app-sec-title { font-size: 15px; font-weight: 600; color: #292929; }
+        .app-sec-count { font-size: 12.5px; color: #a2a2a2; font-weight: 500; }
+        html.dark .app-sec-title { color: #e7e7e7; }
+        .app-tile { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 14px 6px 12px; border-radius: 16px; text-align: center; transition: background .15s, transform .15s; outline: none; }
+        .app-tile:hover, .app-tile:focus-visible { background: #f6f6f6; }
+        .app-tile:hover .app-ic { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 10px 18px -10px var(--c2); }
         .app-tile:focus-visible { box-shadow: 0 0 0 3px rgba(4, 120, 87, .35); }
         .app-tile:active { transform: scale(.97); }
-        html.dark .app-tile:hover, html.dark .app-tile:focus-visible { background: #1c1c1c; }
-        .app-ic { position: relative; width: 64px; height: 64px; border-radius: 18px; display: flex; align-items: center; justify-content: center; color: #fff; background: var(--c);
-            box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .14), 0 6px 14px -8px var(--c); }
-        .app-ic iconify-icon { font-size: 32px; }
-        .app-badge { position: absolute; top: -6px; right: -8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #d97706; color: #fff; font-size: 12.5px; font-weight: 600;
-            display: flex; align-items: center; justify-content: center; border: 2px solid #fafafa; }
-        html.dark .app-badge { border-color: #0a0a0a; }
-        .app-label { font-size: 14.5px; line-height: 1.35; font-weight: 500; color: #292929; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .app-note { font-size: 12.5px; line-height: 1.3; color: #737373; margin-top: -6px; }
+        html.dark .app-tile:hover, html.dark .app-tile:focus-visible { background: #1f1f1f; }
+        .app-ic { position: relative; width: 58px; height: 58px; border-radius: 17px; display: flex; align-items: center; justify-content: center; color: #fff;
+            background: linear-gradient(150deg, var(--c1), var(--c2)); transition: transform .15s, box-shadow .15s;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 6px 14px -10px var(--c2); }
+        .app-ic iconify-icon { font-size: 29px; }
+        .app-badge { position: absolute; top: -6px; right: -8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #e11d48; color: #fff; font-size: 12px; font-weight: 600;
+            display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+        html.dark .app-badge { border-color: #161616; }
+        .app-label { font-size: 14px; line-height: 1.35; font-weight: 500; color: #292929; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .app-note { font-size: 12.5px; line-height: 1.3; color: #737373; margin-top: -5px; }
         .app-note.is-live { color: #047857; }
         html.dark .app-label { color: #e7e7e7; }
         html.dark .app-note { color: #a2a2a2; }
         html.dark .app-note.is-live { color: #34d399; }
-        .app-sec-title { font-size: 13.5px; font-weight: 600; color: #737373; letter-spacing: .01em; }
+        /* ប្រើថ្មីៗ៖ ប៊ូតុងរហ័សមួយជួរ */
+        .quick { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px 0 6px; border-radius: 14px; background: #fff; border: 1px solid #e7e7e7;
+            font-size: 14px; font-weight: 500; color: #292929; white-space: nowrap; transition: border-color .15s, box-shadow .15s; position: relative; flex-shrink: 0; }
+        .quick:hover { border-color: #d4d4d4; box-shadow: 0 4px 12px -8px rgba(23, 23, 23, .3); }
+        .quick .app-ic { width: 34px; height: 34px; border-radius: 10px; box-shadow: none; }
+        .quick .app-ic iconify-icon { font-size: 18px; }
+        .quick .q-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #ffe4e6; color: #be123c; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+        html.dark .quick { background: #161616; border-color: #262626; color: #e7e7e7; }
+        html.dark .quick .q-badge { background: rgba(225, 29, 72, .2); color: #fda4af; }
         .app-search { height: 48px; border-radius: 14px; border: 1px solid #d4d4d4; background: #fff; color: #171717; padding: 0 44px 0 44px; width: 100%; }
         .app-search:focus { outline: none; border-color: #047857; box-shadow: 0 0 0 3px rgba(4, 120, 87, .15); }
         html.dark .app-search { background: #111111; border-color: #404040; color: #e7e7e7; }
-        .feat-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13.5px; border: 1px solid #e7e7e7; background: #fff; color: #404040; }
-        .feat-chip.off { color: #a2a2a2; background: transparent; border-style: dashed; }
-        html.dark .feat-chip { background: #171717; border-color: #292929; color: #d4d4d4; }
-        html.dark .feat-chip.off { background: transparent; color: #545454; }
+        .feat-pill { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 500; background: #ecfdf5; color: #065f46; }
+        html.dark .feat-pill { background: rgba(52, 211, 153, .12); color: #6ee7b7; }
+        .todo-pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; background: #fff1f2; color: #be123c; }
+        html.dark .todo-pill { background: rgba(225, 29, 72, .15); color: #fda4af; }
         .user-menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 260px; z-index: 40; }
-        .app-grid { display: grid; gap: 6px 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .app-grid { display: grid; gap: 2px 6px; padding: 4px 12px 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
         @media (min-width: 560px) { .app-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
         @media (min-width: 820px) { .app-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
         @media (min-width: 1100px) { .app-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
@@ -64,8 +91,8 @@
     <header class="app-bar h-[68px] px-4 md:px-6 flex items-center gap-3 border-b sticky top-0 z-30 flex-shrink-0">
         <img id="shopLogo" alt="" class="w-10 h-10 object-contain rounded-[10px] flex-shrink-0">
         <span class="min-w-0">
-            <span id="shopName" class="block sm-card-title text-slate-900 leading-tight truncate"></span>
-            <span id="branchLine" class="block sm-td-sub text-slate-500 truncate"></span>
+            <span id="shopName" class="brand-name block leading-tight truncate"></span>
+            <span id="branchLine" class="brand-sub block truncate mt-0.5"></span>
         </span>
         <span class="ml-auto text-right mr-1 max-sm:hidden">
             <span id="clock" class="block text-[18px] leading-tight font-semibold text-slate-900 sm-figure"></span>
@@ -87,10 +114,11 @@
     </header>
 
     <main class="w-full max-w-[1160px] mx-auto flex-1 px-4 md:px-6 pt-7 pb-12">
-        <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div class="min-w-0">
                 <h1 id="hello" class="text-[26px] leading-tight font-semibold text-slate-900"></h1>
                 <p id="helloSub" class="sm-td text-slate-500 mt-1"></p>
+                <div id="todoLine" class="mt-3 empty:hidden"></div>
             </div>
             <div class="relative w-full sm:w-[340px]">
                 <iconify-icon icon="mdi:magnify" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[22px] text-slate-400 pointer-events-none"></iconify-icon>
@@ -100,9 +128,11 @@
         </div>
 
         <!-- មុខងារដែលសាខានេះបើក · កម្មវិធីបង្ហាញ ឬលាក់តាមនេះ -->
-        <div id="featLine" class="flex flex-wrap items-center gap-2 mb-8"></div>
+        <div id="featLine" class="app-card px-4 py-3 mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 empty:hidden"></div>
 
-        <div id="sections" class="space-y-8"></div>
+        <div id="recentLine" class="mb-6 empty:hidden"></div>
+
+        <div id="sections" class="space-y-5"></div>
 
         <div id="noMatch" class="hidden py-16 text-center">
             <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3"><iconify-icon icon="mdi:magnify-close" class="text-3xl"></iconify-icon></div>
@@ -144,14 +174,17 @@
         const MGMT = ['manager', 'admin'];
         const OWNER = ['admin'];
 
+        /* ផ្នែកនីមួយៗមានពណ៌មួយ៖ កម្មវិធីក្នុងផ្នែកដូចគ្នាមានពណ៌ដូចគ្នា ដូច្នេះមើលពណ៌ដឹងថាជាផ្នែកណា */
         const SECTIONS = [
-            { id: 'front', label: 'ប្រព័ន្ធ POS និងហាង' },
-            { id: 'orders', label: 'ការកម្មង់ និងដឹកជញ្ជូន' },
-            { id: 'daily', label: 'គ្រប់គ្រងប្រចាំថ្ងៃ' },
-            { id: 'stock', label: 'ស្តុក និងការទិញចូល' },
-            { id: 'money', label: 'លក់ដុំ និងហិរញ្ញវត្ថុ' },
-            { id: 'business', label: 'អាជីវកម្ម និងការកំណត់' }
+            { id: 'front', label: 'ប្រព័ន្ធ POS និងហាង', icon: 'mdi:storefront-outline', c1: '#10b981', c2: '#047857' },
+            { id: 'orders', label: 'ការកម្មង់ និងដឹកជញ្ជូន', icon: 'mdi:moped-outline', c1: '#38bdf8', c2: '#0369a1' },
+            { id: 'daily', label: 'គ្រប់គ្រងប្រចាំថ្ងៃ', icon: 'mdi:calendar-check-outline', c1: '#818cf8', c2: '#4338ca' },
+            { id: 'stock', label: 'ស្តុក និងការទិញចូល', icon: 'mdi:package-variant-closed', c1: '#fb923c', c2: '#c2410c' },
+            { id: 'money', label: 'លក់ដុំ និងហិរញ្ញវត្ថុ', icon: 'mdi:finance', c1: '#c084fc', c2: '#7e22ce' },
+            { id: 'business', label: 'អាជីវកម្ម និងការកំណត់', icon: 'mdi:domain', c1: '#e3b341', c2: '#a16207' }
         ];
+        const secOf = a => SECTIONS.find(s => s.id === a.sec) || SECTIONS[0];
+        const colorVars = sc => `--c1:${sc.c1};--c2:${sc.c2}`;
 
         /* កម្មវិធីនីមួយៗ៖ roles = តួនាទីដែលឃើញ · ops = មុខងារសាខាដែលត្រូវបើក · badgeFn = ការងាររង់ចាំ
            kw = ពាក្យស្វែងរកបន្ថែម (មិនបង្ហាញ) */
@@ -247,7 +280,7 @@
             const n = badgeOf(a);
             const note = a.note ? a.note() : null;
             return `<a href="../../${a.href}" class="app-tile" data-app="${a.id}" onclick="rememberApp('${a.id}')" aria-label="${escapeText(a.label)}${n ? ` · ${n} រង់ចាំ` : ''}">
-                <span class="app-ic" style="--c:${a.c}">
+                <span class="app-ic" style="${colorVars(secOf(a))}">
                     <iconify-icon icon="${a.icon}"></iconify-icon>
                     ${n ? `<span class="app-badge sm-figure">${n > 99 ? '99+' : n}</span>` : ''}
                 </span>
@@ -256,20 +289,40 @@
             </a>`;
         }
 
-        function sectionHtml(label, apps) {
-            return `<section><h2 class="app-sec-title mb-2 px-1">${label}</h2><div class="app-grid">${apps.map(tileHtml).join('')}</div></section>`;
+        /* បណ្ណផ្នែក៖ សញ្ញាពណ៌ផ្នែក · ចំណងជើង · ចំនួនកម្មវិធី */
+        function sectionHtml(sec, apps) {
+            return `<section class="app-card">
+                <div class="app-sec-head">
+                    <span class="app-sec-dot" style="${colorVars(sec)}"><iconify-icon icon="${sec.icon}"></iconify-icon></span>
+                    <h2 class="app-sec-title">${sec.label}</h2>
+                    <span class="app-sec-count sm-figure">${apps.length}</span>
+                </div>
+                <div class="app-grid">${apps.map(tileHtml).join('')}</div>
+            </section>`;
+        }
+
+        /* ប្រើថ្មីៗ៖ ប៊ូតុងរហ័សមួយជួរ (មិនមែនក្រឡាពេញ) */
+        function recentHtml(apps) {
+            return `<p class="sm-td-sub font-semibold text-slate-500 mb-2 px-1">ប្រើថ្មីៗ</p>
+                <div class="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible">${apps.map(a => {
+                    const n = badgeOf(a);
+                    return `<a href="../../${a.href}" class="quick" data-app="${a.id}" onclick="rememberApp('${a.id}')">
+                        <span class="app-ic" style="${colorVars(secOf(a))}"><iconify-icon icon="${a.icon}"></iconify-icon></span>
+                        ${escapeText(a.label)}${n ? `<span class="q-badge sm-figure">${n > 99 ? '99+' : n}</span>` : ''}</a>`;
+                }).join('')}</div>`;
         }
 
         function renderApps() {
             const q = document.getElementById('appSearch').value.trim().toLowerCase();
             const apps = visibleApps();
             let html = '';
+            let recent = '';
             if (q) {
                 const hits = apps.filter(a => `${a.label} ${a.kw || ''}`.toLowerCase().includes(q));
-                if (hits.length) html = sectionHtml(`លទ្ធផល · ${hits.length}`, hits);
+                if (hits.length) html = sectionHtml({ label: 'លទ្ធផលស្វែងរក', icon: 'mdi:magnify', c1: '#34d399', c2: '#047857' }, hits);
             } else {
-                const recent = recentIds().map(id => apps.find(a => a.id === id)).filter(Boolean);
-                if (recent.length >= 2 && apps.length > 8) html += sectionHtml('ប្រើថ្មីៗ', recent);
+                const used = recentIds().map(id => apps.find(a => a.id === id)).filter(Boolean);
+                if (used.length >= 2 && apps.length > 8) recent = recentHtml(used);
                 // កម្មវិធីចម្បងរបស់តួនាទីនៅខាងលើ
                 const order = {
                     admin: ['business', 'money', 'daily', 'stock', 'orders', 'front'],
@@ -285,13 +338,20 @@
                 }[ROLE] || [];
                 // ផ្នែកផ្សេងទៀតតាមក្រោយ (តួនាទីដែលម្ចាស់ក្រុមហ៊ុនបង្កើតអាចមានសិទ្ធិច្រើនជាងប្រភេទរបស់វា)
                 ['front', 'orders', 'daily', 'stock', 'money', 'business'].forEach(id => { if (!order.includes(id)) order.push(id); });
-                html += order.map(id => SECTIONS.find(s => s.id === id)).map(s => {
+                html = order.map(id => SECTIONS.find(s => s.id === id)).map(s => {
                     const list = apps.filter(a => a.sec === s.id);
-                    return list.length ? sectionHtml(s.label, list) : '';
+                    return list.length ? sectionHtml(s, list) : '';
                 }).join('');
             }
+            document.getElementById('recentLine').innerHTML = recent;
             document.getElementById('sections').innerHTML = html;
             document.getElementById('noMatch').classList.toggle('hidden', !!html);
+            // សង្ខេបការងាររង់ចាំ (ផលបូកផ្លាកលេខ)
+            const busy = apps.map(a => [a, badgeOf(a)]).filter(x => x[1] > 0);
+            const total = busy.reduce((n, x) => n + x[1], 0);
+            document.getElementById('todoLine').innerHTML = total
+                ? `<span class="todo-pill"><iconify-icon icon="mdi:bell-ring-outline" class="text-[15px]"></iconify-icon><span class="sm-figure">${total}</span> ការងាររង់ចាំ ក្នុង <span class="sm-figure">${busy.length}</span> កម្មវិធី</span>`
+                : '';
         }
 
         /* មុខងារសាខា៖ បង្ហាញម្ចាស់ក្រុមហ៊ុន និងអតិថិជនថាហេតុអ្វីកម្មវិធីខ្លះបង្ហាញ ឬលាក់ */
@@ -300,9 +360,19 @@
             const cfg = opsBranchCfg();
             const type = (BUSINESS_TYPES[cfg.type] || {}).label || cfg.type;
             const feats = [['tables', 'តុ'], ['kitchen', 'ផ្ទះបាយ'], ['online', 'អនឡាញ'], ['delivery', 'ដឹកជញ្ជូន'], ['invoices', 'លក់ដុំ និងបំណុល']];
-            const chips = feats.map(([k, label]) => `<span class="feat-chip ${cfg[k] ? '' : 'off'}" title="${cfg[k] ? 'បើក' : 'បិទ'}"><iconify-icon icon="${cfg[k] ? 'mdi:check' : 'mdi:minus'}" class="text-[15px]"></iconify-icon>${label}</span>`).join('');
-            const edit = can('settings.manage') ? `<a href="../../admin/locations/locations.html" class="sm-td-sub text-blue-700 hover:underline ml-1">កែមុខងារ</a>` : '';
-            document.getElementById('featLine').innerHTML = `<span class="sm-td-sub text-slate-500 mr-1">${escapeText(MERCHANT.branch || '')} · ${escapeText(type)}</span>${chips}${edit}`;
+            const on = feats.filter(([k]) => cfg[k]);
+            const off = feats.filter(([k]) => !cfg[k]);
+            const edit = can('settings.manage') ? `<a href="../../admin/locations/locations.html" class="ml-auto sm-td-sub font-semibold text-blue-700 hover:underline inline-flex items-center gap-1"><iconify-icon icon="mdi:pencil-outline"></iconify-icon>កែមុខងារ</a>` : '';
+            document.getElementById('featLine').innerHTML = `
+                <span class="inline-flex items-center gap-2 min-w-0">
+                    <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 inline-flex items-center justify-center flex-shrink-0"><iconify-icon icon="mdi:store-marker-outline" class="text-[18px]"></iconify-icon></span>
+                    <span class="min-w-0"><span class="block sm-td font-semibold text-slate-800 truncate">${escapeText(MERCHANT.branch || '')}</span>
+                    <span class="block sm-td-sub text-slate-500">${escapeText(type)}</span></span>
+                </span>
+                <span class="w-px h-7 bg-slate-200 max-sm:hidden"></span>
+                ${on.map(([, label]) => `<span class="feat-pill"><iconify-icon icon="mdi:check" class="text-[14px]"></iconify-icon>${label}</span>`).join('')}
+                ${off.length ? `<span class="sm-td-sub text-slate-400">មិនបើក៖ ${off.map(x => x[1]).join(' · ')}</span>` : ''}
+                ${edit}`;
         }
 
         function toggleUserMenu(e) {
@@ -323,7 +393,11 @@
             const p = personById(SESSION.userId);
             const multi = shopBranches().length > 1;
             document.getElementById('shopLogo').src = shopLogoSrc(MERCHANT, '../..');
-            document.getElementById('shopName').textContent = MERCHANT.nameKh || '';
+            const nm = MERCHANT.nameKh || '';
+            const cut = nm.lastIndexOf(' ');
+            document.getElementById('shopName').innerHTML = cut > 0
+                ? `<span class="name-green">${escapeText(nm.slice(0, cut))}</span> <span class="name-gold">${escapeText(nm.slice(cut + 1))}</span>`
+                : `<span class="name-green">${escapeText(nm)}</span>`;
             document.getElementById('branchLine').textContent = (typeof isMultiBranchOverviewUser === 'function' && isMultiBranchOverviewUser(SESSION.userId) && branchesOf(p).length > 1)
                 ? `${scopeChipLabel()} · ${scopeMetaSubtitle()}`
                 : `${MERCHANT.branch || ''}${MY_REGISTER && ROLE !== 'admin' ? ` · ${MY_REGISTER}` : ''}`;

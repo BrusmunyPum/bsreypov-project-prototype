@@ -757,6 +757,28 @@ function opsConfirmInvoice(id) {
     return inv;
 }
 
+/* អនុម័ត ឬបដិសេធវិក្កយបត្រលក់ដុំលើសដែនជំពាក់ (ពីប្រអប់សំណើ ឬទំព័រវិក្កយបត្រ · ប្រើកំណត់ត្រា និងសវនកម្មតែមួយ) */
+function opsDecideCreditInvoice(id, approve, note) {
+    const list = posRead(OPS_KEYS.invoices, []) || [];
+    const inv = list.find(x => x.id === id);
+    if (!inv || inv.status !== 'draft' || !inv.creditHold) return { error: 'បានសម្រេចរួចហើយ' };
+    const me = currentActorId();
+    const site = inv.branchId || ACTIVE_BRANCH_ID;
+    if (!isOwnerId(me) && !canFor(me, 'invoice.overCredit', { branchId: site })) return { error: 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' };
+    if (!pinProofFresh(me)) return { error: 'ត្រូវការបញ្ជាក់លេខសម្ងាត់ PIN' };
+    if (!approve && !String(note || '').trim()) return { error: 'សូមបញ្ចូលមូលហេតុបដិសេធ' };
+    if (approve) {
+        const res = opsConfirmInvoice(id);
+        if (!res) return { error: 'មិនអាចអនុម័តវិក្កយបត្រនេះបានទេ' };
+        approvalAudit({ id: inv.id, type: 'credit_limit', ref: inv.no || inv.id, amount: opsInvoiceTotal(inv), reason: note || '', branchId: site }, 'អនុម័តវិក្កយបត្រលើសដែនជំពាក់', me);
+        return res;
+    }
+    Object.assign(inv, { creditHold: false, creditRejectedBy: me, creditRejectedAt: opsNow(), creditRejectReason: note || '' });
+    saveOpsInvoices(list);
+    approvalAudit({ id: inv.id, type: 'credit_limit', ref: inv.no || inv.id, amount: opsInvoiceTotal(inv), reason: note || '', branchId: site }, 'បដិសេធវិក្កយបត្រលើសដែនជំពាក់', me);
+    return inv;
+}
+
 function opsCancelInvoice(id, reason) {
     const list = posRead(OPS_KEYS.invoices, []) || [];
     const inv = list.find(x => x.id === id);
@@ -824,12 +846,13 @@ function opsCanApproveBill(b, personId) {
 function opsDecideBill(id, ok, note) {
     const list = posRead(OPS_KEYS.bills, []) || [];
     const b = list.find(x => x.id === id);
-    if (!b || !opsBillNeedsApproval(b) || !opsCanApproveBill(b)) return null;
+    if (!b || !opsBillNeedsApproval(b)) return { error: 'បានសម្រេចរួចហើយ' };
+    if (!opsCanApproveBill(b)) return null;
     if (!ok && !String(note || '').trim()) return null;
     if (!pinProofFresh(currentActorId())) return null; // គ្រប់ការអនុម័តត្រូវការ PIN
     Object.assign(b.check, { status: ok ? 'approved' : 'rejected', by: currentActorId(), at: opsNow(), note: note || '' });
     posWrite(OPS_KEYS.bills, list);
-    approvalAudit({ id: b.id, type: 'bill', ref: `${b.supplierName || ''} ${b.supplierInvoice || ''}`.trim(), amount: opsBillTotal(b), reason: note || '' }, ok ? 'អនុម័តវិក្កយបត្រអ្នកផ្គត់ផ្គង់' : 'បដិសេធវិក្កយបត្រអ្នកផ្គត់ផ្គង់', currentActorId());
+    approvalAudit({ id: b.id, type: 'bill', ref: `${b.supplierName || ''} ${b.supplierInvoice || ''}`.trim(), amount: opsBillTotal(b), reason: note || '', branchId: b.branchId || warehouseBranchId() }, ok ? 'អនុម័តវិក្កយបត្រអ្នកផ្គត់ផ្គង់' : 'បដិសេធវិក្កយបត្រអ្នកផ្គត់ផ្គង់', currentActorId());
     return b;
 }
 function opsBillCheckCount() { return opsBills().filter(b => b.status !== 'cancelled' && opsBillNeedsApproval(b)).length; }

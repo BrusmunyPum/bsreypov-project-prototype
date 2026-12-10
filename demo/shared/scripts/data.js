@@ -608,7 +608,7 @@ const PERMISSIONS = [
     { group: 'តុ និងផ្ទះបាយ', items: [['table.serve', 'បើកតុ និងបញ្ជូនម្ហូប'], ['table.cancel', 'លុបម្ហូបដែលបានបញ្ជូនទៅផ្ទះបាយ'], ['kitchen.view', 'មើលអេក្រង់ផ្ទះបាយ'], ['kitchen.waste', 'កត់ត្រាម្ហូប និងគ្រឿងផ្សំខូច']] },
     { group: 'អនឡាញ និងដឹកជញ្ជូន', items: [['online.view', 'មើលការកម្មង់អនឡាញ'], ['online.accept', 'ទទួល ឬបដិសេធការកម្មង់'], ['delivery.assign', 'ចាត់អ្នកដឹក'], ['delivery.deliver', 'ដឹក និងប្រមូលប្រាក់ពីភ្ញៀវ'], ['cod.settle', 'ទទួលប្រាក់ពីអ្នកដឹក']] },
     // វិក្កយបត្រលក់ដុំ៖ អ្នកគ្រប់គ្រងសាខាធ្វើ (សាខាខ្លួន) · អនុម័តលើសដែន លុបចោលវិក្កយបត្របានបញ្ជាក់ និងលុបការបង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
-    { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់ដុំ'], ['invoice.confirm', 'បញ្ជាក់វិក្កយបត្រ (ក្នុងដែនកំណត់ជំពាក់)'], ['customer.manage', 'បន្ថែម និងកែអតិថិជន'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['invoice.overCredit', 'អនុម័តវិក្កយបត្រលើសដែនកំណត់ជំពាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['invoice.cancel', 'លុបចោលវិក្កយបត្រដែលបានបញ្ជាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស (ម្ចាស់ក្រុមហ៊ុន)'], ['bill.pay', 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់']] },
+    { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់ដុំ'], ['invoice.confirm', 'បញ្ជាក់វិក្កយបត្រ (ក្នុងដែនកំណត់ជំពាក់)'], ['customer.manage', 'បន្ថែម និងកែអតិថិជន'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['invoice.overCredit', 'អនុម័តវិក្កយបត្រលើសដែនកំណត់ជំពាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['invoice.cancel', 'លុបចោលវិក្កយបត្រដែលបានបញ្ជាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស (ម្ចាស់ក្រុមហ៊ុន)'], ['bill.create', 'កត់វិក្កយបត្រអ្នកផ្គត់ផ្គង់'], ['bill.pay', 'អនុម័ត និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ (ម្ចាស់ក្រុមហ៊ុន)']] },
     { group: 'ស្តុក និងការទិញ', items: [['stock.view', 'មើលចំនួនស្តុក'], ['stock.receive', 'ទទួលទំនិញ'], ['stock.adjust', 'កែតម្រូវស្តុក'], ['stock.count', 'រាប់ស្តុក និងបិទស្តុកប្រចាំថ្ងៃ'], ['stock.transfer', 'ផ្ទេរស្តុករវាងទីតាំង'], ['stock.request', 'ស្នើសុំស្តុកពីឃ្លាំងកណ្តាល'], ['stock.request.approve', 'អនុម័ត រៀបចំ និងផ្ញើសំណើស្តុក (ឃ្លាំងកណ្តាល)'], ['po.create', 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់'], ['cost.view', 'មើលថ្លៃដើម និងប្រាក់ចំណេញ']] },
     { group: 'ទំនិញ និងតម្លៃ', items: [['product.manage', 'កែទំនិញ កាតាឡុក និងតម្លៃ'], ['price.override', 'ប្តូរតម្លៃនៅសាខា (±10%)']] },
     { group: 'គ្រប់គ្រងប្រព័ន្ធ', items: [['dashboard.branch', 'ផ្ទាំងគ្រប់គ្រងសាខា'], ['dashboard.owner', 'ទិដ្ឋភាពរួមអាជីវកម្ម'], ['report.sales', 'របាយការណ៍លក់'], ['roster.manage', 'កាលវិភាគវេន'], ['branch.settings', 'ការកំណត់សាខា (អត្រាប្តូរប្រាក់ ដែនសាច់ប្រាក់)'], ['staff.manage', 'បន្ថែម និងកែបុគ្គលិក'], ['role.manage', 'កំណត់តួនាទី និងសិទ្ធិ'], ['settings.manage', 'ការកំណត់ក្រុមហ៊ុន និងសាខា'], ['payroll.view', 'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍'], ['audit.view', 'កំណត់ហេតុសវនកម្ម'], ['telegram.manage', 'ការកំណត់ Telegram']] }
@@ -833,7 +833,11 @@ SCHEMA_MIGRATIONS[8] = function migrateV8() {
         if (!roles) return;
         roles.forEach(r => {
             if (r.id === 'owner') r.perms = ALL_PERMS.slice();
-            else r.perms = r.perms.filter(x => !OWNER_ONLY_PERMS.includes(x));
+            else {
+                // bill.pay ធ្លាប់មានន័យ «កត់ និងបង់» · ឥឡូវបំបែក៖ រក្សាការកត់ (bill.create) · ការបង់ = ម្ចាស់ក្រុមហ៊ុន
+                if (r.perms.includes('bill.pay') && !r.perms.includes('bill.create')) r.perms.push('bill.create');
+                r.perms = r.perms.filter(x => !OWNER_ONLY_PERMS.includes(x));
+            }
         });
         if (!roles.some(r => r.id === 'area_manager')) {
             const seed = roleSeed().find(r => r.id === 'area_manager');
@@ -938,6 +942,7 @@ function approversFor(perm, kind, amount, excludeIds, opts) {
 const PAGE_PERMS = {
     'admin/dashboard/': ['dashboard.owner'],
     'admin/branches/branch-summary.html': ['dashboard.owner', 'stock.request.approve'],
+    'manager/approvals/inbox.html': ['sale.approve', 'review.mark', 'stock.request.approve', 'bill.pay', 'discount.manage'],
     'manager/stock-request/': ['stock.request'],
     'manager/warehouse/': ['stock.request.approve', 'stock.transfer'],
     'manager/reports/stock-places.html': ['dashboard.owner', 'stock.request.approve'],
@@ -950,7 +955,8 @@ const PAGE_PERMS = {
     'admin/staff/': ['staff.manage'],
     'admin/products/': ['product.manage'],
     'admin/discounts/': ['discount.manage'],
-    'admin/bills/': ['bill.pay'],
+    // កត់វិក្កយបត្រ (bill.create) ≠ បង់ (bill.pay · ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ) · ការបែងចែកតួនាទី៖ អ្នកកត់មិនមែនអ្នកបង់
+    'admin/bills/': ['bill.create', 'bill.pay'],
     'admin/stock/': ['cost.view'],
     'admin/audit/': ['audit.view'],
     'admin/reports/payroll.html': ['payroll.view'],
@@ -1123,10 +1129,19 @@ function isBranchOnlyPage(path) {
 }
 
 /* បុគ្គលិកម្នាក់បើកទំព័រនេះបានទេ (សិទ្ធិ + មុខងារសាខា) */
+/* ម្ចាស់ក្រុមហ៊ុនមិនឈរបញ្ជរ៖ ផ្ទាំងគិតលុយ បើក/បិទវេន និងវិក្កយបត្រក្នុងវេន បិទសម្រាប់ម្ចាស់ក្រុមហ៊ុន
+   (ការលក់ វេន និងសាច់ប្រាក់ មើលបានពីទិដ្ឋភាពរួម របាយការណ៍ និងឧបករណ៍សាខា) */
+const OWNER_BLOCKED_PATHS = ['cashier/terminal/', 'cashier/shift/', 'cashier/receipts/'];
+const OWNER_POS_BLOCKED_MSG = 'ម្ចាស់ក្រុមហ៊ុនមិនប្រើផ្ទាំងគិតលុយទេ · មើលការលក់ វេន និងសាច់ប្រាក់នៅទិដ្ឋភាពរួម និងរបាយការណ៍';
+function ownerBlockedPath(personId, path) {
+    const key = pagePathKey(path);
+    return isOwnerId(personId) && OWNER_BLOCKED_PATHS.some(pre => key.startsWith(pre));
+}
 function canOpenPathFor(personId, path, branchId) {
     const key = pagePathKey(path);
     const perms = pagePerms(path);
     if (perms === null) return true;
+    if (ownerBlockedPath(personId, path)) return false;
     // ទិដ្ឋភាពរួមម្ចាស់ក្រុមហ៊ុន & សង្ខេបសាខា៖ អនុញ្ញាតទាំង dashboard.owner និងអ្នកគ្រប់គ្រងតំបន់ (កំណត់ត្រឹមសាខារបស់ខ្លួន)
     if ((key.startsWith('admin/dashboard/') || key === 'admin/branches/branch-summary.html') && isMultiBranchOverviewUser(personId)) {
         if (!branchId) return true;
@@ -2576,13 +2591,30 @@ function createMarkdown(data, byId) {
     return md;
 }
 
-function decideMarkdown(id, approve, byId, note) {
-    const md = getMarkdown(id);
-    if (!md || md.status !== 'pending') return null;
-    const out = patchById(MARKDOWN_KEY, id, { status: approve ? 'active' : 'rejected', decidedBy: byId, decidedAt: isoLocal(new Date()), decisionNote: note || '' });
-    logPosEvent(approve ? 'markdown_approved' : 'markdown_rejected', { actorId: byId, approverId: byId, sku: md.sku, reason: note || md.reason,
-        note: markdownTitle(md), ref: md.id });
+function decideMarkdownAt(branchId, id, approve, byId, note) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    const list = posReadAt(MARKDOWN_KEY, [], bid) || [];
+    const idx = list.findIndex(x => x.id === id);
+    const md = idx >= 0 ? list[idx] : null;
+    if (!md) return { error: 'រកមិនឃើញសំណើបញ្ចុះតម្លៃ' };
+    if (md.status !== 'pending') return { error: 'បានសម្រេចរួចហើយ' };
+    if (!approve && !String(note || '').trim()) return { error: 'សូមបញ្ចូលមូលហេតុបដិសេធ' };
+    if (md.by === byId && !isOwnerId(byId)) return { error: 'មិនអាចអនុម័តសំណើរបស់ខ្លួនឯងបានទេ' };
+    const out = Object.assign({}, md, { status: approve ? 'active' : 'rejected', decidedBy: byId, decidedAt: isoLocal(new Date()), decisionNote: note || '' });
+    list[idx] = out;
+    posWriteAt(MARKDOWN_KEY, list, bid);
+    const listP = markdownListPrice(md);
+    const diffAmt = Math.max(0, listP - markdownPrice(md, listP));
+    approvalAudit({ id: md.id, type: 'markdown', ref: markdownTitle(md), amount: diffAmt, reason: note || md.reason || '', branchId: bid }, approve ? 'អនុម័តការបញ្ចុះតម្លៃ' : 'បដិសេធការបញ្ចុះតម្លៃ', byId);
+    const evs = posReadAt(POS_KEYS.events, [], bid) || [];
+    evs.push({ id: newId('EV'), type: approve ? 'markdown_approved' : 'markdown_rejected', at: out.decidedAt, actorId: byId, approverId: byId, sku: md.sku, reason: note || md.reason || '', note: markdownTitle(md), ref: md.id });
+    posWriteAt(POS_KEYS.events, evs.slice(-3000), bid);
     return out;
+}
+
+function decideMarkdown(id, approve, byId, note) {
+    const r = decideMarkdownAt(ACTIVE_BRANCH_ID, id, approve, byId, note);
+    return r && r.error ? null : r;
 }
 
 function endMarkdown(id, byId, reason) {
@@ -2958,8 +2990,16 @@ const APPROVAL_TYPE = {
     zero_stock: { label: 'លក់ពេលស្តុក 0', icon: 'fa-box-open', tone: 'amber' },
     line_after_print: { label: 'ដកទំនិញក្រោយបោះពុម្ពវិក្កយបត្រ', icon: 'fa-receipt', tone: 'amber' },
     po_diff: { label: 'ទទួលខុសពីការបញ្ជាទិញ', icon: 'fa-truck-ramp-box', tone: 'amber' },
-    po: { label: 'ការបញ្ជាទិញ', icon: 'fa-cart-flatbed', tone: 'slate' },
-    bill: { label: 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់', icon: 'fa-file-invoice-dollar', tone: 'slate' }
+    po: { label: 'ការបញ្ជាទិញលើសដែន', icon: 'fa-cart-flatbed', tone: 'slate' },
+    bill: { label: 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់ខុស PO', icon: 'fa-file-invoice-dollar', tone: 'slate' },
+    markdown: { label: 'បញ្ចុះតម្លៃទំនិញលើស 30%', icon: 'fa-tag', tone: 'amber' },
+    price_change: { label: 'ប្តូរតម្លៃទំនិញ', icon: 'fa-tags', tone: 'amber' },
+    credit_limit: { label: 'លក់ដុំលើសដែនជំពាក់', icon: 'fa-file-invoice', tone: 'amber' },
+    invoice_cancel: { label: 'លុបចោលវិក្កយបត្រលក់ដុំ', icon: 'fa-file-circle-xmark', tone: 'rose' },
+    payment_void: { label: 'លុបការបង់ប្រាក់លក់ដុំ', icon: 'fa-rotate-left', tone: 'rose' },
+    transfer_variance: { label: 'ភាពខុសគ្នាផ្ទេរស្តុក', icon: 'fa-truck-ramp-box', tone: 'rose' },
+    stock_request: { label: 'សំណើស្តុកពីសាខា', icon: 'fa-clipboard-list', tone: 'amber' },
+    not_counted: { label: 'ទំនិញមិនបានរាប់', icon: 'fa-clipboard-question', tone: 'amber' }
 };
 
 const APPROVAL_STATUS = {
@@ -3601,28 +3641,32 @@ function transferVariancesToConfirm() {
 function confirmTransferVariance(id, note) {
     const list = posRead(TRANSFERS_KEY, []) || [];
     const t = list.find(x => x.id === id);
-    if (!t || t.from !== ACTIVE_BRANCH_ID || !t.variance || t.variance.status !== 'pending') return null;
-    // ច្បាប់តឹងរ៉ឹង៖ អ្នកទទួលមិនបញ្ជាក់ភាពខុសគ្នារបស់ខ្លួនឯង · លើស $20 = ម្ចាស់ក្រុមហ៊ុន (ម្ចាស់ក្រុមហ៊ុនលើកលែង)
+    if (!t || !t.variance) return null;
+    if (t.variance.status !== 'pending') return { error: 'បានសម្រេចរួចហើយ' };
     const me = currentActorId();
+    const mayBranch = isOwnerId(me) || (branchesOf(personById(me)).includes(t.from) && (canFor(me, 'stock.transfer', { branchId: t.from }) || canFor(me, 'stock.request.approve', { branchId: t.from })));
+    if (!mayBranch) return { error: 'លោកអ្នកមិនមានសិទ្ធិបញ្ជាក់ភាពខុសគ្នាសម្រាប់សាខាផ្ញើនេះទេ' };
+    // ច្បាប់តឹងរ៉ឹង៖ អ្នកទទួលមិនបញ្ជាក់ភាពខុសគ្នារបស់ខ្លួនឯង · លើស $20 = ម្ចាស់ក្រុមហ៊ុន (ម្ចាស់ក្រុមហ៊ុនលើកលែង)
+    const value = t.variance.lines.reduce((n, v) => n + Math.abs(v.diff) * (v.cost || 0), 0);
     if (!isOwnerId(me)) {
         if (me === t.receivedBy) return { error: 'លោកអ្នកជាអ្នកទទួលការផ្ទេរនេះ · អ្នកគ្រប់គ្រងទីតាំងផ្ញើត្រូវបញ្ជាក់' };
-        const value = t.variance.lines.reduce((n, v) => n + Math.abs(v.diff) * (v.cost || 0), 0);
         if (value > approvalRules().transferUSD + 1e-9) return { error: `${approvalWhy('transfer', Math.round(value * 100) / 100)}` };
     }
     const at = isoLocal(new Date());
     const moves = [];
     t.variance.lines.forEach(v => {
         if (v.diff < 0) {
-            // ត្រឡប់ចូលបញ្ជីសាខាផ្ញើ ហើយកត់ជាការខាតបង់ «បាត់តាមផ្លូវ» → ឃើញក្នុងរបាយការណ៍ខាតបង់ · ចំនួនសុទ្ធ 0
             moves.push(stockMove({ type: 'transfer_out', sku: v.sku, qty: -v.diff, at, ref: t.id, reason: 'ខ្វះពេលទទួល · ត្រឡប់ចូលបញ្ជីសាខាផ្ញើ', note: v.reason }));
             moves.push(stockMove({ type: 'adjust', sku: v.sku, qty: v.diff, at, ref: t.id, reason: 'transit_loss', note: `${t.id} · ${v.reason}` }));
         } else if (v.diff > 0) {
             moves.push(stockMove({ type: 'transfer_out', sku: v.sku, qty: -v.diff, at, ref: t.id, reason: `ផ្ញើលើសពីកត់ត្រា · ${branchName(t.to)} រាប់បាន`, note: v.reason }));
         }
     });
-    saveStockMoves(moves);
-    Object.assign(t.variance, { status: 'confirmed', confirmedBy: currentActorId(), confirmedAt: at, note: note || '' });
+    if (t.from === ACTIVE_BRANCH_ID) saveStockMoves(moves);
+    else appendStockMovesAt(t.from, moves);
+    Object.assign(t.variance, { status: 'confirmed', confirmedBy: me, confirmedAt: at, note: note || '' });
     posWrite(TRANSFERS_KEY, list);
+    approvalAudit({ id: t.id, type: 'transfer_variance', ref: `${t.id} (${branchShortName(t.from)} → ${branchShortName(t.to)})`, amount: Math.round(value * 100) / 100, reason: note || '', branchId: t.from }, 'បញ្ជាក់ភាពខុសគ្នាផ្ទេរស្តុក', me);
     return t;
 }
 
@@ -5038,7 +5082,7 @@ function decideApprovalAt(branchId, reqId, approve, approverId, note, extra) {
 /* អនុម័ត/បដិសេធសំណើស្តុកពីឃ្លាំង (ដោយផ្ទាល់ពីទិដ្ឋភាពរួម · ត្រូវការ stock.request.approve + PIN) */
 function decideStockRequestInline(reqId, approve, approverId, note) {
     const r0 = stockRequestById(reqId);
-    if (!r0 || r0.status !== 'requested') return { error: 'សំណើនេះត្រូវបានសម្រេចរួចហើយ' };
+    if (!r0 || r0.status !== 'requested') return { error: 'បានសម្រេចរួចហើយ' };
     if (!canFor(approverId, 'stock.request.approve', { branchId: r0.to })) return { error: 'គ្មានសិទ្ធិអនុម័តសំណើស្តុក' };
     if (!pinProofFresh(approverId)) return { error: 'ត្រូវការបញ្ជាក់លេខសម្ងាត់ PIN' };
     if (!approve && !String(note || '').trim()) return { error: 'សូមបញ្ចូលមូលហេតុបដិសេធ' };
@@ -5050,8 +5094,356 @@ function decideStockRequestInline(reqId, approve, approverId, note) {
         x.status = approve ? 'approved' : 'rejected';
         Object.assign(x, { decidedBy: approverId, decidedAt: isoLocal(new Date()), decisionNote: note || '' });
     });
-    approvalAudit({ id: r0.id, type: 'po', ref: `${r0.id} · ${branchName(r0.from)}`, amount: 0, reason: note || '', branchId: r0.from }, approve ? 'អនុម័តសំណើស្តុក' : 'បដិសេធសំណើស្តុក', approverId);
+    approvalAudit({ id: r0.id, type: 'stock_request', ref: `${r0.id} · ${branchName(r0.from)}`, amount: 0, reason: note || '', branchId: r0.from }, approve ? 'អនុម័តសំណើស្តុក' : 'បដិសេធសំណើស្តុក', approverId);
     return r;
+}
+
+/* បញ្ជាក់ការទទួលស្គាល់ទំនិញមិនបានរាប់ (បិទស្តុកប្រចាំថ្ងៃ ឬរាប់ស្តុក) · កត់សវនកម្ម និងមិនសម្រេចម្តងទៀត */
+function ackNotCounted(branchId, docId, storeName, approve, approverId, note) {
+    if (!branchId || String(branchId).toUpperCase() === 'ALL') return { error: 'សាខាមិនត្រឹមត្រូវ' };
+    if (!pinProofFresh(approverId)) return { error: 'ត្រូវការបញ្ជាក់លេខសម្ងាត់ PIN' };
+    if (!approve && !String(note || '').trim()) return { error: 'សូមបញ្ចូលមូលហេតុ' };
+    const key = storeName === 'count' ? STOCK_KEYS.counts : 'pos_ops_closes';
+    const list = posReadAt(key, [], branchId) || [];
+    const doc = list.find(x => x.id === docId);
+    if (!doc || doc.notCountedAck) return { error: 'បានសម្រេចរួចហើយ' };
+    doc.notCountedAck = { status: approve ? 'approved' : 'rejected', by: approverId, at: isoLocal(new Date()), note: note || '' };
+    posWriteAt(key, list, branchId);
+    const skipped = (doc.lines || []).filter(l => l.notCounted).length;
+    approvalAudit({ id: doc.id, type: 'not_counted', ref: `${branchShortName(branchId)} · មិនបានរាប់ ${skipped} មុខ`, amount: 0, reason: note || '', branchId }, approve ? 'អនុម័តបិទស្តុកមិនបានរាប់' : 'តម្រូវឱ្យរាប់ឡើងវិញ', approverId);
+    return doc;
+}
+
+/* ទម្រង់រយៈពេលរង់ចាំ (ឧ. «រង់ចាំ 25 នាទី» · «រង់ចាំ 2 ម៉ោង» · «រង់ចាំ 3 ថ្ងៃ») */
+function fmtWaitingSince(iso) {
+    if (!iso) return 'រង់ចាំ';
+    const ms = Math.max(0, Date.now() - new Date(iso).getTime());
+    const mins = Math.floor(ms / 60000);
+    if (mins < 60) return `រង់ចាំ ${Math.max(1, mins)} នាទី`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `រង់ចាំ ${hrs} ម៉ោង`;
+    const days = Math.floor(hrs / 24);
+    return `រង់ចាំ ${days} ថ្ងៃ`;
+}
+
+/* ប្រភេទធំទាំង 6 នៃប្រអប់សំណើរួម («ត្រូវអនុម័ត») */
+const INBOX_CATEGORIES = [
+    { id: 'all', label: 'ទាំងអស់' },
+    { id: 'sale', label: 'ការលក់' },
+    { id: 'cash', label: 'សាច់ប្រាក់' },
+    { id: 'stock', label: 'ស្តុក' },
+    { id: 'purchase', label: 'ការទិញ' },
+    { id: 'price', label: 'តម្លៃ' },
+    { id: 'wholesale', label: 'លក់ដុំ' }
+];
+const INBOX_REVIEW_FILTERS = [
+    { id: 'todo', status: 'pending', label: 'ត្រូវពិនិត្យ' },
+    { id: 'asked', status: 'asked', label: 'បានសួរមូលហេតុ' },
+    { id: 'done', status: 'reviewed', label: 'បានពិនិត្យ' },
+    { id: 'auto', status: 'auto', label: 'ទទួលដោយស្វ័យប្រវត្តិ' },
+    { id: 'owner', status: 'none', label: 'ម្ចាស់ក្រុមហ៊ុនធ្វើ' }
+];
+
+function approvalCategoryOf(type) {
+    if (['discount', 'void', 'return', 'dish_cancel', 'zero_stock', 'line_after_print'].includes(type)) return 'sale';
+    if (['payout', 'float_diff'].includes(type)) return 'cash';
+    if (['stock_adjust', 'count_diff', 'transfer_variance', 'stock_request', 'not_counted'].includes(type)) return 'stock';
+    if (['po', 'bill', 'po_diff'].includes(type)) return 'purchase';
+    if (['markdown', 'price_change'].includes(type)) return 'price';
+    if (['credit_limit', 'invoice_cancel', 'payment_void'].includes(type)) return 'wholesale';
+    return 'sale';
+}
+
+/* អ្នកប្រើនេះមើលផ្ទាំង «ត្រូវពិនិត្យ» បានទេ (ម្ចាស់ក្រុមហ៊ុន + អ្នកគ្រប់គ្រងតំបន់ · អ្នកគ្រប់គ្រងសាខា លាក់ជានិច្ច) */
+function canSeeReviewTab(personId) {
+    const me = personId || sessionUserId();
+    if (!me) return false;
+    return isOwnerId(me) || isAreaManagerId(me);
+}
+
+/* សាខាដែលប្រអប់សំណើត្រូវបង្ហាញសម្រាប់អ្នកប្រើបច្ចុប្បន្ន */
+function inboxScopeBranches(personId) {
+    const me = personId || sessionUserId();
+    if (!me) return [ACTIVE_BRANCH_ID];
+    if (isMultiBranchOverviewUser(me)) return scopeBranchIds(null, me);
+    return [ACTIVE_BRANCH_ID];
+}
+
+/* ប្រមូលសំណើ «ត្រូវអនុម័ត» ទាំង 6 ប្រភេទពីគ្រប់សាខាក្នុងវិសាលភាព · តម្រៀប៖ ទឹកប្រាក់ធំមុន រួចចាស់មុន */
+function inboxApprovalItems(branchIds, personId) {
+    const me = personId || sessionUserId();
+    const ids = (branchIds && branchIds.length) ? branchIds : inboxScopeBranches(me);
+    const idSet = new Set(ids);
+    const owner = isOwnerId(me);
+    const out = [];
+
+    // 1. សំណើ POS / វេន / ស្តុក / លក់ដុំ ក្នុង pos_approvals តាមសាខា
+    ids.forEach(bid => {
+        pendingApprovalsAt(bid).forEach(a => {
+            const t = APPROVAL_TYPE[a.type] || { label: a.type, icon: 'fa-shield-halved' };
+            const reqBy = a.cashierId || a.requestedBy || '';
+            const selfBlocked = !!me && [a.cashierId, a.requestedBy].includes(me);
+            const why = approverMayDecide(me, a);
+            const overLimit = !owner && !selfBlocked && !!why && why.includes('ម្ចាស់ក្រុមហ៊ុន');
+            const amt = Number(a.amount) || 0;
+            const amountLabel = a.type === 'discount' && a.pct ? `${a.pct}% · ${fmtUSD(amt)}` : fmtUSD(amt);
+            out.push({
+                uid: `apr:${bid}:${a.id}`, source: 'approval', id: a.id, branchId: bid,
+                category: approvalCategoryOf(a.type), type: a.type, typeLabel: t.label, icon: t.icon,
+                title: `${t.label}${approvalRef(a) ? ` · ${approvalRef(a)}` : ''}`,
+                requesterId: reqBy, requesterName: personName(reqBy),
+                amount: amt, amountLabel, reason: a.reason || '', at: a.raisedAt || '',
+                selfBlocked, overLimit, blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : (why || ''),
+                canDecide: !selfBlocked && !why,
+                detailHref: `manager/approvals/view-request.html?id=${encodeURIComponent(a.id)}`,
+                raw: a
+            });
+        });
+    });
+
+    // 2. សំណើស្តុកពីសាខា → ឃ្លាំង (stockRequests status=requested)
+    stockRequests().filter(r => r.status === 'requested' && (idSet.has(r.from) || idSet.has(r.to))).forEach(r => {
+        const bid = idSet.has(r.from) ? r.from : r.to;
+        const selfBlocked = !!me && r.requestedBy === me && !owner;
+        const canApp = canFor(me, 'stock.request.approve', { branchId: r.to });
+        if (!owner && !canApp && !selfBlocked) return;
+        const units = (r.lines || []).reduce((n, l) => n + (Number(l.qty) || 0), 0);
+        const estVal = (r.lines || []).reduce((n, l) => n + (Number(l.qty) || 0) * ((getProduct(l.sku) || {}).price || 0), 0);
+        out.push({
+            uid: `sr:${r.id}`, source: 'stock_request', id: r.id, branchId: bid, actionBranchId: r.to,
+            category: 'stock', type: 'stock_request', typeLabel: 'សំណើស្តុកពីសាខា', icon: 'fa-clipboard-list',
+            title: `សំណើស្តុក ${r.id} (${branchShortName(r.from)} → ${branchShortName(r.to)})`,
+            requesterId: r.requestedBy || '', requesterName: personName(r.requestedBy),
+            // តម្រៀបតាមតម្លៃប៉ាន់ស្មាន ដូច្នេះបង្ហាញតម្លៃនោះ (ឯកតានៅក្នុងមូលហេតុ)
+            amount: Math.round(estVal * 100) / 100, amountLabel: `≈ ${fmtUSD(estVal)}`,
+            reason: `${units} ឯកតា · ${r.lines.length} មុខ${r.note ? ` · ${r.note}` : ''}`, at: r.requestedAt || '',
+            selfBlocked, overLimit: false, blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : (!canApp ? 'ត្រូវការសិទ្ធិឃ្លាំង' : ''),
+            canDecide: !selfBlocked && canApp,
+            detailHref: `manager/warehouse/request.html?id=${encodeURIComponent(r.id)}`,
+            raw: r
+        });
+    });
+
+    // 3. ភាពខុសគ្នាផ្ទេរស្តុក (transfers variance.status=pending)
+    shopTransfers().filter(t => t.variance && t.variance.status === 'pending' && (idSet.has(t.from) || idSet.has(t.to))).forEach(t => {
+        const bid = idSet.has(t.from) ? t.from : t.to;
+        const value = Math.round((t.variance.lines || []).reduce((n, l) => n + Math.abs(l.diff || 0) * (l.cost || ((getProduct(l.sku) || {}).price || 0)), 0) * 100) / 100;
+        const shortQty = (t.variance.lines || []).reduce((n, l) => n + Math.abs(l.diff || 0), 0);
+        const selfBlocked = !owner && !!me && t.receivedBy === me;
+        const overLimit = !owner && !selfBlocked && value > approvalRules().transferUSD + 1e-9;
+        const maySender = owner || (branchesOf(personById(me)).includes(t.from) && (canFor(me, 'stock.transfer', { branchId: t.from }) || canFor(me, 'stock.request.approve', { branchId: t.from })));
+        out.push({
+            uid: `tr:${t.id}`, source: 'transfer_variance', id: t.id, branchId: bid, actionBranchId: t.from,
+            category: 'stock', type: 'transfer_variance', typeLabel: 'ភាពខុសគ្នាផ្ទេរស្តុក', icon: 'fa-truck-ramp-box',
+            title: `ផ្ទេរ ${t.id} ខុស ${shortQty} ឯកតា (${branchShortName(t.from)} → ${branchShortName(t.to)})`,
+            requesterId: t.receivedBy || '', requesterName: personName(t.receivedBy),
+            amount: value, amountLabel: value > 0 ? fmtUSD(value) : `${shortQty} ឯកតា`,
+            reason: t.receiveNote || ((t.variance.lines[0] || {}).reason) || 'ខុសចំនួនពេលទទួល',
+            at: t.variance.raisedAt || t.receivedAt || t.sentAt || '',
+            selfBlocked, overLimit,
+            blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : overLimit ? 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' : (!maySender ? `រង់ចាំ ${branchShortName(t.from)} បញ្ជាក់` : ''),
+            canDecide: !selfBlocked && !overLimit && maySender,
+            detailHref: `manager/stock-transfer/view-transfer.html?id=${encodeURIComponent(t.id)}`,
+            raw: t
+        });
+    });
+
+    // 4. ទំនិញមិនបានរាប់ (daily close / stock count notCounted)
+    ids.forEach(bid => {
+        if (featureOn('recipe', bid)) {
+            const closes = (posReadAt('pos_ops_closes', [], bid) || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            const latest = closes[0];
+            const skipped = latest && !latest.notCountedAck ? (latest.lines || []).filter(l => l.notCounted) : [];
+            if (skipped.length) {
+                const selfBlocked = !owner && !!me && latest.by === me;
+                out.push({
+                    uid: `nc:${bid}:${latest.id}`, source: 'not_counted', storeName: 'close', id: latest.id, branchId: bid,
+                    category: 'stock', type: 'not_counted', typeLabel: 'ទំនិញមិនបានរាប់', icon: 'fa-clipboard-question',
+                    title: `មិនបានរាប់ ${skipped.length} មុខ · បិទស្តុក ${fmtDate(latest.date)}`,
+                    requesterId: latest.by || '', requesterName: personName(latest.by),
+                    amount: 0, amountLabel: `${skipped.length} មុខ`,
+                    reason: skipped.slice(0, 3).map(l => (companyItem(l.sku) || { name: l.sku }).name).join(', '),
+                    at: latest.at || latest.date || '',
+                    selfBlocked, overLimit: !owner && !canFor(me, 'stock.count', { branchId: bid }),
+                    blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : '',
+                    canDecide: !selfBlocked && (owner || canFor(me, 'stock.count', { branchId: bid })),
+                    detailHref: 'manager/daily-close/daily-close.html',
+                    raw: latest
+                });
+            }
+        } else if (featureOn('cycleCount', bid)) {
+            const counts = (posReadAt(STOCK_KEYS.counts, [], bid) || []).slice().sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+            const latest = counts[0];
+            const skipped = latest && !latest.notCountedAck ? (latest.lines || []).filter(l => l.notCounted) : [];
+            if (skipped.length) {
+                const selfBlocked = !owner && !!me && latest.by === me;
+                out.push({
+                    uid: `ncm:${bid}:${latest.id}`, source: 'not_counted', storeName: 'count', id: latest.id, branchId: bid,
+                    category: 'stock', type: 'not_counted', typeLabel: 'ទំនិញមិនបានរាប់', icon: 'fa-clipboard-question',
+                    title: `រាប់ស្តុករំលង ${skipped.length} មុខ · ${fmtDate(latest.at)}`,
+                    requesterId: latest.by || '', requesterName: personName(latest.by),
+                    amount: 0, amountLabel: `${skipped.length} មុខ`,
+                    reason: `រំលង ${skipped.length} មុខពេលរាប់ស្តុក`,
+                    at: latest.at || '',
+                    selfBlocked, overLimit: false, blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : '',
+                    canDecide: !selfBlocked && (owner || canFor(me, 'stock.count', { branchId: bid })),
+                    detailHref: 'manager/stock-count/stock-count.html',
+                    raw: latest
+                });
+            }
+        }
+    });
+
+    // 5. ការបញ្ជាទិញលើសដែន (PO status=approval)
+    poApprovalsAll().filter(po => idSet.has(po.branchId)).forEach(po => {
+        const total = (po.lines || []).reduce((n, l) => n + (Number(l.qty) || 0) * (Number(l.price) || 0), 0);
+        const selfBlocked = !owner && !!me && po.createdBy === me;
+        const overLimit = !owner;
+        out.push({
+            uid: `po:${po.branchId}:${po.id}`, source: 'po', id: po.id, branchId: po.branchId,
+            category: 'purchase', type: 'po', typeLabel: 'ការបញ្ជាទិញលើសដែន', icon: 'fa-cart-flatbed',
+            title: `ការបញ្ជាទិញ ${po.id} (${(po.lines || []).length} មុខ)`,
+            requesterId: po.createdBy || '', requesterName: personName(po.createdBy),
+            amount: Math.round(total * 100) / 100, amountLabel: fmtUSD(total),
+            reason: po.note || `លើសដែន ${fmtUSD(approvalRules().poUSD)}`,
+            at: po.createdAt || '',
+            selfBlocked, overLimit,
+            blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : (overLimit ? 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' : ''),
+            canDecide: owner,
+            detailHref: `manager/purchase/view-order.html?id=${encodeURIComponent(po.id)}`,
+            raw: po
+        });
+    });
+
+    // 6. វិក្កយបត្រអ្នកផ្គត់ផ្គង់ខុសពី PO (ops_bills check.status=pending)
+    const allBills = (posRead('pos_ops_bills', []) || []).filter(b => b.status !== 'cancelled' && b.check && b.check.status === 'pending');
+    allBills.forEach(b => {
+        const bid = b.branchId && idSet.has(b.branchId) ? b.branchId : (idSet.has(warehouseBranchId()) ? warehouseBranchId() : ids[0]);
+        if (!bid || !idSet.has(bid)) return;
+        const total = (b.lines || []).reduce((n, l) => n + (Number(l.qty) || 0) * (Number(l.cost) || 0), 0);
+        const selfBlocked = !owner && !!me && b.createdBy === me;
+        const overLimit = !owner;
+        const flagDesc = (b.check.flags || []).map(f => f.kind === 'price' ? `តម្លៃ ${fmtUSD(f.expected)} → ${fmtUSD(f.billed)}` : `ចំនួន ${f.expected} → ${f.billed}`).join(' · ');
+        out.push({
+            uid: `bill:${b.id}`, source: 'bill', id: b.id, branchId: bid,
+            category: 'purchase', type: 'bill', typeLabel: 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់ខុស PO', icon: 'fa-file-invoice-dollar',
+            title: `វិក្កយបត្រ ${b.supplierInvoice || b.id} · ${b.supplierName || ''}`,
+            requesterId: b.createdBy || '', requesterName: b.createdBy ? personName(b.createdBy) : (b.supplierName || '—'),
+            amount: Math.round(total * 100) / 100, amountLabel: fmtUSD(total),
+            reason: flagDesc || 'ខុសពីការបញ្ជាទិញ / ទំនិញទទួល',
+            at: (b.check && b.check.at) || b.date || '',
+            selfBlocked, overLimit,
+            blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : (overLimit ? 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' : ''),
+            canDecide: owner,
+            detailHref: `admin/bills/view-bill.html?id=${encodeURIComponent(b.id)}`,
+            raw: b
+        });
+    });
+
+    // 7. ការបញ្ចុះតម្លៃទំនិញលើស 30% (pos_markdowns status=pending)
+    ids.forEach(bid => {
+        (posReadAt(MARKDOWN_KEY, [], bid) || []).filter(md => md.status === 'pending').forEach(md => {
+            const p = getProduct(md.sku) || { name: md.sku, price: md.listPrice || 0 };
+            const listP = markdownListPrice(md) || p.price || 0;
+            const newP = markdownPrice(md, listP);
+            const pct = markdownPct(md, listP);
+            const diff = Math.max(0, (listP - newP) * (md.kind === 'sticker' ? (md.qty || 1) : 1));
+            const selfBlocked = !owner && !!me && md.by === me;
+            const overLimit = !owner;
+            out.push({
+                uid: `md:${bid}:${md.id}`, source: 'markdown', id: md.id, branchId: bid,
+                category: 'price', type: 'markdown', typeLabel: 'បញ្ចុះតម្លៃទំនិញលើស 30%', icon: 'fa-tag',
+                title: `${p.name} · បញ្ចុះ ${pct}% (${fmtUSD(listP)} → ${fmtUSD(newP)})`,
+                requesterId: md.by || '', requesterName: personName(md.by),
+                amount: Math.round(diff * 100) / 100, amountLabel: `−${pct}% · ${fmtUSD(newP)}`,
+                reason: md.reason || 'បញ្ចុះតម្លៃលើសដែនកំណត់',
+                at: md.at || '',
+                selfBlocked, overLimit,
+                blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : (overLimit ? 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' : ''),
+                canDecide: owner,
+                detailHref: `manager/discounts/view-discount.html?id=${encodeURIComponent(md.id)}`,
+                raw: md
+            });
+        });
+    });
+
+    // 8. លក់ដុំលើសដែនជំពាក់ (pos_ops_invoices status=draft && creditHold)
+    (posRead('pos_ops_invoices', []) || []).filter(inv => inv.status === 'draft' && inv.creditHold).forEach(inv => {
+        const bid = inv.branchId || 'BR-01';
+        if (!idSet.has(bid)) return;
+        const total = (inv.items || []).reduce((n, l) => n + (Number(l.qty) || 0) * (Number(l.price) || 0), 0);
+        const custs = posRead('pos_ops_customers', []) || [];
+        const cust = custs.find(c => c.id === inv.customerId);
+        const selfBlocked = !owner && !!me && inv.createdBy === me;
+        const canOver = owner || canFor(me, 'invoice.overCredit', { branchId: bid });
+        const overLimit = !canOver;
+        out.push({
+            uid: `inv:${inv.id}`, source: 'credit_invoice', id: inv.id, branchId: bid,
+            category: 'wholesale', type: 'credit_limit', typeLabel: 'លក់ដុំលើសដែនជំពាក់', icon: 'fa-file-invoice',
+            title: `វិក្កយបត្រ ${inv.no || inv.id}${cust ? ` · ${cust.name}` : ''}`,
+            requesterId: inv.createdBy || '', requesterName: personName(inv.createdBy),
+            amount: Math.round(total * 100) / 100, amountLabel: fmtUSD(total),
+            reason: cust && cust.creditLimit ? `លើសដែនជំពាក់ ${fmtUSD(cust.creditLimit)}` : 'លើសដែនកំណត់ជំពាក់',
+            at: inv.createdAt || inv.date || '',
+            selfBlocked, overLimit,
+            blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : (overLimit ? 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' : ''),
+            canDecide: !selfBlocked && canOver,
+            detailHref: `manager/invoices/view-invoice.html?id=${encodeURIComponent(inv.id)}`,
+            raw: inv
+        });
+    });
+
+    // តម្រៀបលំនាំដើម៖ ទឹកប្រាក់ធំមុន រួចចាស់មុន
+    return out.sort((a, b) => (b.amount - a.amount) || (a.at || '').localeCompare(b.at || ''));
+}
+
+/* ប្រមូលធាតុ «ត្រូវពិនិត្យ» (អ្នកគ្រប់គ្រងសាខា លាក់ · អ្នកគ្រប់គ្រងតំបន់ ឃើញតែអ្នកផ្សេង · ម្ចាស់ក្រុមហ៊ុន ឃើញទាំងអស់ក្នុងវិសាលភាព) */
+function inboxReviewItems(branchIds, personId) {
+    const me = personId || sessionUserId();
+    if (!canSeeReviewTab(me)) return [];
+    const ids = (branchIds && branchIds.length) ? branchIds : inboxScopeBranches(me);
+    const owner = isOwnerId(me);
+    let list = reviewItems(ids);
+    if (!owner) {
+        // អ្នកគ្រប់គ្រងតំបន់៖ មិនដែលឃើញការងាររបស់ខ្លួនឯងក្នុង «ត្រូវពិនិត្យ»
+        list = list.filter(a => ![a.cashierId, a.decidedBy].includes(me) && !(a.flags || []).includes('needs_owner'));
+    }
+    return list.sort((a, b) => ((Number(b.amount) || 0) - (Number(a.amount) || 0)) || (a.raisedAt || '').localeCompare(b.raisedAt || ''));
+}
+
+/* ពិនិត្យទាំងអស់ថ្ងៃនេះ (គ្រប់សាខាក្នុងវិសាលភាព · កត់សវនកម្ម 1 កំណត់ត្រាក្នុង 1 ធាតុ) */
+function markAllTodayReviewed(branchIds, reviewerId) {
+    const me = reviewerId || sessionUserId();
+    if (!canSeeReviewTab(me)) return 0;
+    const today = isoDate(new Date());
+    const todo = inboxReviewItems(branchIds, me).filter(a =>
+        a.reviewStatus === 'pending' && (a.raisedAt || '').slice(0, 10) === today && !reviewBlock(a, me)
+    );
+    let count = 0;
+    todo.forEach(a => {
+        const r = markReviewed(a.branchId, a.id, me, 'reviewed', '');
+        if (r && !r.error) count += 1;
+    });
+    return count;
+}
+
+/* ផ្លាកលេខរួមតែមួយ៖ សំណើរង់ចាំអនុម័ត + ធាតុត្រូវពិនិត្យ (ប្រើគ្រប់កន្លែង៖ របារចំហៀង · ក្បាលទំព័រ · ទូរស័ព្ទ · ផ្ទាំងវិសាលភាព) */
+function inboxBadgeCount(branchIds, personId) {
+    const me = personId || sessionUserId();
+    if (!me) return 0;
+    const ids = (branchIds && branchIds.length) ? branchIds : inboxScopeBranches(me);
+    const approvals = inboxApprovalItems(ids, me).filter(x => !x.selfBlocked).length;
+    const reviews = inboxReviewItems(ids, me).filter(a => a.reviewStatus === 'pending' && !reviewBlock(a, me)).length;
+    return approvals + reviews;
+}
+function branchInboxBadgeCount(branchId, personId) {
+    return inboxBadgeCount([branchId], personId);
+}
+function businessInboxBadgeCount(bizId, allowedBranchIds, personId) {
+    const me = personId || sessionUserId();
+    const allowed = new Set(allowedBranchIds || branchesOf(personById(me)));
+    const ids = businessBranches(bizId).map(b => b.id).filter(id => allowed.has(id));
+    return ids.length ? inboxBadgeCount(ids, me) : 0;
 }
 
 /* ប្រមូលការងារ «ត្រូវការការយកចិត្តទុកដាក់» គ្រប់ប្រភេទ តាមវិសាលភាពសាខា (6 ប្រភេទ) */
@@ -5195,21 +5587,16 @@ function scopeAttentionItems(branchIds, personId) {
 }
 
 function branchAttentionCount(branchId, personId) {
-    return scopeAttentionItems([branchId], personId).length;
+    return typeof branchInboxBadgeCount === 'function' ? branchInboxBadgeCount(branchId, personId) : scopeAttentionItems([branchId], personId).length;
 }
 function businessAttentionCount(bizId, allowedBranchIds, personId) {
-    const allowed = new Set(allowedBranchIds || branchesOf(personById(personId || sessionUserId())));
-    const ids = businessBranches(bizId).map(b => b.id).filter(id => allowed.has(id));
-    return ids.length ? scopeAttentionItems(ids, personId).length : 0;
+    return typeof businessInboxBadgeCount === 'function' ? businessInboxBadgeCount(bizId, allowedBranchIds, personId) : 0;
 }
 function scopeAttentionCount(branchIds, personId) {
-    return scopeAttentionItems(branchIds, personId).length;
+    return typeof inboxBadgeCount === 'function' ? inboxBadgeCount(branchIds, personId) : scopeAttentionItems(branchIds, personId).length;
 }
 function ownerPendingBadgeCount() {
-    const me = sessionUserId();
-    if (!me) return 0;
-    const ids = scopeBranchIds(null, me);
-    return scopeAttentionItems(ids, me).filter(x => x.kind === 'approval' || x.kind === 'review').length;
+    return typeof inboxBadgeCount === 'function' ? inboxBadgeCount() : 0;
 }
 
 /* ទិន្នន័យគំរូសម្រាប់ទិដ្ឋភាពរួមម្ចាស់ក្រុមហ៊ុន (សរសេរចូលតែសាខាពិត BR-01 / BR-02 / BR-04 / BR-06 · មិនដែលបង្កើត ALL) */
@@ -5689,7 +6076,8 @@ const PAGE_ALLOWED = (function guardPage() {
         }
         const f = pageFeature(path);
         const off = f && typeof featureOn === 'function' && !featureOn(f);
-        flashToast(off ? 'មុខងារនេះមិនបានបើកនៅសាខានេះទេ' : `លោកអ្នកគ្មានសិទ្ធិបើកទំព័រនេះ · ត្រូវការសិទ្ធិ «${perms.map(permLabel).join(' ឬ ')}»`, 'error');
+        if (ownerBlockedPath(SESSION.userId, path)) flashToast(OWNER_POS_BLOCKED_MSG, 'info');
+        else flashToast(off ? 'មុខងារនេះមិនបានបើកនៅសាខានេះទេ' : `លោកអ្នកគ្មានសិទ្ធិបើកទំព័រនេះ · ត្រូវការសិទ្ធិ «${perms.map(permLabel).join(' ឬ ')}»`, 'error');
         location.replace(`../../${homeOf(SESSION.userId)}`);
         return false;
     }

@@ -116,6 +116,8 @@
                 ${flags.length ? `<p class="sm-td-sub text-amber-800 mt-2">${[...new Set(flags.map(f => BILL_FLAG[f.kind]))].join(' · ')} · វិក្កយបត្រនឹងត្រូវហិរញ្ញវត្ថុ ឬម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបង់</p>` : '<p class="sm-td-sub text-slate-500 mt-2">ត្រូវគ្នានឹងការបញ្ជាទិញ</p>'}</div>`;
         }
         function save() {
+            // ម៉ាស៊ីនមេពិត៖ ពិនិត្យ bill.create · ការបង់ (bill.pay) ជារបស់ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
+            if (!can('bill.create') && !can('bill.pay')) { showToast('លោកអ្នកគ្មានសិទ្ធិកត់វិក្កយបត្រអ្នកផ្គត់ផ្គង់', 'error'); return; }
             const date = document.getElementById('date').value, due = document.getElementById('due').value, inv = document.getElementById('supInv').value.trim();
             document.getElementById('eSup').textContent = supId ? '' : 'សូមជ្រើសអ្នកផ្គត់ផ្គង់';
             document.getElementById('eInv').textContent = inv ? (opsBills().some(b => b.supplierId === supId && b.supplierInvoice === inv) ? 'លេខនេះបានកត់រួច (ការពារបង់ពីរដង)' : '') : 'សូមបញ្ចូលលេខវិក្កយបត្រ';

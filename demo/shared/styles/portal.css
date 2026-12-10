@@ -363,6 +363,12 @@ html.dark aside#portalSidebar {
 #portalSidebar .sb-count.hidden { display: none; }
 #portalSidebar .sb-count-urgent { background: #dc2626; color: #fff; }
 
+/* ប្រអប់ «បើកកម្មវិធី» ក្នុងផ្នែកសាខា */
+#portalSidebar .sb-app-tile { background: var(--sb-hover-bg); color: var(--sb-text); font-size: 12px; line-height: 1.3; }
+#portalSidebar .sb-app-tile iconify-icon { color: var(--sb-icon); font-size: 20px; }
+#portalSidebar .sb-app-tile:hover { background: var(--sb-active-bg); color: var(--sb-strong); }
+#portalSidebar .sb-app-tile:hover iconify-icon { color: var(--sb-strong); }
+
 /* ម៉ឺនុយលេចចេញ (ប្តូរទិដ្ឋភាព · គណនី) */
 .sb-menu {
     background: var(--sb-menu-bg); color: var(--sb-text);

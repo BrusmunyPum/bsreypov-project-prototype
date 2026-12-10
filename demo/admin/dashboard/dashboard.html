@@ -39,28 +39,31 @@
                 <div id="scopeHero" class="flex flex-wrap items-center justify-between gap-3"></div>
 
                 <!-- 1. KPI សរុបថ្ងៃនេះ (ឬ KPI ឃ្លាំងកណ្តាល) — ជួរឈរតែមួយលើទូរស័ព្ទ -->
-                <div id="kpiRow" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4"></div>
+                <div id="kpiRow" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up"></div>
 
                 <!-- 2. កាតអាជីវកម្ម (កម្រិត 1) · ប្រៀបធៀបសាខាក្នុងអាជីវកម្ម (កម្រិត 2) · ថ្ងៃនេះទល់ម្សិលមិញ/សប្តាហ៍ + ផ្លូវកាត់សាខា (កម្រិត 3) -->
                 <div id="levelMainBlock"></div>
 
                 <!-- 3. ត្រូវការការយកចិត្តទុកដាក់ (លើទូរស័ព្ទមកមុនក្រាហ្វ · លើកុំព្យូទ័រទន្ទឹមក្រាហ្វ) -->
-                <div id="attentionAndChart" class="grid grid-cols-1 xl:grid-cols-[1fr_420px] gap-5 items-start">
+                <div id="attentionAndChart" class="grid grid-cols-1 xl:grid-cols-[1fr_420px] gap-5 items-start xl:items-stretch">
                     <section id="attentionCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0 xl:order-last">
                         <div class="px-5 pt-4 pb-3 border-b border-slate-100">
                             <div class="flex items-center justify-between gap-2">
                                 <div>
                                     <p class="sm-card-title text-slate-800">ត្រូវការការយកចិត្តទុកដាក់</p>
-                                    <p id="attentionSub" class="sm-card-sub text-slate-500">សំណើរង់ចាំ និងបញ្ហាពីគ្រប់សាខាក្នុងវិសាលភាព</p>
+                                    <p id="attentionSub" class="sm-card-sub text-slate-500">កំពូល 3 តាមទឹកប្រាក់ធំមុន · រួចចាស់មុន</p>
                                 </div>
-                                <span id="attentionCountPill" class="hidden min-w-[26px] h-7 px-2.5 rounded-full bg-rose-600 text-white text-[13px] font-bold inline-flex items-center justify-center sm-figure">0</span>
+                                <div class="flex items-center gap-2 flex-shrink-0">
+                                    <span id="attentionCountPill" class="hidden min-w-[26px] h-7 px-2.5 rounded-full bg-rose-600 text-white text-[13px] font-bold inline-flex items-center justify-center sm-figure">0</span>
+                                </div>
                             </div>
-                            <div id="attentionTabs" class="flex flex-wrap gap-1.5 mt-3"></div>
+                            <div id="attentionTabs" class="flex gap-1 mt-3 overflow-x-auto -mx-1 px-1"></div>
                         </div>
-                        <div id="attentionList" class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto"></div>
+                        <div id="attentionList" class="divide-y divide-slate-100"></div>
+                        <div id="attentionFooter" class="hidden px-4 py-3 border-t border-slate-100 bg-slate-50/70 text-center"></div>
                     </section>
 
-                    <section id="chartCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+                    <section id="chartCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0 xl:flex xl:flex-col">
                         <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <p id="chartTitle" class="sm-card-title text-slate-800">ចំណូល និងប្រាក់ចំណេញ 14 ថ្ងៃ</p>
@@ -68,9 +71,9 @@
                             </div>
                             <div id="chartLegend" class="flex items-center gap-4 sm-td-sub text-slate-500"></div>
                         </div>
-                        <div class="p-5">
+                        <div class="p-5 xl:flex-1 xl:flex xl:flex-col">
                             <div id="dayDetail" class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 pb-4 mb-4 border-b border-dashed border-slate-200"></div>
-                            <div id="chart" class="h-[240px] w-full"></div>
+                            <div id="chart" class="h-[240px] xl:h-auto xl:flex-1 xl:min-h-[240px] w-full relative"></div>
                         </div>
                     </section>
                 </div>
@@ -89,7 +92,7 @@
         <div id="inlineDecisionBody" role="dialog" aria-modal="true" class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 sm:p-6" onclick="event.stopPropagation()"></div>
     </div>
 
-    <script async src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+    <script id="echartsLib" async src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
     <script src="../../shared/scripts/ui-components.js"></script>
     <script src="../../shared/scripts/data.js"></script>
     <script src="../../shared/scripts/manager-data.js"></script>
@@ -124,7 +127,7 @@
 
         function branchPillHtml(branchId) {
             const idn = bizIdentityOf(branchId);
-            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.badge}">
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.pill}">
                 <iconify-icon icon="${idn.icon}" width="13"></iconify-icon>
                 <span>${esc(branchShortName(branchId))}</span>
             </span>`;
@@ -227,15 +230,11 @@
             return out;
         }
 
+        /* កាតតួលេខ៖ ដូច kpiCard() នៃទំព័រផ្សេងៗ (ស្លាក · តួលេខ · បន្ទាត់រង · គ្មានរូបតំណាង) */
         function kpiCardHtml(label, value, sub, icon, accentCls, extraAttr) {
-            return `<div ${extraAttr || ''} class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col justify-between min-h-[116px]">
-                <div class="flex items-start justify-between gap-2">
-                    <span class="sm-kpi-label text-slate-500">${label}</span>
-                    <span class="w-9 h-9 rounded-xl ${accentCls || 'bg-slate-100 text-slate-600'} flex items-center justify-center flex-shrink-0">
-                        <iconify-icon icon="${icon}" class="text-[20px]"></iconify-icon>
-                    </span>
-                </div>
-                <p class="sm-kpi-value sm-figure text-slate-900 mt-2">${value}</p>
+            return `<div ${extraAttr || ''} class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm min-w-0">
+                <span class="sm-kpi-label text-slate-500">${label}</span>
+                <h3 class="sm-kpi-value text-slate-800 mt-1 sm-figure">${value}</h3>
                 <p class="sm-kpi-sub text-slate-500 mt-1">${sub}</p>
             </div>`;
         }
@@ -251,27 +250,12 @@
             const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(sc.branchId);
             const loading = agg.loadedCount < agg.totalCount;
             const todayFmt = fmtDate(businessDate() + 'T12:00');
-            document.getElementById('scopeHero').innerHTML = `
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-11 h-11 rounded-xl ${idn.bg} ${idn.text} border ${idn.border} flex items-center justify-center flex-shrink-0">
-                        <iconify-icon icon="${idn.icon}" class="text-[24px]"></iconify-icon>
-                    </span>
-                    <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-[20px] font-bold text-slate-900 leading-tight truncate">${esc(chip)}</h2>
-                            <span class="sm-badge px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${esc(todayFmt)}</span>
-                            ${loading ? `<span class="sm-badge px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200"><i class="fas fa-spinner fa-spin mr-1"></i>កំពុងគណនា ${agg.loadedCount}/${agg.totalCount} សាខា…</span>` : ''}
-                        </div>
-                        <p class="sm-td-sub text-slate-500 mt-0.5">${esc(scopeMetaSubtitle(sc))}</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 flex-shrink-0">
-                    ${sc.level !== 'all' ? `<button type="button" onclick="setViewScope({ level: 'all' })" class="min-h-[44px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[14px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"><i class="fas fa-arrow-left text-xs"></i>${esc(allScopeTitle())}</button>` : ''}
-                    <button type="button" onclick="openScopePicker()" class="min-h-[44px] px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[14px] font-semibold inline-flex items-center gap-2 transition cursor-pointer">
-                        <iconify-icon icon="mdi:swap-horizontal" class="text-lg"></iconify-icon>
-                        <span>ប្តូរវិសាលភាព</span>
-                    </button>
-                </div>`;
+            // ចំណងជើងនៅក្បាលទំព័ររួចហើយ (ដូចទំព័រផ្សេងៗ) · នៅទីនេះបង្ហាញតែបន្ទាត់ព័ត៌មាន ថ្ងៃ និងស្ថានភាពគណនា
+            document.getElementById('scopeHero').innerHTML = `<p class="sm-td-sub text-slate-500 flex items-center gap-1.5 px-1">
+                <i class="fas fa-circle-info text-slate-400"></i>
+                <span>ថ្ងៃនេះ ${esc(todayFmt)} · ${esc(scopeMetaSubtitle(sc))}</span>
+                ${loading ? `<span class="text-amber-700"><i class="fas fa-spinner fa-spin mr-1"></i>កំពុងគណនា ${agg.loadedCount}/${agg.totalCount} សាខា…</span>` : ''}
+            </p>`;
         }
 
         /* 1. KPI Row */
@@ -414,7 +398,7 @@
                             <p class="sm-card-title text-slate-900">ប្រៀបធៀបសាខាក្នុង ${esc(bizShortName(bz))}</p>
                             <p class="sm-card-sub text-slate-500">ចុចលើសាខាណាមួយដើម្បីចូលមើលលម្អិតកម្រិតសាខា</p>
                         </div>
-                        <span class="sm-badge px-2.5 py-1 rounded-full border ${idn.badge}">${brs.length} សាខា</span>
+                        <span class="sm-badge px-2.5 py-1 rounded-full border ${idn.pill}">${brs.length} សាខា</span>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[600px]">
@@ -527,7 +511,7 @@
             const quickCard = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <p class="sm-card-title text-slate-900">ផ្លូវកាត់ការងារ · ${esc(branchShortName(bid))}</p>
-                    <span class="sm-badge px-2.5 py-0.5 rounded-full border ${idn.badge}">${esc(idn.label)}</span>
+                    <span class="sm-badge px-2.5 py-0.5 rounded-full border ${idn.pill}">${esc(idn.label)}</span>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-${Math.min(6, Math.max(2, links.length))} gap-2.5">
                     ${links.map(l => `<a href="${l.href}" class="min-h-[52px] px-3.5 py-3 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition flex items-center gap-2.5">
@@ -550,7 +534,30 @@
         let LAST_ATT_ITEMS = [];
 
         function renderAttention(sc, ids) {
-            const allItems = scopeAttentionItems(ids);
+            const me = ME_ID();
+            // ប្រើទិន្នន័យ និងការតម្រៀបដូចប្រអប់សំណើរួម (ទឹកប្រាក់ធំមុន · រួចចាស់មុន) · បង្ហាញកំពូល 3 + «មើលទាំងអស់»
+            const aprItems = inboxApprovalItems(ids, me).filter(x => !x.selfBlocked).map(x => ({
+                id: x.uid, kind: x.source === 'approval' ? 'approval' : x.source === 'stock_request' ? 'stock_request' : x.source,
+                source: x.source, branchId: x.branchId, actionBranchId: x.actionBranchId || x.branchId,
+                typeLabel: x.typeLabel, title: x.title, detail: `${x.requesterName}${x.reason ? ` · ${x.reason}` : ''}`,
+                amount: x.amount, amountLabel: x.amountLabel, at: x.at,
+                urgent: x.amount >= 20 || x.type === 'void' || x.source === 'bill' || x.source === 'transfer_variance',
+                inlineable: x.source === 'approval' || x.source === 'stock_request',
+                data: x.raw, href: x.detailHref
+            }));
+            const revItems = inboxReviewItems(ids, me).filter(a => a.reviewStatus === 'pending' && !reviewBlock(a, me)).map(a => {
+                const t = APPROVAL_TYPE[a.type] || { label: a.type };
+                const amt = Number(a.amount) || 0;
+                return {
+                    id: `rev:${a.branchId}:${a.id}`, kind: 'review', source: 'review', branchId: a.branchId, typeLabel: 'ត្រូវពិនិត្យ',
+                    title: `${t.label} · ${a.type === 'discount' && a.pct ? `${a.pct}% · ${fmtUSD(amt)}` : fmtUSD(amt)}`,
+                    detail: `${personName(a.cashierId)}${a.reason ? ` · ${a.reason}` : ''}`,
+                    amount: amt, amountLabel: fmtUSD(amt), at: a.raisedAt || '',
+                    urgent: (a.flags || []).includes('needs_owner') || a.type === 'cash_diff',
+                    inlineable: true, data: a, href: 'manager/approvals/inbox.html?tab=review'
+                };
+            });
+            const allItems = aprItems.concat(revItems).sort((a, b) => (b.amount - a.amount) || (a.at || '').localeCompare(b.at || ''));
             LAST_ATT_ITEMS = allItems;
             const badge = document.getElementById('attentionCountPill');
             if (badge) {
@@ -560,38 +567,42 @@
             const sub = document.getElementById('attentionSub');
             if (sub) {
                 sub.textContent = sc.level === 'branch'
-                    ? `ការងាររង់ចាំនៅ ${branchShortName(sc.branchId)}`
-                    : `បូករួមពី ${ids.length} សាខា · សម្រេចផ្ទាល់បានភ្លាមៗ`;
+                    ? `កំពូល 3 នៅ ${branchShortName(sc.branchId)} · ទឹកប្រាក់ធំមុន`
+                    : `កំពូល 3 ពី ${ids.length} សាខា · ទឹកប្រាក់ធំមុន រួចចាស់មុន`;
             }
 
             const counts = {
                 all: allItems.length,
-                approval: allItems.filter(x => x.kind === 'approval' || x.kind === 'stock_request').length,
+                approval: allItems.filter(x => x.kind !== 'review' && !['not_counted', 'transfer_variance', 'bill'].includes(x.kind)).length,
                 review: allItems.filter(x => x.kind === 'review').length,
-                ops: allItems.filter(x => ['not_counted', 'short_transfer', 'bill_mismatch'].includes(x.kind)).length
+                ops: allItems.filter(x => ['not_counted', 'transfer_variance', 'bill', 'po'].includes(x.kind)).length
             };
             document.getElementById('attentionTabs').innerHTML = ATT_CATS.map(c => {
                 const on = ATT_FILTER === c.id;
                 return `<button type="button" onclick="ATT_FILTER='${c.id}'; renderAttention(viewScope(), scopeBranchIds())"
-                    class="h-8 px-3 rounded-full text-[13px] font-semibold border transition cursor-pointer ${on ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
-                    ${c.label}${counts[c.id] ? ` <span class="sm-figure opacity-80">(${counts[c.id]})</span>` : ''}
+                    class="sm-badge h-8 px-2.5 rounded-xl transition inline-flex flex-shrink-0 items-center cursor-pointer whitespace-nowrap ${on ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100 font-medium'}">
+                    ${c.label}<span class="ml-1 text-[12px] sm-figure ${on ? 'text-blue-100' : 'text-slate-400'}">${counts[c.id] || 0}</span>
                 </button>`;
             }).join('');
 
-            const shown = allItems.filter(x => {
+            const filtered = allItems.filter(x => {
                 if (ATT_FILTER === 'all') return true;
-                if (ATT_FILTER === 'approval') return x.kind === 'approval' || x.kind === 'stock_request';
+                if (ATT_FILTER === 'approval') return x.kind !== 'review' && !['not_counted', 'transfer_variance', 'bill'].includes(x.kind);
                 if (ATT_FILTER === 'review') return x.kind === 'review';
-                return ['not_counted', 'short_transfer', 'bill_mismatch'].includes(x.kind);
+                return ['not_counted', 'transfer_variance', 'bill', 'po'].includes(x.kind);
             });
+            // បង្ហាញតែ 3 (បណ្ណខ្ពស់ស្មើក្រាហ្វ) · នៅសល់មើលក្នុងប្រអប់សម្រេច
+            const shown = filtered.slice(0, 3);
 
             const host = document.getElementById('attentionList');
+            const foot = document.getElementById('attentionFooter');
             if (!shown.length) {
                 host.innerHTML = `<div class="py-10 px-5 text-center">
                     <iconify-icon icon="mdi:check-circle-outline" class="text-4xl text-emerald-500"></iconify-icon>
                     <p class="sm-td font-semibold text-slate-700 mt-2">គ្មានការងាររង់ចាំទេ</p>
                     <p class="sm-td-sub text-slate-500 mt-0.5">សាខាទាំងអស់ក្នុងវិសាលភាពនេះដំណើរការធម្មតា</p>
                 </div>`;
+                if (foot) foot.classList.add('hidden');
                 return;
             }
 
@@ -605,7 +616,9 @@
                 return `<div data-attention-row="${esc(it.id)}" data-attention-kind="${it.kind}" data-attention-branch="${it.branchId}" class="sm-worklist-row border-l-[3px] ${it.urgent ? 'border-l-rose-500' : 'border-l-amber-400'} px-4 py-3 flex items-start gap-3">
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                            ${it.typeLabel ? `<span class="text-[12.5px] font-semibold text-slate-500">${esc(it.typeLabel)}</span>` : ''}
                             ${branchPillHtml(it.branchId)}
+                            ${it.amount > 0 ? `<span class="text-[12.5px] font-bold sm-figure text-slate-900">${esc(it.amountLabel)}</span>` : ''}
                         </div>
                         <p class="text-[14.5px] font-semibold text-slate-900 leading-snug">${esc(it.title)}</p>
                         ${it.detail ? `<p class="text-[13px] text-slate-500 mt-0.5 leading-snug">${esc(it.detail)}</p>` : ''}
@@ -613,6 +626,13 @@
                     <div class="flex-shrink-0 self-center">${actionBtn}</div>
                 </div>`;
             }).join('');
+            if (foot) {
+                foot.classList.remove('hidden');
+                const inboxHref = ATT_FILTER === 'review' ? '../../manager/approvals/inbox.html?tab=review' : '../../manager/approvals/inbox.html?tab=approve';
+                foot.innerHTML = `<a id="attentionViewAllBtn" href="${inboxHref}" class="text-[14px] font-semibold text-blue-700 hover:underline inline-flex items-center gap-1.5">
+                    <span>${filtered.length > shown.length ? `មើលទាំងអស់ (${filtered.length}) · ${filtered.length - shown.length} ទៀត` : `មើលទាំងអស់ (${filtered.length})`}</span><i class="fas fa-arrow-right text-xs"></i>
+                </a>`;
+            }
         }
 
         /* ផ្ទាំងសម្រេចផ្ទាល់ (មិនចាកចេញពីទិដ្ឋភាពរួម) */
@@ -808,13 +828,41 @@
             renderOverview();
         }
 
+        /* កំពុងផ្ទុក៖ គ្រោងរបារ + សារ ជំនួសផ្ទៃទទេ (ក្រាហ្វ ECharts ផ្ទុកពី CDN ដោយ async) */
+        function chartSkeletonHtml(msg) {
+            const hs = [38, 55, 44, 62, 50, 70, 58, 46, 66, 52, 74, 60, 68, 80];
+            return `<div data-chart-loading class="absolute inset-0 flex flex-col">
+                <div class="flex-1 flex items-end gap-2 px-12 pb-7 animate-pulse">${hs.map(h => `<div class="flex-1 max-w-[26px] rounded-t bg-slate-100" style="height:${h}%"></div>`).join('')}</div>
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <span class="sm-td-sub text-slate-500 bg-white/90 border border-slate-200 rounded-full px-3 py-1.5 shadow-sm inline-flex items-center gap-2"><i class="fas fa-spinner fa-spin text-slate-400"></i>${msg}</span>
+                </div>
+            </div>`;
+        }
+        function dayDetailSkeletonHtml() {
+            return [1, 2, 3, 4].map(() => `<div class="animate-pulse"><div class="h-3 w-16 rounded bg-slate-100"></div><div class="h-5 w-24 rounded bg-slate-100 mt-2"></div></div>`).join('');
+        }
+        let ECHARTS_WAIT = false;
+        function whenEchartsReady(cb) {
+            if (window.echarts) return cb();
+            if (ECHARTS_WAIT) return;
+            ECHARTS_WAIT = true;
+            const lib = document.getElementById('echartsLib');
+            const done = () => { ECHARTS_WAIT = false; if (window.echarts) cb(); else showChartError(); };
+            if (lib) { lib.addEventListener('load', done, { once: true }); lib.addEventListener('error', done, { once: true }); }
+            setTimeout(() => { if (ECHARTS_WAIT) done(); }, 10000);
+        }
+        function showChartError() {
+            const el = document.getElementById('chart');
+            if (el && !CHART_INST) el.innerHTML = '<div class="absolute inset-0 flex items-center justify-center"><p class="sm-td-sub text-slate-500"><i class="fas fa-circle-info mr-1.5"></i>មិនអាចផ្ទុកក្រាហ្វបានទេ · ពិនិត្យអ៊ីនធឺណិត ហើយផ្ទុកទំព័រឡើងវិញ</p></div>';
+        }
+
         /* ក្រាហ្វ 14 ថ្ងៃ (បូកសរុបតាមវិសាលភាព) */
         function renderChart(sc, agg) {
             const card = document.getElementById('chartCard');
             const wrap = document.getElementById('attentionAndChart');
             const isWh = sc.level === 'branch' && branchTypeOf(sc.branchId) === 'warehouse';
             card.classList.toggle('hidden', isWh);
-            if (wrap) wrap.className = isWh ? 'grid grid-cols-1 gap-5 items-start' : 'grid grid-cols-1 xl:grid-cols-[1fr_420px] gap-5 items-start';
+            if (wrap) wrap.className = isWh ? 'grid grid-cols-1 gap-5 items-start' : 'grid grid-cols-1 xl:grid-cols-[1fr_420px] gap-5 items-start xl:items-stretch';
             if (isWh) return;
 
             const showCost = SHOW_COST();
@@ -825,8 +873,14 @@
                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300"></span>ថ្លៃដើម</span>`
                 : `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>ការលក់ប្រចាំថ្ងៃ</span>`;
 
+            const chartEl = document.getElementById('chart');
+            const partial = agg.totalCount && agg.loadedCount < agg.totalCount;
+            document.getElementById('chartSub').innerHTML = partial
+                ? `<span class="text-amber-700"><i class="fas fa-spinner fa-spin mr-1"></i>កំពុងគណនា ${agg.loadedCount}/${agg.totalCount} សាខា · តួលេខនឹងកើនឡើង</span>`
+                : 'បូកសរុបតាមវិសាលភាព · ចុចលើថ្ងៃណាមួយដើម្បីមើលលម្អិត';
             if (!days.length) {
-                document.getElementById('dayDetail').innerHTML = '<p class="col-span-full sm-td-sub text-slate-400">កំពុងគណនាទិន្នន័យ 14 ថ្ងៃ…</p>';
+                document.getElementById('dayDetail').innerHTML = dayDetailSkeletonHtml();
+                if (chartEl && !CHART_INST) chartEl.innerHTML = chartSkeletonHtml(`កំពុងគណនាទិន្នន័យ 14 ថ្ងៃ${partial ? ` · ${agg.loadedCount}/${agg.totalCount} សាខា` : ''}…`);
                 return;
             }
             if (!SELECTED_DAY || !days.some(d => d.date === SELECTED_DAY)) {
@@ -840,11 +894,19 @@
                 ${showCost ? `<div><p class="text-[12.5px] text-slate-500">ប្រាក់ចំណេញដុល</p><p class="sm-value sm-figure text-emerald-700 mt-0.5">${fmtUSD(d.profit)} <span class="text-[12px] font-normal text-slate-500">(${margin.toFixed(1)}%)</span></p></div>` : `<div><p class="text-[12.5px] text-slate-500">មធ្យម/វិក្កយបត្រ</p><p class="sm-value sm-figure text-slate-900 mt-0.5">${fmtUSD(d.tx ? d.gross / d.tx : 0)}</p></div>`}
                 <div><p class="text-[12.5px] text-slate-500">វិក្កយបត្រ / លុប</p><p class="sm-value sm-figure text-slate-900 mt-0.5">${d.tx} <span class="text-[12.5px] font-normal text-slate-500">· លុប ${d.voids}</span></p></div>`;
 
-            const el = document.getElementById('chart');
-            if (!window.echarts || !el) return;
+            const el = chartEl;
+            if (!el) return;
+            if (!window.echarts) {
+                if (!el.querySelector('[data-chart-loading]')) el.innerHTML = chartSkeletonHtml('កំពុងផ្ទុកក្រាហ្វ…');
+                whenEchartsReady(() => renderChart(viewScope(), sumBranches(scopeBranchIds())));
+                return;
+            }
             if (!CHART_INST) {
+                el.innerHTML = '';
                 CHART_INST = echarts.init(el);
                 window.addEventListener('resize', () => { if (CHART_INST) CHART_INST.resize(); });
+                // ក្រាហ្វខ្ពស់ស្មើបណ្ណ «ត្រូវការការយកចិត្តទុកដាក់» · ប្តូរទំហំពេលបញ្ជីប្តូរ (ប្តូរផ្ទាំងតម្រង)
+                if (window.ResizeObserver) new ResizeObserver(() => { if (CHART_INST) CHART_INST.resize(); }).observe(el);
                 CHART_INST.on('click', params => {
                     const hit = days[params.dataIndex];
                     if (hit) { SELECTED_DAY = hit.date; renderChart(viewScope(), sumBranches(scopeBranchIds())); }
@@ -953,7 +1015,7 @@
                                             <span class="font-medium text-slate-800 group-hover:text-blue-700 truncate">${i + 1}. ${esc(branchShortName(r.id))}</span>
                                             <span class="font-semibold sm-figure text-slate-900 whitespace-nowrap">${SUMMARIES[r.id] ? fmtUSD(r.val) : '…'}</span>
                                         </div>
-                                        <div class="sm-rail mt-1.5"><span style="width:${pct}%;background:${idn.color}"></span></div>
+                                        <div class="sm-rail mt-1.5"><span class="${idn.dot}" style="width:${pct}%"></span></div>
                                     </button>`;
                                 }).join('')}
                             </div>

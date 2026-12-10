@@ -82,7 +82,8 @@
 
         /* ទំនិញ តម្លៃ និងថ្លៃដើម (ឯកសាររចនាលេខ 03 ផ្នែក 6) — អ្នកគ្រប់គ្រង និងអ្នកគិតលុយមិនឃើញថ្លៃដើមទេ */
 
-        let cat = 'all';
+        // ?cat=recipe ពីមជ្ឈមណ្ឌល «ទំនិញ និងកាតាឡុក › រូបមន្ត»
+        let cat = new URLSearchParams(location.search).get('cat') || 'all';
         const LOW = 20;
 
         /* ចំនួនលក់ និងប្រាក់ចំណេញ 14 ថ្ងៃ ក្នុងមួយទំនិញ */
@@ -157,7 +158,7 @@
 
         function visible() {
             const q = document.getElementById('search').value.trim().toLowerCase();
-            return PRODUCTS.filter(p => cat === 'all' || (cat === 'low' ? p.active !== false && !p.ingredient && marginOf(p) < LOW : cat === 'paused' ? p.active === false : p.category === cat))
+            return PRODUCTS.filter(p => cat === 'all' || (cat === 'recipe' ? isRecipe(p) : cat === 'low' ? p.active !== false && !p.ingredient && marginOf(p) < LOW : cat === 'paused' ? p.active === false : p.category === cat))
                 .filter(p => !q || p.name.toLowerCase().includes(q) || p.sku.includes(q));
         }
 
@@ -175,6 +176,7 @@
 
         function renderTabs() {
             const tabs = CATEGORIES.map(c => ({ id: c.id, label: c.label }))
+                .concat(PRODUCTS.some(isRecipe) ? [{ id: 'recipe', label: 'រូបមន្ត' }] : [])
                 .concat([{ id: 'low', label: 'ចំណេញទាប' }, { id: 'paused', label: 'បានផ្អាក' }]);
             document.getElementById('catTabs').innerHTML = tabs.map(t => `<button type="button" onclick="cat='${t.id}'; renderAll()"
                 class="sm-badge h-9 px-3.5 rounded-xl transition whitespace-nowrap flex-shrink-0 ${cat === t.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${t.label}</button>`).join('');

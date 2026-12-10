@@ -155,12 +155,12 @@ function bmsPopupBranchPillHtml(branchId, dark) {
     if (!bid || typeof branchById !== 'function') return '';
     const br = branchById(bid);
     if (!br) return '';
-    const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(br.businessId) : { icon: 'mdi:store-outline', badge: 'bg-sky-50 text-sky-800 border-sky-200', color: '#0369a1' };
+    const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(br.id) : { icon: 'mdi:store-outline', pill: 'bg-sky-50 text-sky-700 border-sky-200' };
     const cls = dark
         ? 'bg-white/10 text-slate-100 border-white/15'
-        : idn.badge;
+        : idn.pill;
     return `<div class="mb-2.5"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[12.5px] font-semibold ${cls}" data-popup-branch="${br.id}">
-        <iconify-icon icon="${idn.icon}" width="14" style="color:${dark ? '#fff' : idn.color}"></iconify-icon>
+        <iconify-icon icon="${idn.icon}" width="14"></iconify-icon>
         <span>${br.name}</span>
     </span></div>`;
 }

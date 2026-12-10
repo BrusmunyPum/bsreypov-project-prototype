@@ -103,14 +103,19 @@
 
         async function decide(id, approve) {
             const md = getMarkdown(id);
+            if (!md || md.status !== 'pending') { showToast('បានសម្រេចរួចហើយ', 'warning'); render(); return; }
             let note = '';
             if (!approve) {
                 note = await showReasonPrompt({ title: 'មិនអនុម័តការបញ្ចុះតម្លៃ', message: markdownTitle(md), reasons: ['បញ្ចុះច្រើនពេក', 'ទាបជាងថ្លៃដើម', 'លក់តម្លៃធម្មតាបាន'], confirmText: 'មិនអនុម័ត', danger: true });
                 if (!note) return;
             } else if (belowCost(md) && !(await showCustomConfirm({ title: 'តម្លៃនេះទាបជាងថ្លៃដើម', message: `${markdownTitle(md)} · ថ្លៃដើម ${fmtUSD(costOf(md.sku))} · លក់នឹងខាត តែអាចសមហេតុផល ប្រសិនបើទំនិញជិតផុតកំណត់`, confirmText: 'អនុម័តទោះខាត', danger: true }))) return;
-            decideMarkdown(id, approve, ME_MANAGER, note);
+            const pin = await showPinConfirm({ title: approve ? 'អនុម័តការបញ្ចុះតម្លៃ' : 'បដិសេធការបញ្ចុះតម្លៃ', message: markdownTitle(md), userId: ME_MANAGER, confirmText: approve ? 'អនុម័ត' : 'បដិសេធ', danger: !approve });
+            if (!pin) return;
+            const res = decideMarkdownAt(ACTIVE_BRANCH_ID, id, approve, ME_MANAGER, note);
+            if (!res || res.error) { showToast((res && res.error) || 'បានសម្រេចរួចហើយ', 'warning'); render(); return; }
             markRecordViewed(id);
             showToast(approve ? 'បានអនុម័ត · បញ្ជរប្រើតម្លៃនេះហើយ' : 'បានបដិសេធ · អ្នកគ្រប់គ្រងនឹងឃើញមូលហេតុ');
+            if (typeof updatePortalBadges === 'function') updatePortalBadges();
             render();
         }
 

@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - សំណើ និងការពិនិត្យ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+</head>
+<body id="managerPortal" data-role-root="../.." data-active="approvals" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="សំណើ និងការពិនិត្យ"
+             data-subtitle="សំណើរង់ចាំអនុម័ត និងការងារត្រូវពិនិត្យទាំងអស់ក្នុងកន្លែងតែមួយ · អនុម័តដោយ PIN"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+            <div class="w-full space-y-4">
+
+                <!-- 1. ផ្ទាំងធំពីរ៖ ត្រូវអនុម័ត | ត្រូវពិនិត្យ (ដូចទំព័របញ្ចុះតម្លៃ៖ ផ្ទាំងខាងឆ្វេង · ប៊ូតុងសកម្មភាពខាងស្តាំ) -->
+                <div id="mainBar" class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div id="mainTabs" role="tablist" class="flex flex-wrap items-center gap-2"></div>
+                    <div id="reviewTopAction" class="hidden"></div>
+                </div>
+
+                <!-- 2. ប្រភេទ / តម្រងពិនិត្យ + សាខា · កាលបរិច្ឆេទ (ដូចទំព័រវេន) -->
+                <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0 w-full lg:w-auto">
+                        <div id="subTabs" class="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto scrollbar-hide sm:flex-wrap"></div>
+                        <button id="filterToggle" type="button" onclick="document.getElementById('filterRow').classList.toggle('max-sm:hidden')" aria-label="តម្រង"
+                            class="sm:hidden flex-shrink-0 h-9 w-10 rounded-xl border border-slate-200 bg-white text-slate-600 inline-flex items-center justify-center relative">
+                            <i class="fas fa-sliders text-sm"></i><span id="filterDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
+                        </button>
+                    </div>
+                    <div id="filterRow" class="max-sm:hidden flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                        <div id="branchFilterWrap" class="hidden w-full sm:w-[220px]">
+                            <div id="branchFilter" data-bms-select data-onchange="onFilterChange()" class="w-full h-9"></div>
+                        </div>
+                        <div id="dateRange" class="flex items-center"></div>
+                        <button id="clearFiltersBtn" type="button" onclick="clearFilters()"
+                            class="hidden sm-badge h-9 px-3 rounded-xl text-slate-600 hover:bg-slate-100 font-medium transition cursor-pointer">
+                            <i class="fas fa-rotate-left text-xs mr-1"></i>ជម្រះ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ព័ត៌មានសង្ខេប (ដូចបន្ទាត់ព័ត៌មាននៅទំព័របញ្ចុះតម្លៃ) -->
+                <p class="sm-td-sub text-slate-500 flex items-center gap-1.5 px-1"><i class="fas fa-circle-info text-slate-400"></i><span id="inboxSummary"></span><span class="hidden sm:inline text-slate-400">· តម្រៀប៖ ទឹកប្រាក់ធំមុន រួចចាស់មុន</span></p>
+
+                <!-- 3. បញ្ជីសំណើ / ការពិនិត្យ -->
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div id="inboxList" class="divide-y divide-slate-100"></div>
+                    <div id="emptyState" class="hidden"></div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/admin-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script>
+        if (typeof SESSION !== 'undefined' && SESSION && typeof roleConfig === 'function') {
+            const pid = roleConfig(roleOf(SESSION.userId)).portal;
+            if (pid) document.body.id = pid;
+        }
+    </script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        /* ===== ប្រអប់សំណើ និងការពិនិត្យតែមួយ («សំណើ និងការពិនិត្យ») =====
+           URL ស្តង់ដារ៖ ?tab=approve|review&type=all|sale|cash|stock|purchase|price|wholesale&filter=todo|asked|done|auto|owner&branch=...&from=...&to=...
+           ត្រួតពិនិត្យតម្លៃទាំងអស់ជានិច្ច មិនដែលដាក់កូដក្នុង URL */
+        const ME = sessionUserId();
+        const VALID_TABS = ['approve', 'review'];
+        const VALID_TYPES = INBOX_CATEGORIES.map(c => c.id);
+        const VALID_FILTERS = INBOX_REVIEW_FILTERS.map(f => f.id);
+        const FILTER_TO_STATUS = Object.fromEntries(INBOX_REVIEW_FILTERS.map(f => [f.id, f.status]));
+        const LEGACY_FILTER_MAP = { pending: 'todo', reviewed: 'done', none: 'owner', asked: 'asked', auto: 'auto' };
+        const FLAG_LABEL = { manager_on_till: 'អ្នកគ្រប់គ្រងនៅបញ្ជរ', by_owner: 'ម្ចាស់ក្រុមហ៊ុនធ្វើ', needs_owner: 'ត្រូវការម្ចាស់ក្រុមហ៊ុន', owner_approved: 'ម្ចាស់អនុម័ត' };
+        const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+        const STATE = { tab: 'approve', type: 'all', filter: 'todo', branch: '', from: '', to: '' };
+        let LAST_APPROVE_ITEMS = [];
+        let LAST_REVIEW_ITEMS = [];
+
+        function esc(s) { return typeof escapeText === 'function' ? escapeText(s) : String(s == null ? '' : s); }
+
+        function scopeIds() { return inboxScopeBranches(ME); }
+
+        function readUrlState() {
+            const q = new URLSearchParams(location.search);
+            const rawTab = String(q.get('tab') || '').trim();
+            const rawType = String(q.get('type') || '').trim();
+            const rawFilter = String(q.get('filter') || '').trim();
+            const rawBranch = String(q.get('branch') || '').trim();
+            const rawFrom = String(q.get('from') || '').trim();
+            const rawTo = String(q.get('to') || '').trim();
+
+            STATE.tab = VALID_TABS.includes(rawTab) ? rawTab : 'approve';
+            if (STATE.tab === 'review' && !canSeeReviewTab(ME)) STATE.tab = 'approve';
+            STATE.type = VALID_TYPES.includes(rawType) ? rawType : 'all';
+            const mappedFilter = LEGACY_FILTER_MAP[rawFilter] || rawFilter;
+            STATE.filter = VALID_FILTERS.includes(mappedFilter) ? mappedFilter : 'todo';
+            const validBranches = scopeIds();
+            STATE.branch = validBranches.includes(rawBranch) ? rawBranch : '';
+            STATE.from = DATE_RE.test(rawFrom) ? rawFrom : '';
+            STATE.to = DATE_RE.test(rawTo) ? rawTo : '';
+            syncUrl();
+        }
+
+        function syncUrl() {
+            const p = new URLSearchParams();
+            p.set('tab', STATE.tab);
+            if (STATE.tab === 'approve') p.set('type', STATE.type);
+            else p.set('filter', STATE.filter);
+            if (STATE.branch) p.set('branch', STATE.branch);
+            if (STATE.from) p.set('from', STATE.from);
+            if (STATE.to) p.set('to', STATE.to);
+            history.replaceState(null, '', `?${p.toString()}`);
+        }
+
+        function setMainTab(t) {
+            if (!VALID_TABS.includes(t)) t = 'approve';
+            if (t === 'review' && !canSeeReviewTab(ME)) t = 'approve';
+            STATE.tab = t;
+            syncUrl();
+            render();
+        }
+        function setTypeTab(tp) {
+            STATE.type = VALID_TYPES.includes(tp) ? tp : 'all';
+            syncUrl();
+            render();
+        }
+        function setReviewFilter(fl) {
+            STATE.filter = VALID_FILTERS.includes(fl) ? fl : 'todo';
+            syncUrl();
+            render();
+        }
+        function onFilterChange() {
+            const validBranches = scopeIds();
+            const val = typeof bmsGetSelect === 'function' ? bmsGetSelect('branchFilter') : '';
+            STATE.branch = validBranches.includes(val) ? val : '';
+            syncUrl();
+            render();
+        }
+        function onDateRangeChange(range) {
+            if (range && range.start) {
+                STATE.from = isoDate(range.start);
+                STATE.to = isoDate(range.end || range.start);
+            } else {
+                STATE.from = '';
+                STATE.to = '';
+            }
+            syncUrl();
+            render();
+        }
+        window.onDateRangeApplied = onDateRangeChange;
+
+        function clearFilters() {
+            STATE.branch = '';
+            STATE.from = '';
+            STATE.to = '';
+            if (typeof bmsSetSelect === 'function') bmsSetSelect('branchFilter', '');
+            if (typeof clearRangeTag === 'function') clearRangeTag();
+            syncUrl();
+            render();
+        }
+
+        function inDateFilter(iso) {
+            const d = String(iso || '').slice(0, 10);
+            if (!d) return !STATE.from && !STATE.to;
+            if (STATE.from && d < STATE.from) return false;
+            if (STATE.to && d > STATE.to) return false;
+            return true;
+        }
+
+        const CAT_TONE = { sale: 'bg-emerald-50 text-emerald-700', cash: 'bg-amber-50 text-amber-700', stock: 'bg-sky-50 text-sky-700', purchase: 'bg-violet-50 text-violet-700', price: 'bg-pink-50 text-pink-700', wholesale: 'bg-indigo-50 text-indigo-700' };
+        function catTone(type) { return CAT_TONE[approvalCategoryOf(type)] || 'bg-slate-100 text-slate-700'; }
+        /* រង់ចាំ < 1 ម៉ោង = ប្រផេះ · < 1 ថ្ងៃ = លឿង · ≥ 1 ថ្ងៃ = ក្រហម */
+        function waitChipHtml(iso) {
+            const mins = iso ? (Date.now() - new Date(iso).getTime()) / 60000 : 0;
+            const tone = mins >= 1440 ? 'bg-rose-50 text-rose-700' : mins >= 60 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-500';
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-semibold ${tone}"><i class="far fa-clock text-[10px]"></i>${esc(fmtWaitingSince(iso))}</span>`;
+        }
+        const MULTI = () => scopeIds().length > 1;
+
+        function branchPillHtml(branchId) {
+            if (!MULTI()) return '';
+            const idn = bizIdentityOf(branchId);
+            return `<span data-branch-pill="${branchId}" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[12.5px] font-semibold whitespace-nowrap ${idn.pill}">
+                <iconify-icon icon="${idn.icon}" width="14"></iconify-icon>
+                <span>${esc(branchShortName(branchId))}</span>
+            </span>`;
+        }
+
+        function openDetail(branchId, href) {
+            if (!href) return;
+            const root = (document.body && document.body.dataset.roleRoot) || '../..';
+            // ម្ចាស់ក្រុមហ៊ុន/តំបន់៖ ប្តូរទៅសាខារបស់ធាតុជានិច្ច (ទោះ ACTIVE_BRANCH_ID ដូចគ្នា) ដើម្បីបង្ហាញ «កំពុងធ្វើការនៅ…» និង «← ត្រឡប់»
+            const sc = typeof viewScope === 'function' ? viewScope() : { level: 'branch', branchId: ACTIVE_BRANCH_ID };
+            const needSwitch = branchId && (branchId !== ACTIVE_BRANCH_ID || (typeof isOwnerNavMode === 'function' && isOwnerNavMode() && !(sc.level === 'branch' && sc.branchId === branchId)));
+            if (needSwitch && typeof openWorkItemInBranch === 'function') {
+                openWorkItemInBranch(branchId, href);
+                return;
+            }
+            location.href = `${root}/${href}`;
+        }
+
+        function renderControls(allApprovals, allReviews) {
+            const showReview = canSeeReviewTab(ME);
+            const approveCount = allApprovals.filter(x => !x.selfBlocked).length;
+            const reviewPendingCount = allReviews.filter(a => a.reviewStatus === 'pending' && !reviewBlock(a, ME)).length;
+
+            // 1. Main tabs
+            const mainHtml = [
+                { id: 'approve', label: 'ត្រូវអនុម័ត', count: approveCount, show: true },
+                { id: 'review', label: 'ត្រូវពិនិត្យ', count: reviewPendingCount, show: showReview }
+            ].filter(t => t.show).map(t => {
+                const on = STATE.tab === t.id;
+                return `<button type="button" role="tab" aria-selected="${on}" data-main-tab="${t.id}" onclick="setMainTab('${t.id}')"
+                    class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer ${on ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100 font-medium'}">
+                    <span>${t.label}</span>
+                    ${t.count ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full text-[11.5px] font-bold sm-figure inline-flex items-center justify-center ${on ? 'bg-white/20 text-white' : 'bg-rose-600 text-white'}">${t.count}</span>` : ''}
+                </button>`;
+            }).join('');
+            const tabsEl = document.getElementById('mainTabs');
+            tabsEl.innerHTML = mainHtml;
+            // អ្នកគ្រប់គ្រងសាខា៖ ផ្ទាំងតែមួយ → មិនបង្ហាញរបារ
+            document.getElementById('mainBar').classList.toggle('hidden', !showReview);
+            const decidable = allApprovals.filter(x => x.canDecide);
+            const oldest = allApprovals.filter(x => !x.selfBlocked).map(x => x.at).filter(Boolean).sort()[0];
+            const sumEl = document.getElementById('inboxSummary');
+            sumEl.innerHTML = STATE.tab === 'approve'
+                ? (approveCount
+                    ? `<strong class="text-slate-800 sm-figure">${approveCount}</strong> សំណើ${showReview ? '' : ' ត្រូវអនុម័ត'} · <span class="sm-figure">${fmtUSD(decidable.reduce((n, x) => n + (x.amount || 0), 0))}</span> ដែលលោកអ្នកសម្រេចបាន${oldest ? ` · ចាស់បំផុត ${esc(fmtWaitingSince(oldest).replace('រង់ចាំ ', ''))}` : ''}`
+                    : 'គ្មានសំណើរង់ចាំ')
+                : (reviewPendingCount ? `<strong class="text-slate-800 sm-figure">${reviewPendingCount}</strong> ការងារបានធ្វើរួច · រង់ចាំលោកអ្នកពិនិត្យ` : 'គ្មានអ្វីត្រូវពិនិត្យ');
+
+            // ពិនិត្យទាំងអស់ថ្ងៃនេះ (តែលើផ្ទាំងត្រូវពិនិត្យ)
+            const topAct = document.getElementById('reviewTopAction');
+            const today = isoDate(new Date());
+            const filteredBranches = STATE.branch ? [STATE.branch] : scopeIds();
+            const todayCount = showReview ? allReviews.filter(a =>
+                filteredBranches.includes(a.branchId) && a.reviewStatus === 'pending' && (a.raisedAt || '').slice(0, 10) === today && !reviewBlock(a, ME)
+            ).length : 0;
+            if (STATE.tab === 'review' && showReview) {
+                topAct.classList.remove('hidden');
+                topAct.innerHTML = `<button id="markAllTodayBtn" type="button" ${todayCount ? '' : 'disabled'} onclick="markAllToday()"
+                    class="sm-badge h-9 px-3.5 rounded-xl font-semibold inline-flex items-center gap-2 transition ${todayCount ? 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer shadow-sm' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">
+                    <i class="fas fa-check-double"></i>
+                    <span>ពិនិត្យទាំងអស់ថ្ងៃនេះ${todayCount ? ` (${todayCount})` : ''}</span>
+                </button>`;
+            } else {
+                topAct.classList.add('hidden');
+                topAct.innerHTML = '';
+            }
+
+            // 2. Sub-tabs
+            const subHost = document.getElementById('subTabs');
+            if (STATE.tab === 'approve') {
+                const scopedForCount = allApprovals.filter(x => (!STATE.branch || x.branchId === STATE.branch) && inDateFilter(x.at));
+                subHost.innerHTML = INBOX_CATEGORIES.map(c => {
+                    const n = c.id === 'all' ? scopedForCount.length : scopedForCount.filter(x => x.category === c.id).length;
+                    const on = STATE.type === c.id;
+                    return `<button type="button" data-type-tab="${c.id}" onclick="setTypeTab('${c.id}')"
+                        class="flex-shrink-0 whitespace-nowrap sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center cursor-pointer ${on ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100 font-medium'}">
+                        <span>${c.label}</span>
+                        <span class="ml-1 text-[12px] sm-figure ${on ? 'text-blue-100' : 'text-slate-400'}">${n}</span>
+                    </button>`;
+                }).join('');
+            } else {
+                const scopedRev = allReviews.filter(a => (!STATE.branch || a.branchId === STATE.branch) && inDateFilter(a.raisedAt));
+                subHost.innerHTML = INBOX_REVIEW_FILTERS.map(f => {
+                    const n = f.id === 'todo'
+                        ? scopedRev.filter(a => a.reviewStatus === 'pending' && !reviewBlock(a, ME)).length
+                        : scopedRev.filter(a => a.reviewStatus === f.status).length;
+                    const on = STATE.filter === f.id;
+                    return `<button type="button" data-review-filter="${f.id}" onclick="setReviewFilter('${f.id}')"
+                        class="flex-shrink-0 whitespace-nowrap sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center cursor-pointer ${on ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100 font-medium'}">
+                        <span>${f.label}</span>
+                        <span class="ml-1 text-[12px] sm-figure ${on ? 'text-blue-100' : 'text-slate-400'}">${n}</span>
+                    </button>`;
+                }).join('');
+            }
+
+            // 3. Branch & date filter UI sync
+            const ids = scopeIds();
+            const wrap = document.getElementById('branchFilterWrap');
+            if (wrap) wrap.classList.toggle('hidden', ids.length <= 1);
+            if (ids.length > 1 && typeof bmsSetSelect === 'function' && bmsGetSelect('branchFilter') !== STATE.branch) {
+                bmsSetSelect('branchFilter', STATE.branch);
+            }
+            const clr = document.getElementById('clearFiltersBtn');
+            if (clr) clr.classList.toggle('hidden', !STATE.branch && !STATE.from && !STATE.to);
+            const dot = document.getElementById('filterDot');
+            if (dot) dot.classList.toggle('hidden', !STATE.branch && !STATE.from && !STATE.to);
+        }
+
+        function renderApproveList(allApprovals) {
+            const list = allApprovals.filter(x =>
+                (STATE.type === 'all' || x.category === STATE.type) &&
+                (!STATE.branch || x.branchId === STATE.branch) &&
+                inDateFilter(x.at)
+            );
+            LAST_APPROVE_ITEMS = list;
+            const host = document.getElementById('inboxList');
+            const empty = document.getElementById('emptyState');
+            if (!list.length) {
+                host.innerHTML = '';
+                empty.classList.remove('hidden');
+                empty.innerHTML = emptyState('fa-circle-check', 'គ្មានសំណើរង់ចាំអនុម័តទេ',
+                    STATE.type !== 'all' || STATE.branch || STATE.from || STATE.to
+                        ? 'គ្មានសំណើត្រូវនឹងតម្រងដែលបានជ្រើស'
+                        : 'សំណើទាំងអស់ត្រូវបានសម្រេចរួចរាល់');
+                return;
+            }
+            empty.classList.add('hidden');
+            host.innerHTML = list.map((it, idx) => {
+                const greyed = it.overLimit || it.selfBlocked;
+                const actionHtml = it.selfBlocked
+                    ? `<span data-self-blocked class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-semibold">
+                           <i class="fas fa-user-lock text-xs"></i>សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង
+                       </span>`
+                    : it.overLimit
+                        ? `<div class="flex flex-wrap items-center gap-2">
+                               <span data-over-limit class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200/80 text-slate-700 text-[13px] font-semibold">
+                                   <i class="fas fa-crown text-xs text-amber-600"></i>ត្រូវការម្ចាស់ក្រុមហ៊ុន
+                               </span>
+                               <button type="button" disabled class="min-h-[44px] px-4 rounded-xl bg-slate-100 text-slate-400 text-[14px] font-semibold cursor-not-allowed">អនុម័ត</button>
+                           </div>`
+                        : !it.canDecide
+                            ? `<span class="text-[13px] text-slate-500 font-medium">${esc(it.blockReason || 'រង់ចាំអ្នកមានសិទ្ធិ')}</span>`
+                            : `<div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                                   ${it.source !== 'transfer_variance' ? `<button type="button" data-act="reject" onclick="event.stopPropagation(); decideInboxItem(${idx}, false)"
+                                       class="min-h-[44px] px-4 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[14px] font-semibold transition cursor-pointer">បដិសេធ</button>` : ''}
+                                   <button type="button" data-act="approve" onclick="event.stopPropagation(); decideInboxItem(${idx}, true)"
+                                       class="min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[14px] font-semibold transition cursor-pointer shadow-sm">${it.source === 'transfer_variance' ? 'បញ្ជាក់ (PIN)' : 'អនុម័ត'}</button>
+                               </div>`;
+
+                return `<div data-inbox-row="${esc(it.uid)}" data-category="${it.category}" data-type="${it.type}" data-branch="${it.branchId}" data-amount="${it.amount}"
+                    onclick="if (!event.target.closest('button, a')) openDetail('${it.actionBranchId || it.branchId}', '${it.detailHref}')"
+                    class="px-4 sm:px-5 py-4 flex flex-col lg:flex-row lg:items-center gap-3.5 transition cursor-pointer ${greyed ? 'bg-slate-50/80 opacity-65 hover:opacity-80' : 'hover:bg-slate-50/70'}">
+                    <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                        <span class="w-11 h-11 rounded-xl ${greyed ? 'bg-slate-200 text-slate-500' : catTone(it.type)} flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <i class="fas ${it.icon || 'fa-shield-halved'} text-[17px]"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[12.5px] font-semibold text-slate-500">${esc(it.typeLabel)}</span>
+                                ${branchPillHtml(it.branchId)}
+                                ${waitChipHtml(it.at)}
+                            </div>
+                            <p class="text-[15.5px] font-semibold text-slate-900 mt-1 leading-snug">${esc(it.title)}</p>
+                            <p class="text-[13.5px] text-slate-500 mt-0.5 leading-snug">
+                                <span>អ្នកស្នើ៖ <strong class="font-medium text-slate-700">${esc(it.requesterName)}</strong></span>
+                                ${it.reason ? ` · <span>${esc(it.reason)}</span>` : ''}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3 lg:flex-shrink-0 sm:pl-14 lg:pl-0">
+                        <div class="text-left lg:text-right mr-1 lg:min-w-[120px]">
+                            <p class="text-[18px] font-bold sm-figure ${greyed ? 'text-slate-500' : 'text-slate-900'}">${esc(it.amountLabel)}</p>
+                            <p class="text-[12px] text-slate-400 sm-figure">${it.at ? `${fmtDate(it.at)} ${fmtTime(it.at)}` : ''}</p>
+                        </div>
+                        ${actionHtml}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderReviewList(allReviews) {
+            const targetStatus = FILTER_TO_STATUS[STATE.filter] || 'pending';
+            const list = allReviews.filter(a => {
+                if (STATE.branch && a.branchId !== STATE.branch) return false;
+                if (!inDateFilter(a.raisedAt)) return false;
+                if (STATE.filter === 'todo') return a.reviewStatus === 'pending' && !reviewBlock(a, ME);
+                return a.reviewStatus === targetStatus;
+            });
+            LAST_REVIEW_ITEMS = list;
+            const host = document.getElementById('inboxList');
+            const empty = document.getElementById('emptyState');
+            if (!list.length) {
+                host.innerHTML = '';
+                empty.classList.remove('hidden');
+                empty.innerHTML = emptyState('fa-circle-check', 'គ្មានអ្វីត្រូវពិនិត្យទេ',
+                    'ប្រាក់ខុសតិចជាង ' + fmtUSD(approvalRules().cashAutoUSD) + ' ទទួលដោយស្វ័យប្រវត្តិ');
+                return;
+            }
+            empty.classList.add('hidden');
+            host.innerHTML = list.map((a, idx) => {
+                const t = APPROVAL_TYPE[a.type] || { label: a.type, icon: 'fa-clipboard-check' };
+                const block = reviewBlock(a, ME);
+                const amt = a.type === 'discount' && a.pct ? `${a.pct}% · ${fmtUSD(a.amount || 0)}` : fmtUSD(a.amount || 0);
+                const flags = (a.flags || []).map(f => `<span class="text-[12px] px-2 py-0.5 rounded-full border bg-slate-50 text-slate-600 border-slate-200">${esc(FLAG_LABEL[f] || f)}</span>`).join(' ');
+                const actions = a.reviewStatus === 'pending'
+                    ? (block
+                        ? `<span class="text-[13px] text-slate-400">${esc(block)}</span>`
+                        : `<div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                               <button type="button" data-act="ask" onclick="event.stopPropagation(); askReviewItem(${idx})"
+                                   class="min-h-[44px] px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[14px] font-semibold transition cursor-pointer">សួរមូលហេតុ</button>
+                               <button type="button" data-act="reviewed" onclick="event.stopPropagation(); doneReviewItem(${idx})"
+                                   class="min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[14px] font-semibold transition cursor-pointer shadow-sm">បានពិនិត្យ</button>
+                           </div>`)
+                    : `<span class="text-[13px] text-slate-500 text-right">${a.reviewedBy ? `${a.reviewStatus === 'asked' ? 'សួរដោយ' : 'ពិនិត្យដោយ'} ${esc(personName(a.reviewedBy))}` : (a.reviewStatus === 'auto' ? 'ទទួលដោយស្វ័យប្រវត្តិ' : '')}${a.reviewNote ? ` · ${esc(a.reviewNote)}` : ''}</span>`;
+
+                return `<div data-review-row="${esc(a.id)}" data-branch="${a.branchId}" data-amount="${Number(a.amount) || 0}"
+                    class="px-4 sm:px-5 py-4 flex flex-col lg:flex-row lg:items-center gap-3.5 hover:bg-slate-50/70 transition">
+                    <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                        <span class="w-11 h-11 rounded-xl ${catTone(a.type)} flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <i class="fas ${t.icon} text-[17px]"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[12.5px] font-semibold text-slate-500">${esc(t.label)}</span>
+                                ${branchPillHtml(a.branchId)}
+                                ${flags}
+                                ${a.reviewStatus === 'pending' ? waitChipHtml(a.raisedAt) : ''}
+                            </div>
+                            <p class="text-[15.5px] font-semibold text-slate-900 mt-1 leading-snug">${esc(personName(a.cashierId))}${a.register ? ` · ${a.register}` : ''}${a.saleId || a.ref ? ` · ${esc(a.saleId || a.ref)}` : ''}</p>
+                            ${a.reason ? `<p class="text-[13.5px] text-slate-500 mt-0.5">${esc(a.reason)}</p>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3 lg:flex-shrink-0 sm:pl-14 lg:pl-0">
+                        <div class="text-left lg:text-right mr-1 lg:min-w-[120px]">
+                            <p class="text-[18px] font-bold sm-figure text-slate-900">${amt}</p>
+                            <p class="text-[12px] text-slate-400 sm-figure">${a.raisedAt ? `${fmtDate(a.raisedAt)} ${fmtTime(a.raisedAt)}` : ''}</p>
+                        </div>
+                        ${actions}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        /* ពិនិត្យថាធាតុនៅរង់ចាំពិតប្រាកដទេ (ការពារការសម្រេចពីរដង) */
+        function isItemStillPending(it) {
+            if (it.source === 'approval') {
+                return pendingApprovalsAt(it.branchId).some(a => a.id === it.id);
+            }
+            if (it.source === 'po') {
+                return poApprovalsAll().some(p => p.id === it.id && p.branchId === it.branchId);
+            }
+            if (it.source === 'bill') {
+                const b = opsBillById(it.id);
+                return !!(b && opsBillNeedsApproval(b));
+            }
+            if (it.source === 'markdown') {
+                const md = (posReadAt(MARKDOWN_KEY, [], it.branchId) || []).find(x => x.id === it.id);
+                return !!(md && md.status === 'pending');
+            }
+            if (it.source === 'stock_request') {
+                const r = stockRequestById(it.id);
+                return !!(r && r.status === 'requested');
+            }
+            if (it.source === 'transfer_variance') {
+                const t = transferById(it.id);
+                return !!(t && t.variance && t.variance.status === 'pending');
+            }
+            if (it.source === 'credit_invoice') {
+                const inv = opsInvoiceById(it.id);
+                return !!(inv && inv.status === 'draft' && inv.creditHold);
+            }
+            if (it.source === 'not_counted') {
+                const key = it.storeName === 'count' ? STOCK_KEYS.counts : 'pos_ops_closes';
+                const doc = (posReadAt(key, [], it.branchId) || []).find(x => x.id === it.id);
+                return !!(doc && !doc.notCountedAck);
+            }
+            return false;
+        }
+
+        /* សម្រេចលើសំណើក្នុងប្រអប់សំណើរួម (ផ្ទាំង PIN លោតឡើង · មិនចាកចេញពីទំព័រ · ប្រើអនុគមន៍ដើមតែមួយ) */
+        async function decideInboxItem(idx, approve) {
+            const it = LAST_APPROVE_ITEMS[idx];
+            if (!it) return;
+            if (!isItemStillPending(it)) {
+                showToast('បានសម្រេចរួចហើយ', 'warning');
+                refreshAll();
+                return;
+            }
+            let note = '';
+            let extra = null;
+
+            if (!approve) {
+                note = await showReasonPrompt({
+                    title: `បដិសេធ · ${it.typeLabel}`,
+                    message: `${it.title} · ${it.amountLabel}`,
+                    branchId: it.branchId,
+                    reasons: ['ព័ត៌មានមិនគ្រប់គ្រាន់', 'មិនត្រូវតាមគោលការណ៍', 'តម្លៃ ឬចំនួនមិនត្រឹមត្រូវ'],
+                    confirmText: 'បន្តបញ្ជាក់ PIN',
+                    danger: true
+                });
+                if (!note) return;
+            } else if (it.source === 'approval' && it.type === 'return') {
+                // ដូចទំព័រដើម (mgrDecide)៖ ចូលស្តុកវិញ ឬខូច · បោះបង់ = មិនសម្រេច
+                const restock = await askReturnOutcome(it.raw.lines || []);
+                if (restock == null) return;
+                extra = { restock };
+            } else if (it.source === 'bill') {
+                note = await showReasonPrompt({
+                    title: 'អនុម័តវិក្កយបត្រខុស PO',
+                    message: `${it.title} · ហេតុអ្វីទទួលយកភាពខុសគ្នានេះ?`,
+                    branchId: it.branchId,
+                    reasons: ['អ្នកផ្គត់ផ្គង់ឡើងថ្លៃ · បានព្រមព្រៀង', 'ថ្លៃដឹកបន្ថែម', 'ទំនិញនៅសល់មកដល់ក្រោយ'],
+                    confirmText: 'បន្តបញ្ជាក់ PIN'
+                });
+                if (!note) return;
+            }
+
+            const pinOk = await showPinConfirm({
+                title: approve ? `អនុម័ត · ${it.typeLabel}` : `បដិសេធ · ${it.typeLabel}`,
+                message: `${esc(it.title)} · ${esc(it.amountLabel)}<br>${esc(branchName(it.branchId))}`,
+                userId: ME,
+                branchId: it.branchId,
+                confirmText: approve ? 'អនុម័ត' : 'បដិសេធ',
+                danger: !approve
+            });
+            if (!pinOk) return;
+
+            // ពិនិត្យម្តងទៀតក្រោយបញ្ចូល PIN (ការពារការសម្រេចពីរដងពីផ្ទាំងផ្សេង)
+            if (!isItemStillPending(it)) {
+                showToast('បានសម្រេចរួចហើយ', 'warning');
+                refreshAll();
+                return;
+            }
+
+            let res = null;
+            if (it.source === 'approval') {
+                res = decideApprovalAt(it.branchId, it.id, approve, ME, note, extra);
+            } else if (it.source === 'po') {
+                res = decidePO(it.id, approve, note, it.branchId);
+            } else if (it.source === 'bill') {
+                res = opsDecideBill(it.id, approve, note);
+            } else if (it.source === 'markdown') {
+                res = decideMarkdownAt(it.branchId, it.id, approve, ME, note);
+            } else if (it.source === 'stock_request') {
+                res = decideStockRequestInline(it.id, approve, ME, note);
+            } else if (it.source === 'transfer_variance') {
+                res = confirmTransferVariance(it.id, note);
+            } else if (it.source === 'credit_invoice') {
+                res = opsDecideCreditInvoice(it.id, approve, note);
+            } else if (it.source === 'not_counted') {
+                res = ackNotCounted(it.branchId, it.id, it.storeName, approve, ME, note);
+            }
+
+            if (!res || res.error) {
+                showToast((res && res.error) || 'មិនអាចសម្រេចសំណើនេះបានទេ', res && res.error === 'បានសម្រេចរួចហើយ' ? 'warning' : 'error');
+                refreshAll();
+                return;
+            }
+            showToast(approve ? `បានអនុម័ត · ${branchShortName(it.branchId)}` : `បានបដិសេធ · ${branchShortName(it.branchId)}`, approve ? 'success' : 'info');
+            refreshAll();
+        }
+
+        function doneReviewItem(idx) {
+            const a = LAST_REVIEW_ITEMS[idx];
+            if (!a) return;
+            const r = markReviewed(a.branchId, a.id, ME, 'reviewed', '');
+            if (r && r.error) { showToast(r.error, 'error'); return; }
+            showToast(`បានពិនិត្យ · ${branchShortName(a.branchId)}`, 'success');
+            refreshAll();
+        }
+
+        async function askReviewItem(idx) {
+            const a = LAST_REVIEW_ITEMS[idx];
+            if (!a) return;
+            const q = await showReasonPrompt({
+                title: 'សួរមូលហេតុ',
+                message: `${personName(a.cashierId)} · ${branchName(a.branchId)}`,
+                branchId: a.branchId,
+                reasons: ['សូមបញ្ជាក់មូលហេតុលម្អិត', 'សូមផ្ញើភស្តុតាង / វិក្កយបត្រ'],
+                confirmText: 'ផ្ញើសំណួរ'
+            });
+            if (!q) return;
+            const r = markReviewed(a.branchId, a.id, ME, 'ask', q);
+            if (r && r.error) { showToast(r.error, 'error'); return; }
+            showToast(`បានផ្ញើសំណួរទៅ ${branchShortName(a.branchId)}`, 'info');
+            refreshAll();
+        }
+
+        async function markAllToday() {
+            const branches = STATE.branch ? [STATE.branch] : scopeIds();
+            const today = isoDate(new Date());
+            const cnt = inboxReviewItems(branches, ME).filter(a => a.reviewStatus === 'pending' && (a.raisedAt || '').slice(0, 10) === today && !reviewBlock(a, ME)).length;
+            if (!cnt) return;
+            const ok = await showCustomConfirm({
+                title: 'ពិនិត្យទាំងអស់ថ្ងៃនេះ',
+                message: `សម្គាល់ថា «បានពិនិត្យ» លើធាតុទាំង ${cnt} របស់ថ្ងៃនេះ (កត់កំណត់ហេតុសវនកម្ម 1 ក្នុង 1 ធាតុ)`,
+                branchId: STATE.branch || '',
+                confirmText: `បានពិនិត្យ (${cnt})`
+            });
+            if (!ok) return;
+            const done = markAllTodayReviewed(branches, ME);
+            showToast(`បានពិនិត្យ ${done} ធាតុរបស់ថ្ងៃនេះ`, 'success');
+            refreshAll();
+        }
+
+        function refreshAll() {
+            render();
+            if (typeof updatePortalBadges === 'function') updatePortalBadges();
+            if (typeof refreshSidebarBadges === 'function') refreshSidebarBadges();
+            if (typeof refreshPortalNotifications === 'function') refreshPortalNotifications();
+        }
+
+        function render() {
+            const ids = scopeIds();
+            const allApprovals = inboxApprovalItems(ids, ME);
+            const allReviews = inboxReviewItems(ids, ME);
+            renderControls(allApprovals, allReviews);
+            if (STATE.tab === 'review' && canSeeReviewTab(ME)) renderReviewList(allReviews);
+            else renderApproveList(allApprovals);
+        }
+
+        window.onStoreChanged = refreshAll;
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof ensureDemoOverviewAttention === 'function') ensureDemoOverviewAttention();
+            if (typeof ensureManagerSeed === 'function') ensureManagerSeed();
+            if (typeof ensureDemoTransfers === 'function') ensureDemoTransfers();
+            readUrlState();
+            const ids = scopeIds();
+            if (ids.length > 1 && typeof bmsSetSelectOptions === 'function') {
+                bmsSetSelectOptions('branchFilter', [{ value: '', label: `គ្រប់សាខាក្នុងវិសាលភាព (${ids.length})` }].concat(ids.map(id => ({ value: id, label: branchShortName(id) }))));
+                bmsSetSelect('branchFilter', STATE.branch);
+            }
+            if (typeof renderDateRangePicker === 'function') {
+                renderDateRangePicker('dateRange');
+                if (STATE.from) {
+                    restoreDateRange({ start: STATE.from + 'T12:00', end: (STATE.to || STATE.from) + 'T12:00' });
+                } else if (typeof clearRangeTag === 'function') {
+                    clearRangeTag();
+                }
+            }
+            render();
+        });
+    </script>
+</body>
+</html>

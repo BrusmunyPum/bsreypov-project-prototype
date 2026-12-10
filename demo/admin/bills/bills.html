@@ -41,7 +41,7 @@
             <div class="w-full space-y-5">
                 <div id="kpis" class="ctl-kpis"></div>
                 <div id="pending"></div>
-                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between"><div id="tabs"></div><div class="flex flex-wrap items-center gap-2"><select id="billBranchFilter" onchange="render()" aria-label="ត្រងតាមសាខា" class="hidden sm-td h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700"></select><a href="create-bill.html" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>កត់វិក្កយបត្រ</a></div></div>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between"><div id="tabs"></div><div class="flex flex-wrap items-center gap-2"><div id="billBranchFilterWrap" class="hidden w-[200px]"><div id="billBranchFilter" data-bms-select data-onchange="render()" class="w-full h-9"></div></div><a href="create-bill.html" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>កត់វិក្កយបត្រ</a></div></div>
                     <div id="list" class="overflow-x-auto"></div></section>
             </div>
         </main>
@@ -60,11 +60,11 @@
         function billBranchOf(b) { return b.branchId || (typeof warehouseBranchId === 'function' ? warehouseBranchId() : ACTIVE_BRANCH_ID); }
         function billBranchPill(bid) {
             const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(bid) : { icon: 'mdi:store-outline', badge: 'bg-slate-50 text-slate-700 border-slate-200' };
-            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.badge}"><iconify-icon icon="${idn.icon}" width="13"></iconify-icon>${escapeText(branchShortName(bid))}</span>`;
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.pill}"><iconify-icon icon="${idn.icon}" width="13"></iconify-icon>${escapeText(branchShortName(bid))}</span>`;
         }
         function render() {
             const scopeIds = typeof scopeBranchIds === 'function' ? scopeBranchIds() : [ACTIVE_BRANCH_ID];
-            const brSel = document.getElementById('billBranchFilter') ? document.getElementById('billBranchFilter').value : '';
+            const brSel = typeof bmsGetSelect === 'function' ? bmsGetSelect('billBranchFilter') : '';
             const all = opsBills().filter(b => {
                 const bid = billBranchOf(b);
                 if (scopeIds.length && !scopeIds.includes(bid)) return false;
@@ -93,10 +93,10 @@
         }
         document.addEventListener('DOMContentLoaded', () => {
             const ids = typeof scopeBranchIds === 'function' ? scopeBranchIds() : [];
-            const sel = document.getElementById('billBranchFilter');
-            if (sel && ids.length > 1) {
-                sel.classList.remove('hidden');
-                sel.innerHTML = `<option value="">គ្រប់សាខា (${ids.length})</option>` + ids.map(id => `<option value="${id}">${escapeText(branchShortName(id))}</option>`).join('');
+            const wrap = document.getElementById('billBranchFilterWrap');
+            if (wrap && ids.length > 1 && typeof bmsSetSelectOptions === 'function') {
+                wrap.classList.remove('hidden');
+                bmsSetSelectOptions('billBranchFilter', [{ value: '', label: `គ្រប់សាខា (${ids.length})` }].concat(ids.map(id => ({ value: id, label: branchShortName(id) }))));
             }
             render();
         });

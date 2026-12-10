@@ -123,7 +123,9 @@
                                 : `<div class="grid grid-cols-2 gap-3 mt-5">
                                     <button onclick="decide(false)" type="button" class="sm-value h-12 rounded-xl bg-white border border-slate-200 text-slate-700 hover:border-rose-300 hover:text-rose-700 hover:bg-rose-50 font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-xmark"></i> បដិសេធ</button>
                                     <button onclick="decide(true)" type="button" class="sm-value h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-check"></i> អនុម័ត</button>
-                                </div>`) : ''}
+                                </div>`) : `<div data-already-decided class="mt-5 p-3 rounded-xl bg-slate-50 border border-slate-200 sm-td-sub text-slate-600 flex items-center gap-2">
+                                    <i class="fas fa-circle-check text-slate-400"></i>បានសម្រេចរួចហើយ · ${escapeText(personName(a.decidedBy))} · ${fmtDate(a.decidedAt)} ${fmtTime(a.decidedAt)}
+                                </div>`}
                         </div>
 
                         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">

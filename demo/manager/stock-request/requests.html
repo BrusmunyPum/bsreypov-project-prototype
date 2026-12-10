@@ -43,7 +43,9 @@
                     <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                         <div><h3 id="reqHeading" class="sm-card-title text-slate-800">សំណើរបស់សាខានេះ</h3><p class="sm-card-sub text-slate-500">ឃ្លាំងអនុម័តតាមជួរ (អនុម័ត · បន្ថយ · បដិសេធ) រួចរៀបចំ ហើយផ្ញើ</p></div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <select id="reqBranchFilter" onchange="render()" aria-label="ត្រងតាមសាខា" class="hidden sm-td h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700"></select>
+                            <div id="reqBranchFilterWrap" class="hidden w-[200px]">
+                                <div id="reqBranchFilter" data-bms-select data-onchange="render()" class="w-full h-9"></div>
+                            </div>
                             <a href="create-request.html" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>ស្នើស្តុកថ្មី</a>
                         </div>
                     </div>
@@ -73,12 +75,12 @@
         }
         function reqBranchPill(bid) {
             const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(bid) : { icon: 'mdi:store-outline', badge: 'bg-slate-50 text-slate-700 border-slate-200' };
-            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.badge}"><iconify-icon icon="${idn.icon}" width="13"></iconify-icon>${escapeText(branchShortName(bid))}</span>`;
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.pill}"><iconify-icon icon="${idn.icon}" width="13"></iconify-icon>${escapeText(branchShortName(bid))}</span>`;
         }
         function render() {
             const multi = isMultiScope();
             const ids = multi ? scopeBranchIds() : [ACTIVE_BRANCH_ID];
-            const brSel = multi && document.getElementById('reqBranchFilter') ? document.getElementById('reqBranchFilter').value : '';
+            const brSel = multi && typeof bmsGetSelect === 'function' ? bmsGetSelect('reqBranchFilter') : '';
             const h = document.getElementById('reqHeading');
             if (h) h.textContent = multi ? `សំណើស្តុកគ្រប់សាខា (${ids.length} សាខា)` : 'សំណើរបស់សាខានេះ';
             const list = multi
@@ -100,11 +102,11 @@
         window.onStoreChanged = render;
         document.addEventListener('DOMContentLoaded', () => {
             if (isMultiScope()) {
-                const sel = document.getElementById('reqBranchFilter');
-                if (sel) {
+                const wrap = document.getElementById('reqBranchFilterWrap');
+                if (wrap && typeof bmsSetSelectOptions === 'function') {
                     const ids = scopeBranchIds().filter(id => branchTypeOf(id) !== 'warehouse');
-                    sel.classList.remove('hidden');
-                    sel.innerHTML = `<option value="">គ្រប់សាខា (${ids.length})</option>` + ids.map(id => `<option value="${id}">${escapeText(branchShortName(id))}</option>`).join('');
+                    wrap.classList.remove('hidden');
+                    bmsSetSelectOptions('reqBranchFilter', [{ value: '', label: `គ្រប់សាខា (${ids.length})` }].concat(ids.map(id => ({ value: id, label: branchShortName(id) }))));
                 }
             }
             render();

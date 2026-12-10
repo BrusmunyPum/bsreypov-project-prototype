@@ -43,7 +43,7 @@
                     <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                         <div><h3 class="sm-card-title text-slate-800">ទំនិញដូចគ្នានៅគ្រប់ទីតាំង</h3><p id="sub" class="sm-card-sub text-slate-500">កំពុងប្រមូលពីទីតាំង…</p></div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <select id="placesScopeSelect" onchange="PLACES_SCOPE=this.value; render()" aria-label="ត្រងតាមវិសាលភាព" class="f-input" style="height:38px;max-width:240px"></select>
+                            <div id="placesScopeSelect" data-bms-select data-onchange="PLACES_SCOPE=bmsGetSelect('placesScopeSelect')||'company'; render()" class="w-[240px] h-9"></div>
                             <input id="q" type="search" oninput="render()" placeholder="ស្វែងរកទំនិញ" class="f-input" style="height:38px;width:200px">
                         </div>
                     </div>
@@ -120,15 +120,15 @@
                 + kpiCard('ទំនិញនៅសល់តិចជាង 7 ថ្ងៃ', `${rows.filter(x => x.days != null && x.days < 7).length}`, 'តាមការប្រើ 14 ថ្ងៃចុងក្រោយ');
         }
         document.addEventListener('DOMContentLoaded', () => {
-            const sel = document.getElementById('placesScopeSelect');
-            if (sel) {
+            if (typeof bmsSetSelectOptions === 'function') {
                 const bizList = shopBusinesses().filter(z => BRANCHES.some(b => branchBusinessId(b) === z.id));
                 const allLabel = typeof allScopeTitle === 'function' ? allScopeTitle() : 'ក្រុមហ៊ុនទាំងមូល';
-                const opts = [['company', allLabel]]
-                    .concat(bizList.map(z => [`biz:${z.id}`, `អាជីវកម្ម · ${z.name}`]))
-                    .concat(BRANCHES.map(b => [`br:${b.id}`, b.name]));
-                if (!opts.some(([v]) => v === PLACES_SCOPE)) PLACES_SCOPE = 'company';
-                sel.innerHTML = opts.map(([v, l]) => `<option value="${v}" ${v === PLACES_SCOPE ? 'selected' : ''}>${escapeText(l)}</option>`).join('');
+                const opts = [{ value: 'company', label: allLabel }]
+                    .concat(bizList.map(z => ({ value: `biz:${z.id}`, label: `អាជីវកម្ម · ${z.name}` })))
+                    .concat(BRANCHES.map(b => ({ value: `br:${b.id}`, label: b.name })));
+                if (!opts.some(o => o.value === PLACES_SCOPE)) PLACES_SCOPE = 'company';
+                bmsSetSelectOptions('placesScopeSelect', opts);
+                bmsSetSelect('placesScopeSelect', PLACES_SCOPE);
             }
             loadScopeSummaries(null, 'places', render, BRANCHES);
             render();

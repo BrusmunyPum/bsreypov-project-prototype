@@ -14,8 +14,9 @@ The system is sold to **one business** (one Owner, many branches). There is no S
   4. **Sales (`អ្នកលក់`)** → *template / later*: the role and the `sales` account stay in the data, but are not in the login quick-pick. Wholesale invoices are done by the manager of the site for now.
   5. **Kitchen (`ផ្ទះបាយ`)** → Kitchen dashboard (`cashier/display/kitchen.html`)
   6. **Warehouse manager / warehouse staff** → stock center screens (stock requests to approve, pick and send)
+  7. **Area manager (`អ្នកគ្រប់គ្រងតំបន់`)** → *template / later*: the role and the `area.manager` account stay in the data, but are not in the login quick-pick. This client doesn't use it yet.
 
-**Seeded roles (v3):** owner, branch manager, stock center manager, stock center staff, cashier, kitchen, sales (template), area manager (template, no account). Nothing else is seeded. The owner creates other roles (purchaser, finance, waiter, bar staff, rider…) under **តួនាទី និងសិទ្ធិ** when they are needed. Their screens are still in the code (`ROLE_REGISTRY`).
+**Seeded roles (v3):** owner, branch manager, stock center manager, stock center staff, cashier, kitchen, sales (template), area manager (**template / later**: role and the `area.manager` account MGR-06 stay in the data, but it is not in the login quick-pick; this client doesn't use it yet). Nothing else is seeded. The owner creates other roles (purchaser, finance, waiter, bar staff, rider…) under **តួនាទី និងសិទ្ធិ** when they are needed. Their screens are still in the code (`ROLE_REGISTRY`).
 
 **Wholesale invoices (v3, feature `invoices`):** the **manager of a site where `invoices` is on** creates and confirms invoices, adds customers and records payments, for their own site only (`invoice.create`, `invoice.confirm`, `customer.manage`, `payment.receive`). Both the branch manager and the stock center manager roles have these permissions. A confirmed invoice takes the stock from **that site**, even when the owner approves it while viewing another branch. A manager sees only their own site's invoices. The customer's credit balance is counted company-wide. Three actions are **owner only**. Each needs a reason, and each writes an entry to the audit log (`pos_admin_log`):
 - approving an invoice that goes over the customer's credit limit (the manager sends it to the owner: **រង់ចាំម្ចាស់អនុម័ត**, which shows on the owner dashboard);
@@ -52,7 +53,7 @@ Rules that always apply:
 - Till requests (discount, void, refund, dish cancel) expire at shift close. Other requests never expire.
 - Closing a shift is never blocked.
 
-**Manager on the till** (`vanna` on a register): actions within the manager's limits happen at once with no self-approval popup, flagged `manager_on_till`. They appear in the owner's list **ធ្វើដោយអ្នកគ្រប់គ្រងនៅបញ្ជរ** (Reviewed / Ask why, grouped by branch and day, "Reviewed" for a whole day). The manager can't mark their own items reviewed. Anything over the manager's limit still waits for the owner. **Owner on any screen:** no approval, recorded as `by_owner` in the audit log. **Remote approval:** with no approver on duty the popup offers **ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង**. The sale goes on hold as «រង់ចាំអនុម័ត», the cashier serves the next customer, and taps the held sale once it is approved. Every approver page shows the red **សំណើរង់ចាំ** count in the header. **Area manager (template):** to try it, `chantha` adds a person with the role «អ្នកគ្រប់គ្រងតំបន់» and picks their branches. They can switch between those branches, approve in both and review manager-on-till items, but never their own.
+**Manager on the till** (`vanna` on a register): actions within the manager's limits happen at once with no self-approval popup, flagged `manager_on_till`. They appear in the owner's list **ធ្វើដោយអ្នកគ្រប់គ្រងនៅបញ្ជរ** (Reviewed / Ask why, grouped by branch and day, "Reviewed" for a whole day). The manager can't mark their own items reviewed. Anything over the manager's limit still waits for the owner. **Owner never uses the POS:** the till pages (POS, open/close shift, shift receipts) are blocked for `chantha` with a Khmer message, and no POS tile appears in the sidebar «បើកកម្មវិធី» row, the apps home or the header. The owner sees every sale, shift and cash movement in the overview, the reports and the branch tools; shift pages are read-only for the owner (no countersign, no reopen). On the tables screen the owner can follow tables but payment is taken by a cashier. Owner decisions elsewhere need no approval and are recorded as `by_owner` in the audit log. **Remote approval:** with no approver on duty the popup offers **ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង**. The sale goes on hold as «រង់ចាំអនុម័ត», the cashier serves the next customer, and taps the held sale once it is approved. Every approver page shows the red **សំណើរង់ចាំ** count in the header. **Area manager (template / later):** not an active role for this client and not in the login quick-pick. The seeded account `area.manager` / `111111` (MGR-06, BR-01 + BR-02) can still be signed in by typing it, and the owner can give the role «អ្នកគ្រប់គ្រងតំបន់» to any staff member later from the staff page. They can switch between those branches, approve in both and review manager-on-till items, but never their own.
 
 **One company only (v3):** the demo has one company, SP Group. The restaurant is a business inside it, not a second company. The old second company "សុគន្ធា" (SHOP-02) and its data were removed (migration v5 clears stored copies). The code still supports many companies.
 
@@ -144,6 +145,14 @@ Kept in the data as a template. Not in the login quick-pick. Wholesale invoices 
 |---|---|---|---|---|---|---|---|
 | Sales | លឹម ស្រីមុំ | `sales` | sales@digitechkh.com | 012 710 225 | `111111` | `111111` | ម៉ាត សាខាកណ្តាល ភ្នំពេញ |
 
+### Area manager (template / later)
+
+Kept in the data as a template. Not in the login quick-pick. The owner can give the role «អ្នកគ្រប់គ្រងតំបន់» to any staff member later from the staff page (**បុគ្គលិក និងតួនាទី**) and pick their branches.
+
+| Role | Name | Username | Email | Phone | Password | PIN | Scope |
+|---|---|---|---|---|---|---|---|
+| Area manager | សុខ សុវណ្ណ | `area.manager` | area.manager@digitechkh.com | 012 810 442 | `111111` | `111111` | ម៉ាត សាខាកណ្តាល ភ្នំពេញ + ម៉ាត សាខាទួលគោក |
+
 ## Test every role
 
 One account per role. All use password `111111` and PIN `111111`.
@@ -156,6 +165,7 @@ One account per role. All use password `111111` and PIN `111111`.
 | Warehouse staff (`warehouse_staff`) | `wh.store` | stock center screens | Pick and send approved requests; cannot approve |
 | Cashier (`cashier`) | `makara` (mart) · `resto.cashier1` (restaurant) | `cashier/terminal/pos-terminal.html` | Mart till shows no dishes; restaurant: open a table, send to kitchen, **split the bill** (by items or equally by N), pay each part |
 | Kitchen (`kitchen`) | `resto.kitchen` | `cashier/display/kitchen.html` | Tickets, waste, daily close (leave a line empty → "not counted") |
+| Area manager (`area_manager`) — *template / later* | `area.manager` (type it; not in the quick-pick) | `admin/dashboard/dashboard.html` («សាខារបស់ខ្ញុំទាំងអស់») | Only BR-01 + BR-02; approve in both, never their own; reviews other managers' till work |
 | Sales (`sales`) — *template / later* | `sales` | `manager/invoices/invoices.html` | Not in the quick-pick. Use `vanna` for wholesale invoices |
 | Wholesale invoice (site manager) | `vanna` or `sophal` (marts, sidebar **លក់ដុំ និងបំណុល** → **វិក្កយបត្រលក់ដុំ**) · `wh.manager` after `chantha` turns on invoices for the central warehouse | `manager/invoices/invoices.html` | Create → confirm within the credit limit; over the limit → "send to owner" → `chantha` approves (reason, audit log); only `chantha` can cancel a confirmed invoice or void a payment |
 

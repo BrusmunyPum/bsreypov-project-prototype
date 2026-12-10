@@ -40,7 +40,9 @@
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
                     <div id="tabs" class="flex flex-wrap gap-1"></div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <select id="trBranchFilter" onchange="render()" aria-label="ត្រងតាមសាខា" class="hidden sm-td h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700"></select>
+                        <div id="trBranchFilterWrap" class="hidden w-[220px]">
+                            <div id="trBranchFilter" data-bms-select data-onchange="render()" class="w-full h-9"></div>
+                        </div>
                         <button type="button" onclick="location.href='create-transfer.html'" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> ផ្ទេរស្តុក</button>
                     </div>
                 </div>
@@ -82,7 +84,7 @@
             return typeof isOwnerNavMode === 'function' && isOwnerNavMode() && typeof scopeBranchIds === 'function' && scopeBranchIds().length > 1;
         }
         function trScopeIds() {
-            const brSel = isMultiTrScope() && document.getElementById('trBranchFilter') ? document.getElementById('trBranchFilter').value : '';
+            const brSel = isMultiTrScope() && typeof bmsGetSelect === 'function' ? bmsGetSelect('trBranchFilter') : '';
             if (brSel) return [brSel];
             return isMultiTrScope() ? scopeBranchIds() : [ACTIVE_BRANCH_ID];
         }
@@ -153,11 +155,11 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             if (isMultiTrScope()) {
-                const sel = document.getElementById('trBranchFilter');
-                if (sel) {
+                const wrap = document.getElementById('trBranchFilterWrap');
+                if (wrap && typeof bmsSetSelectOptions === 'function') {
                     const ids = scopeBranchIds();
-                    sel.classList.remove('hidden');
-                    sel.innerHTML = `<option value="">គ្រប់សាខាក្នុងវិសាលភាព (${ids.length})</option>` + ids.map(id => `<option value="${id}">${escapeText(branchShortName(id))}</option>`).join('');
+                    wrap.classList.remove('hidden');
+                    bmsSetSelectOptions('trBranchFilter', [{ value: '', label: `គ្រប់សាខាក្នុងវិសាលភាព (${ids.length})` }].concat(ids.map(id => ({ value: id, label: branchShortName(id) }))));
                 }
             }
             const saved = loadListState('transfers') || {};

@@ -661,7 +661,8 @@ function decidePO(id, approve, note, branchId) {
     const key = storeKey(PO_KEY, branchId || ACTIVE_BRANCH_ID);
     const list = lsGet(key, []) || [];
     const po = list.find(x => x.id === id);
-    if (!po || po.status !== 'approval' || !isOwnerId(me) || !pinProofFresh(me)) return null;
+    if (!po || po.status !== 'approval') return { error: 'បានសម្រេចរួចហើយ' };
+    if (!isOwnerId(me) || !pinProofFresh(me)) return null;
     if (!approve && !String(note || '').trim()) return null;
     Object.assign(po, { status: approve ? 'ordered' : 'rejected', approvedBy: me, approvedAt: isoLocal(new Date()), approvalNote: note || '' });
     lsSet(key, list);
@@ -1632,7 +1633,7 @@ ensureManagerSeed();
 async function mgrDecide(reqId, approve) {
     const req = liveApprovals().find(a => a.id === reqId);
     if (!req || req.status !== 'pending') {
-        showToast('សំណើនេះត្រូវបានសម្រេចរួចហើយ', 'warning');
+        showToast('បានសម្រេចរួចហើយ', 'warning');
         return null;
     }
     if ([req.cashierId, req.requestedBy].includes(ME_MANAGER)) {

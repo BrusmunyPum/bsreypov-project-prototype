@@ -149,7 +149,7 @@
             }
             empty.classList.add('hidden');
             const menu = (s, id) => `<div id="${id}" class="hidden bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 text-left">
-                <a href="view-shift.html?id=${s.id}" class="sm-row-menu-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fas fa-eye text-[11px]"></i></span>${s.status === 'open' ? 'របាយការណ៍ពាក់កណ្តាលវេន' : s.status === 'closed' ? 'ត្រួតពិនិត្យ និងចុះហត្ថលេខា' : 'មើលរបាយការណ៍បិទវេន'}</a>
+                <a href="view-shift.html?id=${s.id}" class="sm-row-menu-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50"><span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fas fa-eye text-[11px]"></i></span>${s.status === 'open' ? 'របាយការណ៍ពាក់កណ្តាលវេន' : s.status === 'closed' && !isOwnerId(ME_MANAGER) ? 'ត្រួតពិនិត្យ និងចុះហត្ថលេខា' : 'មើលរបាយការណ៍បិទវេន'}</a>
             </div>`;
             document.getElementById('rows').innerHTML = rows.map(s => {
                 const sum = summaryOf(s);

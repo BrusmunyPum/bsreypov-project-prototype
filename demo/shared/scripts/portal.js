@@ -63,8 +63,7 @@ const PORTAL_CONFIGS = {
         policyNote: 'មើលឃើញគ្រប់វេនក្នុងសាខា · មិនមើលឃើញថ្លៃដើម · មិនអាចអនុម័តសំណើរបស់ខ្លួនឯង · រាល់ការអនុម័តត្រូវបានកត់ត្រា ហើយមិនអាចត្រឡប់វិញបាន។',
         nav: [
             { group: 'ថ្ងៃនេះ', id: 'dashboard', label: 'ផ្ទាំងគ្រប់គ្រង', icon: 'mdi:view-dashboard-outline', href: 'manager/dashboard/dashboard.html' },
-            { id: 'approvals', label: 'សំណើរង់ចាំអនុម័ត', icon: 'mdi:shield-check-outline', href: 'manager/approvals/approvals.html', badgeFn: 'mgrPendingApprovalCount', badgeTone: 'amber' },
-            { id: 'reviews', label: 'ធ្វើដោយអ្នកគ្រប់គ្រងនៅបញ្ជរ', icon: 'mdi:clipboard-check-outline', href: 'manager/reviews/reviews.html', badgeFn: 'reviewBadgeCount', badgeTone: 'amber' },
+            { id: 'approvals', label: 'សំណើ និងការពិនិត្យ', icon: 'mdi:shield-check-outline', href: 'manager/approvals/inbox.html', badgeFn: 'inboxBadgeCount', badgeTone: 'red' },
             { id: 'shifts', label: 'វេន និងបញ្ជរគិតលុយ', icon: 'mdi:cash-register', href: 'manager/shifts/shifts.html', badgeFn: 'mgrAwaitingReviewCount', badgeTone: 'amber' },
             { id: 'cash', label: 'ចលនាសាច់ប្រាក់', icon: 'mdi:safe', href: 'manager/cash/cash.html', badgeFn: 'mgrPendingDropCount', badgeTone: 'amber' },
             { group: 'ការកម្មង់ និងដឹកជញ្ជូន', id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
@@ -104,7 +103,7 @@ const PORTAL_CONFIGS = {
         policyNote: 'មើលឃើញថ្លៃដើម ប្រាក់ចំណេញ និងប្រវត្តិទាំងអស់ · កំណត់បុគ្គលិក តម្លៃ និងច្បាប់សាច់ប្រាក់ · មិនអាចកែ ឬលុបប្រតិបត្តិការដែលបានកត់ត្រារួច · រាល់ការកែប្រែត្រូវកត់ត្រាក្នុងសវនកម្ម។',
         nav: [
             { group: 'អាជីវកម្ម', id: 'dashboard', label: 'ទិដ្ឋភាពរួម', icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html' },
-            { id: 'reviews', label: 'ធ្វើដោយអ្នកគ្រប់គ្រងនៅបញ្ជរ', icon: 'mdi:clipboard-check-outline', href: 'manager/reviews/reviews.html', badgeFn: 'reviewBadgeCount', badgeTone: 'amber' },
+            { id: 'approvals', label: 'សំណើ និងការពិនិត្យ', icon: 'mdi:shield-check-outline', href: 'manager/approvals/inbox.html', badgeFn: 'inboxBadgeCount', badgeTone: 'red' },
             { id: 'reports', label: 'ចំណូល និងប្រាក់ចំណេញ', icon: 'mdi:finance', href: 'admin/reports/profit-report.html', ops: 'till' },
             { group: 'ប្រតិបត្តិការ', id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
             { id: 'delivery', label: 'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
@@ -324,7 +323,6 @@ function setViewScope(nextScope, opts) {
     }
 
     if (canStay) {
-        if (!o.silent) flashToast(`វិសាលភាព៖ ${scopeChipLabel(sc, me)}`, 'info');
         location.href = `${root}/${here}${location.search}`;
     } else {
         flashToast(reason || `បានប្តូរទៅ ${scopeChipLabel(sc, me)}`, 'info');
@@ -378,19 +376,12 @@ function branchSwitcherHtml() {
         const sc = viewScope();
         const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(sc.branchId);
         const label = scopeChipLabel(sc);
-        const allLabel = allScopeTitle();
-        const backAll = sc.level !== 'all'
-            ? `<button id="hdBackAllBtn" type="button" onclick="setViewScope({ level: 'all' })"
-                class="h-10 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 sm-badge font-semibold transition whitespace-nowrap">
-                <iconify-icon icon="mdi:arrow-left" class="text-base text-slate-500"></iconify-icon>
-                <span>${escapeText(allLabel)}</span>
-               </button>` : '';
-        return `<div class="flex items-center gap-1.5">
-            ${backAll}
-            <button id="hdScopeChip" type="button" onclick="openScopePicker()" aria-label="ប្តូរវិសាលភាព · ឥឡូវ ${escapeText(label)}" title="ប្តូរវិសាលភាព (Ctrl/⌘+K)" aria-haspopup="dialog"
+        // កុំព្យូទ័រ៖ កាតវិសាលភាពក្នុងរបារចំហៀង + ផ្លូវវិសាលភាព ជំនួសម៉ឺនុយក្បាលទំព័រ (កុំឱ្យស្ទួន) · ទូរស័ព្ទ/តាប្លេត៖ បង្ហាញតែរូប + ឈ្មោះខ្លី
+        return `<div class="flex lg:hidden items-center gap-1.5">
+            <button id="hdScopeChip" type="button" onclick="openScopePicker()" aria-label="ប្តូរវិសាលភាព · ឥឡូវ ${escapeText(label)}" title="ប្តូរវិសាលភាព" aria-haspopup="dialog"
                 class="h-10 pl-2.5 pr-2.5 rounded-xl border ${idn.border} ${idn.bg} hover:opacity-90 ${idn.text} inline-flex items-center gap-1.5 max-w-[240px] transition cursor-pointer">
                 <iconify-icon icon="${idn.icon}" class="text-lg flex-shrink-0"></iconify-icon>
-                <span class="sm-badge font-semibold truncate">${escapeText(label)}</span>
+                <span class="sm-badge font-semibold truncate hidden sm:inline">${escapeText(label)}</span>
                 <iconify-icon icon="mdi:chevron-down" class="text-base opacity-60 flex-shrink-0"></iconify-icon>
             </button>
         </div>`;
@@ -414,7 +405,7 @@ function branchSwitcherHtml() {
         </div></div>`;
 }
 
-/* ===== ផ្ទាំងជ្រើសវិសាលភាព (Scope Search Picker · Ctrl/⌘+K · ព្រួញ + Enter + Esc · Top Sheet លើទូរស័ព្ទ) ===== */
+/* ===== ផ្ទាំងជ្រើសវិសាលភាព (Scope Search Picker · Top Sheet លើទូរស័ព្ទ) ===== */
 let SCOPE_PICKER_IDX = 0;
 function openScopePicker() {
     if (!isOwnerNavMode()) return;
@@ -438,16 +429,11 @@ function openScopePicker() {
                 <input id="scopePickerInput" type="search" autocomplete="off" aria-label="ស្វែងរកអាជីវកម្ម ឬសាខា" placeholder="ស្វែងរកអាជីវកម្ម ឬសាខា (ឧ. ទួល)…"
                     oninput="renderScopePickerList(this.value)"
                     class="flex-1 h-11 bg-transparent text-slate-800 sm-td focus:outline-none">
-                <span class="kbd max-md:hidden">Esc</span>
                 <button type="button" onclick="closeScopePicker()" aria-label="បិទ" class="w-11 h-11 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center flex-shrink-0">
                     <iconify-icon icon="mdi:close" class="text-xl"></iconify-icon>
                 </button>
             </div>
             <div id="scopePickerList" role="listbox" aria-label="បញ្ជីវិសាលភាព" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
-            <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50 flex items-center justify-between sm-td-sub text-slate-500 max-md:hidden">
-                <span><span class="kbd">↑</span> <span class="kbd">↓</span> ជ្រើស · <span class="kbd">Enter</span> បើក</span>
-                <span><span class="kbd">Ctrl</span>/<span class="kbd">⌘</span>+<span class="kbd">K</span></span>
-            </div>
         </div>`;
     renderScopePickerList('');
     modal.__keyHandler = e => {
@@ -582,16 +568,7 @@ function renderScopePickerList(query) {
     if (opts.length) highlightScopeOpt(opts);
 }
 
-// ផ្លូវកាត់ក្តារចុច៖ Ctrl+K / ⌘+K បើកផ្ទាំងជ្រើសវិសាលភាព
-document.addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        if (!isOwnerNavMode()) return;
-        e.preventDefault();
-        const modal = document.getElementById('scopePickerModal');
-        if (modal && modal.style.display === 'flex') closeScopePicker();
-        else openScopePicker();
-    }
-});
+// ផ្លូវកាត់ក្តារចុច (Ctrl/⌘+K)៖ មិនទាន់បើក · ពេលក្រោយ
 
 /* ម៉ឺនុយអ្នកគ្រប់គ្រងតាមប្រភេទសាខា (ដំណាក់កាលទី 3)៖ ការងារចម្បងនៃប្រភេទនោះឡើងលើគេ
    ឧ. ឃ្លាំង៖ សំណើពីសាខា ផ្ទេរស្តុក និងបញ្ជាទិញមុន · ភោជនីយដ្ឋាន៖ តុ និងផ្ទះបាយ */
@@ -748,10 +725,141 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar
 
 /* របារចំហៀងមិនអាចបង្រួមបានទេ (សម្រេចដោយម្ចាស់ផលិតផល) · លើទូរស័ព្ទប្រើថតចល័តជំនួសវិញ */
 
+/* ក្រុមដែលបានបង្រួមក្នុង «ការងារនៅ [សាខា]» · ចងចាំតាមអ្នកប្រើ (localStorage ឧបករណ៍នេះ · ប្រព័ន្ធពិត៖ ចំណូលចិត្តអ្នកប្រើនៅម៉ាស៊ីនមេ) */
+function sbCollapsedGroups(me) {
+    const all = lsGet('pos_sb_collapsed', {}) || {};
+    return all[me] || [];
+}
+function toggleSbGroup(groupId, btn) {
+    const me = SESSION.userId;
+    const all = lsGet('pos_sb_collapsed', {}) || {};
+    const set = new Set(all[me] || []);
+    const box = btn.closest('[data-sb-group]');
+    const items = box.querySelector('.sb-group-items');
+    const closing = !items.classList.contains('hidden');
+    items.classList.toggle('hidden', closing);
+    btn.setAttribute('aria-expanded', String(!closing));
+    const chev = btn.querySelector('.sb-chev');
+    if (chev) chev.classList.toggle('-rotate-90', closing);
+    if (closing) set.add(groupId); else set.delete(groupId);
+    all[me] = [...set];
+    lsSet('pos_sb_collapsed', all);
+}
+
+/* ===== មជ្ឈមណ្ឌលម្ចាស់ក្រុមហ៊ុន (hubs) =====
+   ធាតុថេរនីមួយៗក្នុងរបារចំហៀង «ម្ចាស់ក្រុមហ៊ុន» បើកមជ្ឈមណ្ឌលមួយ · ទំព័រទាំងអស់ក្នុងមជ្ឈមណ្ឌលបង្ហាញរបារផ្ទាំងដូចគ្នានៅខាងលើ
+   ដូច្នេះគ្មានទំព័រណាលាក់ (ឯកសារទំព័រដដែល · គ្រាន់តែបន្ថែមរបារ) · ផ្ទាំងបង្ហាញតែទំព័រដែលបើកបាន (សិទ្ធិ + មុខងារសាខា) */
+function ownerHubs() {
+    const bizTabs = typeof shopBusinesses === 'function' ? shopBusinesses() : [];
+    const firstBiz = bizTabs[0];
+    return [
+        { id: 'reports', label: 'របាយការណ៍', icon: 'mdi:chart-box-outline', tabs: [
+            { label: 'ចំណេញ', href: 'admin/reports/profit-report.html' },
+            { label: 'ការលក់', href: 'manager/reports/sales-report.html' },
+            { label: 'តម្លៃស្តុក', href: 'admin/reports/stock-value.html' },
+            { label: 'ការបាត់បង់', href: 'admin/reports/shrinkage.html' },
+            { label: 'ស្តុកតាមទីតាំង', href: 'manager/reports/stock-places.html' },
+            { label: 'ភាពខុសគ្នាប្រចាំថ្ងៃ', href: 'admin/reports/daily-variance.html' },
+            { label: 'ប្រាក់បៀវត្សរ៍', href: 'admin/reports/payroll.html' }
+        ] },
+        { id: 'catalog', label: 'ទំនិញ និងកាតាឡុក', icon: 'mdi:layers-outline', tabs: [
+            { label: 'ទំនិញក្រុមហ៊ុន', href: 'ops/catalog/catalog.html?tab=items', also: ['admin/products/create-product.html'] },
+            ...(firstBiz ? [{ label: 'កាតាឡុកអាជីវកម្ម', href: `ops/catalog/catalog.html?tab=biz:${firstBiz.id}`, matchQuery: 'tab=biz:' }] : []),
+            { label: 'ទំនិញតាមសាខា', href: 'admin/products/assortment.html' },
+            { label: 'បញ្ចុះតម្លៃ', href: 'admin/discounts/discounts.html' },
+            { label: 'នាំចូល', href: 'admin/products/import-products.html' },
+            { label: 'រូបមន្ត', href: 'admin/products/products.html?cat=recipe', also: ['admin/products/products.html', 'admin/products/edit-recipe.html'] }
+        ] },
+        { id: 'branches', label: 'អាជីវកម្ម និងសាខា', icon: 'mdi:source-branch', tabs: [
+            { label: 'សាខា', href: 'admin/branches/branches.html', also: ['admin/branches/create-branch.html', 'admin/branches/edit-branch.html'] },
+            { label: 'ប្រភេទអាជីវកម្ម និងមុខងារ', href: 'admin/locations/locations.html' },
+            { label: 'ការរៀបចំ', href: 'admin/setup/setup.html' }
+        ] },
+        { id: 'staff', label: 'បុគ្គលិក និងតួនាទី', icon: 'mdi:account-group-outline', tabs: [
+            { label: 'បុគ្គលិក', href: 'admin/staff/staff.html', also: ['admin/staff/view-staff.html'] },
+            { label: 'តួនាទី', href: 'admin/roles/roles.html', also: ['admin/roles/edit-role.html'] }
+        ] },
+        { id: 'bills', label: 'អ្នកផ្គត់ផ្គង់ និងវិក្កយបត្រ', icon: 'mdi:file-document-multiple-outline', tabs: [
+            { label: 'អ្នកផ្គត់ផ្គង់', href: 'manager/suppliers/suppliers.html', also: ['manager/suppliers/create-supplier.html', 'manager/suppliers/edit-supplier.html'] },
+            { label: 'ការបញ្ជាទិញ', href: 'manager/purchase/purchase-orders.html', also: ['manager/purchase/create-order.html', 'manager/purchase/view-order.html'] },
+            { label: 'ទទួលទំនិញ', href: 'admin/stock/stock-in.html', also: ['admin/stock/view-stock-in.html'] },
+            { label: 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់', href: 'admin/bills/bills.html', also: ['admin/bills/create-bill.html', 'admin/bills/view-bill.html'] }
+        ] },
+        { id: 'settings', label: 'ការកំណត់', icon: 'mdi:tune-variant', tabs: [
+            { label: 'ការកំណត់', href: 'admin/settings/settings.html' },
+            { label: 'កំណត់ហេតុសកម្មភាព', href: 'admin/audit/audit.html' },
+            { label: 'Telegram', href: 'admin/telegram/telegram.html' }
+        ] }
+    ];
+}
+/* ផ្ទាំងបើកបានទេ៖ សិទ្ធិ + មុខងារនៅសាខាណាមួយរបស់អ្នកប្រើ (មជ្ឈមណ្ឌលជារបស់ក្រុមហ៊ុន មិនមែនរបស់សាខាតែមួយ) */
+function hubTabOk(me, href) {
+    const mine = branchesOf(personById(me));
+    return mine.some(bid => canOpenPathFor(me, href, bid));
+}
+function visibleHubTabs(hub, me) { return hub.tabs.filter(t => hubTabOk(me, t.href)); }
+/* ផ្ទាំងដែលត្រូវនឹងទំព័របច្ចុប្បន្ន (ផ្លូវ + query ជាក់លាក់ ឧ. ?cat=recipe ឬ ?tab=biz:) */
+function hubTabMatches(tab, path, search) {
+    const [tPath, tQuery] = tab.href.split('?');
+    if ((tab.also || []).includes(path)) {
+        // ទំព័រផលិតផល៖ ?cat=recipe = «រូបមន្ត» ទោះជាគ្មាន query ក៏នៅក្នុងមជ្ឈមណ្ឌលនេះ
+        return true;
+    }
+    if (tPath !== path) return false;
+    if (tab.matchQuery) return search.includes(tab.matchQuery);
+    if (!tQuery) return true;
+    const want = new URLSearchParams(tQuery);
+    const have = new URLSearchParams(search);
+    return [...want.keys()].every(k => have.get(k) === want.get(k) || (k === 'tab' && !have.get('tab') && want.get(k) === 'items'));
+}
+function currentOwnerHub(me) {
+    const path = pagePathKey(location.pathname);
+    const search = location.search || '';
+    for (const hub of ownerHubs()) {
+        const tabs = visibleHubTabs(hub, me);
+        // ផ្ទាំងជាក់លាក់ជាងមុន (មាន query) មុនផ្ទាំងទូទៅ
+        const exact = tabs.find(t => t.href.split('?')[0] === path && hubTabMatches(Object.assign({}, t, { also: [] }), path, search));
+        const loose = exact || tabs.find(t => hubTabMatches(t, path, search));
+        if (loose) return { hub, tabs, active: loose };
+    }
+    return null;
+}
+/* របារផ្ទាំងមជ្ឈមណ្ឌល៖ កុំព្យូទ័រ = របារផ្ទាំង (ដូចទំព័រវេន) · ទូរស័ព្ទ = ក្រឡាកាត 2 ជួរ */
+function ownerHubBarHtml() {
+    if (typeof isOwnerNavMode !== 'function' || !isOwnerNavMode()) return '';
+    const me = SESSION.userId;
+    const cur = currentOwnerHub(me);
+    if (!cur || cur.tabs.length < 2) return '';
+    const root = getRoleRoot();
+    const tabBtn = t => {
+        const on = t === cur.active;
+        return `<a href="${root}/${t.href}" data-hub-tab="${escapeText(t.href)}" ${on ? 'aria-current="page"' : ''}
+            class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center whitespace-nowrap flex-shrink-0 ${on ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100 font-medium'}">${escapeText(t.label)}</a>`;
+    };
+    const card = t => {
+        const on = t === cur.active;
+        return `<a href="${root}/${t.href}" data-hub-card="${escapeText(t.href)}" ${on ? 'aria-current="page"' : ''}
+            class="min-h-[44px] px-3 py-2 rounded-xl border text-[13.5px] leading-snug flex items-center ${on ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-700'}">${escapeText(t.label)}</a>`;
+    };
+    return `<nav id="ownerHubBar" data-hub="${cur.hub.id}" aria-label="${escapeText(cur.hub.label)}" class="mb-4 no-print">
+        <div class="max-md:hidden bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex items-center gap-2 overflow-x-auto scrollbar-hide">
+            <span class="sm-td-sub font-semibold text-slate-400 px-2 whitespace-nowrap flex-shrink-0 inline-flex items-center gap-1.5"><iconify-icon icon="${cur.hub.icon}" class="text-base"></iconify-icon>${escapeText(cur.hub.label)}</span>
+            ${cur.tabs.map(tabBtn).join('')}
+        </div>
+        <div class="md:hidden grid grid-cols-2 gap-2">${cur.tabs.map(card).join('')}</div>
+    </nav>`;
+}
+function injectOwnerHubBar() {
+    const html = ownerHubBarHtml();
+    const main = document.querySelector('main');
+    if (!html || !main || document.getElementById('ownerHubBar')) return;
+    main.insertAdjacentHTML('afterbegin', html);
+}
+
 /* របារចំហៀងសម្រាប់ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់៖
-   1) កាតវិសាលភាពខាងលើ (បើកផ្ទាំងជ្រើសវិសាលភាព · Ctrl/⌘+K)
+   1) កាតវិសាលភាពខាងលើ (បើកផ្ទាំងជ្រើសវិសាលភាព)
    2) ផ្នែកខាងលើ «ម្ចាស់ក្រុមហ៊ុន» ថេរជានិច្ច មិនប្តូរលំដាប់ (8 មុខ)
-   3) ផ្នែកខាងក្រោមប្តូរតាមវិសាលភាព៖ ទាំងអស់/អាជីវកម្ម → «សាខាថ្មីៗ» · សាខាមួយ → «ការងារនៅ [សាខា]» តាមប្រភេទសាខា */
+   3) ផ្នែកខាងក្រោមប្តូរតាមវិសាលភាព៖ ទាំងអស់/អាជីវកម្ម → «ចូលធ្វើការនៅទីតាំង» (ទីតាំងបើកថ្មីៗ) · សាខាមួយ → «ការងារនៅ [សាខា]» តាមប្រភេទសាខា */
 function buildOwnerSidebarParts(roleRoot, activeId) {
     const me = SESSION.userId;
     const sc = viewScope(me);
@@ -769,29 +877,26 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
                 <span class="block text-[14.5px] font-semibold sb-strong leading-tight truncate">${escapeText(scopeChipLabel(sc, me))}</span>
                 <span class="block sb-sub text-[12px] leading-snug truncate mt-0.5">${escapeText(scopeMetaSubtitle(sc, me))}</span>
             </span>
-            ${alertsHere ? `<span class="sb-count sb-count-urgent flex-shrink-0 sm-figure">${alertsHere > 99 ? '99+' : alertsHere}</span>` : ''}
+            <span data-scope-count class="sb-count sb-count-urgent flex-shrink-0 sm-figure ${alertsHere ? '' : 'hidden'}">${alertsHere > 99 ? '99+' : alertsHere}</span>
             <iconify-icon icon="mdi:unfold-more-horizontal" class="text-lg sb-muted flex-shrink-0"></iconify-icon>
         </button>
     </div>`;
 
     const isOwner = isOwnerId(me);
     const topGroup = isOwner ? 'ម្ចាស់ក្រុមហ៊ុន' : 'អ្នកគ្រប់គ្រងតំបន់';
-    const reportsHref = can('cost.view') ? 'admin/reports/profit-report.html' : 'manager/reports/sales-report.html';
+    // ធាតុថេរ 8៖ ទិដ្ឋភាពរួម · សំណើ · និងមជ្ឈមណ្ឌល 6 (ចុច = ផ្ទាំងដំបូងដែលបើកបាន · សកម្មពេលនៅទំព័រណាមួយក្នុងមជ្ឈមណ្ឌល)
+    const hubs = ownerHubs().map(h => Object.assign({}, h, { tabs: visibleHubTabs(h, me) })).filter(h => h.tabs.length);
+    const curHub = currentOwnerHub(me);
     const topItems = [
-        { id: 'dashboard', match: ['dashboard'], label: `ទិដ្ឋភាពរួម · ${scopeNavSuffix(sc, me)}`, icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html', always: true },
-        { id: 'approvals', match: ['approvals', 'reviews'], label: 'សំណើរង់ចាំ / ត្រូវពិនិត្យ', icon: 'mdi:shield-check-outline', href: 'manager/approvals/approvals.html', badgeFn: 'ownerPendingBadgeCount', badgeUrgent: true, permAny: ['sale.approve', 'review.mark'] },
-        { id: 'reports', match: ['reports', 'stock-value', 'shrinkage', 'stock-places', 'daily-variance', 'payroll', 'sales-report'], label: 'របាយការណ៍', icon: 'mdi:chart-box-outline', href: reportsHref, permAny: ['cost.view', 'report.sales'] },
-        { id: 'catalog', match: ['catalog', 'products', 'assortment', 'discounts'], label: 'ទំនិញ និងកាតាឡុក', icon: 'mdi:layers-outline', href: 'ops/catalog/catalog.html', permAny: ['product.manage', 'price.override'] },
-        { id: 'branches', match: ['branches', 'locations'], label: 'អាជីវកម្ម និងសាខា', icon: 'mdi:source-branch', href: 'admin/branches/branches.html', permAny: ['settings.manage'] },
-        { id: 'staff', match: ['staff', 'roles'], label: 'បុគ្គលិក និងតួនាទី', icon: 'mdi:account-group-outline', href: 'admin/staff/staff.html', permAny: ['staff.manage', 'role.manage'] },
-        { id: 'bills', match: ['bills', 'suppliers', 'purchase'], label: 'អ្នកផ្គត់ផ្គង់ និងវិក្កយបត្រ', icon: 'mdi:file-document-multiple-outline', href: 'admin/bills/bills.html', permAny: ['bill.pay'] },
-        { id: 'settings', match: ['settings', 'audit', 'telegram'], label: 'ការកំណត់', icon: 'mdi:tune-variant', href: 'admin/settings/settings.html', permAny: ['settings.manage', 'branch.settings'] }
-    ].filter(item => item.always || (item.permAny || []).some(pm => mine.some(bid => canFor(me, pm, { branchId: bid }))));
+        { id: 'dashboard', label: `ទិដ្ឋភាពរួម · ${scopeNavSuffix(sc, me)}`, icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html', always: true },
+        { id: 'approvals', match: ['approvals', 'reviews'], label: 'សំណើ និងការពិនិត្យ', icon: 'mdi:shield-check-outline', href: 'manager/approvals/inbox.html', badgeFn: 'inboxBadgeCount', badgeUrgent: true, permAny: ['sale.approve', 'review.mark', 'stock.request.approve', 'bill.pay', 'discount.manage'] }
+    ].filter(item => item.always || (item.permAny || []).some(pm => mine.some(bid => canFor(me, pm, { branchId: bid }))))
+        .concat(hubs.map(h => ({ id: h.id, hub: true, label: h.label, icon: h.icon, href: h.tabs[0].href })));
 
     const herePath = typeof pagePathKey === 'function' ? pagePathKey(location.pathname) : '';
     const isTopActive = item => {
-        if (item.id === 'dashboard' && herePath.startsWith('admin/dashboard/')) return true;
-        if (item.id === 'reports' && (herePath.includes('/reports/') || activeId === 'reports')) return true;
+        if (item.id === 'dashboard') return herePath.startsWith('admin/dashboard/');
+        if (item.hub) return !!curHub && curHub.hub.id === item.id;
         return (item.match || [item.id]).includes(activeId);
     };
 
@@ -815,42 +920,104 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
         const bid = sc.branchId;
         const btype = branchTypeOf(bid);
         const bidn = bizIdentityOf(btype);
-        const branchToolsByType = {
-            mart: [
-                { id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', perm: 'stock.view' },
-                { id: 'stock-count', label: 'រាប់ស្តុក', icon: 'mdi:clipboard-check-outline', href: 'manager/stock-count/stock-count.html', feat: 'cycleCount', perm: 'stock.count' },
-                { id: 'shifts', label: 'វេន និងសាច់ប្រាក់', icon: 'mdi:cash-register', href: 'manager/shifts/shifts.html', feat: 'till', perm: 'shift.review' },
-                { id: 'stock-requests', label: 'សំណើស្តុក', icon: 'mdi:clipboard-arrow-down-outline', href: 'manager/stock-request/requests.html', feat: 'stockRequest', perm: 'stock.request' },
-                { id: 'stock-transfer', label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', href: 'manager/stock-transfer/transfers.html', perm: 'stock.transfer' }
-            ],
-            restaurant: [
-                { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', feat: 'tables', perm: 'table.serve' },
-                { id: 'kitchen', label: 'ផ្ទះបាយ / បារ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', feat: 'kitchen', perm: 'kitchen.view' },
-                { id: 'daily-close', label: 'បិទស្តុកប្រចាំថ្ងៃ', icon: 'mdi:weather-night', href: 'manager/daily-close/daily-close.html', feat: 'recipe', perm: 'stock.count' },
-                { id: 'waste', label: 'ម្ហូបខូច', icon: 'mdi:delete-variant', href: 'manager/waste/waste.html', feat: 'recipe', perm: 'kitchen.waste' },
-                { id: 'stock-requests', label: 'សំណើស្តុក', icon: 'mdi:clipboard-arrow-down-outline', href: 'manager/stock-request/requests.html', feat: 'stockRequest', perm: 'stock.request' }
-            ],
-            warehouse: [
-                { id: 'wh-requests', label: 'សំណើពីសាខា', icon: 'mdi:clipboard-arrow-up-outline', href: 'manager/warehouse/requests.html', feat: 'warehouse', perm: 'stock.request.approve' },
+        // ការងារនៅសាខា៖ គ្រប់ឧបករណ៍ដែលអ្នកគ្រប់គ្រងសាខាប្រភេទនោះមាន (ដូចរបារចំហៀងអ្នកគ្រប់គ្រង) · ត្រងតាម featureOn + canFor
+        const isWh = btype === 'warehouse';
+        const groups = isWh ? [
+            { id: 'wh', label: 'ឃ្លាំងកណ្តាល', items: [
+                { id: 'wh-requests', label: 'សំណើពីសាខា', icon: 'mdi:clipboard-arrow-up-outline', href: 'manager/warehouse/requests.html', feat: 'warehouse', perm: 'stock.request.approve', badgeFn: 'whRequestBadge' },
                 { id: 'wh-pick', label: 'រៀបចំ និងផ្ញើ', icon: 'mdi:package-up', href: 'manager/warehouse/requests.html?tab=pick', feat: 'warehouse', perm: 'stock.transfer' },
+                { id: 'stock-in', label: 'ទទួលពីអ្នកផ្គត់ផ្គង់', icon: 'mdi:truck-check-outline', href: 'manager/stock/create-stock-in.html', perm: 'stock.receive' },
                 { id: 'stock-transfer', label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', href: 'manager/stock-transfer/transfers.html', perm: 'stock.transfer' },
+                { id: 'purchase', label: 'បញ្ជាទិញ', icon: 'mdi:cart-arrow-down', href: 'manager/purchase/purchase-orders.html', perm: 'po.create' },
+                { id: 'stock-count', label: 'រាប់ស្តុក', icon: 'mdi:clipboard-check-outline', href: 'manager/stock-count/stock-count.html', perm: 'stock.count' },
+                { id: 'stock-history', label: 'ប្រវត្តិស្តុក', icon: 'mdi:history', href: 'manager/stock-history/stock-history.html', perm: 'stock.view' },
+                { id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', perm: 'stock.view' }
+            ] },
+            { id: 'branch', label: 'ទីតាំង', items: [
+                { id: 'branch-settings', label: 'ការកំណត់ឃ្លាំង', icon: 'mdi:cog-outline', href: 'manager/settings/settings.html' }
+            ] }
+        ] : [
+            { id: 'today', label: 'ថ្ងៃនេះ', items: [
+                { id: 'shifts', label: 'វេន និងបញ្ជរ', icon: 'mdi:cash-register', href: 'manager/shifts/shifts.html', feat: 'till', perm: 'shift.review', badgeFn: 'mgrAwaitingReviewCount' },
+                { id: 'cash', label: 'ចលនាសាច់ប្រាក់', icon: 'mdi:safe', href: 'manager/cash/cash.html', feat: 'till', perm: 'cash.manage' },
+                { id: 'exceptions', label: 'ករណីមិនប្រក្រតី', icon: 'mdi:alert-octagon-outline', href: 'manager/exceptions/exceptions.html', feat: 'till' }
+            ] },
+            { id: 'sale', label: 'លក់', items: [
+                { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', feat: 'tables', perm: 'table.serve' },
+                { id: 'waste', label: 'ម្ហូប និងគ្រឿងផ្សំខូច', icon: 'mdi:delete-variant', href: 'manager/waste/waste.html', feat: 'recipe', perm: 'kitchen.waste' },
+                { id: 'invoices', label: 'វិក្កយបត្រលក់ដុំ', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', feat: 'invoices' },
+                { id: 'customers', label: 'អតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html', feat: 'invoices' },
+                { id: 'catalog-branch', label: 'ទំនិញ និងតម្លៃសាខា', icon: 'mdi:tag-outline', href: `ops/catalog/catalog.html?tab=branch&branch=${bid}`, perm: 'price.override' },
+                { id: 'discounts', label: 'បញ្ចុះតម្លៃទំនិញ', icon: 'mdi:sale-outline', href: 'manager/discounts/discounts.html', badgeFn: 'mgrMarkdownBadge' }
+            ] },
+            { id: 'stock', label: 'ស្តុក', items: [
+                { id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', perm: 'stock.view', badgeFn: 'mgrLowStockCount' },
+                { id: 'stock-in', label: 'ទទួលទំនិញ', icon: 'mdi:truck-check-outline', href: 'manager/stock/create-stock-in.html', perm: 'stock.receive' },
+                { id: 'adjust', label: 'កែស្តុក / ខូចខាត', icon: 'mdi:pencil-box-outline', href: 'manager/stock/create-adjustment.html', perm: 'stock.adjust' },
+                { id: 'stock-count', label: 'រាប់ស្តុក', icon: 'mdi:clipboard-check-outline', href: 'manager/stock-count/stock-count.html', feat: 'cycleCount', perm: 'stock.count' },
+                { id: 'daily-close', label: 'បិទស្តុកប្រចាំថ្ងៃ', icon: 'mdi:weather-night', href: 'manager/daily-close/daily-close.html', feat: 'recipe', perm: 'stock.count' },
+                { id: 'stock-transfer', label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', href: 'manager/stock-transfer/transfers.html', perm: 'stock.transfer', badgeFn: 'mgrIncomingTransferCount' },
+                { id: 'stock-requests', label: 'សំណើស្តុកពីឃ្លាំង', icon: 'mdi:clipboard-arrow-down-outline', href: 'manager/stock-request/requests.html', feat: 'stockRequest', perm: 'stock.request' },
+                { id: 'stock-history', label: 'ប្រវត្តិស្តុក', icon: 'mdi:history', href: 'manager/stock-history/stock-history.html', perm: 'stock.view' },
                 { id: 'purchase', label: 'បញ្ជាទិញ', icon: 'mdi:cart-arrow-down', href: 'manager/purchase/purchase-orders.html', perm: 'po.create' }
-            ]
+            ] },
+            { id: 'people', label: 'បុគ្គលិក', items: [
+                { id: 'roster', label: 'កាលវិភាគវេន', icon: 'mdi:calendar-account-outline', href: 'manager/roster/roster.html', feat: 'till' }
+            ] },
+            { id: 'branch', label: 'សាខា', items: [
+                { id: 'branch-settings', label: 'ការកំណត់សាខា', icon: 'mdi:cog-outline', href: 'manager/settings/settings.html' }
+            ] }
+        ];
+        // មើលឃើញ៖ មុខងារបើកនៅសាខានេះ + សិទ្ធិនៅសាខានេះ + ទំព័របើកបាន (PAGE_PERMS)
+        const toolOk = t => (!t.feat || featureOn(t.feat, bid)) && (!t.perm || canFor(me, t.perm, { branchId: bid })) && canOpenPathFor(me, t.href, bid);
+        const shown = groups.map(g => Object.assign({}, g, { items: g.items.filter(toolOk) })).filter(g => g.items.length);
+        const collapsed = sbCollapsedGroups(me);
+        const hereFull = herePath + (location.search || '');
+        const toolActive = t => {
+            const [p, q] = t.href.split('?');
+            if (p !== herePath) return false;
+            if (!q) return !(t.id === 'wh-requests' && /tab=pick/.test(location.search)) && !(herePath === 'ops/catalog/catalog.html');
+            return new URLSearchParams(q).get('tab') === new URLSearchParams(location.search).get('tab');
         };
-        const tools = (branchToolsByType[btype] || branchToolsByType.mart).filter(t =>
-            (!t.feat || featureOn(t.feat, bid)) && (!t.perm || canFor(me, t.perm, { branchId: bid }))
-        );
+
+        // «បើកកម្មវិធី»៖ ម្ចាស់ក្រុមហ៊ុនមិនប្រើផ្ទាំងគិតលុយ · តុ និងអេក្រង់ផ្ទះបាយ/បារ (ភោជនីយដ្ឋាន) · បើកជាម្ចាស់ក្រុមហ៊ុន (by_owner) មិនប្តូរតួនាទី
+        const apps = [
+            { id: 'app-tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', feat: 'tables', perm: 'table.serve' },
+            { id: 'app-kitchen', label: btype === 'restaurant' ? 'ផ្ទះបាយ / បារ' : 'ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', feat: 'kitchen', perm: 'kitchen.view' }
+        ].filter(a => !isWh && (!a.feat || featureOn(a.feat, bid)) && (!a.perm || canFor(me, a.perm, { branchId: bid })));
+        const appsHtml = apps.length ? `<div data-sb-apps class="px-3 pb-2 pt-1">
+            <p class="sb-group pb-1.5">បើកកម្មវិធី</p>
+            <div class="grid grid-cols-${Math.min(3, apps.length)} gap-1.5">${apps.map(a => `<a href="${roleRoot}/${a.href}" data-branch-app="${a.id}" title="${escapeText(a.label)} · ${escapeText(branchShortName(bid))} (ជាម្ចាស់ក្រុមហ៊ុន)"
+                class="sb-app-tile rounded-xl px-1.5 py-2 flex flex-col items-center gap-1 text-center transition">
+                <iconify-icon icon="${a.icon}" class="text-xl"></iconify-icon><span class="text-[12px] leading-tight">${escapeText(a.label)}</span></a>`).join('')}</div>
+        </div>` : '';
+
         bottomHtml = `<div id="sbBottomSection" data-sb-section="branch-work" data-branch-type="${btype}" class="pt-4">
-            <p class="sb-group px-3 pb-1 flex items-center gap-1.5">
+            <p class="sb-group px-3 pb-1.5 flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full ${bidn.dot} flex-shrink-0"></span>
                 <span class="truncate">ការងារនៅ ${escapeText(branchShortName(bid))}</span>
             </p>
-            ${tools.map(t => {
-                const on = t.id === activeId && !(t.id === 'wh-pick' && !location.search.includes('tab=pick'));
-                return `<a href="${roleRoot}/${t.href}" data-branch-tool="${t.id}" ${on ? 'aria-current="page"' : ''} class="sb-nav-item sb-row relative">
-                    <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0">${getIconHtml(t.icon)}</span>
-                    <span class="sb-label flex-1 truncate">${escapeText(t.label)}</span>
-                </a>`;
+            ${appsHtml}
+            ${shown.map(g => {
+                const isClosed = collapsed.includes(g.id) && !g.items.some(toolActive);
+                return `<div data-sb-group="${g.id}" class="${isClosed ? 'sb-collapsed' : ''}">
+                    <button type="button" onclick="toggleSbGroup('${g.id}', this)" aria-expanded="${!isClosed}"
+                        class="w-full px-3 pt-2 pb-1 flex items-center justify-between sb-group cursor-pointer">
+                        <span>${escapeText(g.label)}</span>
+                        <iconify-icon icon="mdi:chevron-down" class="sb-chev text-base transition-transform ${isClosed ? '-rotate-90' : ''}"></iconify-icon>
+                    </button>
+                    <div class="sb-group-items ${isClosed ? 'hidden' : ''}">
+                    ${g.items.map(t => {
+                        const on = toolActive(t);
+                        const badge = t.badgeFn ? `<span data-badge-fn="${t.badgeFn}" class="sb-badge sb-count sb-count-warn hidden">0</span>` : '';
+                        return `<a href="${roleRoot}/${t.href}" data-branch-tool="${t.id}" ${on ? 'aria-current="page"' : ''} class="sb-nav-item sb-row relative">
+                            <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0">${getIconHtml(t.icon)}</span>
+                            <span class="sb-label flex-1 truncate">${escapeText(t.label)}</span>
+                            ${badge}
+                        </a>`;
+                    }).join('')}
+                    </div>
+                </div>`;
             }).join('')}
         </div>`;
     } else {
@@ -858,7 +1025,7 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
         const pool = scopeBranchIds(sc, me);
         const list = rec.concat(pool.filter(id => !rec.includes(id))).slice(0, 3);
         bottomHtml = `<div id="sbBottomSection" data-sb-section="recent-branches" class="pt-4">
-            <p class="sb-group px-3 pb-1">សាខាថ្មីៗ</p>
+            <p class="sb-group px-3 pb-1">ចូលធ្វើការនៅទីតាំង</p>
             ${list.map(bid => {
                 const bidn = bizIdentityOf(bid);
                 const cnt = branchAttentionCount(bid, me);
@@ -866,13 +1033,13 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
                     class="sb-nav-item sb-row relative w-full text-left cursor-pointer">
                     <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0"><iconify-icon icon="${bidn.icon}" class="text-lg"></iconify-icon></span>
                     <span class="sb-label flex-1 truncate">${escapeText(branchShortName(bid))}</span>
-                    ${cnt ? `<span class="sb-count sb-count-urgent sm-figure">${cnt > 99 ? '99+' : cnt}</span>` : ''}
+                    <span data-branch-count="${bid}" class="sb-count sb-count-urgent sm-figure ${cnt ? '' : 'hidden'}">${cnt > 99 ? '99+' : cnt}</span>
                 </button>`;
             }).join('')}
             <button type="button" onclick="openScopePicker()" data-pick-branch-btn
                 class="mt-1.5 w-full sb-row sb-pick-btn text-left cursor-pointer">
                 <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0"><iconify-icon icon="mdi:magnify" class="text-lg"></iconify-icon></span>
-                <span class="sb-label flex-1 truncate">ជ្រើសសាខា</span>
+                <span class="sb-label flex-1 truncate">ទីតាំងផ្សេងទៀត…</span>
             </button>
         </div>`;
     }
@@ -908,7 +1075,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
             let badgeHtml = '';
             if (item.badge) badgeHtml += '<span id="navQueueBadge" class="sb-badge sb-count hidden">0</span>';
             if (item.alertBadge) badgeHtml += '<span id="navAlertBadge" class="sb-badge sb-count sb-count-warn hidden">0</span>';
-            if (item.badgeFn) badgeHtml += `<span data-badge-fn="${item.badgeFn}" class="sb-badge sb-count ${item.badgeTone === 'amber' ? 'sb-count-warn' : ''} hidden">0</span>`;
+            if (item.badgeFn) badgeHtml += `<span data-badge-fn="${item.badgeFn}" class="sb-badge sb-count ${item.badgeTone === 'red' ? 'sb-count-urgent' : item.badgeTone === 'amber' ? 'sb-count-warn' : ''} hidden">0</span>`;
             return `${groupHtml}
                 <a href="${roleRoot}/${item.href}" ${isActive ? 'aria-current="page"' : ''} class="sb-nav-item sb-row relative">
                     <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0">${getIconHtml(item.icon)}</span>
@@ -1192,17 +1359,16 @@ function markPortalNotificationsRead() {
 /* «សំណើរង់ចាំ» គ្រប់ទំព័រ៖ ចំនួនក្រហម = សំណើដែលខ្ញុំសម្រេចបាន · ចុចទៅបញ្ជីតែមួយ (ម្ចាស់ក្រុមហ៊ុនគ្មានបញ្ជរ → ទំព័រពិនិត្យ) */
 function pendingRequestsBtnHtml() {
     const me = typeof sessionUserId === 'function' ? sessionUserId() : '';
-    if (!me || typeof myPendingRequestCount !== 'function') return '';
-    const toApprovals = canOpenPathFor(me, '/manager/approvals/approvals.html', ACTIVE_BRANCH_ID);
-    const toReviews = canOpenPathFor(me, '/manager/reviews/reviews.html', ACTIVE_BRANCH_ID);
-    if (!toApprovals && !toReviews) return '';
-    const n = myPendingRequestCount();
+    if (!me || typeof inboxBadgeCount !== 'function') return '';
+    const canInbox = typeof canOpenPathFor === 'function' && canOpenPathFor(me, '/manager/approvals/inbox.html');
+    if (!canInbox) return '';
+    const n = inboxBadgeCount();
     const root = (document.body && document.body.dataset.roleRoot) || '../..';
-    const href = `${root}/manager/${toApprovals ? 'approvals/approvals.html' : 'reviews/reviews.html'}`;
-    return `<a id="hdPendingBtn" href="${href}" aria-label="សំណើរង់ចាំ ${n}" title="សំណើរង់ចាំ"
+    const href = `${root}/manager/approvals/inbox.html`;
+    return `<a id="hdPendingBtn" href="${href}" aria-label="សំណើ និងការពិនិត្យ ${n}" title="សំណើ និងការពិនិត្យ"
         class="relative w-10 h-10 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition">
         <iconify-icon icon="mdi:clipboard-clock-outline" class="text-xl"></iconify-icon>
-        ${n ? `<span id="hdPendingCount" class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold leading-[18px] text-center sm-figure">${n > 99 ? '99+' : n}</span>` : ''}
+        <span id="hdPendingCount" data-badge-fn="inboxBadgeCount" class="${n ? '' : 'hidden'} absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold leading-[18px] text-center sm-figure">${n > 99 ? '99+' : n}</span>
     </a>`;
 }
 function appsButtonHtml(tone) {
@@ -1269,11 +1435,12 @@ function ownerContextBarsHtml() {
     const crumbHtml = `<nav id="ownerBreadcrumb" aria-label="ផ្លូវវិសាលភាព" class="bg-white/90 border-b border-slate-200/80 px-4 md:px-6 py-2 flex items-center gap-2 text-[13.5px] overflow-x-auto scrollbar-hide flex-shrink-0 no-print">
         ${crumbs.join('')}
         <button type="button" onclick="openScopePicker()" class="ml-auto hidden sm:inline-flex items-center gap-1.5 text-[12.5px] text-slate-400 hover:text-slate-700 whitespace-nowrap flex-shrink-0 cursor-pointer" title="ប្តូរវិសាលភាព">
-            <span>ប្តូរ</span><span class="kbd">⌘K</span>
+            <iconify-icon icon="mdi:swap-horizontal" class="text-base"></iconify-icon><span>ប្តូរ</span>
         </button>
     </nav>`;
 
-    return stripHtml + crumbHtml;
+    // នៅ «ទាំងអស់» ផ្លូវវិសាលភាពមានតែមួយផ្នែក → មិនបង្ហាញ (ចំណងជើងក្បាលទំព័រប្រាប់រួចហើយ)
+    return stripHtml + (sc.level === 'all' ? '' : crumbHtml);
 }
 
 /* របារខាងក្រោមសម្រាប់ទូរស័ព្ទ (< 768px · ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់) · ទំហំប៉ះ ≥ 44px */
@@ -1282,7 +1449,7 @@ function initOwnerMobileTabBar() {
     const root = getRoleRoot();
     const activeId = (document.body && document.body.dataset.active) || '';
     const here = typeof pagePathKey === 'function' ? pagePathKey(location.pathname) : '';
-    const n = typeof ownerPendingBadgeCount === 'function' ? ownerPendingBadgeCount() : 0;
+    const n = typeof inboxBadgeCount === 'function' ? inboxBadgeCount() : 0;
     const reportHref = can('cost.view') ? 'admin/reports/profit-report.html' : 'manager/reports/sales-report.html';
     const isDash = here.startsWith('admin/dashboard/') || activeId === 'dashboard';
     const isApr = activeId === 'approvals' || activeId === 'reviews';
@@ -1298,10 +1465,10 @@ function initOwnerMobileTabBar() {
             <iconify-icon icon="mdi:view-dashboard-outline" class="text-[22px]"></iconify-icon>
             <span class="text-[11.5px] leading-tight">ទិដ្ឋភាពរួម</span>
         </a>
-        <a href="${root}/manager/approvals/approvals.html" class="${tabCls(isApr)}" ${isApr ? 'aria-current="page"' : ''}>
+        <a href="${root}/manager/approvals/inbox.html" class="${tabCls(isApr)}" ${isApr ? 'aria-current="page"' : ''}>
             <span class="relative inline-flex">
                 <iconify-icon icon="mdi:shield-check-outline" class="text-[22px]"></iconify-icon>
-                <span data-badge-fn="ownerPendingBadgeCount" class="${n ? '' : 'hidden'} absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10.5px] font-bold inline-flex items-center justify-center sm-figure">${n > 99 ? '99+' : n}</span>
+                <span data-badge-fn="inboxBadgeCount" class="${n ? '' : 'hidden'} absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10.5px] font-bold inline-flex items-center justify-center sm-figure">${n > 99 ? '99+' : n}</span>
             </span>
             <span class="text-[11.5px] leading-tight">សំណើ</span>
         </a>
@@ -1945,13 +2112,23 @@ function updatePortalBadges() {
     };
     if (typeof totalPending === 'function') paint('navQueueBadge', totalPending());
     if (typeof totalAlerts === 'function') paint('navAlertBadge', totalAlerts());
+    const put = (el, value) => {
+        el.textContent = value > 99 ? '99+' : String(value);
+        el.classList.toggle('hidden', !value);
+    };
     document.querySelectorAll('[data-badge-fn]').forEach(el => {
         const fn = window[el.dataset.badgeFn];
-        const value = typeof fn === 'function' ? fn() : 0;
-        el.textContent = value;
-        el.classList.toggle('hidden', !value);
+        put(el, typeof fn === 'function' ? fn() : 0);
     });
+    // កាតវិសាលភាព និងសាខាថ្មីៗ៖ ចំនួនដូចគ្នានឹងប្រអប់សំណើ (inboxBadgeCount) · គណនាឡើងវិញក្រោយទំព័របង្កើតទិន្នន័យគំរូ
+    const me = typeof SESSION !== 'undefined' && SESSION ? SESSION.userId : null;
+    if (me && typeof scopeAttentionCount === 'function') {
+        document.querySelectorAll('[data-scope-count]').forEach(el => put(el, scopeAttentionCount(scopeBranchIds(viewScope(me), me), me)));
+        document.querySelectorAll('[data-branch-count]').forEach(el => put(el, branchAttentionCount(el.dataset.branchCount, me)));
+    }
 }
+/* ទំព័រហៅបន្ទាប់ពីបង្កើតទិន្នន័យគំរូ ឬសម្រេចលើសំណើ */
+function refreshSidebarBadges() { updatePortalBadges(); }
 
 /* ពេលឃ្លាំងទិន្នន័យផ្លាស់ប្តូរ (ក្នុងផ្ទាំងនេះ ឬផ្ទាំងរុករកផ្សេង) ធ្វើបច្ចុប្បន្នភាពផ្លាកលេខ ជូនដំណឹង
    និងទំព័រ (ទំព័រកំណត់ window.onStoreChanged ដើម្បីគូរបញ្ជីឡើងវិញ) */
@@ -1963,6 +2140,10 @@ window.addEventListener('bms-store-changed', e => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    const ico = document.querySelector('link[rel*="icon"]');
+    if (ico && ico.getAttribute('href') && !ico.getAttribute('href').includes('v=spg')) {
+        ico.setAttribute('href', ico.getAttribute('href').split('?')[0] + '?v=spg');
+    }
     initDarkMode();
     renderPortalSidebar();
     // ក្បាលទំព័រត្រូវបង្កើតមុនថតចល័ត ព្រោះថតចល័តបញ្ចូលប៊ូតុងម៉ឺនុយទៅក្នុងក្បាលទំព័រ
@@ -1972,6 +2153,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (appsHost) appsHost.outerHTML = appsButtonHtml('dark');
     initPortalMobileDrawer();
     initOwnerMobileTabBar();
+    injectOwnerHubBar();
     enforceBranchOnlyGate();
     updatePortalBadges();
 
@@ -2447,6 +2629,10 @@ window.addEventListener('bms-theme-change', () => {
 /* ឈ្មោះ និងឡូហ្គោក្រុមហ៊ុនលើទំព័រឋិតិវន្ត៖ <span class="shop-name"> · <span class="shop-branch"> · <img class="shop-logo">
    ប្រភពតែមួយគឺ MERCHANT (data.js) ដូច្នេះហាងពិតកែតែម្តង */
 document.addEventListener('DOMContentLoaded', () => {
+    const ico = document.querySelector('link[rel*="icon"]');
+    if (ico && ico.getAttribute('href') && !ico.getAttribute('href').includes('v=spg')) {
+        ico.setAttribute('href', ico.getAttribute('href').split('?')[0] + '?v=spg');
+    }
     if (typeof MERCHANT === 'undefined') return;
     const root = (document.body && document.body.dataset.roleRoot) || '.';
     document.querySelectorAll('.shop-name').forEach(el => { el.textContent = MERCHANT.nameKh; });

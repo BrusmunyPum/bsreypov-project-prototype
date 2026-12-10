@@ -88,12 +88,15 @@
             </div>`;
         }
         async function decide(ok) {
-            const note = ok ? await showReasonPrompt({ title: 'អនុម័តវិក្កយបត្រ', message: 'ហេតុអ្វីទទួលយកភាពខុសគ្នានេះ?', reasons: ['អ្នកផ្គត់ផ្គង់ឡើងថ្លៃ · បានព្រមព្រៀង', 'ថ្លៃដឹកបន្ថែម', 'ទំនិញនៅសល់មកដល់ក្រោយ'], confirmText: 'អនុម័ត' })
-                : await showReasonPrompt({ title: 'បដិសេធវិក្កយបត្រ', message: 'សុំវិក្កយបត្រកែពីអ្នកផ្គត់ផ្គង់', reasons: ['តម្លៃមិនត្រូវតាមការព្រមព្រៀង', 'គិតទំនិញមិនបានទទួល'], danger: true, confirmText: 'បដិសេធ' });
+            const b = opsBillById(ID);
+            if (!b || !opsBillNeedsApproval(b)) { showToast('បានសម្រេចរួចហើយ', 'warning'); render(); return; }
+            const note = ok ? await showReasonPrompt({ title: 'អនុម័តវិក្កយបត្រ', message: 'ហេតុអ្វីទទួលយកភាពខុសគ្នានេះ?', branchId: b.branchId || warehouseBranchId(), reasons: ['អ្នកផ្គត់ផ្គង់ឡើងថ្លៃ · បានព្រមព្រៀង', 'ថ្លៃដឹកបន្ថែម', 'ទំនិញនៅសល់មកដល់ក្រោយ'], confirmText: 'អនុម័ត' })
+                : await showReasonPrompt({ title: 'បដិសេធវិក្កយបត្រ', message: 'សុំវិក្កយបត្រកែពីអ្នកផ្គត់ផ្គង់', branchId: b.branchId || warehouseBranchId(), reasons: ['តម្លៃមិនត្រូវតាមការព្រមព្រៀង', 'គិតទំនិញមិនបានទទួល'], danger: true, confirmText: 'បដិសេធ' });
             if (!note) return;
-            const pin = await showPinConfirm({ title: ok ? 'អនុម័តវិក្កយបត្រ' : 'បដិសេធវិក្កយបត្រ', message: 'ការសម្រេចនេះមិនអាចត្រឡប់វិញបានទេ', userId: currentActorId(), confirmText: ok ? 'អនុម័ត' : 'បដិសេធ', danger: !ok });
+            const pin = await showPinConfirm({ title: ok ? 'អនុម័តវិក្កយបត្រ' : 'បដិសេធវិក្កយបត្រ', message: 'ការសម្រេចនេះមិនអាចត្រឡប់វិញបានទេ', userId: currentActorId(), branchId: b.branchId || warehouseBranchId(), confirmText: ok ? 'អនុម័ត' : 'បដិសេធ', danger: !ok });
             if (!pin) return;
-            if (!opsDecideBill(ID, ok, note)) return showToast('មានតែម្ចាស់ក្រុមហ៊ុនអាចអនុម័តវិក្កយបត្រខុសពីការបញ្ជាទិញ', 'error');
+            const res = opsDecideBill(ID, ok, note);
+            if (!res || res.error) { showToast((res && res.error) || 'មានតែម្ចាស់ក្រុមហ៊ុនអាចអនុម័តវិក្កយបត្រខុសពីការបញ្ជាទិញ', res && res.error ? 'warning' : 'error'); render(); return; }
             showToast(ok ? 'បានអនុម័ត · អាចបង់បាន' : 'បានបដិសេធ');
             render();
         }

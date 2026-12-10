@@ -246,7 +246,10 @@
         }
         function removePart(no) { opsSplitRemovePart(TAB_ID, no); renderTab(); }
         function clearSplit() { opsSplitClear(TAB_ID); SPLIT_PICK = {}; renderTab(); }
+        // ម្ចាស់ក្រុមហ៊ុនមិនប្រើផ្ទាំងគិតលុយ៖ ការទូទាត់ធ្វើដោយអ្នកគិតលុយ
+        const OWNER_NO_PAY = typeof isOwnerId === 'function' && isOwnerId(SESSION && SESSION.userId);
         function payPart(no) {
+            if (OWNER_NO_PAY) return showToast(OWNER_POS_BLOCKED_MSG, 'info');
             const tab = TAB();
             const pt = tab.split.parts.find(x => x.no === no);
             if (!pt || pt.saleId) return;
@@ -307,6 +310,7 @@
             renderTab();
         }
         function checkout() {
+            if (OWNER_NO_PAY) return showToast('ការគិតលុយធ្វើដោយអ្នកគិតលុយនៅបញ្ជរ · ម្ចាស់ក្រុមហ៊ុនមិនប្រើផ្ទាំងគិតលុយទេ', 'info');
             const tab = TAB();
             if (pending.length) return showToast('សូមបញ្ជូនជុំថ្មីជាមុន ឬដកចេញ', 'warning');
             if (tab.split) return showToast('វិក្កយបត្រនេះបានបំបែក · សូមបង់តាមផ្នែកនីមួយៗ', 'warning');
