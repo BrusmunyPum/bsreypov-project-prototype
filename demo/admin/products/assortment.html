@@ -100,7 +100,7 @@
                 <tbody class="divide-y divide-slate-100">${skus.map(sku => { const it = companyItem(sku); const e = bizCatalog(bizId).items[sku]; return `<tr class="sm-td ${sku === FOCUS ? 'bg-amber-50/60' : ''}">
                     <td class="px-3 py-1.5"><span class="block font-medium text-slate-800">${escapeText(e.name || it.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(sku)}${Array.isArray(e.branches) ? ' · <span class="text-amber-700 font-semibold">ក្នុងស្រុក</span>' : ''}${e.active === false ? ' · អាជីវកម្មផ្អាក' : ''}</span></td>
                     ${brs.map(b => cell(b, sku)).join('')}
-                    <td class="px-3 py-1.5 text-right whitespace-nowrap"><button type="button" onclick="setRow('${sku}', true)" class="sm-td-sub text-blue-700 font-semibold mr-2">បើកទាំងអស់</button><button type="button" onclick="setRow('${sku}', false)" class="sm-td-sub text-slate-500 font-semibold">បិទទាំងអស់</button></td></tr>`; }).join('')}</tbody></table>`
+                    <td class="px-3 py-1.5 text-right whitespace-nowrap"><button type="button" onclick="setRow('${sku}', true)" class="sm-td-sub h-8 px-2.5 rounded-lg hover:bg-blue-50 text-blue-700 font-semibold mr-1">បើកទាំងអស់</button><button type="button" onclick="setRow('${sku}', false)" class="sm-td-sub h-8 px-2.5 rounded-lg hover:bg-slate-100 text-slate-500 font-semibold">បិទទាំងអស់</button></td></tr>`; }).join('')}</tbody></table>`
                 : opsEmpty('fa-table-cells', 'គ្មានទំនិញ', 'បន្ថែមទំនិញក្នុងកាតាឡុកអាជីវកម្មជាមុន');
         }
         document.addEventListener('DOMContentLoaded', render);

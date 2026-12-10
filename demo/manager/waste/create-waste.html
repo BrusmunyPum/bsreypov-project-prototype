@@ -94,9 +94,12 @@
             document.getElementById('eQty').textContent = q > 0 ? '' : 'សូមបញ្ចូលចំនួន';
             document.getElementById('eReason').textContent = reason ? '' : 'សូមជ្រើសមូលហេតុ';
             if (!sku || !(q > 0) || !reason) return;
-            opsRecordWaste(sku, q, reason, document.getElementById('note').value.trim());
-            showToast(`បានកត់ត្រា ${getProduct(sku).name} × ${q}`);
-            if (!more) { setTimeout(() => { location.href = 'waste.html'; }, 600); return; }
+            const moves = opsRecordWaste(sku, q, reason, document.getElementById('note').value.trim());
+            // ចុចតែម្តង គ្មានប្រអប់បញ្ជាក់ → ផ្តល់ «មិនធ្វើវិញ» (ចុចខុសមុខ ឬចំនួន)
+            const msg = `បានកត់ត្រា ${escapeText(getProduct(sku).name)} × ${q}`;
+            const ids = moves.map(m => m.id);
+            if (!more) { offerUndo(msg, 'stockMoves', ids, { navigate: 'waste.html' }); return; }
+            offerUndo(msg, 'stockMoves', ids, { after: render });
             sku = ''; document.getElementById('qty').value = '1'; document.getElementById('note').value = ''; render();
         }
         document.addEventListener('DOMContentLoaded', render);

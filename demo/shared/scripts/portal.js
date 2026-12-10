@@ -2647,3 +2647,55 @@ function applyPermGates(root) {
     (root || document).querySelectorAll('[data-need-perm]').forEach(el => { if (!canAny(el.dataset.needPerm.split(/\s+/))) el.remove(); });
 }
 document.addEventListener('DOMContentLoaded', () => applyPermGates());
+
+/* ===== ការពារការចុចពីរដង (Confirm Every Action / កុំឲ្យរក្សាទុកស្ទួន) =====
+   ទំព័របង្កើត/កែ រក្សាទុកភ្លាម ហើយរង់ចាំ ~600ms មុនចាកចេញ។ ចុចពីរដងក្នុងចន្លោះនោះ = កត់ត្រាពីរដង។
+   ប៊ូតុងដែល onclick ចាប់ផ្តើមដោយ save/submit/confirm/create/post/send និងទម្រង់ <form> ទាំងអស់
+   ត្រូវបានចាក់សោ 1.2 វិនាទីបន្ទាប់ពីចុចម្តង (មិនប៉ះពាល់ប៊ូតុង +/− ឬ POS ឡើយ)។ */
+(function () {
+    const GUARD_MS = 1200;
+    const isCommit = el => /^\s*(save|submit|confirm|create|post|send)\w*\s*\(/i.test(el.getAttribute('onclick') || '');
+    function lock(el) {
+        el.dataset.busyUntil = String(Date.now() + GUARD_MS);
+        el.setAttribute('aria-busy', 'true');
+        el.style.opacity = '.7';
+        setTimeout(() => { el.removeAttribute('aria-busy'); el.style.opacity = ''; }, GUARD_MS);
+    }
+    const locked = el => Number(el.dataset.busyUntil || 0) > Date.now();
+    document.addEventListener('click', e => {
+        const btn = e.target.closest && e.target.closest('button[onclick], a[onclick]');
+        if (!btn || !isCommit(btn)) return;
+        if (locked(btn)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+        lock(btn);
+    }, true);
+    document.addEventListener('submit', e => {
+        const f = e.target;
+        if (locked(f)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+        f.dataset.busyUntil = String(Date.now() + GUARD_MS);
+    }, true);
+})();
+
+/* ===== ផ្លូវកាត់ក្តារចុច (សម្រាប់បុគ្គលិកប្រើរាល់ថ្ងៃ) — តិចតែចាំបាច់ =====
+   «/»  → ទៅប្រអប់ស្វែងរកនៃទំព័រ (ដូចផ្ទាំងកម្មវិធី)
+   Esc → ក្នុងប្រអប់ស្វែងរក៖ សម្អាតអត្ថបទ ហើយចេញ (ប្រអប់ និងម៉ឺនុយបិទដោយ Esc រួចហើយ) */
+(function () {
+    const SEARCH_SEL = 'main input[type="search"], main input[placeholder*="ស្វែងរក"]';
+    const typing = el => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+    const visible = el => el.offsetParent !== null && !el.disabled;
+    document.addEventListener('keydown', e => {
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+        const a = document.activeElement;
+        if (e.key === '/' && !typing(a)) {
+            const s = [...document.querySelectorAll(SEARCH_SEL)].find(visible);
+            if (!s) return;
+            e.preventDefault(); s.focus(); s.select && s.select();
+        } else if (e.key === 'Escape' && a && a.matches && a.matches(SEARCH_SEL)) {
+            if (a.value) { a.value = ''; a.dispatchEvent(new Event('input', { bubbles: true })); }
+            a.blur();
+        }
+    });
+    // បង្ហាញជំនួយ «/» លើប្រអប់ស្វែងរក (អ្នកអានអេក្រង់ និង tooltip)
+    document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+        document.querySelectorAll(SEARCH_SEL).forEach(s => { s.setAttribute('aria-keyshortcuts', '/'); if (!s.title) s.title = 'ចុច / ដើម្បីស្វែងរក · Esc សម្អាត'; });
+    }, 800));
+})();

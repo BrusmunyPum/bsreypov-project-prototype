@@ -2313,7 +2313,7 @@ function productTileHtml(p) {
     const label = PRODUCT_SHORT[p.sku] || p.name.split(' ')[0];
     return `<span class="w-full h-full flex items-center justify-center" style="container-type:size">
             <span class="w-[78%] h-[78%] rounded-md flex items-center justify-center text-white font-semibold text-center leading-tight px-[6%]"
-                  style="background:${CATEGORY_TILE[p.category] || '#737373'};font-size:clamp(9px,17cqmin,22px)">${label}</span>
+                  style="color:#fff !important;background:${CATEGORY_TILE[p.category] || '#737373'};font-size:clamp(9px,17cqmin,22px)">${label}</span>
         </span>`;
 }
 
@@ -2879,6 +2879,45 @@ document.addEventListener('DOMContentLoaded', () => {
         sessionStorage.removeItem('pos_flash'); sessionStorage.removeItem('pos_flash_type');
     } catch (e) { return; }
     if (msg && typeof showToast === 'function') setTimeout(() => showToast(msg, type), 300);
+});
+
+/* ===== «មិនធ្វើវិញ» សម្រាប់កំណត់ត្រាចុចតែម្តង (គ្មានប្រអប់បញ្ជាក់ ឧ. ខូចខាត/បោះចោល) =====
+   សារមានប៊ូតុង «មិនធ្វើវិញ» 8 វិនាទី · បន្ទាប់ពីចាកចេញពីទំព័រ សារនៅតែបង្ហាញលើទំព័របន្ទាប់ (sessionStorage)។
+   ប្រតិបត្តិការដែលបញ្ជាក់ដោយលេខសម្ងាត់ (សាច់ប្រាក់ កែតម្រូវស្តុក) មិនមានទេ ព្រោះជាការត្រួតពិនិត្យ។ */
+const UNDO_WINDOW_MS = 30000;
+const UNDO_HANDLERS = {
+    // លុបចលនាស្តុកដែលទើបកត់ត្រា (តាម id) → ស្តុកត្រឡប់ដូចមុន
+    stockMoves(ids) {
+        const all = storedStockMoves();
+        const keep = all.filter(m => !ids.includes(m.id));
+        if (keep.length === all.length) return false;
+        posWrite(STOCK_KEYS.moves, keep);
+        return true;
+    }
+};
+function offerUndo(msg, kind, payload, opts = {}) {
+    const entry = { msg, kind, payload, at: Date.now() };
+    if (opts.navigate) {
+        try { sessionStorage.setItem('pos_flash_undo', JSON.stringify(entry)); } catch (e) { /* មិនអាចរក្សាទុក */ }
+        location.href = opts.navigate;
+        return;
+    }
+    showUndoToast(entry, opts.after);
+}
+function showUndoToast(entry, after) {
+    if (typeof showToast !== 'function') return;
+    showToast(entry.msg, 'success', 8000, { action: { label: 'មិនធ្វើវិញ', onClick: () => {
+        const ok = Date.now() - entry.at < UNDO_WINDOW_MS && UNDO_HANDLERS[entry.kind] && UNDO_HANDLERS[entry.kind](entry.payload);
+        if (!ok) { showToast('មិនអាចត្រឡប់វិញបានទេ · ហួសពេល ឬបានលុបរួចហើយ', 'warning'); return; }
+        if (typeof logPosEvent === 'function') logPosEvent('record_undone', { actorId: typeof currentActorId === 'function' ? currentActorId() : '', note: entry.msg });
+        if (typeof after === 'function') { after(); showToast('បានត្រឡប់វិញ · មិនបានកត់ត្រាទេ', 'info'); }
+        else { flashToast('បានត្រឡប់វិញ · មិនបានកត់ត្រាទេ', 'info'); location.reload(); }
+    } } });
+}
+document.addEventListener('DOMContentLoaded', () => {
+    let entry = null;
+    try { entry = JSON.parse(sessionStorage.getItem('pos_flash_undo') || 'null'); sessionStorage.removeItem('pos_flash_undo'); } catch (e) { return; }
+    if (entry && Date.now() - entry.at < UNDO_WINDOW_MS) setTimeout(() => showUndoToast(entry), 300);
 });
 
 function findLiveSale(id) {

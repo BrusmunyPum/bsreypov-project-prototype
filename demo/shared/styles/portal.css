@@ -407,6 +407,12 @@ html:not(.dark) body:is(#managerPortal, #adminPortal, .bg-slate-50) :is(.text-sl
 html:not(.dark) #loginPortal .bg-white :is(.text-slate-400, .text-gray-400) {
     color: #737373 !important;
 }
+/* ពណ៌ស្ថានភាពជាអក្សរ (ជិតអស់ ខ្វះថត ផ្កាយចាំបាច់ +%)៖ amber-600 3.2:1, rose-500 3.6:1, emerald-600 3.8:1
+   → ងងឹតមួយកម្រិត ដើម្បីដល់ 4.5:1 លើផ្ទៃស។ ផ្ទៃពណ៌ (bg-*) មិនប៉ះពាល់ទេ។ */
+html:not(.dark) body:is(#managerPortal, #adminPortal) .text-amber-600:not(#portalSidebar *, .sb-menu *) { color: #b45309 !important; }
+html:not(.dark) body:is(#managerPortal, #adminPortal) .text-rose-500:not(#portalSidebar *, .sb-menu *) { color: #e11d48 !important; }
+html:not(.dark) body:is(#managerPortal, #adminPortal) .text-emerald-600:not(#portalSidebar *, .sb-menu *) { color: #047857 !important; }
+
 /* តួលេខសូន្យ និងសញ្ញា «—» ដែលបន្ថយពន្លឺដោយចេតនា (slate-300) នៅតែស្រាល តែអាចមើលឃើញ */
 html:not(.dark) body:is(#managerPortal, #adminPortal, .bg-slate-50) .text-slate-300:not(#portalSidebar *, .sb-menu *) {
     color: #a2a2a2 !important;
@@ -615,3 +621,30 @@ html.dark #branchOnlyGateModal button[onclick*="pickBranchForGate"]:hover {
         display: none !important;
     }
 }
+
+/* ===== ប្រអប់ធីក៖ យ៉ាងតិច 20px (ងាយចុចលើទូរស័ព្ទ/ថេប្លេត) ពណ៌ម៉ាក ===== */
+[id$="Portal"] input[type="checkbox"]:not(.sr-only) {
+    min-width: 20px; min-height: 20px; accent-color: #047857; flex-shrink: 0; cursor: pointer;
+}
+
+/* ===== អេក្រង់ប៉ះ (ទូរស័ព្ទ/ថេប្លេត)៖ តំណ និងប៊ូតុងតូចៗ ក្នុងផ្ទាំង កម្ពស់យ៉ាងតិច 32px =====
+   លើកុំព្យូទ័រ (ម៉ៅស៍) មិនប្តូរទេ។ តំណក្នុងបន្ទាត់អត្ថបទ (inline) មិនរងឥទ្ធិពល។ */
+@media (pointer: coarse) {
+    body:is(#managerPortal, #adminPortal) main :is(button, a.inline-flex, a.flex, a.block, a.inline-block):not(#portalSidebar *) {
+        min-height: 32px;
+    }
+    /* តំណ «មើលលម្អិត / មើលទាំងអស់» ក្បាលកាត */
+    body:is(#managerPortal, #adminPortal) main a.sm-badge:not(#portalSidebar *) {
+        display: inline-flex; align-items: center; min-height: 32px;
+    }
+}
+
+/* ===== លេខជំហានក្នុងទម្រង់វែង (បញ្ជាទិញ ផ្ទេរ ស្នើស្តុក ទទួលស្តុក) — បង្ហាញលំដាប់ធ្វើ ===== */
+.sm-step {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 22px; height: 22px; border-radius: 999px; margin-right: 8px; vertical-align: 1px;
+    background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+    font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+}
+html.dark .sm-step { background: rgba(4, 120, 87, .18); color: #6ee7b7; border-color: rgba(110, 231, 183, .3); }
+.flex > .sm-step { margin-right: 0; }

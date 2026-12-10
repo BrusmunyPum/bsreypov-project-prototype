@@ -80,7 +80,7 @@
             const log = opsTgLog();
             document.getElementById('aud').innerHTML = Object.entries(TG_AUDIENCE).filter(([k]) => k !== 'supplier').map(([k, label]) => {
                 const n = log.filter(m => m.to === k).length;
-                return `<button type="button" onclick="setAud('${k}')" class="h-8 px-3 rounded-full text-[13px] whitespace-nowrap ${aud === k ? 'bg-sky-600 text-white font-semibold' : 'bg-slate-100 text-slate-600'}">${label} <span class="opacity-70 tabular-nums">${n}</span></button>`;
+                return `<button type="button" onclick="setAud('${k}')" class="h-8 px-3 rounded-full text-[13px] whitespace-nowrap ${aud === k ? 'bg-sky-700 text-white font-semibold' : 'bg-slate-100 text-slate-600'}">${label} <span class="opacity-70 tabular-nums">${n}</span></button>`;
             }).join('');
             const msgs = log.filter(m => m.to === aud).slice(0, 60).reverse();
             let day = '';
