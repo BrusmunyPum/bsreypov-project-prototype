@@ -363,7 +363,7 @@
             const feats = [['tables', 'តុ'], ['kitchen', 'ផ្ទះបាយ'], ['online', 'អនឡាញ'], ['delivery', 'ដឹកជញ្ជូន'], ['invoices', 'លក់ដុំ និងបំណុល']];
             const on = feats.filter(([k]) => cfg[k]);
             const off = feats.filter(([k]) => !cfg[k]);
-            const edit = can('settings.manage') ? `<a href="../../admin/locations/locations.html" class="ml-auto sm-td-sub font-semibold text-blue-700 hover:underline inline-flex items-center gap-1"><iconify-icon icon="mdi:pencil-outline"></iconify-icon>កែមុខងារ</a>` : '';
+            const edit = can('settings.manage') ? `<a href="../../admin/locations/locations.html" class="ml-auto sm-td-sub font-semibold text-blue-700 hover:underline inline-flex items-center gap-1 min-h-[32px] px-1"><iconify-icon icon="mdi:pencil-outline"></iconify-icon>កែមុខងារ</a>` : '';
             document.getElementById('featLine').innerHTML = `
                 <span class="inline-flex items-center gap-2 min-w-0">
                     <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 inline-flex items-center justify-center flex-shrink-0"><iconify-icon icon="mdi:store-marker-outline" class="text-[18px]"></iconify-icon></span>

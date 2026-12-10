@@ -244,7 +244,8 @@
             const titleEl = document.getElementById('portalTitle');
             const subEl = document.getElementById('portalSubtitle');
             const chip = scopeChipLabel(sc);
-            if (titleEl) titleEl.textContent = `ទិដ្ឋភាពរួម · ${chip}`;
+            // ទូរស័ព្ទ/ថេប្លេត៖ ឈ្មោះវិសាលភាពនៅក្នុងប៊ូតុងវិសាលភាព និងកាតខាងលើ — ចំណងជើងខ្លី មិនកាត់
+            if (titleEl) titleEl.innerHTML = `ទិដ្ឋភាពរួម<span class="max-lg:hidden"> · ${escapeText(chip)}</span>`;
             if (subEl) subEl.textContent = scopeMetaSubtitle(sc);
 
             const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(sc.branchId);
@@ -948,7 +949,7 @@
                         <p class="sm-card-title text-slate-900">ទិដ្ឋភាពស្តុក</p>
                         <p class="sm-card-sub text-slate-500">ស្តុកជិតអស់តាមសាខា · កំពុងដឹកជញ្ជូន · សំណើឃ្លាំង</p>
                     </div>
-                    <a href="${showCost ? '../reports/stock-value.html' : '../../manager/reports/stock-places.html'}" class="text-[13.5px] font-semibold text-blue-700 hover:underline whitespace-nowrap">មើលរបាយការណ៍ស្តុក</a>
+                    <a href="${showCost ? '../reports/stock-value.html' : '../../manager/reports/stock-places.html'}" class="inline-flex items-center min-h-[32px] text-[13.5px] font-semibold text-blue-700 hover:underline whitespace-nowrap">មើលរបាយការណ៍ស្តុក</a>
                 </div>
                 <div class="p-5 space-y-4">
                     <div class="grid grid-cols-3 gap-2.5">

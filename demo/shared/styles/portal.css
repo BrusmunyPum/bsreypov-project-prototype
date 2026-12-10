@@ -648,3 +648,18 @@ html.dark #branchOnlyGateModal button[onclick*="pickBranchForGate"]:hover {
 }
 html.dark .sm-step { background: rgba(4, 120, 87, .18); color: #6ee7b7; border-color: rgba(110, 231, 183, .3); }
 .flex > .sm-step { margin-right: 0; }
+
+/* ===== ក្បាលទំព័រ responsive =====
+   ≥ 640px៖ ប៊ូតុងសំណើ + កម្មវិធី បង្ហាញផ្ទាល់ · < 640px៖ ចូលក្នុង «⋮» (headerMoreMenuHtml)
+   ចំណងជើងនៅជាប់ប៊ូតុងម៉ឺនុយខាងឆ្វេង (មិនអណ្តែតកណ្តាល) */
+.hd-wide-only { display: contents; }
+.hd-phone-only { display: none; }
+@media (max-width: 639px) {
+    .hd-wide-only { display: none; }
+    .hd-phone-only { display: block; }
+}
+header > #bmsMobileMenuBtn + div { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 359px) {
+    #hdScopeChip { padding-left: 10px !important; padding-right: 10px !important; }
+    #hdScopeChip iconify-icon[icon="mdi:chevron-down"] { display: none; }
+}

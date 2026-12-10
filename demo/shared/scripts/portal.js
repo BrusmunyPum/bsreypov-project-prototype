@@ -1371,6 +1371,30 @@ function pendingRequestsBtnHtml() {
         <span id="hdPendingCount" data-badge-fn="inboxBadgeCount" class="${n ? '' : 'hidden'} absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold leading-[18px] text-center sm-figure">${n > 99 ? '99+' : n}</span>
     </a>`;
 }
+/* ប៊ូតុង «⋮» លើទូរស័ព្ទ៖ សំណើ (មានចំនួន) · ផ្ទាំងកម្មវិធី · ទម្រង់ភ្លឺ/ងងឹត — ចំណុចក្រហមពេលមានសំណើរង់ចាំ */
+function headerMoreMenuHtml() {
+    const me = typeof sessionUserId === 'function' ? sessionUserId() : '';
+    const root = (document.body && document.body.dataset.roleRoot) || '../..';
+    const inbox = me && typeof inboxBadgeCount === 'function' && typeof canOpenPathFor === 'function' && canOpenPathFor(me, '/manager/approvals/inbox.html');
+    const n = inbox ? inboxBadgeCount() : 0;
+    const apps = typeof SESSION !== 'undefined' && SESSION && !(typeof myRole === 'function' && !(myRole() || {}).multiApp);
+    const item = (icon, label, attrs, extra = '') => `<a ${attrs} class="flex items-center gap-3 h-11 px-3 rounded-lg hover:bg-slate-100 text-slate-700 sm-td cursor-pointer">
+            <iconify-icon icon="${icon}" class="text-xl text-slate-500"></iconify-icon><span class="flex-1">${label}</span>${extra}</a>`;
+    return `<div class="relative hd-phone-only">
+        <button type="button" onclick="toggleRowActionMenu(event, 'hdMoreMenu')" aria-label="ម៉ឺនុយបន្ថែម" aria-haspopup="menu" title="បន្ថែម"
+            class="relative w-10 h-10 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
+            <iconify-icon icon="mdi:dots-vertical" class="text-[22px]"></iconify-icon>
+            <span data-badge-fn="inboxBadgeCount" class="${n ? '' : 'hidden'} absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-white overflow-hidden" style="font-size:0;color:transparent">${n}</span>
+        </button>
+        <div id="hdMoreMenu" role="menu" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 text-left min-w-[230px] z-50">
+            ${inbox ? item('mdi:clipboard-clock-outline', 'សំណើ និងការពិនិត្យ', `href="${root}/manager/approvals/inbox.html" role="menuitem"`,
+                `<span data-badge-fn="inboxBadgeCount" class="${n ? '' : 'hidden'} min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-bold inline-flex items-center justify-center sm-figure">${n > 99 ? '99+' : n}</span>`) : ''}
+            ${apps ? item('mdi:apps', 'ផ្ទាំងកម្មវិធី', `href="${getRoleRoot()}/apps/home/home.html" role="menuitem"`) : ''}
+            ${item('mdi:theme-light-dark', 'ទម្រង់ភ្លឺ ឬងងឹត', 'role="menuitem" onclick="toggleDarkMode()"')}
+        </div>
+    </div>`;
+}
+
 function appsButtonHtml(tone) {
     if (typeof SESSION === 'undefined' || !SESSION) return '';
     if (typeof myRole === 'function' && !(myRole() || {}).multiApp) return '';
@@ -1564,22 +1588,23 @@ function renderPortalHeader() {
         : '';
 
     host.outerHTML = `
-        <header class="bg-white px-6 h-[72px] flex justify-between items-center shadow-sm z-10 flex-shrink-0 w-full transition-colors duration-200">
-            <div class="flex items-center gap-4 min-w-0">
+        <header class="bg-white px-3 sm:px-6 h-[64px] sm:h-[72px] flex justify-between items-center gap-2 shadow-sm z-10 flex-shrink-0 w-full transition-colors duration-200">
+            <div class="flex items-center gap-3 sm:gap-4 min-w-0">
                 ${backBtn}
                 <div class="min-w-0">
-                    <h2 id="portalTitle" class="text-xl font-semibold text-gray-800 leading-tight truncate">${title}</h2>
+                    <h2 id="portalTitle" class="text-[17px] sm:text-xl font-semibold text-gray-800 leading-tight truncate">${title}</h2>
                     <p id="portalSubtitle" class="text-xs text-gray-400 mt-0.5 truncate">${subtitle}</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-1.5 flex-shrink-0">
+            <div class="flex items-center gap-0.5 sm:gap-1.5 flex-shrink-0">
                 ${branchSwitcherHtml()}
-                ${pendingRequestsBtnHtml()}
-                ${appsButtonHtml()}
-                <!-- Dark Mode Toggle Button -->
+                <!-- ទូរស័ព្ទ (< 640px)៖ សំណើ + កម្មវិធី ចូលក្នុងប៊ូតុង «⋮» ទុកកន្លែងឲ្យចំណងជើង -->
+                <span class="hd-wide-only">${pendingRequestsBtnHtml()}${appsButtonHtml()}</span>
+                ${headerMoreMenuHtml()}
+                <!-- Dark Mode Toggle Button · ទូរស័ព្ទ/ថេប្លេត (មានប៊ូតុងម៉ឺនុយ)៖ លាក់ (មានក្នុងម៉ឺនុយគណនី និង «⋮») ទុកកន្លែងឲ្យចំណងជើងទំព័រ -->
                 <button onclick="toggleDarkMode()" type="button" aria-label="ប្តូររវាងទម្រង់ភ្លឺ និងទម្រង់ងងឹត" id="darkModeToggleBtn"
-                    class="w-10 h-10 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
+                    class="max-lg:!hidden w-10 h-10 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
                     <iconify-icon id="darkModeIcon" icon="mdi:weather-night" class="text-xl"></iconify-icon>
                 </button>
 
@@ -1735,7 +1760,7 @@ function initPortalMobileDrawer() {
         btn.id = 'bmsMobileMenuBtn';
         btn.type = 'button';
         btn.title = 'បើកម៉ឺនុយ';
-        btn.className = 'lg:hidden w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition border border-slate-200/70 flex-shrink-0 mr-3';
+        btn.className = 'lg:hidden w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition border border-slate-200/70 flex-shrink-0 mr-1 sm:mr-3';
         btn.innerHTML = '<i class="fas fa-bars text-sm"></i>';
         btn.onclick = openPortalDrawer;
         header.insertBefore(btn, header.firstElementChild);

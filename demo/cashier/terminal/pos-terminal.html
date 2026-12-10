@@ -226,6 +226,21 @@
                 margin: 0 auto !important;
             }
         }
+        /* ទូរស័ព្ទ (< 420px)៖ ប៊ូតុងក្បាលចង្អៀតបន្តិច ដើម្បីកុំឲ្យរុញចេញក្រៅអេក្រង់ (នៅតែ ≥ 40px សម្រាប់ចុច) */
+        @media (max-width: 419px) {
+            .pos-shell header nav { gap: 0; }
+            .pos-shell header nav .pos-nav-btn { padding-left: 9px; padding-right: 9px; min-width: 40px; }
+            .pos-shell header nav .pos-nav-sep { display: none; }
+            .pos-shell header nav .fa-chevron-down { display: none; }
+            .pos-shell header nav button[aria-label="គណនី និងម៉ឺនុយបញ្ជរ"] { padding-right: 6px; }
+        }
+        /* ទូរស័ព្ទតូច (< 360px)៖ បង្រួមបន្ថែម — ប៊ូតុងនៅតែ 40px */
+        @media (max-width: 359px) {
+            .pos-shell header { padding-left: 8px !important; padding-right: 8px !important; }
+            .pos-shell header nav .pos-nav-btn { padding-left: 6px; padding-right: 6px; }
+            .pos-shell header nav > * > button, .pos-shell header nav > a, .pos-shell header nav #appsBtnHost > * { min-width: 40px !important; width: auto; }
+            .pos-shell header nav :is(.pos-tap, .pos-tap-sm) { min-width: 40px !important; padding-left: 4px !important; padding-right: 4px !important; }
+        }
     </style>
 </head>
 <body id="posPortal" data-role-root="../.." data-active="pos" class="pos-shell bg-[#171717] font-sans text-[16px] text-slate-100">

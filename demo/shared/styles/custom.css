@@ -886,7 +886,7 @@ div:has(.bms-items-table-wrapper .bms-custom-select-menu:not(.hidden)),
 @media (max-width: 639px) {
     #bmsNotificationFlyout {
         position: fixed !important;
-        top: 72px !important;
+        top: 64px !important; /* ក្បាលទំព័រទូរស័ព្ទ 64px */
         left: 0.75rem !important;
         right: 0.75rem !important;
         width: auto !important;
@@ -1100,16 +1100,21 @@ div:has(.bms-items-table-wrapper .bms-custom-select-menu:not(.hidden)),
         padding-right: 0.75rem !important;
     }
 
+    /* ចំណងជើងវែង (ឧ. «សំណើស្តុកពីឃ្លាំងកណ្តាល») ចុះបន្ទាត់បាន 2 ជួរ ជំនួសការកាត់ «…» */
     header h2 {
-        font-size: 16px !important;
-        white-space: nowrap !important;
+        font-size: 15px !important;
+        line-height: 1.35 !important;
+        white-space: normal !important;
         overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        max-width: 165px !important;
+        display: -webkit-box !important;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow-wrap: anywhere;
+        max-width: none !important;
     }
 
     header h2 + p {
-        display: none !important; /* Hide page title subtitle on mobile to preserve exact 72px seamless line */
+        display: none !important; /* ទូរស័ព្ទ៖ លាក់បន្ទាត់រង — ទុកកន្លែងឲ្យចំណងជើង 2 ជួរ */
     }
 
     #bmsNotificationFlyout p {

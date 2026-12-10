@@ -2128,7 +2128,7 @@ function pagerSlice(key, list, opts = {}) {
         const off = n < 1 || n > pages;
         const icon = `<i class="fas fa-chevron-${dir < 0 ? 'left' : 'right'} text-[11px]"></i>`;
         return `<button type="button" data-pg="${dir < 0 ? 'prev' : 'next'}" ${off ? 'disabled' : `onclick="pagerGo('${key}', ${n}, '${dir < 0 ? 'prev' : 'next'}')"`} aria-label="${label}"
-            class="${base} px-2.5 ${off ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-slate-100 font-medium'}">${dir < 0 ? icon : ''}<span class="max-md:hidden">${label}</span>${dir > 0 ? icon : ''}</button>`;
+            class="${base} px-2.5 max-md:min-w-[40px] max-md:justify-center ${off ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-slate-100 font-medium'}">${dir < 0 ? icon : ''}<span class="max-md:hidden">${label}</span>${dir > 0 ? icon : ''}</button>`;
     };
     const menuId = `pagerSize-${key}`;
     const sizeMenu = `<div class="relative inline-flex items-center gap-2">
