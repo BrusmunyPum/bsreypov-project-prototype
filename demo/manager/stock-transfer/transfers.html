@@ -39,7 +39,10 @@
             <div class="w-full space-y-5">
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
                     <div id="tabs" class="flex flex-wrap gap-1"></div>
-                    <button type="button" onclick="location.href='create-transfer.html'" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> ផ្ទេរស្តុក</button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="trBranchFilter" onchange="render()" aria-label="ត្រងតាមសាខា" class="hidden sm-td h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700"></select>
+                        <button type="button" onclick="location.href='create-transfer.html'" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> ផ្ទេរស្តុក</button>
+                    </div>
                 </div>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                     <div class="max-md:hidden overflow-x-auto"><table class="w-full">
@@ -75,21 +78,42 @@
             return c('បានទទួល');
         }
         function units(t, key) { return t.lines.reduce((n, l) => n + (Number(l[key]) || 0), 0); }
+        function isMultiTrScope() {
+            return typeof isOwnerNavMode === 'function' && isOwnerNavMode() && typeof scopeBranchIds === 'function' && scopeBranchIds().length > 1;
+        }
+        function trScopeIds() {
+            const brSel = isMultiTrScope() && document.getElementById('trBranchFilter') ? document.getElementById('trBranchFilter').value : '';
+            if (brSel) return [brSel];
+            return isMultiTrScope() ? scopeBranchIds() : [ACTIVE_BRANCH_ID];
+        }
         const TABS = [
-            { id: 'incoming', label: 'ត្រូវទទួល', test: t => t.to === ACTIVE_BRANCH_ID && t.status === 'sent' },
-            { id: 'out', label: 'បានផ្ញើ', test: t => t.from === ACTIVE_BRANCH_ID },
-            { id: 'in', label: 'បានទទួល', test: t => t.to === ACTIVE_BRANCH_ID && transferReceived(t) },
-            { id: 'variance', label: 'ភាពខុសគ្នាត្រូវបញ្ជាក់', test: t => t.from === ACTIVE_BRANCH_ID && t.variance && t.variance.status === 'pending' },
-            { id: 'all', label: 'ទាំងអស់', test: t => t.from === ACTIVE_BRANCH_ID || t.to === ACTIVE_BRANCH_ID }
+            { id: 'incoming', label: 'ត្រូវទទួល', test: (t, ids) => ids.includes(t.to) && t.status === 'sent' },
+            { id: 'out', label: 'បានផ្ញើ', test: (t, ids) => ids.includes(t.from) },
+            { id: 'in', label: 'បានទទួល', test: (t, ids) => ids.includes(t.to) && transferReceived(t) },
+            { id: 'variance', label: 'ភាពខុសគ្នាត្រូវបញ្ជាក់', test: (t, ids) => (ids.includes(t.from) || ids.includes(t.to)) && t.variance && t.variance.status === 'pending' },
+            { id: 'all', label: 'ទាំងអស់', test: (t, ids) => ids.includes(t.from) || ids.includes(t.to) }
         ];
         let tab = 'incoming';
         let listReady = false;
 
         function setTab(id) { tab = id; render(); }
 
+        function openTransferRow(t) {
+            const targetBr = t.status === 'sent' ? t.to : (t.variance && t.variance.status === 'pending' ? t.from : ACTIVE_BRANCH_ID);
+            if (isMultiTrScope() && targetBr && targetBr !== ACTIVE_BRANCH_ID && typeof openWorkItemInBranch === 'function') {
+                openWorkItemInBranch(targetBr, `manager/stock-transfer/view-transfer.html?id=${encodeURIComponent(t.id)}`);
+                return;
+            }
+            location.href = `view-transfer.html?id=${encodeURIComponent(t.id)}`;
+        }
+        function openTransferById(id) {
+            const t = shopTransfers().find(x => x.id === id);
+            if (t) openTransferRow(t); else location.href = `view-transfer.html?id=${encodeURIComponent(id)}`;
+        }
+
         function menu(t, mid) {
             return `<div id="${mid}" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 text-left min-w-[220px]">
-                <button type="button" onclick="closeAllFloatingDropdowns(); location.href='view-transfer.html?id=${t.id}'" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50"><i class="fas ${t.to === ACTIVE_BRANCH_ID && t.status === 'sent' ? 'fa-clipboard-check' : 'fa-eye'} w-4 text-center text-[13px] text-slate-400"></i>${t.to === ACTIVE_BRANCH_ID && t.status === 'sent' ? 'រាប់ និងទទួល' : 'មើលព័ត៌មាន'}</button></div>`;
+                <button type="button" onclick="closeAllFloatingDropdowns(); openTransferById('${t.id}')" class="sm-row-menu-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50"><i class="fas ${t.status === 'sent' ? 'fa-clipboard-check' : 'fa-eye'} w-4 text-center text-[13px] text-slate-400"></i>${t.status === 'sent' ? 'រាប់ និងទទួល' : 'មើលព័ត៌មាន'}</button></div>`;
         }
         function dots(mid) {
             return `<button onclick="toggleRowActionMenu(event, '${mid}')" type="button" aria-label="សកម្មភាព" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center"><i class="fas fa-ellipsis-vertical text-sm"></i></button>`;
@@ -97,18 +121,20 @@
 
         function render() {
             if (listReady) saveListState('transfers', { tab });
+            const ids = trScopeIds();
             const all = shopTransfers();
             document.getElementById('tabs').innerHTML = TABS.map(x => `<button type="button" onclick="setTab('${x.id}')"
                 class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-2 ${tab === x.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${x.label}
-                <span class="text-[12px] sm-figure ${tab === x.id ? 'text-blue-100' : 'text-slate-400'}">${all.filter(x.test).length}</span></button>`).join('');
-            const list = all.filter(TABS.find(x => x.id === tab).test);
-            const pg = pagerSlice('transfers', list, { size: 25, render: 'render', sig: tab });
+                <span class="text-[12px] sm-figure ${tab === x.id ? 'text-blue-100' : 'text-slate-400'}">${all.filter(t => x.test(t, ids)).length}</span></button>`).join('');
+            const curTab = TABS.find(x => x.id === tab);
+            const list = all.filter(t => curTab.test(t, ids));
+            const pg = pagerSlice('transfers', list, { size: 25, render: 'render', sig: `${tab}|${ids.join(',')}` });
             const empty = document.getElementById('empty');
             empty.classList.toggle('hidden', !!list.length);
             empty.innerHTML = list.length ? '' : emptyState('fa-truck-ramp-box', tab === 'incoming' ? 'គ្មានស្តុករង់ចាំទទួល' : 'មិនទាន់មានការផ្ទេរ',
                 tab === 'incoming' ? 'ពេលទីតាំងផ្សេងផ្ញើទំនិញមក វាលេចនៅទីនេះ' : 'ផ្ទេរទំនិញពីទីតាំងនេះទៅទីតាំងផ្សេង',
                 '<button type="button" onclick="location.href=\'create-transfer.html\'" class="mt-4 sm-badge h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2"><i class="fas fa-plus text-slate-400"></i> ផ្ទេរស្តុក</button>');
-            const open = id => `onclick="if (!event.target.closest('button')) location.href='view-transfer.html?id=${id}'"`;
+            const open = id => `onclick="if (!event.target.closest('button')) openTransferById('${id}')"`;
             document.getElementById('rows').innerHTML = pg.rows.map(t => `<tr data-row-id="${t.id}" ${open(t.id)} class="cursor-pointer hover:bg-slate-50 transition">
                 <td class="py-2.5 px-5"><p class="sm-td-strong text-slate-800 sm-figure">${t.id}</p><p class="sm-td-sub text-slate-400 sm-figure">${fmtDate(t.sentAt)} ${fmtTime(t.sentAt)}</p></td>
                 <td class="py-2.5 px-3 sm-td text-slate-700">${escapeText(branchName(t.from))} <i class="fas fa-arrow-right text-[10px] text-slate-400 mx-1"></i> ${escapeText(branchName(t.to))}</td>
@@ -126,9 +152,17 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            if (isMultiTrScope()) {
+                const sel = document.getElementById('trBranchFilter');
+                if (sel) {
+                    const ids = scopeBranchIds();
+                    sel.classList.remove('hidden');
+                    sel.innerHTML = `<option value="">គ្រប់សាខាក្នុងវិសាលភាព (${ids.length})</option>` + ids.map(id => `<option value="${id}">${escapeText(branchShortName(id))}</option>`).join('');
+                }
+            }
             const saved = loadListState('transfers') || {};
             const url = new URLSearchParams(location.search).get('tab');
-            tab = TABS.some(x => x.id === url) ? url : TABS.some(x => x.id === saved.tab) ? saved.tab : (incomingTransfers().length ? 'incoming' : 'all');
+            tab = TABS.some(x => x.id === url) ? url : TABS.some(x => x.id === saved.tab) ? saved.tab : (isMultiTrScope() ? 'all' : (incomingTransfers().length ? 'incoming' : 'all'));
             listReady = true;
             render();
             flashViewedRow();

@@ -521,3 +521,91 @@ html.dark .form-card { background: #171717; border-color: #292929 !important; }
 .f-input.is-error { border-color: #fb7185; }
 html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
 .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+
+/* ===== របារចំហៀង និងប្រអប់ប្តូរវិសាលភាព (ម្ចាស់ក្រុមហ៊ុន / អ្នកគ្រប់គ្រងតំបន់) ===== */
+#portalSidebar .sb-scope-card {
+    background: rgba(255, 255, 255, .07);
+    border: 1px solid var(--sb-line);
+    color: var(--sb-strong);
+}
+#portalSidebar .sb-scope-card:hover {
+    background: rgba(255, 255, 255, .12);
+    border-color: rgba(255, 255, 255, .20);
+}
+#portalSidebar .sb-pick-btn {
+    border: 1px dashed rgba(255, 255, 255, .22);
+    color: var(--sb-text);
+    background: transparent;
+}
+#portalSidebar .sb-pick-btn:hover {
+    background: var(--sb-hover-bg);
+    color: var(--sb-strong);
+    border-color: rgba(255, 255, 255, .36);
+}
+#scopePickerSheet .scope-opt-focus {
+    background-color: rgb(241 245 249) !important;
+    outline: 2px solid #047857;
+    outline-offset: -2px;
+}
+html.dark #scopePickerSheet {
+    background-color: #171717 !important;
+    border-color: rgba(255, 255, 255, .10) !important;
+    color: #f4f4f4 !important;
+}
+html.dark #scopePickerSheet .border-slate-100,
+html.dark #scopePickerSheet .border-slate-200 { border-color: #292929 !important; }
+html.dark #scopePickerSheet .bg-slate-50,
+html.dark #scopePickerSheet .bg-slate-50\/70 { background-color: #1f1f1f !important; }
+html.dark #scopePickerSheet .text-slate-900,
+html.dark #scopePickerSheet .text-slate-800 { color: #f4f4f4 !important; }
+html.dark #scopePickerSheet .text-slate-700 { color: #e5e5e5 !important; }
+html.dark #scopePickerSheet .text-slate-500,
+html.dark #scopePickerSheet .text-slate-400 { color: #a3a3a3 !important; }
+html.dark #scopePickerSheet .scope-opt:hover,
+html.dark #scopePickerSheet .scope-opt-focus { background-color: rgba(255, 255, 255, .07) !important; }
+html.dark #scopePickerInput { color: #fafafa !important; }
+
+html.dark #ownerBreadcrumb {
+    background-color: #171717 !important;
+    border-color: #292929 !important;
+}
+html.dark #ownerBreadcrumb .text-slate-800 { color: #f4f4f4 !important; }
+html.dark #ownerBreadcrumb .text-slate-600 { color: #d4d4d4 !important; }
+html.dark #ownerBreadcrumb .text-slate-500 { color: #a3a3a3 !important; }
+html.dark #ownerBreadcrumb button:hover { background-color: rgba(255, 255, 255, .06) !important; }
+
+html.dark #ownerMobileTabBar {
+    background-color: #171717 !important;
+    border-color: #292929 !important;
+}
+html.dark #ownerMobileTabBar .text-slate-500 { color: #a3a3a3 !important; }
+
+html.dark #branchOnlyGateModal > div {
+    background-color: #171717 !important;
+    border-color: #292929 !important;
+}
+html.dark #branchOnlyGateModal .text-slate-900,
+html.dark #branchOnlyGateModal .text-slate-800 { color: #f4f4f4 !important; }
+html.dark #branchOnlyGateModal .text-slate-500 { color: #a3a3a3 !important; }
+html.dark #branchOnlyGateModal button[onclick*="pickBranchForGate"] {
+    background-color: #1f1f1f !important;
+    border-color: #333333 !important;
+}
+html.dark #branchOnlyGateModal button[onclick*="pickBranchForGate"]:hover {
+    background-color: #262626 !important;
+}
+
+/* ទម្រង់ទូរស័ព្ទ៖ ទុកចន្លោះខាងក្រោមសម្រាប់របារថេបខាងក្រោម (ម្ចាស់ក្រុមហ៊ុន) */
+@media (max-width: 767px) {
+    body.has-owner-mobile-tabs main {
+        padding-bottom: 84px !important;
+    }
+    #bmsToastContainer {
+        bottom: 72px !important;
+    }
+}
+@media print {
+    #workingInStrip, #ownerBreadcrumb, #ownerMobileTabBar, #scopePickerModal, #branchOnlyGateModal {
+        display: none !important;
+    }
+}

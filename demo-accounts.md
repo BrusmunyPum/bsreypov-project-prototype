@@ -15,7 +15,7 @@ The system is sold to **one business** (one Owner, many branches). There is no S
   5. **Kitchen (`ផ្ទះបាយ`)** → Kitchen dashboard (`cashier/display/kitchen.html`)
   6. **Warehouse manager / warehouse staff** → stock center screens (stock requests to approve, pick and send)
 
-**Seeded roles (v3):** owner, branch manager, stock center manager, stock center staff, cashier, kitchen, sales. Nothing else is seeded. The owner creates other roles (purchaser, finance, area manager, waiter, bar staff, rider…) under **តួនាទី និងសិទ្ធិ** when they are needed. Their screens are still in the code (`ROLE_REGISTRY`).
+**Seeded roles (v3):** owner, branch manager, stock center manager, stock center staff, cashier, kitchen, sales (template), area manager (template, no account). Nothing else is seeded. The owner creates other roles (purchaser, finance, waiter, bar staff, rider…) under **តួនាទី និងសិទ្ធិ** when they are needed. Their screens are still in the code (`ROLE_REGISTRY`).
 
 **Wholesale invoices (v3, feature `invoices`):** the **manager of a site where `invoices` is on** creates and confirms invoices, adds customers and records payments, for their own site only (`invoice.create`, `invoice.confirm`, `customer.manage`, `payment.receive`). Both the branch manager and the stock center manager roles have these permissions. A confirmed invoice takes the stock from **that site**, even when the owner approves it while viewing another branch. A manager sees only their own site's invoices. The customer's credit balance is counted company-wide. Three actions are **owner only**. Each needs a reason, and each writes an entry to the audit log (`pos_admin_log`):
 - approving an invoice that goes over the customer's credit limit (the manager sends it to the owner: **រង់ចាំម្ចាស់អនុម័ត**, which shows on the owner dashboard);
@@ -23,6 +23,36 @@ The system is sold to **one business** (one Owner, many branches). There is no S
 - voiding a payment.
 
 Ticking these permissions on another role has no effect (`OWNER_ONLY_PERMS`). Defaults: **on for mart branches**, **off for restaurant branches**, and **optional (off by default) for the central warehouse**. The owner changes it per site under **ប្រភេទអាជីវកម្ម និងទីតាំង** → the site's card → **មុខងារ** → **វិក្កយបត្រលក់ដុំ និងបំណុលអតិថិជន**. Migration v7 turns marts back on in data saved under the old default, and gives the stock center manager the invoice permissions.
+
+**Strict approval system:** the owner edits every limit in **ច្បាប់ និងការកំណត់ → ច្បាប់អនុម័ត**. The defaults:
+
+| Action | Who asks | Who approves | Goes to the owner when |
+|---|---|---|---|
+| Discount at the till | Cashier | Manager (PIN) | Over 10% |
+| Void a paid sale / refund | Cashier | Manager | Over $20 |
+| Cancel a dish sent to the kitchen or bar | Cashier | Manager (cooked → waste) | Over $20 |
+| Sell at 0 stock | Cashier | Mart: manager PIN · Restaurant: allowed and flagged | — |
+| Shift cash difference | Cashier | Review by the manager after the shift closes (never the cashier). Under $1 auto-accepted | Over $10 |
+| Paid-out from the drawer | Manager | Manager | Over $50 |
+| Stock adjustment / waste | Manager | Manager | Over $20 per entry |
+| Stock count or daily close difference | Manager | Manager confirms | Over $20, or any item not counted |
+| Transfer variance | Receiving site | Sending site manager (never the receiver) | Over $20 |
+| Purchase order | Manager | Owner | Over $200 (never expires, "waiting N days") |
+| Receive goods | Not the PO creator | — | Quantity differs from the PO |
+| Supplier bill | — | Auto-accepted when it matches the PO and goods received | Any mismatch |
+| Pay a supplier · change a selling price · staff, roles, settings | — | Owner only | Always |
+| Expiry markdown | Manager | Owner | Over 30% |
+
+Rules that always apply:
+- No self-approval: the requester, the person who made the sale, count or receipt, and the drawer owner are never in the approver list.
+- Approvers are checked against the request's branch.
+- Every approval needs the approver's PIN. Every rejection needs a PIN and a reason.
+- Nothing changes before approval, and a rejection changes nothing.
+- Approvals can't be edited or deleted, and each one is in the audit log.
+- Till requests (discount, void, refund, dish cancel) expire at shift close. Other requests never expire.
+- Closing a shift is never blocked.
+
+**Manager on the till** (`vanna` on a register): actions within the manager's limits happen at once with no self-approval popup, flagged `manager_on_till`. They appear in the owner's list **ធ្វើដោយអ្នកគ្រប់គ្រងនៅបញ្ជរ** (Reviewed / Ask why, grouped by branch and day, "Reviewed" for a whole day). The manager can't mark their own items reviewed. Anything over the manager's limit still waits for the owner. **Owner on any screen:** no approval, recorded as `by_owner` in the audit log. **Remote approval:** with no approver on duty the popup offers **ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង**. The sale goes on hold as «រង់ចាំអនុម័ត», the cashier serves the next customer, and taps the held sale once it is approved. Every approver page shows the red **សំណើរង់ចាំ** count in the header. **Area manager (template):** to try it, `chantha` adds a person with the role «អ្នកគ្រប់គ្រងតំបន់» and picks their branches. They can switch between those branches, approve in both and review manager-on-till items, but never their own.
 
 **One company only (v3):** the demo has one company, SP Group. The restaurant is a business inside it, not a second company. The old second company "សុគន្ធា" (SHOP-02) and its data were removed (migration v5 clears stored copies). The code still supports many companies.
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ផ្ទាំងគ្រប់គ្រង</title>
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ទិដ្ឋភាពរួម</title>
     <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,39 +29,44 @@
     <div id="sidebarHost"></div>
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
-        <div id="headerHost" data-title="ផ្ទាំងគ្រប់គ្រង"
-             data-subtitle="ចំណូល ប្រាក់ចំណេញ និងហានិភ័យសាច់ប្រាក់របស់ក្រុមហ៊ុន"></div>
+        <div id="headerHost" data-title="ទិដ្ឋភាពរួម"
+             data-subtitle="សង្ខេបក្រុមហ៊ុន អាជីវកម្ម និងសាខាទាំងអស់"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
-
             <div class="w-full space-y-5">
                 <div id="setupBanner" class="hidden"></div>
-                <!-- រយៈពេលប៉ះពាល់តែកាតខាងក្រោម (KPI បុគ្គលិក ទំនិញ) · សាខា ស្តុក និងការងាររង់ចាំ បង្ហាញស្ថានភាពឥឡូវ -->
-                <div data-till class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <div id="periodTabs" class="inline-flex bg-white border border-slate-200/80 rounded-xl p-1 shadow-sm"></div>
-                    <p id="periodNote" class="sm-td-sub text-slate-500"></p>
-                </div>
-                <div id="kpiRow" class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 kpi-2up"></div>
-                <div class="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-5 items-start">
-                    <!-- ទូរស័ព្ទ៖ ការងាររង់ចាំមកមុនក្រាហ្វ · កុំព្យូទ័រ៖ នៅខាងស្តាំ -->
-                    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0 xl:order-last">
-                        <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
-                            <div>
-                                <p class="sm-card-title text-slate-800">ត្រូវពិនិត្យ</p>
-                                <p id="attentionSub" class="sm-card-sub text-slate-500">ការងារដែលកំពុងរង់ចាំនៅក្នុងក្រុមហ៊ុន</p>
+
+                <!-- ក្បាលវិសាលភាព + ស្ថានភាពផ្ទុកសាខា -->
+                <div id="scopeHero" class="flex flex-wrap items-center justify-between gap-3"></div>
+
+                <!-- 1. KPI សរុបថ្ងៃនេះ (ឬ KPI ឃ្លាំងកណ្តាល) — ជួរឈរតែមួយលើទូរស័ព្ទ -->
+                <div id="kpiRow" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4"></div>
+
+                <!-- 2. កាតអាជីវកម្ម (កម្រិត 1) · ប្រៀបធៀបសាខាក្នុងអាជីវកម្ម (កម្រិត 2) · ថ្ងៃនេះទល់ម្សិលមិញ/សប្តាហ៍ + ផ្លូវកាត់សាខា (កម្រិត 3) -->
+                <div id="levelMainBlock"></div>
+
+                <!-- 3. ត្រូវការការយកចិត្តទុកដាក់ (លើទូរស័ព្ទមកមុនក្រាហ្វ · លើកុំព្យូទ័រទន្ទឹមក្រាហ្វ) -->
+                <div id="attentionAndChart" class="grid grid-cols-1 xl:grid-cols-[1fr_420px] gap-5 items-start">
+                    <section id="attentionCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0 xl:order-last">
+                        <div class="px-5 pt-4 pb-3 border-b border-slate-100">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <p class="sm-card-title text-slate-800">ត្រូវការការយកចិត្តទុកដាក់</p>
+                                    <p id="attentionSub" class="sm-card-sub text-slate-500">សំណើរង់ចាំ និងបញ្ហាពីគ្រប់សាខាក្នុងវិសាលភាព</p>
+                                </div>
+                                <span id="attentionCountPill" class="hidden min-w-[26px] h-7 px-2.5 rounded-full bg-rose-600 text-white text-[13px] font-bold inline-flex items-center justify-center sm-figure">0</span>
                             </div>
+                            <div id="attentionTabs" class="flex flex-wrap gap-1.5 mt-3"></div>
                         </div>
-                        <div id="attention" class="divide-y divide-slate-100"></div>
+                        <div id="attentionList" class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto"></div>
                     </section>
-                    <section data-till class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+
+                    <section id="chartCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
                         <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex flex-wrap items-start justify-between gap-3">
                             <div>
-                                <p class="sm-card-title text-slate-800">ចំណូល និងប្រាក់ចំណេញ 14 ថ្ងៃ</p>
-                                <p class="sm-card-sub text-slate-500">តម្លៃមិនរួមអាករ · ចុចលើថ្ងៃណាមួយដើម្បីមើលលម្អិត</p>
+                                <p id="chartTitle" class="sm-card-title text-slate-800">ចំណូល និងប្រាក់ចំណេញ 14 ថ្ងៃ</p>
+                                <p id="chartSub" class="sm-card-sub text-slate-500">បូកសរុបតាមវិសាលភាព · ចុចលើថ្ងៃណាមួយដើម្បីមើលលម្អិត</p>
                             </div>
-                            <div class="flex items-center gap-4 sm-td-sub text-slate-500">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>ប្រាក់ចំណេញដុល</span>
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300"></span>ថ្លៃដើម</span>
-                            </div>
+                            <div id="chartLegend" class="flex items-center gap-4 sm-td-sub text-slate-500"></div>
                         </div>
                         <div class="p-5">
                             <div id="dayDetail" class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 pb-4 mb-4 border-b border-dashed border-slate-200"></div>
@@ -69,419 +74,1017 @@
                         </div>
                     </section>
                 </div>
-                <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-5 items-start">
-                    <section id="branchCompare" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0"></section>
-                    <section id="stockCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0"></section>
-                </div>
-                <div class="grid grid-cols-1 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-5 items-start">
-                    <section data-till class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
-                        <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
-                            <div>
-                                <p class="sm-card-title text-slate-800">លទ្ធផលតាមបុគ្គលិក</p>
-                                <p id="staffSub" class="sm-card-sub text-slate-500"></p>
-                            </div>
-                        </div>
-                        <div class="overflow-x-auto"><table class="no-min-width w-full md:min-w-[540px]">
-                            <thead><tr class="border-b border-slate-100 bg-slate-50/60">
-                                <th class="sm-th py-2.5 pl-4 pr-2 md:px-5 text-left text-slate-500">បុគ្គលិក</th>
-                                <th class="sm-th py-2.5 px-3 text-right text-slate-500 max-md:hidden">វេន</th>
-                                <th class="sm-th py-2.5 px-3 text-right text-slate-500">លក់សរុប</th>
-                                <th class="sm-th py-2.5 px-3 text-right text-slate-500 max-md:hidden">មធ្យម</th>
-                                <th class="sm-th py-2.5 px-3 text-right text-slate-500">លុប</th>
-                                <th class="sm-th py-2.5 pl-2 pr-4 md:px-5 text-right text-slate-500 whitespace-nowrap">សាច់ប្រាក់</th>
-                            </tr></thead>
-                            <tbody id="staffRows" class="divide-y divide-slate-100"></tbody>
-                        </table></div>
-                    </section>
-                    <section data-till class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
-                        <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
-                            <div>
-                                <p class="sm-card-title text-slate-800">ទំនិញរកប្រាក់ចំណេញបានច្រើន</p>
-                                <p class="sm-card-sub text-slate-500">តាមប្រាក់ចំណេញដុល មិនមែនតាមចំនួនលក់</p>
-                            </div>
-                            <a href="../reports/profit-report.html" class="sm-badge px-3 py-1.5 rounded-lg text-blue-700 hover:bg-blue-50 font-semibold whitespace-nowrap">របាយការណ៍ពេញ</a>
-                        </div>
-                        <div id="topProducts" class="divide-y divide-slate-100"></div>
-                    </section>
-                </div>
+
+                <!-- 4. ស្តុក (ស្តុកជិតអស់តាមសាខា · កំពុងដឹកជញ្ជូន · សំណើឃ្លាំង) + ប្រៀបធៀបសាខា (ការលក់ថ្ងៃនេះ · ម្ហូបខូច/ខ្វះស្តុកសប្តាហ៍នេះ) -->
+                <div id="stockAndRankBlock" class="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start"></div>
+
+                <!-- 5. សម្រាប់កម្រិត 3 (សាខាមួយ): បុគ្គលិក និងទំនិញរកចំណេញច្រើន -->
+                <div id="branchDetailBlock" class="hidden grid grid-cols-1 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-5 items-start"></div>
             </div>
         </main>
+    </div>
+
+    <!-- ផ្ទាំងសម្រេចផ្ទាល់លើទិដ្ឋភាពរួម (មិនបាច់ចាកចេញពីទំព័រ) -->
+    <div id="inlineDecisionModal" class="hidden fixed inset-0 z-[9980] bg-slate-950/60 backdrop-blur-[2px] items-center justify-center p-4" onclick="closeInlineDecision()">
+        <div id="inlineDecisionBody" role="dialog" aria-modal="true" class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 sm:p-6" onclick="event.stopPropagation()"></div>
     </div>
 
     <script async src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
     <script src="../../shared/scripts/ui-components.js"></script>
     <script src="../../shared/scripts/data.js"></script>
     <script src="../../shared/scripts/manager-data.js"></script>
-    <script src="../../shared/scripts/admin-data.js"></script>
+    <script>if (typeof can === 'function' && can('cost.view')) document.write('<script src="../../shared/scripts/admin-data.js"><' + '/script>');</script>
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script src="../../shared/scripts/charts.js"></script>
     <script>
+        /* ===== ទិដ្ឋភាពរួម 3 កម្រិត៖ ទាំងអស់ → អាជីវកម្ម → សាខា (ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់) ===== */
+        let ATT_FILTER = 'all';
+        let SELECTED_DAY = '';
+        let CHART_INST = null;
+        const SUMMARIES = {};
+        const LOAD_INFLIGHT = {};
 
-        /* ផ្ទាំងគ្រប់គ្រងម្ចាស់ក្រុមហ៊ុន (ឯកសាររចនាលេខ 03 ផ្នែក 3) — ចំណូល ប្រាក់ចំណេញ និងហានិភ័យសាច់ប្រាក់ */
+        const SHOW_COST = () => typeof can === 'function' && can('cost.view');
+        const ME_ID = () => (typeof sessionUserId === 'function' ? sessionUserId() : '');
 
-        const PERIODS = [
-            { id: 'today', label: 'ថ្ងៃនេះ', days: 1 },
-            { id: 'week', label: '7 ថ្ងៃ', days: 7 },
-            { id: 'all', label: '14 ថ្ងៃ', days: 14 }
-        ];
-        let period = 'today';
-        let picked = null;
-        const DAYS = adminDays(14);
-        const BY_DAY = {};
-        mgrAllSales().forEach(s => { const d = saleBizDate(s); (BY_DAY[d] = BY_DAY[d] || []).push(s); });
+        function esc(s) { return typeof escapeText === 'function' ? escapeText(s) : String(s == null ? '' : s); }
 
-        function periodDates(id, back) {
-            const n = PERIODS.find(p => p.id === id).days;
-            const off = back ? n : 0;
-            return DAYS.slice(Math.max(0, DAYS.length - n - off), DAYS.length - off).map(d => d.date);
+        function fmtDelta(now, prev, isCurrency) {
+            if (!prev && !now) return '<span class="text-slate-400">ស្មើម្សិលមិញ</span>';
+            if (!prev) return '<span class="text-emerald-600 font-semibold">ថ្មីថ្ងៃនេះ</span>';
+            const diff = now - prev;
+            const pct = (diff / prev) * 100;
+            const up = diff >= 0;
+            const cls = up ? 'text-emerald-600' : 'text-rose-600';
+            const arrow = up ? '↑' : '↓';
+            const valStr = isCurrency ? `${up ? '+' : '-'}${fmtUSD(Math.abs(diff))}` : `${up ? '+' : ''}${Math.round(diff)}`;
+            return `<span class="${cls} font-semibold sm-figure">${arrow} ${Math.abs(pct).toFixed(1)}%</span> <span class="text-slate-400">(${valStr} ទល់ម្សិលមិញ)</span>`;
         }
 
-        /* ថ្ងៃនេះមិនទាន់ចប់ — ប្រៀបធៀបជាមួយថ្ងៃដូចគ្នាសប្តាហ៍មុន ត្រឹមម៉ោងដូចគ្នា ដើម្បីកុំឱ្យតួលេខធ្លាក់ខុសការពិត */
-        function sinceStart(s, d) {
-            return new Date(s.time) - new Date(d + 'T00:00');
+        function branchPillHtml(branchId) {
+            const idn = bizIdentityOf(branchId);
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.badge}">
+                <iconify-icon icon="${idn.icon}" width="13"></iconify-icon>
+                <span>${esc(branchShortName(branchId))}</span>
+            </span>`;
         }
 
-        function stats(dates, cutoff) {
-            const set = new Set(dates);
-            const sales = dates.flatMap(d => (BY_DAY[d] || []).filter(s => cutoff == null || sinceStart(s, d) <= cutoff));
-            const acc = profitOf(sales);
-            acc.variance = DAYS.filter(d => set.has(d.date)).reduce((t, d) => t + d.variance, 0);
-            acc.counted = mgrAllShifts().filter(s => set.has(s.date) && s.countedUSD != null).length;
-            acc.sales = sales;
-            return acc;
-        }
-
-        function current() {
-            const today = businessDate();
-            if (period === 'today') {
-                const cutoff = Date.now() - new Date(today + 'T00:00');
-                const lastWeek = isoDate(addDays(new Date(today + 'T12:00'), -7));
-                return { now: stats([today]), before: stats([lastWeek], cutoff), note: 'ប្រៀបធៀបនឹងថ្ងៃដូចគ្នាសប្តាហ៍មុន ត្រឹមម៉ោងនេះ' };
+        const SUMMARY_FRAMES = {};
+        function acceptBranchSummary(data) {
+            if (!data || !data.branchId) return;
+            SUMMARIES[data.branchId] = data;
+            delete LOAD_INFLIGHT[data.branchId];
+            if (SUMMARY_FRAMES[data.branchId]) {
+                try { SUMMARY_FRAMES[data.branchId].remove(); } catch (e) {}
+                delete SUMMARY_FRAMES[data.branchId];
             }
-            if (period === 'week') return { now: stats(periodDates('week')), before: stats(periodDates('week', true)), note: 'ប្រៀបធៀបនឹង 7 ថ្ងៃមុននោះ' };
-            return { now: stats(periodDates('all')), before: null, note: 'ទិន្នន័យទាំងអស់ដែលមាន' };
+            renderOverview();
         }
+        window.__receiveBranchSummary = acceptBranchSummary;
 
-        // ខុសគ្នាសាច់ប្រាក់៖ +$1.20 / -$0.08 (fmtUSD ដាក់សញ្ញាដកក្រោយ $)
-        function signedUSD(v) {
-            return (v > 0.005 ? '+' : v < -0.005 ? '-' : '') + fmtUSD(Math.abs(v));
-        }
-
-        function delta(now, before, invert) {
-            const pct = before ? pctChange(now, before) : null;
-            if (pct == null || !isFinite(pct)) return '<span class="text-slate-400">គ្មានទិន្នន័យប្រៀបធៀប</span>';
-            const up = pct >= 0;
-            const good = invert ? !up : up;
-            return `<span class="inline-flex items-center gap-1 font-semibold ${Math.abs(pct) < 0.5 ? 'text-slate-500' : good ? 'text-emerald-700' : 'text-rose-600'}">
-                <i class="fas ${up ? 'fa-arrow-up' : 'fa-arrow-down'} text-[10px]"></i>${Math.abs(pct).toFixed(1)}%</span>`;
-        }
-
-        function kpi(label, value, sub, extra, href) {
-            const tag = href ? `a href="${href}"` : 'div';
-            return `<${tag} class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm min-w-0 ${href ? 'block group hover:border-slate-300 transition' : ''}">
-                <span class="sm-kpi-label text-slate-500 flex items-center justify-between gap-2">${label}${href ? '<i class="fas fa-arrow-right text-[10px] text-slate-300 group-hover:text-slate-600 transition"></i>' : ''}</span>
-                <h3 class="sm-kpi-value text-slate-800 mt-1 sm-figure">${value}</h3>
-                <p class="sm-kpi-sub text-slate-500 mt-1 flex flex-wrap items-center gap-x-2">${sub}</p>
-                ${extra || ''}
-            </${href ? 'a' : 'div'}>`;
-        }
-
-        function renderKpis(c) {
-            const a = c.now;
-            const b = c.before || {};
-            const tol = Number(posSettings().varianceTolerance) || 5;
-            const v = a.variance;
-            document.getElementById('kpiRow').innerHTML =
-                kpi('ចំណូលលក់', fmtUSD(a.gross), `${delta(a.gross, b.gross)}<span>${a.tx} វិក្កយបត្រ</span>`, '', '../reports/profit-report.html') +
-                kpi('ប្រាក់ចំណេញដុល', fmtUSD(a.profit), `${delta(a.profit, b.profit)}<span>អត្រា ${a.margin.toFixed(1)}%</span>`,
-                    `<div class="h-1.5 rounded-full bg-slate-100 mt-3 overflow-hidden"><div class="h-full bg-blue-600" style="width:${Math.min(Math.max(a.margin, 0), 100)}%"></div></div>`, '../reports/profit-report.html') +
-                kpi('មធ្យមក្នុងមួយវិក្កយបត្រ', fmtUSD(a.avg), `${delta(a.avg, b.avg)}<span>លុបចោល ${a.voids}</span>`, '', '../reports/profit-report.html') +
-                (a.counted ? kpi('ខុសគ្នាសាច់ប្រាក់', `<span class="${Math.abs(v) > tol ? (v < 0 ? 'text-rose-600' : 'text-amber-600') : 'text-slate-800'}">${signedUSD(v)}</span>`,
-                    `<span>${v < -0.005 ? 'ខ្វះ' : v > 0.005 ? 'លើស' : 'ត្រូវគ្នា'} · ${a.counted} វេនដែលបានរាប់</span>`, '', '../../manager/shifts/shifts.html')
-                    : kpi('ខុសគ្នាសាច់ប្រាក់', '<span class="text-slate-400">—</span>', '<span>មិនទាន់មានវេនបិទ និងរាប់ប្រាក់</span>'));
-        }
-
-        /* ក្រាហ្វជង់៖ ថ្លៃដើម (ប្រផេះ) + ប្រាក់ចំណេញដុល (បៃតង) = ចំណូលមិនរួមអាករ · ចុចលើជួរឈរដើម្បីមើលថ្ងៃនោះ */
-        function renderChart() {
-            const today = businessDate();
-            if (!picked) picked = today;
-            const isDark = typeof chartIsDark === 'function' ? chartIsDark() : false;
-            const label = d => { const x = new Date(d.date + 'T12:00'); return d.date === today ? 'ថ្ងៃនេះ' : `${x.getDate()}/${x.getMonth() + 1}`; };
-            posChart('chart', {
-                grid: { left: 4, right: 4, top: 12, bottom: 4, containLabel: true },
-                xAxis: chartCategoryAxis(DAYS.map(label), {
-                    axisLabel: { color: isDark ? '#a2a2a2' : '#737373', fontSize: 12, fontFamily: CHART_FONT,
-                        // រំលងស្លាកឆ្លាស់គ្នា ដោយរក្សា «ថ្ងៃនេះ» (ស្លាកចុងក្រោយ) ឲ្យឃើញជានិច្ច
-                        interval: i => (DAYS.length - 1 - i) % 2 === 0,
-                        formatter: (v, i) => DAYS[i] && DAYS[i].date === picked ? `{on|${v}}` : v,
-                        rich: { on: { color: CHART_TONE.accent, fontWeight: 700, fontFamily: CHART_FONT } } }
-                }),
-                yAxis: chartValueAxis(v => '$' + v),
-                tooltip: {
-                    formatter: ps => {
-                        const d = DAYS[ps[0].dataIndex];
-                        return chartTipTitle(d.date === today ? 'ថ្ងៃនេះ (កំពុងលក់)' : fmtDate(d.date + 'T12:00')) +
-                            chartTipRow(CHART_TONE.slate, 'ចំណូលមិនរួមអាករ', fmtUSD(d.net)) +
-                            chartTipRow(CHART_TONE.slate, 'ថ្លៃដើម', fmtUSD(d.cost)) +
-                            chartTipRow(CHART_TONE.accent, 'ប្រាក់ចំណេញដុល', fmtUSD(d.profit)) +
-                            chartTipRow(CHART_TONE.accent, 'អត្រាចំណេញ', d.margin.toFixed(1) + '%') +
-                            chartTipRow('#a2a2a2', 'វិក្កយបត្រ', d.tx);
+        function loadOverviewSummaries() {
+            const ids = scopeBranchIds();
+            if (!SUMMARIES[ACTIVE_BRANCH_ID]) {
+                SUMMARIES[ACTIVE_BRANCH_ID] = branchSummaryHere(rangeOfDays(7));
+            }
+            if (!window.__overviewMsgBound) {
+                window.__overviewMsgBound = true;
+                window.addEventListener('message', e => {
+                    if (e.origin !== location.origin || !e.data) return;
+                    if (e.data.type === 'branchSummary' && e.data.branchId) {
+                        acceptBranchSummary(e.data);
                     }
-                },
-                series: [
-                    { name: 'ថ្លៃដើម', type: 'bar', stack: 'net', barMaxWidth: 34, cursor: 'pointer',
-                      data: DAYS.map(d => ({ value: +d.cost.toFixed(2), itemStyle: { color: d.date === picked ? (isDark ? '#d4d4d4' : '#a2a2a2') : (isDark ? '#545454' : CHART_TONE.slate), opacity: d.date === today ? .6 : 1 } })) },
-                    { name: 'ប្រាក់ចំណេញដុល', type: 'bar', stack: 'net', barMaxWidth: 34, cursor: 'pointer',
-                      itemStyle: { borderRadius: [4, 4, 0, 0] },
-                      data: DAYS.map(d => ({ value: +Math.max(d.profit, 0).toFixed(2), itemStyle: { color: d.date === picked ? CHART_TONE.accentStrong : CHART_TONE.accent, opacity: d.date === today ? .6 : 1 } })) }
+                });
+            }
+            const r = rangeOfDays(7);
+            const from = toIsoDateStr(r.start), to = toIsoDateStr(r.end);
+            ids.forEach(bid => {
+                if (bid === ACTIVE_BRANCH_ID || SUMMARIES[bid] || LOAD_INFLIGHT[bid]) return;
+                LOAD_INFLIGHT[bid] = true;
+                const f = document.createElement('iframe');
+                f.src = `../branches/branch-summary.html?summaryBranch=${encodeURIComponent(bid)}&from=${from}&to=${to}&_t=${Date.now()}`;
+                f.setAttribute('aria-hidden', 'true');
+                f.tabIndex = -1;
+                f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
+                SUMMARY_FRAMES[bid] = f;
+                setTimeout(() => { if (SUMMARY_FRAMES[bid] === f) { try { f.remove(); } catch (e) {} delete SUMMARY_FRAMES[bid]; delete LOAD_INFLIGHT[bid]; } }, 8000);
+                document.body.appendChild(f);
+            });
+        }
+
+        /* បូកសរុបទិន្នន័យសាខាទាំងអស់ដែលបានជ្រើស (ធានាថាផលបូកត្រូវគ្នា 100% រវាងកម្រិត 1, 2, 3) */
+        function sumBranches(branchIds) {
+            const loaded = branchIds.filter(id => !!SUMMARIES[id]);
+            const salesIds = loaded.filter(id => SUMMARIES[id].hasTill && SUMMARIES[id].type !== 'warehouse');
+            const out = {
+                totalCount: branchIds.length,
+                loadedCount: loaded.length,
+                salesBranchCount: salesIds.length,
+                today: { gross: 0, net: 0, cost: 0, profit: 0, tx: 0, avg: 0, voids: 0, variance: 0, counted: 0, margin: 0 },
+                yesterday: { gross: 0, net: 0, cost: 0, profit: 0, tx: 0, avg: 0, voids: 0 },
+                week: { gross: 0, net: 0, cost: 0, profit: 0, tx: 0, avg: 0, voids: 0, wasteValue: 0, shrinkValue: 0, shortageValue: 0, variance: 0, counted: 0 },
+                stock: { value: 0, retail: 0, units: 0, productCount: 0, lowCount: 0, outCount: 0 },
+                openShifts: 0,
+                days14: []
+            };
+            const dayMap = {};
+            loaded.forEach(id => {
+                const s = SUMMARIES[id];
+                out.stock.value += s.stock.value || 0;
+                out.stock.retail += s.stock.retail || 0;
+                out.stock.units += s.stock.units || 0;
+                out.stock.productCount += s.stock.productCount || 0;
+                out.stock.lowCount += s.stock.lowCount || 0;
+                out.stock.outCount += s.stock.outCount || 0;
+                if (!s.hasTill || s.type === 'warehouse') return;
+                out.openShifts += s.open || 0;
+                ['gross', 'net', 'cost', 'profit', 'tx', 'voids', 'variance', 'counted'].forEach(k => {
+                    out.today[k] += (s.today && s.today[k]) || 0;
+                });
+                ['gross', 'net', 'cost', 'profit', 'tx', 'voids'].forEach(k => {
+                    out.yesterday[k] += (s.yesterday && s.yesterday[k]) || 0;
+                });
+                ['gross', 'net', 'cost', 'profit', 'tx', 'voids', 'wasteValue', 'shrinkValue', 'shortageValue', 'variance', 'counted'].forEach(k => {
+                    out.week[k] += (s.week && s.week[k]) || 0;
+                });
+                (s.days14 || []).forEach(d => {
+                    const cur = dayMap[d.date] = dayMap[d.date] || { date: d.date, gross: 0, net: 0, cost: 0, profit: 0, tx: 0, voids: 0, variance: 0 };
+                    cur.gross += d.gross || 0;
+                    cur.net += d.net || 0;
+                    cur.cost += d.cost || 0;
+                    cur.profit += d.profit || 0;
+                    cur.tx += d.tx || 0;
+                    cur.voids += d.voids || 0;
+                    cur.variance += d.variance || 0;
+                });
+            });
+            out.today.avg = out.today.tx ? out.today.gross / out.today.tx : 0;
+            out.today.margin = out.today.net > 0 ? (out.today.profit / out.today.net) * 100 : 0;
+            out.yesterday.avg = out.yesterday.tx ? out.yesterday.gross / out.yesterday.tx : 0;
+            out.week.avg = out.week.tx ? out.week.gross / out.week.tx : 0;
+            out.days14 = Object.values(dayMap).sort((a, b) => a.date.localeCompare(b.date));
+            return out;
+        }
+
+        function kpiCardHtml(label, value, sub, icon, accentCls, extraAttr) {
+            return `<div ${extraAttr || ''} class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col justify-between min-h-[116px]">
+                <div class="flex items-start justify-between gap-2">
+                    <span class="sm-kpi-label text-slate-500">${label}</span>
+                    <span class="w-9 h-9 rounded-xl ${accentCls || 'bg-slate-100 text-slate-600'} flex items-center justify-center flex-shrink-0">
+                        <iconify-icon icon="${icon}" class="text-[20px]"></iconify-icon>
+                    </span>
+                </div>
+                <p class="sm-kpi-value sm-figure text-slate-900 mt-2">${value}</p>
+                <p class="sm-kpi-sub text-slate-500 mt-1">${sub}</p>
+            </div>`;
+        }
+
+        /* ក្បាលទំព័រតាមវិសាលភាព */
+        function renderHeaderAndHero(sc, ids, agg) {
+            const titleEl = document.getElementById('portalTitle');
+            const subEl = document.getElementById('portalSubtitle');
+            const chip = scopeChipLabel(sc);
+            if (titleEl) titleEl.textContent = `ទិដ្ឋភាពរួម · ${chip}`;
+            if (subEl) subEl.textContent = scopeMetaSubtitle(sc);
+
+            const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(sc.branchId);
+            const loading = agg.loadedCount < agg.totalCount;
+            const todayFmt = fmtDate(businessDate() + 'T12:00');
+            document.getElementById('scopeHero').innerHTML = `
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-11 h-11 rounded-xl ${idn.bg} ${idn.text} border ${idn.border} flex items-center justify-center flex-shrink-0">
+                        <iconify-icon icon="${idn.icon}" class="text-[24px]"></iconify-icon>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-[20px] font-bold text-slate-900 leading-tight truncate">${esc(chip)}</h2>
+                            <span class="sm-badge px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${esc(todayFmt)}</span>
+                            ${loading ? `<span class="sm-badge px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200"><i class="fas fa-spinner fa-spin mr-1"></i>កំពុងគណនា ${agg.loadedCount}/${agg.totalCount} សាខា…</span>` : ''}
+                        </div>
+                        <p class="sm-td-sub text-slate-500 mt-0.5">${esc(scopeMetaSubtitle(sc))}</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    ${sc.level !== 'all' ? `<button type="button" onclick="setViewScope({ level: 'all' })" class="min-h-[44px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[14px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"><i class="fas fa-arrow-left text-xs"></i>${esc(allScopeTitle())}</button>` : ''}
+                    <button type="button" onclick="openScopePicker()" class="min-h-[44px] px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[14px] font-semibold inline-flex items-center gap-2 transition cursor-pointer">
+                        <iconify-icon icon="mdi:swap-horizontal" class="text-lg"></iconify-icon>
+                        <span>ប្តូរវិសាលភាព</span>
+                    </button>
+                </div>`;
+        }
+
+        /* 1. KPI Row */
+        function renderKpis(sc, ids, agg) {
+            const isWhBranch = sc.level === 'branch' && branchTypeOf(sc.branchId) === 'warehouse';
+            const host = document.getElementById('kpiRow');
+            if (isWhBranch) {
+                const s = SUMMARIES[sc.branchId];
+                const wh = s ? s.warehouse : { pendingRequests: 0, pickingRequests: 0, inTransitCount: 0, inTransitUnits: 0, openPOs: 0, latePOs: 0 };
+                const stockVal = s ? (SHOW_COST() ? s.stock.value : s.stock.retail) : 0;
+                host.innerHTML =
+                    kpiCardHtml(SHOW_COST() ? 'តម្លៃស្តុក (ថ្លៃដើម)' : 'តម្លៃស្តុក (តម្លៃលក់)', s ? fmtUSD(stockVal) : '…', s ? `${s.stock.units.toLocaleString('en-US')} ឯកតា · ${s.stock.productCount} មុខ` : 'កំពុងគណនា…', 'mdi:package-variant-closed', 'bg-slate-100 text-slate-700', 'data-kpi="wh-stock"') +
+                    kpiCardHtml('សំណើរង់ចាំអនុម័ត', s ? String(wh.pendingRequests) : '…', wh.pendingRequests ? 'ពីសាខានានា · ចុចដើម្បីអនុម័ត' : 'មិនមានសំណើរង់ចាំ', 'mdi:clipboard-clock-outline', wh.pendingRequests ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-600', 'data-kpi="wh-req"') +
+                    kpiCardHtml('កំពុងរៀបចំផ្ញើ', s ? String(wh.pickingRequests) : '…', wh.pickingRequests ? 'អនុម័តរួច · រង់ចាំវេចខ្ចប់' : 'រួចរាល់ទាំងអស់', 'mdi:package-up', 'bg-amber-50 text-amber-700', 'data-kpi="wh-pick"') +
+                    kpiCardHtml('កំពុងដឹកជញ្ជូន / PO', s ? `${wh.inTransitCount} / ${wh.openPOs}` : '…', wh.latePOs ? `PO យឺត ${wh.latePOs} · ដឹក ${wh.inTransitUnits} ឯកតា` : `កំពុងដឹក ${wh.inTransitUnits} ឯកតា`, 'mdi:truck-delivery-outline', 'bg-sky-50 text-sky-700', 'data-kpi="wh-transit"');
+                return;
+            }
+
+            const showCost = SHOW_COST();
+            const card2 = showCost
+                ? kpiCardHtml('ប្រាក់ចំណេញដុលថ្ងៃនេះ', fmtUSD(agg.today.profit), `អត្រា ${agg.today.margin.toFixed(1)}% · ${fmtDelta(agg.today.profit, agg.yesterday.profit, true)}`, 'mdi:trending-up', 'bg-emerald-50 text-emerald-700', 'data-kpi="profit"')
+                : kpiCardHtml('ការលក់ 7 ថ្ងៃចុងក្រោយ', fmtUSD(agg.week.gross), `${agg.week.tx} វិក្កយបត្រ · មធ្យម ${fmtUSD(agg.week.gross / 7)}/ថ្ងៃ`, 'mdi:calendar-week', 'bg-emerald-50 text-emerald-700', 'data-kpi="week-sales"');
+
+            host.innerHTML =
+                kpiCardHtml('ការលក់ថ្ងៃនេះ', fmtUSD(agg.today.gross), fmtDelta(agg.today.gross, agg.yesterday.gross, true), 'mdi:cash-multiple', 'bg-sky-50 text-sky-700', 'data-kpi="sales"') +
+                card2 +
+                kpiCardHtml('វិក្កយបត្រថ្ងៃនេះ', agg.today.tx.toLocaleString('en-US'), fmtDelta(agg.today.tx, agg.yesterday.tx, false), 'mdi:receipt-text-outline', 'bg-orange-50 text-orange-700', 'data-kpi="bills"') +
+                kpiCardHtml('មធ្យម / វិក្កយបត្រ', fmtUSD(agg.today.avg), fmtDelta(agg.today.avg, agg.yesterday.avg, true), 'mdi:calculator-variant-outline', 'bg-slate-100 text-slate-700', 'data-kpi="avg"');
+        }
+
+        /* 2. Level-specific main block */
+        function renderLevelMain(sc, ids, agg) {
+            const host = document.getElementById('levelMainBlock');
+            const showCost = SHOW_COST();
+
+            if (sc.level === 'all') {
+                // កម្រិត 1៖ កាតមួយសម្រាប់អាជីវកម្មនីមួយៗ (ម៉ាត · ភោជនីយដ្ឋាន · ឃ្លាំងកណ្តាល)
+                const bizList = scopeBusinesses();
+                host.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-${Math.min(3, Math.max(1, bizList.length))} gap-4" data-level="all-businesses">
+                    ${bizList.map(z => {
+                        const idn = bizIdentityOf(z.type);
+                        const brs = businessBranches(z.id).filter(b => ids.includes(b.id));
+                        const zAlerts = businessAttentionCount(z.id);
+                        const isWh = z.type === 'warehouse';
+                        if (isWh) {
+                            const whBr = brs[0];
+                            const ws = whBr ? SUMMARIES[whBr.id] : null;
+                            const stockVal = ws ? (showCost ? ws.stock.value : ws.stock.retail) : null;
+                            const pendingReq = ws ? ws.warehouse.pendingRequests : null;
+                            const transit = ws ? ws.warehouse.inTransitCount : null;
+                            const openClick = whBr ? `setViewScope({ level: 'branch', branchId: '${whBr.id}' })` : '';
+                            return `<section data-biz-card="${z.id}" data-biz-type="warehouse" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                                <button type="button" onclick="${openClick}" class="w-full text-left px-5 py-4 border-b border-slate-100 hover:bg-slate-50/80 transition cursor-pointer">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <span class="w-10 h-10 rounded-xl ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-[22px]"></iconify-icon></span>
+                                            <div class="min-w-0">
+                                                <p class="sm-card-title text-slate-900 truncate">${esc(bizShortName(z))}</p>
+                                                <p class="sm-td-sub text-slate-500 truncate">${whBr ? esc(whBr.name) : ''}</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                                            ${zAlerts ? `<span class="min-w-[24px] h-6 px-2 rounded-full bg-rose-600 text-white text-[12px] font-bold inline-flex items-center justify-center sm-figure">${zAlerts}</span>` : ''}
+                                            <i class="fas fa-chevron-right text-xs text-slate-400"></i>
+                                        </div>
+                                    </div>
+                                </button>
+                                <div class="p-5 grid grid-cols-3 gap-3 flex-1">
+                                    <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                                        <p class="text-[12.5px] text-slate-500">តម្លៃស្តុក</p>
+                                        <p class="sm-value sm-figure text-slate-900 mt-1" data-wh-stock>${stockVal != null ? fmtUSD(stockVal) : '…'}</p>
+                                    </div>
+                                    <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                                        <p class="text-[12.5px] text-slate-500">សំណើរង់ចាំ</p>
+                                        <p class="sm-value sm-figure ${pendingReq ? 'text-rose-600' : 'text-slate-900'} mt-1" data-wh-pending>${pendingReq != null ? pendingReq : '…'}</p>
+                                    </div>
+                                    <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                                        <p class="text-[12.5px] text-slate-500">កំពុងដឹក</p>
+                                        <p class="sm-value sm-figure text-slate-900 mt-1" data-wh-transit>${transit != null ? transit : '…'}</p>
+                                    </div>
+                                </div>
+                                <div class="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between">
+                                    <span class="text-[13px] text-slate-500">មិនលក់រាយ · ផ្គត់ផ្គង់គ្រប់សាខា</span>
+                                    <button type="button" onclick="${openClick}" class="text-[13.5px] font-semibold text-slate-700 hover:text-slate-900 cursor-pointer">បើកឃ្លាំង <i class="fas fa-arrow-right text-[11px] ml-1"></i></button>
+                                </div>
+                            </section>`;
+                        }
+
+                        const zAgg = sumBranches(brs.map(b => b.id));
+                        return `<section data-biz-card="${z.id}" data-biz-type="${z.type}" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                            <button type="button" onclick="setViewScope({ level: 'business', businessId: '${z.id}' })" class="w-full text-left px-5 py-4 border-b border-slate-100 hover:bg-slate-50/80 transition cursor-pointer">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <span class="w-10 h-10 rounded-xl ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-[22px]"></iconify-icon></span>
+                                        <div class="min-w-0">
+                                            <p class="sm-card-title text-slate-900 truncate">${esc(bizShortName(z))}</p>
+                                            <p class="sm-td-sub text-slate-500">${brs.length} សាខា · ${zAgg.today.tx} វិក្កយបត្រ</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right flex-shrink-0">
+                                        <p class="text-[18px] font-bold sm-figure text-slate-900" data-biz-sales="${z.id}">${fmtUSD(zAgg.today.gross)}</p>
+                                        <p class="text-[12.5px] text-slate-500 sm-figure">${showCost ? `ចំណេញ ${fmtUSD(zAgg.today.profit)}` : `${zAgg.today.tx} វិក្កយបត្រ`}${zAlerts ? ` · <span class="text-rose-600 font-semibold">${zAlerts} ត្រូវមើល</span>` : ''}</p>
+                                    </div>
+                                </div>
+                            </button>
+                            <div class="divide-y divide-slate-100 flex-1">
+                                ${brs.map(b => {
+                                    const bs = SUMMARIES[b.id];
+                                    const bAlerts = branchAttentionCount(b.id);
+                                    return `<button type="button" data-branch-row="${b.id}" onclick="setViewScope({ level: 'branch', branchId: '${b.id}' })"
+                                        class="w-full min-h-[52px] px-5 py-3 hover:bg-slate-50 transition flex items-center justify-between gap-3 text-left cursor-pointer">
+                                        <div class="min-w-0 flex items-center gap-2.5">
+                                            <span class="w-2 h-2 rounded-full ${idn.dot} flex-shrink-0"></span>
+                                            <span class="sm-td font-medium text-slate-800 truncate">${esc(branchShortName(b.id))}</span>
+                                        </div>
+                                        <div class="flex items-center gap-3 flex-shrink-0">
+                                            <div class="text-right">
+                                                <p class="sm-td font-semibold sm-figure text-slate-900" data-br-sales="${b.id}">${bs ? fmtUSD(bs.today.gross) : '…'}</p>
+                                                ${showCost ? `<p class="text-[12px] text-slate-500 sm-figure">${bs ? `ចំណេញ ${fmtUSD(bs.today.profit)}` : ''}</p>` : ''}
+                                            </div>
+                                            ${bAlerts ? `<span class="min-w-[22px] h-6 px-1.5 rounded-full bg-rose-600 text-white text-[12px] font-bold inline-flex items-center justify-center sm-figure">${bAlerts}</span>` : `<i class="fas fa-chevron-right text-[11px] text-slate-300"></i>`}
+                                        </div>
+                                    </button>`;
+                                }).join('')}
+                            </div>
+                        </section>`;
+                    }).join('')}
+                </div>`;
+                return;
+            }
+
+            if (sc.level === 'business') {
+                // កម្រិត 2៖ ប្រៀបធៀបសាខាក្នុងអាជីវកម្មតែមួយ (សាខា 1 vs 2 vs 3: លក់ · ចំណេញ · ខូច/ខ្វះ · សំណើ)
+                const bz = businessById(sc.businessId);
+                const idn = bizIdentityOf(sc.businessId);
+                const brs = ids.map(id => branchById(id)).filter(Boolean);
+                host.innerHTML = `<section data-level="business-branches" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <p class="sm-card-title text-slate-900">ប្រៀបធៀបសាខាក្នុង ${esc(bizShortName(bz))}</p>
+                            <p class="sm-card-sub text-slate-500">ចុចលើសាខាណាមួយដើម្បីចូលមើលលម្អិតកម្រិតសាខា</p>
+                        </div>
+                        <span class="sm-badge px-2.5 py-1 rounded-full border ${idn.badge}">${brs.length} សាខា</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[600px]">
+                            <thead><tr class="border-b border-slate-100 bg-slate-50/70">
+                                <th class="sm-th py-2.5 px-5 text-left text-slate-500">សាខា</th>
+                                <th class="sm-th py-2.5 px-3 text-right text-slate-500">ការលក់ថ្ងៃនេះ</th>
+                                ${showCost ? '<th class="sm-th py-2.5 px-3 text-right text-slate-500">ចំណេញដុល</th>' : ''}
+                                <th class="sm-th py-2.5 px-3 text-right text-slate-500">វិក្កយបត្រ</th>
+                                <th class="sm-th py-2.5 px-3 text-right text-slate-500">ខូច / ខ្វះ (7 ថ្ងៃ)</th>
+                                <th class="sm-th py-2.5 px-5 text-right text-slate-500">ត្រូវពិនិត្យ</th>
+                            </tr></thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${brs.map(b => {
+                                    const s = SUMMARIES[b.id];
+                                    const al = branchAttentionCount(b.id);
+                                    return `<tr data-branch-row="${b.id}" onclick="setViewScope({ level: 'branch', branchId: '${b.id}' })" class="hover:bg-slate-50 transition cursor-pointer">
+                                        <td class="py-3 px-5">
+                                            <div class="flex items-center gap-2.5">
+                                                <span class="w-2.5 h-2.5 rounded-full ${idn.dot} flex-shrink-0"></span>
+                                                <div class="min-w-0">
+                                                    <p class="sm-td font-semibold text-slate-900">${esc(b.name)}</p>
+                                                    <p class="text-[12.5px] text-slate-500">${s ? `វេនបើក ${s.open} · ស្តុកជិតអស់ ${s.stock.lowCount}` : 'កំពុងគណនា…'}</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 px-3 text-right sm-value sm-figure text-slate-900" data-br-sales="${b.id}">${s ? fmtUSD(s.today.gross) : '…'}</td>
+                                        ${showCost ? `<td class="py-3 px-3 text-right sm-td sm-figure text-emerald-700 font-semibold">${s ? fmtUSD(s.today.profit) : '…'}</td>` : ''}
+                                        <td class="py-3 px-3 text-right sm-td sm-figure text-slate-700">${s ? s.today.tx : '…'}</td>
+                                        <td class="py-3 px-3 text-right sm-td sm-figure ${s && s.week.shortageValue > 0 ? 'text-amber-700 font-semibold' : 'text-slate-500'}">${s ? fmtUSD(s.week.shortageValue) : '…'}</td>
+                                        <td class="py-3 px-5 text-right">
+                                            ${al ? `<span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-rose-600 text-white text-[12px] font-bold sm-figure">${al}</span>` : '<span class="text-slate-400 text-sm">ធម្មតា</span>'}
+                                        </td>
+                                    </tr>`;
+                                }).join('')}
+                                <tr class="bg-slate-50/80 font-semibold">
+                                    <td class="py-3 px-5 sm-td text-slate-900">សរុប ${esc(bizShortName(bz))}</td>
+                                    <td class="py-3 px-3 text-right sm-value sm-figure text-slate-900" data-biz-total-sales="${bz.id}">${fmtUSD(agg.today.gross)}</td>
+                                    ${showCost ? `<td class="py-3 px-3 text-right sm-td sm-figure text-emerald-700">${fmtUSD(agg.today.profit)}</td>` : ''}
+                                    <td class="py-3 px-3 text-right sm-td sm-figure text-slate-800">${agg.today.tx}</td>
+                                    <td class="py-3 px-3 text-right sm-td sm-figure text-slate-800">${fmtUSD(agg.week.shortageValue)}</td>
+                                    <td class="py-3 px-5 text-right sm-td-sub text-slate-500">${businessAttentionCount(bz.id)} ចំណុច</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>`;
+                return;
+            }
+
+            // កម្រិត 3៖ សាខាមួយ (ប្រៀបធៀប ថ្ងៃនេះ · ម្សិលមិញ · 7 ថ្ងៃ + ផ្លូវកាត់ទៅទំព័រការងាររបស់សាខា)
+            const bid = sc.branchId;
+            const btype = branchTypeOf(bid);
+            const idn = bizIdentityOf(bid);
+            const s = SUMMARIES[bid];
+            const me = ME_ID();
+            const quickMap = {
+                mart: [
+                    { label: 'ផ្ទាំងគិតលុយ (POS)', icon: 'mdi:point-of-sale', href: '../../cashier/terminal/pos-terminal.html', feat: 'till', perm: 'sale.sell' },
+                    { label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: '../../manager/stock/stock.html', perm: 'stock.view' },
+                    { label: 'រាប់ស្តុក', icon: 'mdi:clipboard-check-outline', href: '../../manager/stock-count/stock-count.html', feat: 'cycleCount', perm: 'stock.count' },
+                    { label: 'វេន និងសាច់ប្រាក់', icon: 'mdi:cash-register', href: '../../manager/shifts/shifts.html', feat: 'till', perm: 'shift.review' },
+                    { label: 'សំណើស្តុក', icon: 'mdi:clipboard-arrow-down-outline', href: '../../manager/stock-request/requests.html', feat: 'stockRequest', perm: 'stock.request' },
+                    { label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', href: '../../manager/stock-transfer/transfers.html', perm: 'stock.transfer' }
+                ],
+                restaurant: [
+                    { label: 'តុ', icon: 'mdi:table-chair', href: '../../cashier/tables/tables.html', feat: 'tables', perm: 'table.serve' },
+                    { label: 'ផ្ទះបាយ / បារ', icon: 'mdi:chef-hat', href: '../../ops/kitchen/kitchen.html', feat: 'kitchen', perm: 'kitchen.view' },
+                    { label: 'បិទស្តុកប្រចាំថ្ងៃ', icon: 'mdi:weather-night', href: '../../manager/daily-close/daily-close.html', feat: 'recipe', perm: 'stock.count' },
+                    { label: 'ម្ហូបខូច', icon: 'mdi:delete-variant', href: '../../manager/waste/waste.html', feat: 'recipe', perm: 'kitchen.waste' },
+                    { label: 'សំណើស្តុក', icon: 'mdi:clipboard-arrow-down-outline', href: '../../manager/stock-request/requests.html', feat: 'stockRequest', perm: 'stock.request' },
+                    { label: 'ផ្ទាំងគិតលុយ', icon: 'mdi:point-of-sale', href: '../../cashier/terminal/pos-terminal.html', feat: 'till', perm: 'sale.sell' }
+                ],
+                warehouse: [
+                    { label: 'សំណើពីសាខា', icon: 'mdi:clipboard-arrow-up-outline', href: '../../manager/warehouse/requests.html', feat: 'warehouse', perm: 'stock.request.approve' },
+                    { label: 'រៀបចំ និងផ្ញើ', icon: 'mdi:package-up', href: '../../manager/warehouse/requests.html?tab=pick', feat: 'warehouse', perm: 'stock.transfer' },
+                    { label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', href: '../../manager/stock-transfer/transfers.html', perm: 'stock.transfer' },
+                    { label: 'បញ្ជាទិញ (PO)', icon: 'mdi:cart-arrow-down', href: '../../manager/purchase/purchase-orders.html', perm: 'po.create' },
+                    { label: 'ស្តុកឃ្លាំង', icon: 'mdi:package-variant-closed', href: '../../manager/stock/stock.html', perm: 'stock.view' }
                 ]
-            }, chart => {
-                chart.getZr().off('click');
-                chart.getZr().on('click', e => {
-                    const pt = [e.offsetX, e.offsetY];
-                    if (!chart.containPixel('grid', pt)) return;
-                    const i = chart.convertFromPixel({ seriesIndex: 0 }, pt)[0];
-                    if (DAYS[i]) pickDay(DAYS[i].date);
-                });
-            });
-            const d = DAYS.find(x => x.date === picked) || DAYS[DAYS.length - 1];
-            const cell = (label, value, tone) => `<div class="min-w-0"><p class="sm-td-sub text-slate-500">${label}</p><p class="sm-value sm-figure ${tone || 'text-slate-800'}">${value}</p></div>`;
-            document.getElementById('dayDetail').innerHTML =
-                cell(d.date === today ? 'ថ្ងៃនេះ (កំពុងលក់)' : fmtDate(d.date + 'T12:00'), fmtUSD(d.gross)) +
-                cell('ប្រាក់ចំណេញដុល', fmtUSD(d.profit), 'text-emerald-700') +
-                cell('អត្រាចំណេញ', d.margin.toFixed(1) + '%') +
-                cell('វិក្កយបត្រ', `${d.tx}${d.voids ? ` <span class="sm-td-sub text-slate-400">· លុប ${d.voids}</span>` : ''}`);
-        }
+            };
+            const links = (quickMap[btype] || quickMap.mart).filter(l => (!l.feat || featureOn(l.feat, bid)) && (!l.perm || canFor(me, l.perm, { branchId: bid })));
 
-        function pickDay(d) {
-            picked = d;
-            renderChart();
-        }
+            const compareCard = btype === 'warehouse' ? '' : `
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <div>
+                            <p class="sm-card-title text-slate-900">ថ្ងៃនេះ ទល់ម្សិលមិញ និងសប្តាហ៍នេះ</p>
+                            <p class="sm-card-sub text-slate-500">${esc(branchName(bid))}</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3.5">
+                            <p class="text-[13px] text-slate-500 font-medium">ថ្ងៃនេះ</p>
+                            <p class="text-[20px] font-bold sm-figure text-slate-900 mt-1">${s ? fmtUSD(s.today.gross) : '…'}</p>
+                            <p class="text-[12.5px] text-slate-500 mt-0.5 sm-figure">${s ? `${s.today.tx} វិក្កយបត្រ · លុប ${s.today.voids}` : ''}</p>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3.5">
+                            <p class="text-[13px] text-slate-500 font-medium">ម្សិលមិញ</p>
+                            <p class="text-[20px] font-bold sm-figure text-slate-900 mt-1">${s ? fmtUSD(s.yesterday.gross) : '…'}</p>
+                            <p class="text-[12.5px] text-slate-500 mt-0.5 sm-figure">${s ? `${s.yesterday.tx} វិក្កយបត្រ · លុប ${s.yesterday.voids}` : ''}</p>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3.5">
+                            <p class="text-[13px] text-slate-500 font-medium">7 ថ្ងៃចុងក្រោយ</p>
+                            <p class="text-[20px] font-bold sm-figure text-slate-900 mt-1">${s ? fmtUSD(s.week.gross) : '…'}</p>
+                            <p class="text-[12.5px] text-slate-500 mt-0.5 sm-figure">${s ? `មធ្យម ${fmtUSD(s.week.gross / 7)}/ថ្ងៃ · ខូច/ខ្វះ ${fmtUSD(s.week.shortageValue)}` : ''}</p>
+                        </div>
+                    </div>
+                </section>`;
 
-        // ជួរធម្មតា៖ គ្មានប្រអប់រូបតំណាងពណ៌ · ចំនួនជាលេខប្រផេះ · ក្រហមតែលើការងារបន្ទាន់ (tone rose)
-        function attentionRow(icon, tone, title, note, href, count) {
-            const urgent = tone === 'rose';
-            return `<a href="${href}" class="group flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition">
-                <i class="fas ${icon} w-4 text-center text-sm ${urgent ? 'text-rose-600' : 'text-slate-400'} flex-shrink-0"></i>
-                <span class="min-w-0 flex-1"><span class="sm-value text-slate-800 block">${title}</span><span class="sm-td-sub text-slate-500 block truncate">${note}</span></span>
-                ${count != null ? `<span class="sm-badge sm-figure min-w-[26px] h-[24px] px-2 rounded-md ${urgent ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'} font-semibold inline-flex items-center justify-center">${count}</span>` : ''}
-                <i class="fas fa-chevron-right text-[11px] text-slate-300 group-hover:text-slate-500"></i>
-            </a>`;
-        }
-
-        function renderAttention() {
-            const rows = [];
-            const pend = pendingApprovals().length;
-            if (pend) rows.push(attentionRow('fa-shield-halved', 'amber', 'សំណើរង់ចាំអនុម័ត', 'លុបចោល និងប្រគល់វិញពីបញ្ជរ', '../../manager/approvals/approvals.html', pend));
-            // វិក្កយបត្រលក់ដុំលើសដែនជំពាក់ រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត
-            const holds = typeof opsCreditHoldCount === 'function' && featureOn('invoices') ? opsCreditHoldCount() : 0;
-            if (holds) rows.push(attentionRow('fa-file-invoice-dollar', 'amber', 'វិក្កយបត្រលើសដែនកំណត់ជំពាក់', 'អ្នកគ្រប់គ្រងសាខាស្នើ · ត្រូវអនុម័តឬបដិសេធ', '../../manager/invoices/invoices.html?tab=hold', holds));
-            const review = mgrAwaitingReviewCount();
-            if (review) rows.push(attentionRow('fa-file-signature', 'slate', 'វេនរង់ចាំត្រួតពិនិត្យ', 'បិទរួច តែមិនទាន់ចុះហត្ថលេខា', '../../manager/shifts/shifts.html', review));
-            const drops = mgrPendingDropCount();
-            if (drops) rows.push(attentionRow('fa-vault', 'slate', 'ប្រាក់ដាក់ទូដែកមិនទាន់ទទួល', 'ត្រូវរាប់ និងបញ្ជាក់', '../../manager/cash/cash.html', drops));
-            const unconfirmedIns = typeof unconfirmedStockInCount === 'function' ? unconfirmedStockInCount() : 0;
-            if (unconfirmedIns) rows.push(attentionRow('fa-truck-ramp-box', 'amber', 'ស្តុកចូលរង់ចាំបញ្ជាក់ថ្លៃដើម', 'បញ្ចូលថ្លៃដើមជាក់ស្តែងពីអ្នកផ្គត់ផ្គង់', '../stock/stock-in.html', unconfirmedIns));
-            const tol = Number(posSettings().varianceTolerance) || 5;
-            const week = new Set(periodDates('week'));
-            const large = mgrAllShifts().filter(s => week.has(s.date)).map(s => ({ s, v: shiftVariance(s) })).filter(x => x.v && x.v.abs > tol);
-            if (large.length) rows.push(attentionRow('fa-scale-unbalanced', 'rose', 'វេនខុសគ្នាលើសល្បឹមភាព', `លើស ${fmtUSD(tol)} ក្នុង 7 ថ្ងៃ · ${[...new Set(large.map(x => personName(x.s.cashierId)))].join(' ')}`, '../../manager/exceptions/exceptions.html', large.length));
-            const low = TILL ? sellableProducts().filter(p => marginOf(p) < 20) : [];
-            if (low.length) rows.push(attentionRow('fa-tag', 'amber', 'ទំនិញចំណេញទាប', `អត្រាក្រោម 20% · ${low.map(p => PRODUCT_SHORT[p.sku] || p.name.split(' ')[0]).slice(0, 3).join(' ')}`, '../products/products.html', low.length));
-            const fx = settingsHistory().find(h => h.changes.some(c => c.key === 'fxRate'));
-            if (TILL && (!fx || fx.at.slice(0, 10) !== businessDate())) {
-                rows.push(attentionRow('fa-money-bill-transfer', 'slate', 'អត្រាប្តូរប្រាក់មិនទាន់ធ្វើបច្ចុប្បន្នភាពថ្ងៃនេះ', `កំពុងប្រើ ${fxRate()} រៀល · ${fx ? 'កែចុងក្រោយ ' + fmtDate(fx.at) : 'មិនដែលកែ'}`, '../settings/settings.html', null));
-            }
-            document.getElementById('attentionSub').textContent = rows.length ? `${rows.length} ការងារកំពុងរង់ចាំ · ចុចដើម្បីដោះស្រាយ` : 'ការងារដែលកំពុងរង់ចាំនៅក្នុងក្រុមហ៊ុន';
-            document.getElementById('attention').innerHTML = rows.length ? rows.join('') :
-                `<div class="px-5 py-10 text-center"><p class="sm-value text-slate-700">គ្មានអ្វីរង់ចាំទេ</p><p class="sm-td-sub text-slate-500">ក្រុមហ៊ុនដំណើរការធម្មតា</p></div>`;
-        }
-
-        function renderStaff(c) {
-            const dates = new Set(period === 'today' ? [businessDate()] : periodDates(period));
-            const rows = {};
-            const row = id => rows[id] = rows[id] || { id, shifts: 0, variance: 0, counted: 0, sales: [] };
-            c.now.sales.forEach(s => row(s.cashierId).sales.push(s));
-            mgrAllShifts().filter(s => dates.has(s.date)).forEach(s => {
-                const r = row(s.cashierId);
-                r.shifts += 1;
-                const v = shiftVariance(s);
-                if (v) { r.variance += v.diff; r.counted += 1; }
-            });
-            const tol = Number(posSettings().varianceTolerance) || 5;
-            const list = Object.values(rows).map(r => Object.assign(r, profitOf(r.sales))).sort((a, b) => b.gross - a.gross);
-            document.getElementById('staffSub').textContent = `${PERIODS.find(p => p.id === period).label} · តម្លៃលក់រួមអាករ`;
-            document.getElementById('staffRows').innerHTML = list.length ? list.map(r => `<tr>
-                <td class="py-2.5 pl-4 pr-2 md:px-5 sm-td">${personChip(r.id)}<span class="sm-td-sub text-slate-400 ml-9 block -mt-1">${ROLE_NAME[roleOf(r.id)] || ''}</span></td>
-                <td class="py-2.5 px-3 text-right sm-td sm-figure max-md:hidden">${r.shifts}</td>
-                <td class="py-2.5 px-3 text-right sm-td-strong sm-figure">${fmtUSD(r.gross)}</td>
-                <td class="py-2.5 px-3 text-right sm-td sm-figure max-md:hidden">${fmtUSD(r.avg)}</td>
-                <td class="py-2.5 px-3 text-right sm-td sm-figure ${r.voids ? 'text-amber-700' : ''}">${r.voids}</td>
-                <td class="py-2.5 pl-2 pr-4 md:px-5 text-right sm-td-strong sm-figure whitespace-nowrap ${!r.counted ? 'text-slate-400' : Math.abs(r.variance) > tol ? 'text-rose-600' : 'text-slate-700'}">${r.counted ? signedUSD(r.variance) : 'មិនទាន់រាប់'}</td>
-            </tr>`).join('') : `<tr><td colspan="6">${emptyState('fa-users', 'គ្មានការលក់ក្នុងរយៈពេលនេះ', '')}</td></tr>`;
-        }
-
-        function renderTop(c) {
-            const t = {};
-            c.now.sales.forEach(s => {
-                if (isVoided(s)) return;
-                const keep = 1 - (Number(s.discountPercent) || 0) / 100;
-                s.items.forEach(l => {
-                    const q = l.qty - returnedQty(s, l);
-                    if (q <= 0) return;
-                    const x = t[l.sku] = t[l.sku] || { qty: 0, net: 0, cost: 0 };
-                    x.qty += q;
-                    x.net += exVat(linePrice(l) * q * keep);
-                    x.cost += costAt(l.sku, s.time) * q;
-                });
-            });
-            const list = Object.keys(t).map(sku => Object.assign({ sku, profit: t[sku].net - t[sku].cost }, t[sku])).sort((a, b) => b.profit - a.profit).slice(0, 6);
-            const max = Math.max(...list.map(x => x.profit), 1);
-            document.getElementById('topProducts').innerHTML = list.length ? list.map((x, i) => {
-                const p = getProduct(x.sku);
-                return `<div class="flex items-center gap-3 px-5 py-3">
-                    <span class="w-5 sm-td-sub text-slate-400 sm-figure">${i + 1}</span>
-                    <span class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(p)}</span>
-                    <span class="min-w-0 flex-1">
-                        <span class="sm-td-strong text-slate-800 block truncate">${p.name}</span>
-                        <span class="block h-1.5 rounded-full bg-slate-100 mt-1.5 overflow-hidden"><span class="block h-full bg-blue-600" style="width:${x.profit / max * 100}%"></span></span>
-                    </span>
-                    <span class="text-right flex-shrink-0">
-                        <span class="sm-td-strong sm-figure text-slate-800 block">${fmtUSD(x.profit)}</span>
-                        <span class="sm-td-sub text-slate-500 block">${x.qty} ${p.unit} · ${(x.net ? x.profit / x.net * 100 : 0).toFixed(0)}%</span>
-                    </span>
-                </div>`;
-            }).join('') : emptyState('fa-box-open', 'គ្មានការលក់ក្នុងរយៈពេលនេះ', '');
-        }
-
-        /* ស្តុក៖ តម្លៃតាមថ្លៃដើម និងការខាតបង់ខែនេះ · ស្តុកចូលរង់ចាំបញ្ជាក់ថ្លៃដើមនៅក្នុង «ត្រូវពិនិត្យ» រួចហើយ */
-        function renderStock() {
-            const stockVal = typeof totalStockValueAtCost === 'function' ? totalStockValueAtCost() : { totalValue: 0, totalUnits: 0, productCount: 0 };
-            const mStart = businessDate().slice(0, 7) + '-01';
-            const shrink = typeof shrinkageStats === 'function' ? shrinkageStats({ start: mStart, end: businessDate() }) : { totalValue: 0, totalQty: 0, eventsCount: 0 };
-            const n = v => Number(v || 0).toLocaleString('en-US');
-            const tile = (label, value, tone, sub, href) => `<a href="${href}" class="group block p-5 hover:bg-slate-50 transition min-w-0">
-                <span class="sm-kpi-label text-slate-500 flex items-center justify-between gap-2">${label}<i class="fas fa-arrow-right text-[10px] text-slate-300 group-hover:text-slate-600 transition"></i></span>
-                <span class="sm-kpi-value sm-figure block mt-1 ${tone}">${value}</span>
-                <span class="sm-kpi-sub text-slate-500 block mt-1">${sub}</span>
-            </a>`;
-            const card = document.getElementById('stockCard');
-            card.classList.toggle('xl:col-span-2', shopBranches().length < 2);
-            card.innerHTML = `<div class="px-5 pt-4 pb-3 border-b border-slate-100">
-                    <p class="sm-card-title text-slate-800">ស្តុក</p>
-                    <p class="sm-card-sub text-slate-500">${escapeText(MERCHANT.branch)} · ស្ថានភាពឥឡូវ</p>
+            const quickCard = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <p class="sm-card-title text-slate-900">ផ្លូវកាត់ការងារ · ${esc(branchShortName(bid))}</p>
+                    <span class="sm-badge px-2.5 py-0.5 rounded-full border ${idn.badge}">${esc(idn.label)}</span>
                 </div>
-                <div class="grid grid-cols-2 divide-x divide-slate-100">
-                    ${tile('តម្លៃស្តុក · ថ្លៃដើម', fmtUSD(stockVal.totalValue), 'text-slate-800', `${n(stockVal.totalUnits)} ឯកតា · ${stockVal.productCount} មុខ`, '../reports/stock-value.html')}
-                    ${tile('ខាតបង់សុទ្ធខែនេះ', fmtUSD(shrink.netValue != null ? shrink.netValue : shrink.totalValue), (shrink.netValue != null ? shrink.netValue : shrink.totalValue) > 0 ? 'text-rose-600' : 'text-slate-800', shrink.eventsCount ? `${n(shrink.totalQty)} ឯកតា · ${shrink.eventsCount} ករណី` : 'គ្មានការខាតបង់', '../reports/shrinkage.html')}
-                </div>`;
-        }
-
-        function renderTabs() {
-            document.getElementById('periodTabs').innerHTML = PERIODS.map(p => `<button type="button" onclick="period='${p.id}'; renderAll()"
-                class="sm-badge h-9 px-4 rounded-lg transition ${period === p.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${p.label}</button>`).join('');
-        }
-
-        /* សាខាគ្មានបញ្ជរ (ឃ្លាំងកណ្តាល)៖ គ្មានការលក់ វេន សាច់ប្រាក់ ឬបុគ្គលិកលក់ → កាតឃ្លាំងជំនួស */
-        const TILL = featureOn('till');
-        function renderWarehouseKpis() {
-            const tr = (posRead(TRANSFERS_KEY, []) || []).filter(t => t.from === ACTIVE_BRANCH_ID && t.status === 'sent');
-            const pos = purchaseOrders().filter(poOpen);
-            const late = pos.filter(poLate).length;
-            document.getElementById('kpiRow').innerHTML =
-                kpi('សំណើរង់ចាំអនុម័ត', requestsToApprove().length, '<span>ពីសាខា · អនុម័ត កាត់បន្ថយ ឬបដិសេធ</span>', '', '../../manager/warehouse/requests.html') +
-                kpi('ត្រូវរៀបចំ និងវេចខ្ចប់', requestsToPick().length, '<span>បានអនុម័ត · រង់ចាំផ្ញើ</span>', '', '../../manager/warehouse/requests.html') +
-                kpi('កំពុងដឹក', tr.length, `<span>${tr.reduce((n, t) => n + t.lines.length, 0)} ជួរ · រង់ចាំសាខាទទួល</span>`, '', '../../manager/stock-transfer/transfers.html') +
-                kpi('ការបញ្ជាទិញនឹងមកដល់', pos.length, `<span>${late ? `<span class="text-rose-600">យឺត ${late}</span>` : 'មិនយឺត'}</span>`, '', '../../manager/purchase/purchase-orders.html');
-        }
-        function renderAll() {
-            document.querySelectorAll('[data-till]').forEach(el => el.classList.toggle('hidden', !TILL));
-            if (!TILL) {
-                const sub = document.getElementById('portalSubtitle');
-                if (sub) sub.textContent = 'សំណើស្តុក ការផ្ទេរ ការបញ្ជាទិញ និងស្តុកនៅឃ្លាំង';
-                renderWarehouseKpis(); renderStock(); renderAttention(); return;
-            }
-            const c = current();
-            renderTabs();
-            document.getElementById('periodNote').textContent = c.note;
-            renderKpis(c);
-            renderStock();
-            renderChart();
-            renderAttention();
-            renderStaff(c);
-            renderTop(c);
-        }
-
-        window.onStoreChanged = () => location.reload();
-        window.onThemeChanged = renderAll;
-        /* ចាប់ផ្តើមប្រើ៖ ជំហានដែលហាង ឬសាខាថ្មីត្រូវធ្វើមុនលក់បាន (startChecklist ក្នុង data.js)
-           ជំហានបន្ទាប់មានប៊ូតុងចម្បងតែមួយ · ជំហានរួចមានសញ្ញាធីក · លាក់បានពេលរួចរាល់ទាំងអស់ */
-        function renderSetupBanner() {
-            const box = document.getElementById('setupBanner');
-            const items = startChecklist();
-            const done = items.filter(x => x.done).length;
-            const all = done === items.length;
-            if (all && (IS_DEMO_DATA || checklistHidden())) { box.classList.add('hidden'); return; }
-            box.classList.remove('hidden');
-            const next = items.find(x => !x.done);
-            box.innerHTML = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
-                <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-4">
-                    <div class="min-w-0 flex-1"><p class="sm-card-title text-slate-800">${all ? 'ក្រុមហ៊ុនរួចរាល់សម្រាប់លក់' : 'ចាប់ផ្តើមប្រើ'}</p>
-                        <p class="sm-card-sub text-slate-500">${all ? 'គ្រប់ជំហានរួចរាល់ · អាចលាក់ផ្ទាំងនេះបាន' : `រួច ${done} ក្នុង ${items.length} ជំហាន${shopBranches().length > 1 ? ` · ${escapeText(MERCHANT.branch)}` : ''}`}</p></div>
-                    <div class="w-40 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-blue-600" style="width:${done / items.length * 100}%"></div></div>
-                    ${all ? '<button type="button" onclick="hideChecklist(); renderSetupBanner()" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold">លាក់</button>' : ''}
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-${Math.min(6, Math.max(2, links.length))} gap-2.5">
+                    ${links.map(l => `<a href="${l.href}" class="min-h-[52px] px-3.5 py-3 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${l.icon}" class="text-[20px]"></iconify-icon></span>
+                        <span class="text-[14px] font-semibold text-slate-800 leading-snug">${esc(l.label)}</span>
+                    </a>`).join('')}
                 </div>
-                ${done && !all ? `<div class="px-5 py-2.5 border-b border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1 sm-td-sub text-slate-500">
-                    ${items.filter(x => x.done).map(x => `<span class="inline-flex items-center gap-1.5"><i class="fas fa-check text-[11px] text-slate-400"></i>${x.title}</span>`).join('')}
-                </div>` : ''}
-                <div class="divide-y divide-slate-100">${items.map((x, i) => {
-                    if (x.done && !all) return '';
-                    const isNext = x === next;
-                    return `<div class="px-5 py-3 flex items-center gap-4">
-                        <span class="w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 sm-figure font-semibold ${x.done ? 'border-slate-300 text-slate-500' : isNext ? 'border-blue-600 text-blue-700' : 'border-slate-200 text-slate-400'}">${x.done ? '<i class="fas fa-check text-[12px]"></i>' : i + 1}</span>
-                        <div class="min-w-0 flex-1"><p class="sm-td ${x.done ? 'text-slate-500 line-through decoration-slate-300' : 'font-semibold text-slate-800'}">${x.title}</p>
-                            ${x.done ? '' : `<p class="sm-td-sub text-slate-500">${x.note}</p>`}</div>
-                        ${x.done || !x.href ? '' : isNext
-                            ? `<a href="${x.href}" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap">${x.action} <i class="fas fa-arrow-right text-[11px]"></i></a>`
-                            : `<a href="${x.href}" class="sm-td-sub font-semibold text-blue-700 hover:underline whitespace-nowrap">${x.action}</a>`}
-                    </div>`;
-                }).join('')}</div>
             </section>`;
+
+            host.innerHTML = `<div class="space-y-4" data-level="branch-main">${compareCard}${quickCard}</div>`;
         }
 
-        /* ប្រៀបធៀបសាខា (ហាងមានសាខាច្រើន)៖ ការលក់ថ្ងៃនេះ វេនកំពុងបើក បញ្ជរ និងបុគ្គលិក តាមសាខា
-           សាខាដែលកំពុងមើលប្រើទិន្នន័យពេញ (mgrAllSales) · សាខាផ្សេងអានពីការកត់ត្រារបស់សាខានោះ */
-        function renderBranchCompare() {
-            const box = document.getElementById('branchCompare');
-            const list = shopBranches();
-            box.classList.toggle('hidden', list.length < 2);
-            if (list.length < 2) return;
-            const rows = list.map(b => {
-                const t = branchTodayFor(b.id);
-                return {
-                    b, total: t.total, count: t.count, open: t.open, regs: branchRegisters(b.id).length,
-                    devices: deviceList().filter(d => d.shopId === CURRENT_SHOP_ID && (d.branchId || 'BR-01') === b.id).length,
-                    staff: SHOP_STAFF.filter(p => p.active && p.role !== 'admin' && branchesOf(p).includes(b.id)).length
-                };
+        /* 3. ត្រូវការការយកចិត្តទុកដាក់ (ពីគ្រប់សាខាក្នុងវិសាលភាព + ផ្ទាំងសម្រេចផ្ទាល់) */
+        const ATT_CATS = [
+            { id: 'all', label: 'ទាំងអស់' },
+            { id: 'approval', label: 'សំណើរង់ចាំ' },
+            { id: 'review', label: 'ត្រូវពិនិត្យ' },
+            { id: 'ops', label: 'ស្តុក និងវិក្កយបត្រ' }
+        ];
+        let LAST_ATT_ITEMS = [];
+
+        function renderAttention(sc, ids) {
+            const allItems = scopeAttentionItems(ids);
+            LAST_ATT_ITEMS = allItems;
+            const badge = document.getElementById('attentionCountPill');
+            if (badge) {
+                badge.textContent = allItems.length > 99 ? '99+' : String(allItems.length);
+                badge.classList.toggle('hidden', !allItems.length);
+            }
+            const sub = document.getElementById('attentionSub');
+            if (sub) {
+                sub.textContent = sc.level === 'branch'
+                    ? `ការងាររង់ចាំនៅ ${branchShortName(sc.branchId)}`
+                    : `បូករួមពី ${ids.length} សាខា · សម្រេចផ្ទាល់បានភ្លាមៗ`;
+            }
+
+            const counts = {
+                all: allItems.length,
+                approval: allItems.filter(x => x.kind === 'approval' || x.kind === 'stock_request').length,
+                review: allItems.filter(x => x.kind === 'review').length,
+                ops: allItems.filter(x => ['not_counted', 'short_transfer', 'bill_mismatch'].includes(x.kind)).length
+            };
+            document.getElementById('attentionTabs').innerHTML = ATT_CATS.map(c => {
+                const on = ATT_FILTER === c.id;
+                return `<button type="button" onclick="ATT_FILTER='${c.id}'; renderAttention(viewScope(), scopeBranchIds())"
+                    class="h-8 px-3 rounded-full text-[13px] font-semibold border transition cursor-pointer ${on ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                    ${c.label}${counts[c.id] ? ` <span class="sm-figure opacity-80">(${counts[c.id]})</span>` : ''}
+                </button>`;
+            }).join('');
+
+            const shown = allItems.filter(x => {
+                if (ATT_FILTER === 'all') return true;
+                if (ATT_FILTER === 'approval') return x.kind === 'approval' || x.kind === 'stock_request';
+                if (ATT_FILTER === 'review') return x.kind === 'review';
+                return ['not_counted', 'short_transfer', 'bill_mismatch'].includes(x.kind);
             });
-            const sum = rows.reduce((n, r) => n + r.total, 0);
-            box.innerHTML = `<div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <div class="min-w-0"><p class="sm-card-title text-slate-800">ក្រុមហ៊ុន · អាជីវកម្ម · ទីតាំង · ថ្ងៃនេះ</p><p class="sm-card-sub text-slate-500">ក្រុមហ៊ុនសរុប <span class="sm-figure">${fmtUSD(sum)}</span> · ${shopBusinesses().length} អាជីវកម្ម · ${siteCountText(list)} · កំពុងមើល ${escapeText(MERCHANT.branch)}</p></div>
-                    <a href="../branches/branches.html" class="sm-td-sub font-semibold text-blue-700 hover:underline whitespace-nowrap">គ្រប់គ្រងអាជីវកម្ម និងសាខា</a>
-                </div>
-                <div class="divide-y divide-slate-100">${shopBusinesses().map(z => { const rs = rows.filter(r => branchBusinessId(r.b) === z.id); if (!rs.length) return ''; const zt = rs.reduce((n, r) => n + r.total, 0); return `<div class="px-5 py-2.5 bg-slate-50/70 flex items-center justify-between gap-3">
-                    <p class="sm-td font-semibold text-slate-700"><i class="fas ${(BUSINESS_TYPES[z.type] || {}).icon || 'fa-store'} mr-2 text-slate-400"></i>${escapeText(z.name)} <span class="sm-td-sub font-normal text-slate-500">· ${(BUSINESS_TYPES[z.type] || {}).label || ''} · ${z.type === 'warehouse' ? `${rs.length} ឃ្លាំង` : `${rs.length} សាខា`}</span></p>
-                    <p class="sm-td font-semibold sm-figure text-slate-800">${z.type === 'warehouse' ? 'គ្មានបញ្ជរ' : `${fmtUSD(zt)} <span class="sm-td-sub font-normal text-slate-500">${rs.reduce((n, r) => n + r.count, 0)} វិក្កយបត្រ</span>`}</p></div>` + rs.map(r => `<div class="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <div class="min-w-0 flex-1 basis-[200px]"><p class="sm-td font-semibold text-slate-800 truncate">${escapeText(r.b.name)}${r.b.id === ACTIVE_BRANCH_ID ? '<span class="ml-2 sm-td-sub font-semibold text-slate-500 border border-slate-200 rounded-full px-2 py-0.5">កំពុងមើល</span>' : ''}</p>
-                        <p class="sm-td-sub text-slate-500">${branchHasTill(r.b) ? `${r.open ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>${r.open} វេនកំពុងបើក` : 'គ្មានវេនបើក'} · ${r.devices}/${r.regs} បញ្ជរ · ` : 'គ្មានបញ្ជរ · '}${r.staff} បុគ្គលិក</p></div>
-                    <div class="text-right"><p class="sm-value sm-figure text-slate-800">${fmtUSD(r.total)}</p><p class="sm-td-sub text-slate-500">${r.count} វិក្កយបត្រ</p></div>
-                    <div class="w-28 hidden sm:!block"><div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-blue-600" style="width:${sum ? (r.total / sum * 100).toFixed(1) : 0}%"></div></div></div>
-                    ${r.b.id === ACTIVE_BRANCH_ID ? '<span class="w-[72px]"></span>' : `<button type="button" onclick="posSwitchBranch('${r.b.id}'); location.reload()" class="sm-badge h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold whitespace-nowrap">បើកមើល</button>`}
-                </div>`).join(''); }).join('')}</div>`;
+
+            const host = document.getElementById('attentionList');
+            if (!shown.length) {
+                host.innerHTML = `<div class="py-10 px-5 text-center">
+                    <iconify-icon icon="mdi:check-circle-outline" class="text-4xl text-emerald-500"></iconify-icon>
+                    <p class="sm-td font-semibold text-slate-700 mt-2">គ្មានការងាររង់ចាំទេ</p>
+                    <p class="sm-td-sub text-slate-500 mt-0.5">សាខាទាំងអស់ក្នុងវិសាលភាពនេះដំណើរការធម្មតា</p>
+                </div>`;
+                return;
+            }
+
+            host.innerHTML = shown.map(it => {
+                const origIdx = allItems.indexOf(it);
+                const actionBtn = it.inlineable
+                    ? `<button type="button" data-inline-decide="${esc(it.id)}" onclick="openInlineDecision(${origIdx})"
+                        class="min-h-[38px] px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-semibold whitespace-nowrap transition cursor-pointer">សម្រេច</button>`
+                    : `<button type="button" data-open-work="${esc(it.id)}" onclick="openWorkItemInBranch('${it.actionBranchId || it.branchId}', '${it.href}')"
+                        class="min-h-[38px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-semibold whitespace-nowrap transition cursor-pointer">បើកនៅសាខា</button>`;
+                return `<div data-attention-row="${esc(it.id)}" data-attention-kind="${it.kind}" data-attention-branch="${it.branchId}" class="sm-worklist-row border-l-[3px] ${it.urgent ? 'border-l-rose-500' : 'border-l-amber-400'} px-4 py-3 flex items-start gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                            ${branchPillHtml(it.branchId)}
+                        </div>
+                        <p class="text-[14.5px] font-semibold text-slate-900 leading-snug">${esc(it.title)}</p>
+                        ${it.detail ? `<p class="text-[13px] text-slate-500 mt-0.5 leading-snug">${esc(it.detail)}</p>` : ''}
+                    </div>
+                    <div class="flex-shrink-0 self-center">${actionBtn}</div>
+                </div>`;
+            }).join('');
         }
 
-        document.addEventListener('DOMContentLoaded', () => { renderSetupBanner(); renderBranchCompare(); renderAll(); if (shopBranches().length > 1) loadBranchSummaries('../..', renderBranchCompare); });
+        /* ផ្ទាំងសម្រេចផ្ទាល់ (មិនចាកចេញពីទិដ្ឋភាពរួម) */
+        function closeInlineDecision() {
+            const m = document.getElementById('inlineDecisionModal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        }
+
+        function openInlineDecision(idx) {
+            const it = LAST_ATT_ITEMS[idx];
+            if (!it) return;
+            const modal = document.getElementById('inlineDecisionModal');
+            const body = document.getElementById('inlineDecisionBody');
+            const me = ME_ID();
+
+            if (it.kind === 'approval') {
+                const req = Object.assign({ branchId: it.branchId }, it.data);
+                const info = APPROVAL_TYPE[req.type] || { label: 'សំណើ' };
+                const blockedMsg = approverMayDecide(me, req);
+                const isReturn = req.type === 'return';
+                body.innerHTML = `
+                    <div class="mb-3">${branchPillHtml(it.branchId)}</div>
+                    <h3 class="sm-card-title text-slate-900">${esc(info.label)} · ${fmtUSD(req.amount || 0)}</h3>
+                    <p class="sm-td-sub text-slate-500 mt-0.5">សម្រេចផ្ទាល់ពីទិដ្ឋភាពរួម ដោយមិនចាកចេញពីទំព័រ</p>
+                    <div class="mt-4 rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-1.5 text-[14px]">
+                        <div class="flex justify-between gap-2"><span class="text-slate-500">សាខា</span><span class="font-semibold text-slate-800">${esc(branchName(it.branchId))}</span></div>
+                        ${req.saleId ? `<div class="flex justify-between gap-2"><span class="text-slate-500">វិក្កយបត្រ</span><span class="font-semibold sm-figure text-slate-800">${esc(req.saleId)}</span></div>` : ''}
+                        <div class="flex justify-between gap-2"><span class="text-slate-500">អ្នកស្នើ</span><span class="font-semibold text-slate-800">${esc(personName(req.cashierId || req.requestedBy))}</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500">មូលហេតុ</span><span class="text-slate-800 text-right">${esc(req.reason || '—')}</span></div>
+                    </div>
+                    ${isReturn ? `<label class="mt-3 flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer">
+                        <input id="inlineRestockChk" type="checkbox" checked class="w-4 h-4 accent-emerald-600">
+                        <span class="text-[14px] text-slate-700">ដាក់ទំនិញប្រគល់វិញចូលស្តុកវិញ (ទំនិញល្អ)</span>
+                    </label>` : ''}
+                    ${blockedMsg ? `<p class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[13.5px]"><i class="fas fa-circle-info mr-1.5"></i>${esc(blockedMsg)}</p>` : ''}
+                    <div class="grid grid-cols-2 gap-2.5 mt-5">
+                        <button type="button" id="inlineRejectBtn" onclick="runInlineApproval(${idx}, false)" class="h-11 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition cursor-pointer">បដិសេធ</button>
+                        <button type="button" id="inlineApproveBtn" ${blockedMsg ? 'disabled' : ''} onclick="runInlineApproval(${idx}, true)" class="h-11 rounded-xl font-semibold transition ${blockedMsg ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'}">អនុម័ត (PIN)</button>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-[13px]">
+                        <button type="button" onclick="closeInlineDecision(); openWorkItemInBranch('${it.branchId}', '${it.href}')" class="text-slate-500 hover:text-slate-800 underline cursor-pointer">បើកបញ្ជីសំណើនៅសាខា</button>
+                        <button type="button" onclick="closeInlineDecision()" class="text-slate-500 hover:text-slate-800 cursor-pointer">បិទ</button>
+                    </div>`;
+            } else if (it.kind === 'review') {
+                const rv = it.data;
+                const info = APPROVAL_TYPE[rv.type] || { label: 'ត្រូវពិនិត្យ' };
+                body.innerHTML = `
+                    <div class="mb-3">${branchPillHtml(it.branchId)}</div>
+                    <h3 class="sm-card-title text-slate-900">${esc(info.label)}</h3>
+                    <p class="sm-td-sub text-slate-500 mt-0.5">${esc(it.detail || '')}</p>
+                    <div class="mt-4 rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-1.5 text-[14px]">
+                        <div class="flex justify-between gap-2"><span class="text-slate-500">សាខា</span><span class="font-semibold text-slate-800">${esc(branchName(it.branchId))}</span></div>
+                        ${rv.amount != null ? `<div class="flex justify-between gap-2"><span class="text-slate-500">ទឹកប្រាក់</span><span class="font-semibold sm-figure text-slate-900">${fmtUSD(rv.amount)}</span></div>` : ''}
+                        <div class="flex justify-between gap-2"><span class="text-slate-500">អ្នកពាក់ព័ន្ធ</span><span class="font-semibold text-slate-800">${esc(personName(rv.cashierId || rv.by))}</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500">មូលហេតុ</span><span class="text-slate-800 text-right">${esc(rv.reason || '—')}</span></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 mt-5">
+                        <button type="button" onclick="runInlineReview(${idx}, 'ask')" class="h-11 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold transition cursor-pointer">សួរមូលហេតុ</button>
+                        <button type="button" onclick="runInlineReview(${idx}, 'reviewed')" class="h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition cursor-pointer">បានពិនិត្យ</button>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-[13px]">
+                        <button type="button" onclick="closeInlineDecision(); openWorkItemInBranch('${it.branchId}', '${it.href}')" class="text-slate-500 hover:text-slate-800 underline cursor-pointer">បើកទំព័រពិនិត្យ</button>
+                        <button type="button" onclick="closeInlineDecision()" class="text-slate-500 hover:text-slate-800 cursor-pointer">បិទ</button>
+                    </div>`;
+            } else if (it.kind === 'stock_request') {
+                const sr = it.data;
+                const lines = sr.lines || [];
+                body.innerHTML = `
+                    <div class="mb-3">${branchPillHtml(it.branchId)}</div>
+                    <h3 class="sm-card-title text-slate-900">សំណើស្តុក · ${esc(sr.id)}</h3>
+                    <p class="sm-td-sub text-slate-500 mt-0.5">ពី ${esc(branchName(sr.from))} → ${esc(branchName(sr.to))}</p>
+                    <div class="mt-4 rounded-xl bg-slate-50 border border-slate-200/80 divide-y divide-slate-200/70 max-h-48 overflow-y-auto">
+                        ${lines.map(l => `<div class="px-3.5 py-2 flex items-center justify-between text-[14px]">
+                            <span class="text-slate-800 truncate">${esc((companyItem(l.sku) || getProduct(l.sku) || {}).name || l.sku)}</span>
+                            <span class="font-semibold sm-figure text-slate-900 ml-2">${l.qty}</span>
+                        </div>`).join('')}
+                    </div>
+                    ${sr.note ? `<p class="mt-2.5 text-[13.5px] text-slate-600">កំណត់ចំណាំ៖ ${esc(sr.note)}</p>` : ''}
+                    <div class="grid grid-cols-2 gap-2.5 mt-5">
+                        <button type="button" onclick="runInlineStockReq(${idx}, false)" class="h-11 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition cursor-pointer">បដិសេធ</button>
+                        <button type="button" onclick="runInlineStockReq(${idx}, true)" class="h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition cursor-pointer">អនុម័ត (PIN)</button>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-[13px]">
+                        <button type="button" onclick="closeInlineDecision(); openWorkItemInBranch('${sr.to}', 'manager/warehouse/requests.html')" class="text-slate-500 hover:text-slate-800 underline cursor-pointer">បើកនៅឃ្លាំងកណ្តាល</button>
+                        <button type="button" onclick="closeInlineDecision()" class="text-slate-500 hover:text-slate-800 cursor-pointer">បិទ</button>
+                    </div>`;
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        async function runInlineApproval(idx, approve) {
+            const it = LAST_ATT_ITEMS[idx];
+            if (!it || it.kind !== 'approval') return;
+            const req = it.data;
+            const me = ME_ID();
+            let note = '';
+            let extra = null;
+            if (approve && req.type === 'return') {
+                const chk = document.getElementById('inlineRestockChk');
+                extra = { restock: chk ? chk.checked : true };
+            }
+            closeInlineDecision();
+            if (!approve) {
+                note = await showReasonPrompt({
+                    title: 'បដិសេធសំណើ',
+                    message: `${(APPROVAL_TYPE[req.type] || {}).label || 'សំណើ'} · ${fmtUSD(req.amount || 0)}`,
+                    branchId: it.branchId,
+                    reasons: ['ព័ត៌មានមិនគ្រប់គ្រាន់', 'មិនត្រូវតាមគោលការណ៍', 'អតិថិជនយកទំនិញរួចហើយ'],
+                    confirmText: 'បន្តបញ្ជាក់ PIN',
+                    danger: true
+                });
+                if (!note) return;
+            }
+            const ok = await showPinConfirm({
+                title: approve ? 'បញ្ជាក់ការអនុម័ត' : 'បញ្ជាក់ការបដិសេធ',
+                message: `${(APPROVAL_TYPE[req.type] || {}).label || 'សំណើ'} · ${fmtUSD(req.amount || 0)} (${branchName(it.branchId)})`,
+                userId: me,
+                branchId: it.branchId,
+                confirmText: approve ? 'អនុម័ត' : 'បដិសេធ',
+                danger: !approve
+            });
+            if (!ok) return;
+            const res = decideApprovalAt(it.branchId, req.id, approve, me, note, extra);
+            if (!res) {
+                showToast('មិនអាចសម្រេចសំណើនេះបានទេ (សូមពិនិត្យសិទ្ធិ ឬលេខសម្ងាត់)', 'error');
+                return;
+            }
+            showToast(approve ? `បានអនុម័តសំណើនៅ ${branchShortName(it.branchId)}` : `បានបដិសេធសំណើនៅ ${branchShortName(it.branchId)}`, approve ? 'success' : 'warning');
+            refreshAfterInlineAction();
+        }
+
+        async function runInlineReview(idx, verdict) {
+            const it = LAST_ATT_ITEMS[idx];
+            if (!it || it.kind !== 'review') return;
+            const rv = it.data;
+            const me = ME_ID();
+            closeInlineDecision();
+            let note = '';
+            if (verdict === 'ask') {
+                note = await showReasonPrompt({
+                    title: 'សួរមូលហេតុបន្ថែម',
+                    message: it.detail || '',
+                    branchId: it.branchId,
+                    reasons: ['សូមបញ្ជាក់មូលហេតុលម្អិត', 'សូមផ្ញើភស្តុតាង/វិក្កយបត្រ'],
+                    confirmText: 'ផ្ញើសំណួរ'
+                });
+                if (!note) return;
+            }
+            const res = markReviewed(it.branchId, rv.id, me, verdict, note);
+            if (!res || res.error) { showToast((res && res.error) || 'មិនអាចកត់ត្រាការពិនិត្យបានទេ', 'error'); return; }
+            showToast(verdict === 'reviewed' ? `បានពិនិត្យរួច · ${branchShortName(it.branchId)}` : `បានផ្ញើសំណួរទៅ ${branchShortName(it.branchId)}`, 'success');
+            refreshAfterInlineAction();
+        }
+
+        async function runInlineStockReq(idx, approve) {
+            const it = LAST_ATT_ITEMS[idx];
+            if (!it || it.kind !== 'stock_request') return;
+            const sr = it.data;
+            const me = ME_ID();
+            closeInlineDecision();
+            let note = '';
+            if (!approve) {
+                note = await showReasonPrompt({
+                    title: 'បដិសេធសំណើស្តុក',
+                    message: `${sr.id} · ${branchName(sr.from)}`,
+                    branchId: it.branchId,
+                    reasons: ['ស្តុកឃ្លាំងមិនគ្រប់គ្រាន់', 'សាខានៅមានស្តុកគ្រប់'],
+                    confirmText: 'បន្តបញ្ជាក់ PIN',
+                    danger: true
+                });
+                if (!note) return;
+            }
+            const ok = await showPinConfirm({
+                title: approve ? 'អនុម័តសំណើស្តុក' : 'បដិសេធសំណើស្តុក',
+                message: `${sr.id} · ពី ${branchName(sr.from)}`,
+                userId: me,
+                branchId: it.branchId,
+                confirmText: approve ? 'អនុម័ត' : 'បដិសេធ',
+                danger: !approve
+            });
+            if (!ok) return;
+            const res = decideStockRequestInline(sr.id, approve, me, note);
+            if (!res || res.error) { showToast((res && res.error) || 'មិនអាចសម្រេចសំណើស្តុកនេះបានទេ', 'error'); return; }
+            showToast(approve ? `បានអនុម័តសំណើស្តុក ${sr.id}` : `បានបដិសេធសំណើស្តុក ${sr.id}`, approve ? 'success' : 'warning');
+            refreshAfterInlineAction();
+        }
+
+        function refreshAfterInlineAction() {
+            if (typeof refreshSidebarBadges === 'function') refreshSidebarBadges();
+            if (typeof refreshPortalNotifications === 'function') refreshPortalNotifications();
+            renderOverview();
+        }
+
+        /* ក្រាហ្វ 14 ថ្ងៃ (បូកសរុបតាមវិសាលភាព) */
+        function renderChart(sc, agg) {
+            const card = document.getElementById('chartCard');
+            const wrap = document.getElementById('attentionAndChart');
+            const isWh = sc.level === 'branch' && branchTypeOf(sc.branchId) === 'warehouse';
+            card.classList.toggle('hidden', isWh);
+            if (wrap) wrap.className = isWh ? 'grid grid-cols-1 gap-5 items-start' : 'grid grid-cols-1 xl:grid-cols-[1fr_420px] gap-5 items-start';
+            if (isWh) return;
+
+            const showCost = SHOW_COST();
+            const days = agg.days14 || [];
+            document.getElementById('chartTitle').textContent = showCost ? 'ចំណូល និងប្រាក់ចំណេញ 14 ថ្ងៃ' : 'ការលក់ប្រចាំថ្ងៃ 14 ថ្ងៃ';
+            document.getElementById('chartLegend').innerHTML = showCost
+                ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>ប្រាក់ចំណេញដុល</span>
+                   <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300"></span>ថ្លៃដើម</span>`
+                : `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>ការលក់ប្រចាំថ្ងៃ</span>`;
+
+            if (!days.length) {
+                document.getElementById('dayDetail').innerHTML = '<p class="col-span-full sm-td-sub text-slate-400">កំពុងគណនាទិន្នន័យ 14 ថ្ងៃ…</p>';
+                return;
+            }
+            if (!SELECTED_DAY || !days.some(d => d.date === SELECTED_DAY)) {
+                SELECTED_DAY = days[days.length - 1].date;
+            }
+            const d = days.find(x => x.date === SELECTED_DAY) || days[days.length - 1];
+            const margin = d.net > 0 ? (d.profit / d.net) * 100 : 0;
+            document.getElementById('dayDetail').innerHTML = `
+                <div><p class="text-[12.5px] text-slate-500">ថ្ងៃជ្រើសរើស</p><p class="sm-value text-slate-900 mt-0.5">${fmtDate(d.date + 'T12:00')}</p></div>
+                <div><p class="text-[12.5px] text-slate-500">ការលក់សរុប</p><p class="sm-value sm-figure text-slate-900 mt-0.5">${fmtUSD(d.gross)}</p></div>
+                ${showCost ? `<div><p class="text-[12.5px] text-slate-500">ប្រាក់ចំណេញដុល</p><p class="sm-value sm-figure text-emerald-700 mt-0.5">${fmtUSD(d.profit)} <span class="text-[12px] font-normal text-slate-500">(${margin.toFixed(1)}%)</span></p></div>` : `<div><p class="text-[12.5px] text-slate-500">មធ្យម/វិក្កយបត្រ</p><p class="sm-value sm-figure text-slate-900 mt-0.5">${fmtUSD(d.tx ? d.gross / d.tx : 0)}</p></div>`}
+                <div><p class="text-[12.5px] text-slate-500">វិក្កយបត្រ / លុប</p><p class="sm-value sm-figure text-slate-900 mt-0.5">${d.tx} <span class="text-[12.5px] font-normal text-slate-500">· លុប ${d.voids}</span></p></div>`;
+
+            const el = document.getElementById('chart');
+            if (!window.echarts || !el) return;
+            if (!CHART_INST) {
+                CHART_INST = echarts.init(el);
+                window.addEventListener('resize', () => { if (CHART_INST) CHART_INST.resize(); });
+                CHART_INST.on('click', params => {
+                    const hit = days[params.dataIndex];
+                    if (hit) { SELECTED_DAY = hit.date; renderChart(viewScope(), sumBranches(scopeBranchIds())); }
+                });
+            }
+            const labels = days.map(x => x.date.slice(5));
+            const series = showCost ? [
+                { name: 'ថ្លៃដើម', type: 'bar', stack: 'rev', data: days.map(x => Math.round(x.cost * 100) / 100), itemStyle: { color: '#d4d4d4', borderRadius: [0, 0, 3, 3] }, barMaxWidth: 26 },
+                { name: 'ប្រាក់ចំណេញដុល', type: 'bar', stack: 'rev', data: days.map(x => Math.round(x.profit * 100) / 100), itemStyle: { color: '#047857', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 26 }
+            ] : [
+                { name: 'ការលក់', type: 'bar', data: days.map(x => Math.round(x.gross * 100) / 100), itemStyle: { color: '#047857', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 26 }
+            ];
+            CHART_INST.setOption({
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                grid: { left: 48, right: 12, top: 14, bottom: 26 },
+                xAxis: { type: 'category', data: labels, axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#737373', fontSize: 11 } },
+                yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#737373', fontSize: 11, formatter: v => '$' + v } },
+                series
+            }, true);
+        }
+
+        /* 4. ស្តុក (ជិតអស់តាមសាខា · កំពុងដឹកជញ្ជូន · សំណើឃ្លាំង) + ប្រៀបធៀបសាខា */
+        function renderStockAndRank(sc, ids, agg) {
+            const host = document.getElementById('stockAndRankBlock');
+            const showCost = SHOW_COST();
+            const transfers = (typeof shopTransfers === 'function' ? shopTransfers() : [])
+                .filter(t => (t.status === 'sent' || t.status === 'in_transit') && (ids.includes(t.from) || ids.includes(t.to)));
+            const pendingWhReqs = (typeof stockRequests === 'function' ? stockRequests() : [])
+                .filter(r => r.status === 'requested' && (ids.includes(r.from) || ids.includes(r.to)));
+
+            const lowRows = ids.map(bid => {
+                const s = SUMMARIES[bid];
+                return { bid, lowCount: s ? s.stock.lowCount : null, outCount: s ? s.stock.outCount : 0, lowItems: s ? s.stock.lowItems : [], value: s ? (showCost ? s.stock.value : s.stock.retail) : null };
+            });
+
+            const stockCardHtml = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden min-w-0">
+                <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="sm-card-title text-slate-900">ទិដ្ឋភាពស្តុក</p>
+                        <p class="sm-card-sub text-slate-500">ស្តុកជិតអស់តាមសាខា · កំពុងដឹកជញ្ជូន · សំណើឃ្លាំង</p>
+                    </div>
+                    <a href="${showCost ? '../reports/stock-value.html' : '../../manager/reports/stock-places.html'}" class="text-[13.5px] font-semibold text-blue-700 hover:underline whitespace-nowrap">មើលរបាយការណ៍ស្តុក</a>
+                </div>
+                <div class="p-5 space-y-4">
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                            <p class="text-[12px] text-slate-500">ស្តុកជិតអស់</p>
+                            <p class="sm-value sm-figure ${agg.stock.lowCount ? 'text-amber-700' : 'text-slate-900'} mt-0.5">${agg.stock.lowCount} មុខ</p>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                            <p class="text-[12px] text-slate-500">កំពុងដឹកជញ្ជូន</p>
+                            <p class="sm-value sm-figure text-slate-900 mt-0.5">${transfers.length} ដឹក</p>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                            <p class="text-[12px] text-slate-500">សំណើឃ្លាំង</p>
+                            <p class="sm-value sm-figure ${pendingWhReqs.length ? 'text-rose-600' : 'text-slate-900'} mt-0.5">${pendingWhReqs.length} សំណើ</p>
+                        </div>
+                    </div>
+
+                    <div class="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
+                        ${lowRows.map(r => `<button type="button" onclick="openWorkItemInBranch('${r.bid}', 'manager/stock/stock.html')" class="w-full px-3.5 py-2.5 hover:bg-slate-50 transition flex items-center justify-between gap-2 text-left cursor-pointer">
+                            <div class="min-w-0 flex items-center gap-2">
+                                ${branchPillHtml(r.bid)}
+                                <span class="text-[13px] text-slate-500 truncate">${r.lowItems.length ? esc(r.lowItems.slice(0, 2).map(x => `${x.name} (${x.qty}/${x.min})`).join(' · ')) : 'ស្តុកគ្រប់គ្រាន់'}</span>
+                            </div>
+                            <span class="text-[13px] font-semibold sm-figure whitespace-nowrap ${r.lowCount ? 'text-amber-700' : 'text-slate-400'}">${r.lowCount != null ? `${r.lowCount} ជិតអស់` : '…'}</span>
+                        </button>`).join('')}
+                    </div>
+
+                    ${transfers.length ? `<div>
+                        <p class="text-[13px] font-semibold text-slate-600 mb-1.5">កំពុងដឹកជញ្ជូន</p>
+                        <div class="space-y-1.5">${transfers.slice(0, 3).map(t => {
+                            const qty = (t.lines || []).reduce((n, l) => n + (l.sent || l.qty || 0), 0);
+                            return `<button type="button" onclick="openWorkItemInBranch('${t.to}', 'manager/stock-transfer/transfers.html')" class="w-full px-3 py-2 rounded-lg bg-sky-50/60 border border-sky-200/70 hover:bg-sky-50 transition flex items-center justify-between gap-2 text-left text-[13.5px] cursor-pointer">
+                                <span class="text-slate-800 truncate"><i class="fas fa-truck text-sky-600 mr-1.5"></i>${esc(branchShortName(t.from))} → ${esc(branchShortName(t.to))}</span>
+                                <span class="font-semibold sm-figure text-sky-800 whitespace-nowrap">${qty} ឯកតា</span>
+                            </button>`;
+                        }).join('')}</div>
+                    </div>` : ''}
+                </div>
+            </section>`;
+
+            // កាតប្រៀបធៀបសាខា (កម្រិត 1 & 2 ពេលមានសាខាលក់ ≥ 2) ឬ បញ្ជីទំនិញជិតអស់លម្អិត (កម្រិត 3)
+            const retailIds = ids.filter(id => branchTypeOf(id) !== 'warehouse' && featureOn('till', id));
+            let secondCardHtml = '';
+            if (sc.level !== 'branch' && retailIds.length >= 2) {
+                const bySales = retailIds.map(id => ({ id, val: SUMMARIES[id] ? SUMMARIES[id].today.gross : 0 })).sort((a, b) => b.val - a.val);
+                const maxSales = Math.max(1, bySales[0] ? bySales[0].val : 1);
+                const byWaste = retailIds.map(id => ({ id, val: SUMMARIES[id] ? SUMMARIES[id].week.shortageValue : 0 })).sort((a, b) => b.val - a.val);
+                const maxWaste = Math.max(1, byWaste[0] ? byWaste[0].val : 1);
+
+                secondCardHtml = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden min-w-0">
+                    <div class="px-5 py-4 border-b border-slate-100">
+                        <p class="sm-card-title text-slate-900">ចំណាត់ថ្នាក់ប្រៀបធៀបសាខា</p>
+                        <p class="sm-card-sub text-slate-500">ការលក់ថ្ងៃនេះ និងម្ហូបខូច / ខ្វះស្តុកសប្តាហ៍នេះ</p>
+                    </div>
+                    <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <p class="text-[13px] font-semibold text-slate-700 mb-2.5 flex items-center gap-1.5"><iconify-icon icon="mdi:trophy-outline" class="text-emerald-600 text-base"></iconify-icon>ការលក់ថ្ងៃនេះ</p>
+                            <div class="space-y-3">
+                                ${bySales.map((r, i) => {
+                                    const idn = bizIdentityOf(r.id);
+                                    const pct = Math.min(100, (r.val / maxSales) * 100);
+                                    return `<button type="button" onclick="setViewScope({ level: 'branch', branchId: '${r.id}' })" class="w-full text-left group cursor-pointer">
+                                        <div class="flex items-center justify-between gap-2 text-[13.5px]">
+                                            <span class="font-medium text-slate-800 group-hover:text-blue-700 truncate">${i + 1}. ${esc(branchShortName(r.id))}</span>
+                                            <span class="font-semibold sm-figure text-slate-900 whitespace-nowrap">${SUMMARIES[r.id] ? fmtUSD(r.val) : '…'}</span>
+                                        </div>
+                                        <div class="sm-rail mt-1.5"><span style="width:${pct}%;background:${idn.color}"></span></div>
+                                    </button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-[13px] font-semibold text-slate-700 mb-2.5 flex items-center gap-1.5"><iconify-icon icon="mdi:alert-outline" class="text-amber-600 text-base"></iconify-icon>ម្ហូបខូច / ខ្វះស្តុក (7 ថ្ងៃ)</p>
+                            <div class="space-y-3">
+                                ${byWaste.map((r, i) => {
+                                    const pct = r.val > 0 ? Math.max(6, Math.min(100, (r.val / maxWaste) * 100)) : 0;
+                                    return `<button type="button" onclick="setViewScope({ level: 'branch', branchId: '${r.id}' })" class="w-full text-left group cursor-pointer">
+                                        <div class="flex items-center justify-between gap-2 text-[13.5px]">
+                                            <span class="font-medium text-slate-800 group-hover:text-blue-700 truncate">${i + 1}. ${esc(branchShortName(r.id))}</span>
+                                            <span class="font-semibold sm-figure ${r.val > 0 ? 'text-amber-700' : 'text-slate-400'} whitespace-nowrap">${SUMMARIES[r.id] ? fmtUSD(r.val) : '…'}</span>
+                                        </div>
+                                        <div class="sm-rail mt-1.5"><span style="width:${pct}%;background:#d97706"></span></div>
+                                    </button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </section>`;
+            } else {
+                const bid = ids[0];
+                const s = SUMMARIES[bid];
+                const items = s ? s.stock.lowItems : [];
+                secondCardHtml = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden min-w-0">
+                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="sm-card-title text-slate-900">ទំនិញជិតអស់នៅ ${esc(branchShortName(bid))}</p>
+                            <p class="sm-card-sub text-slate-500">ទំនិញក្រោមកម្រិតអប្បបរមា</p>
+                        </div>
+                        <a href="../../manager/stock/stock.html" class="text-[13.5px] font-semibold text-blue-700 hover:underline">ស្តុកទាំងអស់</a>
+                    </div>
+                    <div class="divide-y divide-slate-100">
+                        ${items.length ? items.map(x => `<div class="px-5 py-2.5 flex items-center justify-between gap-2">
+                            <span class="text-[14px] text-slate-800 truncate">${esc(x.name)}</span>
+                            <span class="text-[13.5px] font-semibold sm-figure ${x.qty <= 0 ? 'text-rose-600' : 'text-amber-700'} whitespace-nowrap">${x.qty} / ${x.min} ${esc(x.unit || '')}</span>
+                        </div>`).join('') : '<p class="py-8 text-center text-[14px] text-slate-400">ស្តុកទំនិញទាំងអស់នៅគ្រប់គ្រាន់</p>'}
+                    </div>
+                </section>`;
+            }
+
+            host.innerHTML = stockCardHtml + secondCardHtml;
+        }
+
+        /* 5. បុគ្គលិក + ទំនិញរកចំណេញច្រើន (សម្រាប់កម្រិត 3 សាខាលក់) */
+        function renderBranchDetail(sc) {
+            const host = document.getElementById('branchDetailBlock');
+            if (sc.level !== 'branch' || branchTypeOf(sc.branchId) === 'warehouse') {
+                host.classList.add('hidden');
+                return;
+            }
+            const s = SUMMARIES[sc.branchId];
+            if (!s) { host.classList.add('hidden'); return; }
+            host.classList.remove('hidden');
+            const showCost = SHOW_COST();
+            const staffRows = (s.staffWeek || []).map(st => `<tr>
+                <td class="py-2.5 px-5 sm-td font-medium text-slate-800">${esc(st.name)}</td>
+                <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${st.shifts}</td>
+                <td class="py-2.5 px-3 text-right sm-td sm-figure font-semibold text-slate-900">${fmtUSD(st.sales)}</td>
+                <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${st.voids}</td>
+                <td class="py-2.5 px-5 text-right sm-td sm-figure ${st.variance < -1 ? 'text-rose-600 font-semibold' : 'text-slate-600'}">${st.variance === 0 ? '$0.00' : (st.variance > 0 ? '+' : '-') + fmtUSD(Math.abs(st.variance))}</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="py-6 text-center text-slate-400 text-sm">មិនទាន់មានទិន្នន័យវេន</td></tr>';
+
+            const prodRows = (s.topProducts || []).map(p => `<div class="px-5 py-2.5 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="sm-td font-medium text-slate-800 truncate">${esc(p.name)}</p>
+                    <p class="text-[12.5px] text-slate-500 sm-figure">លក់ ${p.qty} · ចំណូល ${fmtUSD(p.gross)}</p>
+                </div>
+                <div class="text-right flex-shrink-0">
+                    <p class="sm-td font-semibold sm-figure ${showCost ? 'text-emerald-700' : 'text-slate-900'}">${fmtUSD(showCost ? p.profit : p.gross)}</p>
+                    ${showCost ? `<p class="text-[12px] text-slate-500 sm-figure">អត្រា ${p.margin.toFixed(1)}%</p>` : ''}
+                </div>
+            </div>`).join('') || '<p class="py-6 text-center text-slate-400 text-sm">មិនទាន់មានទិន្នន័យទំនិញ</p>';
+
+            host.innerHTML = `
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden min-w-0">
+                    <div class="px-5 py-4 border-b border-slate-100">
+                        <p class="sm-card-title text-slate-900">លទ្ធផលតាមបុគ្គលិក (7 ថ្ងៃ)</p>
+                        <p class="sm-card-sub text-slate-500">${esc(branchName(sc.branchId))}</p>
+                    </div>
+                    <div class="overflow-x-auto"><table class="w-full min-w-[460px]">
+                        <thead><tr class="border-b border-slate-100 bg-slate-50/70">
+                            <th class="sm-th py-2.5 px-5 text-left text-slate-500">បុគ្គលិក</th>
+                            <th class="sm-th py-2.5 px-3 text-right text-slate-500">វេន</th>
+                            <th class="sm-th py-2.5 px-3 text-right text-slate-500">លក់សរុប</th>
+                            <th class="sm-th py-2.5 px-3 text-right text-slate-500">លុប</th>
+                            <th class="sm-th py-2.5 px-5 text-right text-slate-500">លម្អៀងសាច់ប្រាក់</th>
+                        </tr></thead>
+                        <tbody class="divide-y divide-slate-100">${staffRows}</tbody>
+                    </table></div>
+                </section>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden min-w-0">
+                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="sm-card-title text-slate-900">${showCost ? 'ទំនិញរកប្រាក់ចំណេញច្រើន (7 ថ្ងៃ)' : 'ទំនិញលក់ដាច់ច្រើន (7 ថ្ងៃ)'}</p>
+                            <p class="sm-card-sub text-slate-500">${esc(branchShortName(sc.branchId))}</p>
+                        </div>
+                        <a href="${showCost ? '../reports/profit-report.html' : '../../manager/reports/sales-report.html'}" class="text-[13.5px] font-semibold text-blue-700 hover:underline">របាយការណ៍ពេញ</a>
+                    </div>
+                    <div class="divide-y divide-slate-100">${prodRows}</div>
+                </section>`;
+        }
+
+        function renderOverview() {
+            const sc = viewScope();
+            const ids = scopeBranchIds(sc);
+            const agg = sumBranches(ids);
+            renderHeaderAndHero(sc, ids, agg);
+            renderKpis(sc, ids, agg);
+            renderLevelMain(sc, ids, agg);
+            renderAttention(sc, ids);
+            renderChart(sc, agg);
+            renderStockAndRank(sc, ids, agg);
+            renderBranchDetail(sc);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof ensureDemoOverviewAttention === 'function') ensureDemoOverviewAttention();
+            if (typeof ensureManagerSeed === 'function') ensureManagerSeed();
+            if (typeof ensureDemoTransfers === 'function') ensureDemoTransfers();
+            // ប្រសិនបើមានទិដ្ឋភាពផ្សេងបានត្រឡប់មកវិញ លុបផ្លាក return scope
+            if (viewScope().level === 'all' && typeof returnScopeClear === 'function') returnScopeClear();
+            loadOverviewSummaries();
+            renderOverview();
+            if (typeof refreshSidebarBadges === 'function') refreshSidebarBadges();
+            window.onStoreChanged = () => {
+                SUMMARIES[ACTIVE_BRANCH_ID] = branchSummaryHere(rangeOfDays(7));
+                renderOverview();
+            };
+        });
     </script>
 </body>
 </html>

@@ -11,12 +11,24 @@
     <script src="../../shared/scripts/ui-components.js"></script>
     <script src="../../shared/scripts/data.js"></script>
     <script src="../../shared/scripts/manager-data.js"></script>
-    <script>if (can('cost.view')) document.write('<script src="../../shared/scripts/admin-data.js"><' + '/script>');</script>
+    <script src="../../shared/scripts/admin-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
     <script>
         (function () {
             if (!PAGE_ALLOWED) return;
-            const q = new URLSearchParams(location.search);
-            parent.postMessage(Object.assign({ type: 'branchSummary' }, branchSummaryHere(q.get('from') && { start: new Date(q.get('from') + 'T12:00'), end: new Date((q.get('to') || q.get('from')) + 'T12:00') })), location.origin);
+            try {
+                const q = new URLSearchParams(location.search);
+                const range = q.get('from') ? { start: new Date(q.get('from') + 'T12:00'), end: new Date((q.get('to') || q.get('from')) + 'T12:00') } : null;
+                const payload = Object.assign({ type: 'branchSummary' }, branchSummaryHere(range));
+                if (window.parent && window.parent !== window) {
+                    if (typeof window.parent.__receiveBranchSummary === 'function') {
+                        try { window.parent.__receiveBranchSummary(payload); } catch (e) {}
+                    }
+                    window.parent.postMessage(payload, location.origin);
+                }
+            } catch (err) {
+                console.error('branch-summary error:', err);
+            }
         })();
     </script>
 </body>

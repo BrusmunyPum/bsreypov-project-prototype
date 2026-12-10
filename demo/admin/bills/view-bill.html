@@ -75,6 +75,7 @@
         function checkCard(b) {
             if (!b.check) return '';
             const c = b.check;
+            if (c.status === 'auto') return `<div id="billCheck" data-status="auto" class="mx-5 mt-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 p-4"><p class="sm-td font-semibold"><i class="fas fa-circle-check mr-1.5 text-emerald-600"></i>ត្រូវនឹងការបញ្ជាទិញ និងទំនិញដែលទទួល (ចំនួន និងតម្លៃ) · ទទួលដោយស្វ័យប្រវត្តិ</p></div>`;
             const tone = c.status === 'pending' ? 'border-amber-200 bg-amber-50 text-amber-900' : c.status === 'rejected' ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-slate-200 bg-slate-50 text-slate-700';
             const head = c.status === 'pending' ? 'ខុសពីការបញ្ជាទិញ · ត្រូវអនុម័តមុនបង់' : c.status === 'rejected' ? `បានបដិសេធដោយ ${escapeText(opsPersonName(c.by))} · សុំវិក្កយបត្រកែពីអ្នកផ្គត់ផ្គង់` : `បានអនុម័តដោយ ${escapeText(opsPersonName(c.by))} · ${fmtTime(c.at)}`;
             const mayDecide = c.status === 'pending' && opsCanApproveBill(b);
@@ -83,14 +84,16 @@
                 <ul class="mt-2 space-y-1 sm-td-sub">${c.flags.map(f => { const p = getProduct(f.sku); return `<li class="flex justify-between gap-3"><span>${escapeText(p.name)} · ${BILL_FLAG[f.kind]}</span><span class="sm-figure whitespace-nowrap">${f.kind === 'price' ? `${fmtUSD(f.expected)} → ${fmtUSD(f.billed)}${f.extra ? ` (+${fmtUSD(f.extra)})` : ''}` : `${f.expected} → ${f.billed} ${p.unit || ''}`}</span></li>`; }).join('')}</ul>
                 ${c.note ? `<p class="sm-td-sub mt-2">${escapeText(c.note)}</p>` : ''}
                 ${mayDecide ? `<div class="flex gap-2 mt-3"><button type="button" onclick="decide(true)" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold">អនុម័ត និងអនុញ្ញាតឲ្យបង់</button><button type="button" onclick="decide(false)" class="h-10 px-4 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 sm-td font-semibold">បដិសេធ</button></div>`
-                    : c.status === 'pending' ? '<p class="sm-td-sub mt-2">រង់ចាំហិរញ្ញវត្ថុ ឬម្ចាស់ក្រុមហ៊ុនអនុម័ត (មិនមែនអ្នកដែលកត់វិក្កយបត្រនេះ)</p>' : ''}
+                    : c.status === 'pending' ? '<p class="sm-td-sub mt-2">រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត</p>' : ''}
             </div>`;
         }
         async function decide(ok) {
             const note = ok ? await showReasonPrompt({ title: 'អនុម័តវិក្កយបត្រ', message: 'ហេតុអ្វីទទួលយកភាពខុសគ្នានេះ?', reasons: ['អ្នកផ្គត់ផ្គង់ឡើងថ្លៃ · បានព្រមព្រៀង', 'ថ្លៃដឹកបន្ថែម', 'ទំនិញនៅសល់មកដល់ក្រោយ'], confirmText: 'អនុម័ត' })
                 : await showReasonPrompt({ title: 'បដិសេធវិក្កយបត្រ', message: 'សុំវិក្កយបត្រកែពីអ្នកផ្គត់ផ្គង់', reasons: ['តម្លៃមិនត្រូវតាមការព្រមព្រៀង', 'គិតទំនិញមិនបានទទួល'], danger: true, confirmText: 'បដិសេធ' });
             if (!note) return;
-            if (!opsDecideBill(ID, ok, note)) return showToast('លោកអ្នកមិនអាចអនុម័តវិក្កយបត្រនេះទេ', 'error');
+            const pin = await showPinConfirm({ title: ok ? 'អនុម័តវិក្កយបត្រ' : 'បដិសេធវិក្កយបត្រ', message: 'ការសម្រេចនេះមិនអាចត្រឡប់វិញបានទេ', userId: currentActorId(), confirmText: ok ? 'អនុម័ត' : 'បដិសេធ', danger: !ok });
+            if (!pin) return;
+            if (!opsDecideBill(ID, ok, note)) return showToast('មានតែម្ចាស់ក្រុមហ៊ុនអាចអនុម័តវិក្កយបត្រខុសពីការបញ្ជាទិញ', 'error');
             showToast(ok ? 'បានអនុម័ត · អាចបង់បាន' : 'បានបដិសេធ');
             render();
         }
@@ -101,7 +104,8 @@
             const v = await showFormDialog({ title: `បង់ · ${PAYMENT_METHODS[method].label}`, icon: PAYMENT_METHODS[method].icon, confirmText: 'រក្សាទុក', fields: [{ key: 'amount', label: 'ចំនួន', value: bal.toFixed(2), type: 'number', prefix: '$' }, { key: 'ref', label: 'លេខយោង', value: '' }],
                 validate: x => !(Number(x.amount) > 0) ? 'សូមបញ្ចូលចំនួន' : Number(x.amount) > bal + 0.005 ? `លើសចំនួនជំពាក់ ${fmtUSD(bal)}` : '' });
             if (!v) return;
-            opsPayBill(ID, v.amount, method, v.ref); showToast(`បានកត់ការបង់ ${fmtUSD(Number(v.amount))}`); render();
+            if (!opsPayBill(ID, v.amount, method, v.ref)) return showToast('បង់អ្នកផ្គត់ផ្គង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ · វិក្កយបត្រខុសត្រូវអនុម័តជាមុន', 'error');
+            showToast(`បានកត់ការបង់ ${fmtUSD(Number(v.amount))}`); render();
         }
         async function cancelBill() {
             const reason = await showReasonPrompt({ title: 'លុបចោលវិក្កយបត្រ', reasons: ['កត់ពីរដង', 'កត់ខុសអ្នកផ្គត់ផ្គង់'], danger: true, confirmText: 'លុបចោល' });

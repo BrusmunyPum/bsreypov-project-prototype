@@ -147,6 +147,24 @@ function bmsDialogClose(modal) {
     }
 }
 
+function bmsPopupBranchPillHtml(branchId, dark) {
+    let bid = branchId || '';
+    if (!bid && typeof isOwnerNavMode === 'function' && isOwnerNavMode() && typeof viewScope === 'function' && viewScope().level === 'branch') {
+        bid = viewScope().branchId || (typeof ACTIVE_BRANCH_ID !== 'undefined' ? ACTIVE_BRANCH_ID : '');
+    }
+    if (!bid || typeof branchById !== 'function') return '';
+    const br = branchById(bid);
+    if (!br) return '';
+    const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(br.businessId) : { icon: 'mdi:store-outline', badge: 'bg-sky-50 text-sky-800 border-sky-200', color: '#0369a1' };
+    const cls = dark
+        ? 'bg-white/10 text-slate-100 border-white/15'
+        : idn.badge;
+    return `<div class="mb-2.5"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[12.5px] font-semibold ${cls}" data-popup-branch="${br.id}">
+        <iconify-icon icon="${idn.icon}" width="14" style="color:${dark ? '#fff' : idn.color}"></iconify-icon>
+        <span>${br.name}</span>
+    </span></div>`;
+}
+
 function showCustomConfirm(options = {}) {
     return new Promise((resolve) => {
         const title = options.title || 'បញ្ជាក់ការប្រតិបត្តិ';
@@ -155,9 +173,11 @@ function showCustomConfirm(options = {}) {
         const cancelText = options.cancelText || 'បោះបង់';
         const isDanger = options.danger === true || options.type === 'danger' || options.type === 'error';
         const modal = bmsDialogOpen('bmsCustomConfirmModal');
+        const brPill = bmsPopupBranchPillHtml(options.branchId, false);
 
         modal.innerHTML = `
             <div role="alertdialog" aria-modal="true" aria-labelledby="bmsConfirmTitle" class="${BMS_DIALOG.panel} max-w-sm" onclick="event.stopPropagation()">
+                ${brPill}
                 <h4 id="bmsConfirmTitle" class="${BMS_DIALOG.title}">${title}</h4>
                 <p class="${BMS_DIALOG.message}">${message}</p>
                 <div class="grid ${options.hideCancel ? 'grid-cols-1' : 'grid-cols-2'} gap-2.5 mt-5">
@@ -199,9 +219,11 @@ function showReasonPrompt(options = {}) {
         const isDanger = options.danger === true;
         const quick = options.reasons || [];
         const modal = bmsDialogOpen('bmsReasonModal');
+        const brPill = bmsPopupBranchPillHtml(options.branchId, false);
 
         modal.innerHTML = `
             <div role="dialog" aria-modal="true" aria-labelledby="bmsReasonTitle" class="${BMS_DIALOG.panel} max-w-md" onclick="event.stopPropagation()">
+                ${brPill}
                 <h4 id="bmsReasonTitle" class="${BMS_DIALOG.title}">${title}</h4>
                 ${message ? `<p class="${BMS_DIALOG.message}">${message}</p>` : ''}
                 <label for="bmsReasonInput" class="block bms-dialog-label text-slate-700 mt-4 mb-1.5">មូលហេតុ <span class="text-rose-600">*</span></label>
@@ -1292,6 +1314,9 @@ function showManagerOverride(opts = {}) {
         const approvers = opts.approvers || (typeof MANAGERS !== 'undefined' && MANAGERS.length ? MANAGERS : (typeof ADMINS !== 'undefined' ? ADMINS : []));
         const managers = approvers.filter(m => !(opts.excludeIds || []).includes(m.id));
         const reasons = opts.reason ? [] : (opts.reasons || []);
+        // ច្បាប់តឹងរ៉ឹង៖ opts.remote = { label, who } · គ្មានអ្នកអនុម័តនៅទីនេះ → «ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង» ជាប៊ូតុងចម្បង
+        const remote = opts.remote || null;
+        const remoteOnly = !!remote && !managers.length;
         const state = { approverId: managers.length === 1 ? managers[0].id : '', reason: opts.reason || '', other: '', pin: '', msg: '', tick: null };
 
         const render = () => {
@@ -1300,13 +1325,16 @@ function showManagerOverride(opts = {}) {
             const needReason = reasons.length && !state.reason && !state.other.trim();
             const ready = !locked && state.approverId && !needReason && state.pin.length === POS_PIN_LEN;
 
+            const brPill = bmsPopupBranchPillHtml(opts.branchId, th.dark);
             host.innerHTML = `
                 <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-xl shadow-2xl ${th.panel} p-5 sm:p-6" onclick="event.stopPropagation()">
+                    ${brPill}
                     <div>
                         <p class="sm-card-title ${th.title}">${posEsc(opts.title || 'ទាមទារការអនុម័តពីអ្នកគ្រប់គ្រង')}</p>
                         <p class="sm-td-sub ${th.sub} mt-0.5">អ្នកគ្រប់គ្រងវាយលេខសម្ងាត់ផ្ទាល់ខ្លួន</p>
                     </div>
 
+                    ${opts.why ? `<p class="sm-td-sub mt-3 px-3 py-2 rounded-lg border border-amber-300/60 text-amber-600"><i class="fas fa-circle-info mr-1.5"></i>${posEsc(opts.why)}</p>` : ''}
                     ${(opts.lines || []).length ? `<div class="mt-4 rounded-lg ${th.box} px-3 py-2.5 space-y-1">
                         ${opts.lines.map(([l, v]) => `<div class="flex justify-between gap-3"><span class="sm-td-sub ${th.sub}">${l}</span><span class="sm-td ${th.title} sm-figure text-right">${v}</span></div>`).join('')}
                     </div>` : ''}
@@ -1320,7 +1348,12 @@ function showManagerOverride(opts = {}) {
                             class="sm-td w-full mt-2 px-3 h-11 rounded-lg border ${th.input} focus:outline-none transition">
                     </div>` : opts.reason ? `<p class="sm-td-sub ${th.sub} mt-3">មូលហេតុ៖ <span class="${th.title}">${posEsc(opts.reason)}</span></p>` : ''}
 
-                    <div class="mt-4">
+                    ${remoteOnly ? `<div class="mt-4">
+                        <p class="sm-td-sub ${th.sub}">គ្មានអ្នកអនុម័តនៅសាខានេះទេ · ${posEsc(remote.who || 'ម្ចាស់ក្រុមហ៊ុនអនុម័តពីទូរស័ព្ទ')} · ការលក់នឹងព្យួរ «រង់ចាំអនុម័ត» ហើយលោកអ្នកបម្រើភ្ញៀវបន្ទាប់បាន</p>
+                        <div class="grid grid-cols-2 gap-2.5 mt-4">
+                            <button type="button" data-act="cancel" class="sm-value h-12 rounded-lg ${th.ghost} font-semibold transition">បោះបង់</button>
+                            <button type="button" data-act="remote" class="sm-value h-12 rounded-lg font-semibold transition ${th.primary}"><i class="fas fa-paper-plane mr-1.5"></i>${posEsc(remote.label || 'ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង')}</button>
+                        </div></div>` : `<div class="mt-4">
                         <p class="sm-td-sub ${th.sub} mb-1.5">អ្នកអនុម័ត</p>
                         <div class="flex flex-wrap gap-2">
                             ${managers.map(m => `<button type="button" data-approver="${m.id}" role="radio" aria-checked="${state.approverId === m.id}" class="sm-badge h-11 pl-1.5 pr-3 rounded-lg border transition inline-flex items-center gap-2 ${state.approverId === m.id ? th.chipOn + ' font-semibold' : th.chip}">
@@ -1340,7 +1373,8 @@ function showManagerOverride(opts = {}) {
                             ${posEsc(opts.confirmText || 'អនុម័ត')}
                         </button>
                     </div>
-                    ${posKbdHint(th)}
+                    ${remote ? `<button type="button" data-act="remote" class="w-full mt-2.5 sm-td h-11 rounded-lg ${th.ghost} transition"><i class="fas fa-paper-plane mr-1.5"></i>${posEsc(remote.label || 'ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង')}</button>` : ''}
+                    ${posKbdHint(th)}`}
                 </div>`;
 
             host.querySelectorAll('[data-reason]').forEach(b => b.onclick = () => {
@@ -1367,7 +1401,9 @@ function showManagerOverride(opts = {}) {
             });
             host.querySelectorAll('[data-key]').forEach(b => b.onclick = () => press(b.dataset.key));
             host.querySelectorAll('[data-act="cancel"]').forEach(b => { b.onclick = () => finish(null); });
-            host.querySelector('[data-act="ok"]').onclick = submit;
+            host.querySelectorAll('[data-act="remote"]').forEach(b => { b.onclick = () => finish({ remote: true, reason: state.reason || state.other.trim() || opts.reason || '' }); });
+            const okEl = host.querySelector('[data-act="ok"]');
+            if (okEl) okEl.onclick = submit;
 
             clearTimeout(state.tick);
             if (locked) state.tick = setTimeout(render, 1000);
@@ -1439,8 +1475,10 @@ function showPinConfirm(opts = {}) {
             const lockedFor = Math.ceil((POS_PIN_GUARD.lockedUntil - Date.now()) / 1000);
             const locked = lockedFor > 0;
             const ready = !locked && state.pin.length === POS_PIN_LEN;
+            const brPill = bmsPopupBranchPillHtml(opts.branchId, th.dark);
             host.innerHTML = `
                 <div role="dialog" aria-modal="true" class="w-full max-w-sm rounded-xl shadow-2xl ${th.panel} p-5 sm:p-6" onclick="event.stopPropagation()">
+                    ${brPill}
                     <p class="sm-card-title ${th.title}">${posEsc(opts.title || 'បញ្ជាក់ដោយលេខសម្ងាត់')}</p>
                     ${opts.message ? `<p class="sm-td-sub ${th.sub} mt-1 leading-relaxed">${opts.message}</p>` : ''}
                     ${person ? `<div class="mt-4 rounded-lg ${th.box} px-3 py-2.5 flex items-center gap-3">${avatarHtml(person.id, 'w-9 h-9')}
@@ -1609,8 +1647,10 @@ function showFormDialog(opts = {}) {
                 ${f.hint ? `<span class="sm-td-sub ${th.sub} block mt-1">${f.hint}</span>` : ''}
             </label>`;
         };
+        const brPill = bmsPopupBranchPillHtml(opts.branchId, th.dark);
         host.innerHTML = `
             <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-xl shadow-2xl ${th.panel} p-5 sm:p-6" onclick="event.stopPropagation()">
+                ${brPill}
                 <div class="flex items-start gap-3">
                     ${opts.icon ? `<div class="w-11 h-11 rounded-xl ${th.box} flex items-center justify-center flex-shrink-0"><i class="fas ${opts.icon}"></i></div>` : ''}
                     <div class="min-w-0">

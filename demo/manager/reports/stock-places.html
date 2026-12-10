@@ -42,7 +42,10 @@
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                     <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                         <div><h3 class="sm-card-title text-slate-800">ទំនិញដូចគ្នានៅគ្រប់ទីតាំង</h3><p id="sub" class="sm-card-sub text-slate-500">កំពុងប្រមូលពីទីតាំង…</p></div>
-                        <input id="q" type="search" oninput="render()" placeholder="ស្វែងរកទំនិញ" class="f-input" style="height:38px;width:220px">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="placesScopeSelect" onchange="PLACES_SCOPE=this.value; render()" aria-label="ត្រងតាមវិសាលភាព" class="f-input" style="height:38px;max-width:240px"></select>
+                            <input id="q" type="search" oninput="render()" placeholder="ស្វែងរកទំនិញ" class="f-input" style="height:38px;width:200px">
+                        </div>
                     </div>
                     <div class="overflow-x-auto"><table class="w-full min-w-[900px]"><thead id="thead"></thead><tbody id="rows" class="divide-y divide-slate-100"></tbody></table></div>
                 </section>
@@ -71,11 +74,18 @@
         /* ស្តុកតាមទីតាំង (ម្ចាស់ក្រុមហ៊ុន · អ្នកគ្រប់គ្រងឃ្លាំង)៖ ទិន្នន័យពីសាខានីមួយៗ (iframe សង្ខេបសាខា) + ការផ្ទេរកំពុងដឹក
            ថ្ងៃស្តុកនៅសល់ = ស្តុកក្រុមហ៊ុន ÷ ការប្រើក្នុងមួយថ្ងៃនៃសាខាលក់ (14 ថ្ងៃចុងក្រោយ)
            ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាពីតារាងស្តុក និងការផ្ទេរ (មិនមែនពីកម្មវិធីរុករក) */
-        const BRANCHES = shopBranches();
+        const BRANCHES = reportBranches();
         const WH = warehouseBranchId();
-        const ORDER = [WH].concat(BRANCHES.map(b => b.id).filter(id => id !== WH)).filter(Boolean);
+        let PLACES_SCOPE = typeof defaultScopeFilter === 'function' ? defaultScopeFilter() : 'company';
+        function activeOrder() {
+            const filtered = BRANCHES.filter(b => PLACES_SCOPE === 'company' || PLACES_SCOPE === `biz:${branchBusinessId(b)}` || PLACES_SCOPE === `br:${b.id}`);
+            const list = filtered.length ? filtered : BRANCHES;
+            const ids = list.map(b => b.id);
+            return (ids.includes(WH) ? [WH] : []).concat(ids.filter(id => id !== WH));
+        }
         const nameOf = sku => ((typeof companyItem === 'function' && companyItem(sku)) || getProduct(sku) || { name: sku }).name;
         function render() {
+            const ORDER = activeOrder();
             const data = SCOPE_DATA;
             const transit = inTransitBySku();
             const got = ORDER.filter(id => data[id]).length;
@@ -109,7 +119,20 @@
                 + kpiCard('អត្រាបំពេញសំណើ', fill.rate == null ? '—' : `${Math.round(fill.rate * 100)}%`, `${fill.count} សំណើ · ផ្ញើ ${fill.sent} / ស្នើ ${fill.asked}`)
                 + kpiCard('ទំនិញនៅសល់តិចជាង 7 ថ្ងៃ', `${rows.filter(x => x.days != null && x.days < 7).length}`, 'តាមការប្រើ 14 ថ្ងៃចុងក្រោយ');
         }
-        document.addEventListener('DOMContentLoaded', () => { loadScopeSummaries(null, 'places', render, BRANCHES); render(); });
+        document.addEventListener('DOMContentLoaded', () => {
+            const sel = document.getElementById('placesScopeSelect');
+            if (sel) {
+                const bizList = shopBusinesses().filter(z => BRANCHES.some(b => branchBusinessId(b) === z.id));
+                const allLabel = typeof allScopeTitle === 'function' ? allScopeTitle() : 'ក្រុមហ៊ុនទាំងមូល';
+                const opts = [['company', allLabel]]
+                    .concat(bizList.map(z => [`biz:${z.id}`, `អាជីវកម្ម · ${z.name}`]))
+                    .concat(BRANCHES.map(b => [`br:${b.id}`, b.name]));
+                if (!opts.some(([v]) => v === PLACES_SCOPE)) PLACES_SCOPE = 'company';
+                sel.innerHTML = opts.map(([v, l]) => `<option value="${v}" ${v === PLACES_SCOPE ? 'selected' : ''}>${escapeText(l)}</option>`).join('');
+            }
+            loadScopeSummaries(null, 'places', render, BRANCHES);
+            render();
+        });
     </script>
 </body>
 </html>

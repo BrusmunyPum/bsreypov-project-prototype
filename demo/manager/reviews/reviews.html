@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ធ្វើដោយអ្នកគ្រប់គ្រងនៅបញ្ជរ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+</head>
+<body id="managerPortal" data-role-root="../.." data-active="reviews" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="ធ្វើដោយអ្នកគ្រប់គ្រងនៅបញ្ជរ"
+             data-subtitle="ធ្វើរួចភ្លាម · ម្ចាស់ក្រុមហ៊ុនពិនិត្យក្រោយ · មិនអាចពិនិត្យការងាររបស់ខ្លួនឯង"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+            <div class="w-full space-y-4">
+                <div id="poBox"></div>
+                <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2" id="tabs"></div>
+                    <select id="reviewBranchFilter" onchange="render()" aria-label="ត្រងតាមសាខា" class="hidden sm-td h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700"></select>
+                </div>
+                <div id="groups" class="space-y-4"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        /* ច្បាប់អនុម័តតឹងរ៉ឹង — review៖ សកម្មភាពដែលធ្វើភ្លាម (អ្នកគ្រប់គ្រងនៅបញ្ជរ · ប្រាក់ខុស · រាប់ស្តុក · ទទួលខុស) ហើយត្រូវពិនិត្យក្រោយ
+           ម្ចាស់ក្រុមហ៊ុន ឬអ្នកគ្រប់គ្រងតំបន់ (review.mark ក្នុងសាខានោះ) · មិនពិនិត្យខ្លួនឯង · ក្រុមតាមសាខា និងថ្ងៃ · ពិនិត្យទាំងថ្ងៃបាន
+           ការបញ្ជាទិញលើសដែន (gate) នៅខាងលើ៖ ម្ចាស់ក្រុមហ៊ុនអនុម័តដោយ PIN · បដិសេធត្រូវមានមូលហេតុ · មិនផុតកំណត់
+           ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យសិទ្ធិ និងកត់កំណត់ហេតុសវនកម្ម */
+        const ME = sessionUserId();
+        let tab = new URLSearchParams(location.search).get('tab') || 'pending';
+        const TABS = [['pending', 'ត្រូវពិនិត្យ'], ['asked', 'បានសួរមូលហេតុ'], ['reviewed', 'បានពិនិត្យ'], ['auto', 'ទទួលដោយស្វ័យប្រវត្តិ'], ['none', 'ម្ចាស់ក្រុមហ៊ុនធ្វើ']];
+        const FLAG_LABEL = { manager_on_till: 'អ្នកគ្រប់គ្រងនៅបញ្ជរ', by_owner: 'ម្ចាស់ក្រុមហ៊ុនធ្វើ', needs_owner: 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' };
+        const myBranches = () => {
+            const base = isOwnerId(ME) ? shopBranches().map(b => b.id) : branchesOf(personById(ME)).filter(b => canFor(ME, 'review.mark', { branchId: b }));
+            if (typeof isOwnerNavMode === 'function' && isOwnerNavMode() && typeof scopeBranchIds === 'function') {
+                const scSet = new Set(scopeBranchIds());
+                return base.filter(id => scSet.has(id));
+            }
+            return base;
+        };
+        const items = () => {
+            const brSel = document.getElementById('reviewBranchFilter') ? document.getElementById('reviewBranchFilter').value : '';
+            const brs = brSel ? [brSel] : myBranches();
+            return reviewItems(brs);
+        };
+
+        function amountText(a) { return a.type === 'discount' && a.pct ? `${a.pct}% · ${fmtUSD(a.amount)}` : fmtUSD(a.amount || 0); }
+
+        function renderPOs() {
+            const box = document.getElementById('poBox');
+            const scSet = new Set(myBranches());
+            const brSel = document.getElementById('reviewBranchFilter') ? document.getElementById('reviewBranchFilter').value : '';
+            const list = isOwnerId(ME) ? poApprovalsAll().filter(po => scSet.has(po.branchId) && (!brSel || po.branchId === brSel)) : [];
+            box.innerHTML = list.length ? `<section class="bg-white rounded-2xl border border-amber-200 shadow-sm">
+                <div class="px-5 py-3 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការបញ្ជាទិញរង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត</h3>
+                    <p class="sm-card-sub text-slate-500">លើស ${fmtUSD(approvalRules().poUSD)} · មិនផុតកំណត់ · អ្នកផ្គត់ផ្គង់មិនទទួលការបញ្ជាទិញ រហូតដល់អនុម័ត</p></div>
+                <div class="divide-y divide-slate-100">${list.map(po => `<div class="px-5 py-3 flex flex-wrap items-center gap-3" data-po="${po.id}">
+                    <div class="flex-1 min-w-0"><p class="sm-td font-semibold text-slate-800">${po.id} · ${escapeText((supplierById(po.supplierId) || {}).name || '')} · <span class="sm-figure">${fmtUSD(poTotal(po))}</span> ${waitingBadge(po.createdAt)}</p>
+                        <p class="sm-td-sub text-slate-500">${escapeText(branchName(po.branchId))} · ${personName(po.createdBy)} · ${fmtDate(po.createdAt)} · ${po.lines.length} មុខ</p></div>
+                    <button type="button" onclick="decidePo('${po.id}', '${po.branchId}', false)" class="sm-badge h-11 px-4 rounded-xl border border-rose-200 text-rose-700 font-semibold hover:bg-rose-50">បដិសេធ</button>
+                    <button type="button" onclick="decidePo('${po.id}', '${po.branchId}', true)" class="sm-badge h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">អនុម័ត</button></div>`).join('')}</div></section>` : '';
+        }
+        async function decidePo(id, branchId, approve) {
+            let note = '';
+            if (!approve) { note = await showReasonPrompt({ title: `បដិសេធ ${id}`, message: 'មូលហេតុនឹងបង្ហាញទៅអ្នកបញ្ជាទិញ', branchId, confirmText: 'បន្ត', danger: true }); if (!note) return; }
+            const ok = await showPinConfirm({ title: approve ? `អនុម័ត ${id}` : `បដិសេធ ${id}`, message: 'ការសម្រេចនេះមិនអាចត្រឡប់វិញបានទេ', userId: ME, branchId, confirmText: approve ? 'អនុម័ត' : 'បដិសេធ', danger: !approve });
+            if (!ok) return;
+            if (!decidePO(id, approve, note, branchId)) return showToast('មិនអាចសម្រេចបាន', 'error');
+            showToast(approve ? `បានអនុម័ត ${id}` : `បានបដិសេធ ${id}`, approve ? 'success' : 'info');
+            render();
+        }
+
+        function renderTabs() {
+            const all = items();
+            document.getElementById('tabs').innerHTML = TABS.map(([id, label]) => {
+                const n = id === 'pending' ? all.filter(a => a.reviewStatus === 'pending' && !reviewBlock(a, ME)).length : all.filter(a => a.reviewStatus === id).length;
+                return `<button onclick="pickReviewTab('${id}')" type="button" class="sm-badge h-9 px-3.5 rounded-xl inline-flex items-center ${tab === id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${label}<span class="ml-1 text-[12px] sm-figure ${tab === id ? 'text-blue-100' : 'text-slate-400'}">${n}</span></button>`;
+            }).join('');
+        }
+        function pickReviewTab(id) { tab = id; history.replaceState(null, '', `?tab=${id}`); render(); }
+
+        function row(a) {
+            const block = reviewBlock(a, ME);
+            const flags = (a.flags || []).map(f => `<span class="sm-badge px-2 py-0.5 rounded-full border bg-slate-50 text-slate-600 border-slate-200">${FLAG_LABEL[f] || f}</span>`).join(' ');
+            const own = [a.cashierId, a.decidedBy].includes(ME);
+            const actions = a.reviewStatus === 'pending' ? (block
+                ? `<span class="sm-td-sub text-slate-400 max-w-[220px] text-right">${own ? 'ការងាររបស់លោកអ្នក · ម្ចាស់ក្រុមហ៊ុនពិនិត្យ' : escapeText(block)}</span>`
+                : `<button type="button" onclick="askWhy('${a.branchId}', '${a.id}')" class="sm-badge h-11 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50">សួរមូលហេតុ</button>
+                   <button type="button" onclick="markDone('${a.branchId}', '${a.id}')" class="sm-badge h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">បានពិនិត្យ</button>`)
+                : `<span class="sm-td-sub text-slate-500">${a.reviewedBy ? `${a.reviewStatus === 'asked' ? 'សួរដោយ' : 'ពិនិត្យដោយ'} ${personName(a.reviewedBy)}` : ''}${a.reviewNote ? ` · ${escapeText(a.reviewNote)}` : ''}</span>`;
+            return `<div class="px-5 py-3 flex flex-wrap items-center gap-3" data-review="${a.id}">
+                <span class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fas ${(APPROVAL_TYPE[a.type] || {}).icon || 'fa-circle'}"></i></span>
+                <div class="flex-1 min-w-0"><p class="sm-td font-semibold text-slate-800">${(APPROVAL_TYPE[a.type] || {}).label || a.type} · <span class="sm-figure">${amountText(a)}</span> ${flags}</p>
+                    <p class="sm-td-sub text-slate-500">${personName(a.cashierId)} · ${fmtTime(a.raisedAt)}${a.register ? ` · ${a.register}` : ''}${a.saleId || a.ref ? ` · ${escapeText(a.saleId || a.ref)}` : ''}${a.reason ? ` · ${escapeText(a.reason)}` : ''}</p></div>
+                <div class="flex items-center gap-2">${actions}</div></div>`;
+        }
+
+        function renderGroups() {
+            const list = items().filter(a => tab === 'pending' ? a.reviewStatus === 'pending' : a.reviewStatus === tab);
+            const groups = {};
+            list.forEach(a => { const k = `${a.branchId}|${a.raisedAt.slice(0, 10)}`; (groups[k] = groups[k] || []).push(a); });
+            const keys = Object.keys(groups).sort((x, y) => y.split('|')[1].localeCompare(x.split('|')[1]) || x.localeCompare(y));
+            document.getElementById('groups').innerHTML = keys.length ? keys.map(k => {
+                const [bid, day] = k.split('|');
+                const can = groups[k].filter(a => a.reviewStatus === 'pending' && !reviewBlock(a, ME)).length;
+                return `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm" data-group="${k}">
+                    <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center gap-3"><div class="flex-1 min-w-0"><h3 class="sm-card-title text-slate-800">${escapeText(branchName(bid))}</h3><p class="sm-card-sub text-slate-500">${fmtDate(day)} · ${groups[k].length} មុខ</p></div>
+                        ${tab === 'pending' && can ? `<button type="button" onclick="doneDay('${bid}', '${day}')" class="sm-badge h-10 px-4 rounded-xl border border-blue-200 text-blue-700 font-semibold hover:bg-blue-50">បានពិនិត្យទាំងថ្ងៃ (${can})</button>` : ''}</div>
+                    <div class="divide-y divide-slate-100">${groups[k].map(row).join('')}</div></section>`;
+            }).join('') : `<div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">${emptyState('fa-circle-check', 'គ្មានអ្វីត្រូវពិនិត្យ', 'ប្រាក់ខុសតិចជាង ' + fmtUSD(approvalRules().cashAutoUSD) + ' ទទួលដោយស្វ័យប្រវត្តិ')}</div>`;
+        }
+
+        function markDone(bid, id) {
+            const r = markReviewed(bid, id, ME, 'reviewed', '');
+            if (r && r.error) return showToast(r.error, 'error');
+            showToast('បានពិនិត្យ', 'success'); render();
+        }
+        async function askWhy(bid, id) {
+            const q = await showReasonPrompt({ title: 'សួរមូលហេតុ', message: 'សំណួរនឹងផ្ញើទៅអ្នកគ្រប់គ្រងដែលបានធ្វើ', branchId: bid, placeholder: 'ឧ. ហេតុអ្វីបញ្ចុះ 10%?', confirmText: 'ផ្ញើ' });
+            if (!q) return;
+            const r = markReviewed(bid, id, ME, 'ask', q);
+            if (r && r.error) return showToast(r.error, 'error');
+            showToast('បានផ្ញើសំណួរ', 'info'); render();
+        }
+        async function doneDay(bid, day) {
+            const ok = await showCustomConfirm({ title: 'បានពិនិត្យទាំងថ្ងៃ', message: `${escapeText(branchName(bid))} · ${fmtDate(day)} · ការងាររបស់លោកអ្នកមិនរាប់បញ្ចូល`, branchId: bid, confirmText: 'បានពិនិត្យ' });
+            if (!ok) return;
+            showToast(`បានពិនិត្យ ${markReviewedDay(bid, day, ME)} មុខ`, 'success'); render();
+        }
+
+        function initBranchFilter() {
+            const sel = document.getElementById('reviewBranchFilter');
+            const brs = myBranches();
+            if (!sel || brs.length < 2) return;
+            sel.classList.remove('hidden');
+            sel.innerHTML = `<option value="">គ្រប់សាខា (${brs.length})</option>` + brs.map(id => `<option value="${id}">${escapeText(branchShortName(id))}</option>`).join('');
+        }
+
+        function render() { renderPOs(); renderTabs(); renderGroups(); if (typeof updatePortalBadges === 'function') updatePortalBadges(); }
+        window.onStoreChanged = render;
+        document.addEventListener('DOMContentLoaded', () => { initBranchFilter(); render(); });
+    </script>
+</body>
+</html>

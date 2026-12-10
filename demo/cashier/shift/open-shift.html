@@ -583,6 +583,7 @@
             renderButton();
         }
 
+        const SELF_OPEN = isOwnerId(ME_CASHIER) || canFor(ME_CASHIER, 'cash.manage');
         function renderButton() {
             const why = blocker();
             const host = document.getElementById('startBtn');
@@ -591,9 +592,9 @@
                 <button onclick="startShift()" type="button" ${why ? 'disabled' : ''}
                     class="w-full h-14 rounded-lg sm-card-title font-bold inline-flex items-center justify-center gap-2 transition ${why
                         ? 'bg-white/5 border border-white/10 text-slate-500 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-500 text-white'}">
-                    <i class="fas fa-user-shield"></i> អ្នកគ្រប់គ្រងបញ្ជាក់ ហើយចាប់ផ្តើមវេន
+                    <i class="fas fa-user-shield"></i> ${SELF_OPEN ? 'ចាប់ផ្តើមវេន' : 'អ្នកគ្រប់គ្រងបញ្ជាក់ ហើយចាប់ផ្តើមវេន'}
                 </button>
-                <p class="sm-td-sub text-center mt-2 text-slate-500">${why || 'អ្នកគ្រប់គ្រងវាយលេខសម្ងាត់លើអេក្រង់នេះ'}</p>`;
+                <p class="sm-td-sub text-center mt-2 text-slate-500">${why || (SELF_OPEN ? 'អ្នកគ្រប់គ្រងនៅបញ្ជរ៖ ប្រាក់បាតថតស្តង់ដារ = បើកភ្លាម · ខុសស្តង់ដារ = ម្ចាស់ក្រុមហ៊ុនពិនិត្យក្រោយ' : 'អ្នកគ្រប់គ្រងវាយលេខសម្ងាត់លើអេក្រង់នេះ')}</p>`;
         }
 
         /* ===== ជំហាន 3៖ អ្នកគ្រប់គ្រងបញ្ជាក់ និងបើកវេន ===== */
@@ -605,9 +606,13 @@
             const f = issuedFloat();
             const note = mismatchNote.trim();
 
-            const ok = await showManagerOverride({
+            // ច្បាប់តឹងរ៉ឹង៖ អ្នកគ្រប់គ្រង/ម្ចាស់បើកវេនខ្លួនឯង → គ្មានការអនុម័តខ្លួនឯង · ប្រាក់បាតថតស្តង់ដារ = បើកភ្លាម · ខុសស្តង់ដារ = បើក + review
+            const selfOpen = isOwnerId(ME_CASHIER) || canFor(ME_CASHIER, 'cash.manage');
+            const std = { usd: Number(posSettings().defaultFloatUSD) || 0, khr: Number(posSettings().defaultFloatKHR) || 0 };
+            const floatDiff = Math.round(((totalUSD() - std.usd) + (totalKHR() - std.khr) / fxRate()) * 100) / 100;
+            const ok = selfOpen ? { approverId: ME_CASHIER, approverName: personName(ME_CASHIER), self: true } : await showManagerOverride({
                 title: isShortShift ? 'បញ្ជាក់វេនខ្លី និងបើកវេន' : 'បញ្ជាក់ប្រាក់បាតថត និងបើកវេន',
-                approvers: approversFor('cash.manage'),
+                approvers: approversFor('cash.manage', null, 0, [ME_CASHIER]),
                 lines: [
                     ['វេន', `${t.name} ${t.start}–${isShortShift ? shortShiftCap + ' (វេនខ្លី)' : t.end}`],
                     ['បញ្ជរ · អ្នកគិតលុយ', `${reg()} · ${personName(ME_CASHIER)}`],
@@ -660,6 +665,7 @@
             if (isShortShift) {
                 logPosEvent('shift_short', { shiftId: shift.id, register: reg(), cashierId: ME_CASHIER, approverId: ok.approverId, until: shortShiftCap, plannedEnd: t.end });
             }
+            if (ok.self && Math.abs(floatDiff) >= 0.005) recordReview({ type: 'float_diff', shiftId: shift.id, register: reg(), amount: Math.abs(floatDiff), reason: note || `ប្រាក់បាតថតខុសស្តង់ដារ ${fmtUSD(floatDiff)}`, flags: [isOwnerId(ME_CASHIER) ? 'by_owner' : 'manager_on_till'] });
             logPosEvent('shift_opened', { shiftId: shift.id, register: reg(), cashierId: ME_CASHIER,
                 approverId: ok.approverId, note, ...(isShortShift ? { short: true, until: shortShiftCap } : {}) });
             setTerminalLock(false);

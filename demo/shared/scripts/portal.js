@@ -64,6 +64,7 @@ const PORTAL_CONFIGS = {
         nav: [
             { group: 'ថ្ងៃនេះ', id: 'dashboard', label: 'ផ្ទាំងគ្រប់គ្រង', icon: 'mdi:view-dashboard-outline', href: 'manager/dashboard/dashboard.html' },
             { id: 'approvals', label: 'សំណើរង់ចាំអនុម័ត', icon: 'mdi:shield-check-outline', href: 'manager/approvals/approvals.html', badgeFn: 'mgrPendingApprovalCount', badgeTone: 'amber' },
+            { id: 'reviews', label: 'ធ្វើដោយអ្នកគ្រប់គ្រងនៅបញ្ជរ', icon: 'mdi:clipboard-check-outline', href: 'manager/reviews/reviews.html', badgeFn: 'reviewBadgeCount', badgeTone: 'amber' },
             { id: 'shifts', label: 'វេន និងបញ្ជរគិតលុយ', icon: 'mdi:cash-register', href: 'manager/shifts/shifts.html', badgeFn: 'mgrAwaitingReviewCount', badgeTone: 'amber' },
             { id: 'cash', label: 'ចលនាសាច់ប្រាក់', icon: 'mdi:safe', href: 'manager/cash/cash.html', badgeFn: 'mgrPendingDropCount', badgeTone: 'amber' },
             { group: 'ការកម្មង់ និងដឹកជញ្ជូន', id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
@@ -103,6 +104,7 @@ const PORTAL_CONFIGS = {
         policyNote: 'មើលឃើញថ្លៃដើម ប្រាក់ចំណេញ និងប្រវត្តិទាំងអស់ · កំណត់បុគ្គលិក តម្លៃ និងច្បាប់សាច់ប្រាក់ · មិនអាចកែ ឬលុបប្រតិបត្តិការដែលបានកត់ត្រារួច · រាល់ការកែប្រែត្រូវកត់ត្រាក្នុងសវនកម្ម។',
         nav: [
             { group: 'អាជីវកម្ម', id: 'dashboard', label: 'ទិដ្ឋភាពរួម', icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html' },
+            { id: 'reviews', label: 'ធ្វើដោយអ្នកគ្រប់គ្រងនៅបញ្ជរ', icon: 'mdi:clipboard-check-outline', href: 'manager/reviews/reviews.html', badgeFn: 'reviewBadgeCount', badgeTone: 'amber' },
             { id: 'reports', label: 'ចំណូល និងប្រាក់ចំណេញ', icon: 'mdi:finance', href: 'admin/reports/profit-report.html', ops: 'till' },
             { group: 'ប្រតិបត្តិការ', id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
             { id: 'delivery', label: 'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
@@ -235,17 +237,167 @@ const PORTAL_CONFIGS = {
     }
 };
 
-/* ប្តូរសាខា (ដំណាក់កាលទី 3)៖ អ្នកគ្រប់គ្រងតំបន់ និងម្ចាស់ក្រុមហ៊ុន ដែលមានសាខាច្រើន ប្តូរពីក្បាលម៉ឺនុយ
-   ម៉ឺនុយ ផ្ទាំងគ្រប់គ្រង និងទំព័រ ប្តូរតាមប្រភេទសាខាថ្មី · ទំព័របច្ចុប្បន្នមិនមាននៅសាខាថ្មី → ទៅទំព័រដើម
-   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យថាសាខាថ្មីនៅក្នុងវិសាលភាពតួនាទី មុនចេញ token ថ្មី */
-/* ប្តូរសាខា (អ្នកមានសាខាច្រើន)៖ ប៊ូតុងតូចនៅក្បាលទំព័រ → ម៉ឺនុយតាមអាជីវកម្ម · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យវិសាលភាពសាខារាល់សំណើ */
+/* ===== វិសាលភាពមើល និងការប្តូរសាខា (ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់) ===== */
+function isOwnerNavMode() {
+    return typeof SESSION !== 'undefined' && !!SESSION
+        && typeof isMultiBranchOverviewUser === 'function' && isMultiBranchOverviewUser(SESSION.userId)
+        && typeof branchesOf === 'function' && branchesOf(personById(SESSION.userId)).length > 1;
+}
+
+function setViewScope(nextScope, opts) {
+    if (typeof SESSION === 'undefined' || !SESSION) return;
+    const o = opts || {};
+    const me = SESSION.userId;
+    const mine = branchesOf(personById(me));
+    const sess = lsGet('pos_session', null);
+    if (!sess) return;
+    let sc = Object.assign({}, nextScope || { level: 'all' });
+
+    if (sc.level === 'branch') {
+        if (!mine.includes(sc.branchId)) { showToast('ទីតាំងនេះនៅក្រៅវិសាលភាពរបស់លោកអ្នក', 'error'); return; }
+        sess.branchId = sc.branchId;
+        recordRecentBranch(sc.branchId, me, sess.shopId);
+        const lb = posRead('pos_last_branch', {}) || {};
+        lb[`${me}|${sess.shopId}`] = sc.branchId;
+        posWrite('pos_last_branch', lb);
+    } else if (sc.level === 'business') {
+        const brs = businessBranches(sc.businessId).filter(b => mine.includes(b.id));
+        if (!brs.length) { showToast('អាជីវកម្មនេះនៅក្រៅវិសាលភាពរបស់លោកអ្នក', 'error'); return; }
+        // ឃ្លាំងកណ្តាលមាន 1 ទីតាំង → ចូលកម្រិតសាខា (Level 3) ផ្ទាល់
+        if (brs.length === 1 && (businessById(sc.businessId) || {}).type === 'warehouse') {
+            sc = { level: 'branch', branchId: brs[0].id };
+            sess.branchId = brs[0].id;
+            recordRecentBranch(brs[0].id, me, sess.shopId);
+        } else if (!brs.some(b => b.id === sess.branchId)) {
+            sess.branchId = brs[0].id;
+        }
+    } else if (sc.level === 'custom') {
+        const ids = (sc.branchIds || []).filter(id => mine.includes(id));
+        if (!ids.length) sc = { level: 'all' };
+        else {
+            sc = { level: 'custom', branchIds: ids };
+            if (!ids.includes(sess.branchId)) sess.branchId = ids[0];
+        }
+    } else {
+        sc = { level: 'all' };
+        if (!mine.includes(sess.branchId)) sess.branchId = mine[0] || 'BR-01';
+    }
+
+    sess.viewScope = sc;
+    lsSet('pos_session', sess);
+    if (!o.keepReturn && typeof returnScopeClear === 'function') returnScopeClear();
+
+    const root = getRoleRoot();
+    if (o.href) {
+        location.href = `${root}/${o.href}`;
+        return;
+    }
+
+    const here = typeof pagePathKey === 'function' ? pagePathKey(location.pathname) : '';
+    const overviewPath = 'admin/dashboard/dashboard.html';
+    if (!here) {
+        location.reload();
+        return;
+    }
+
+    // នៅលើទំព័រដដែលបើទំព័រនោះប្រើបាននៅវិសាលភាពថ្មី (ឧ. របាយការណ៍) · បើមិនដូច្នោះ → ទៅទិដ្ឋភាពរួម ព្រមទាំងសារពន្យល់
+    let canStay = false;
+    let reason = '';
+    if (here.startsWith('admin/dashboard/')) {
+        canStay = true;
+    } else if (sc.level === 'branch') {
+        canStay = canOpenPathFor(me, here, sc.branchId);
+        if (!canStay) reason = `ទំព័រនេះមិនមាននៅ ${branchShortName(sc.branchId)} ទេ · បានបើកទិដ្ឋភាពរួម`;
+    } else {
+        if (typeof isBranchOnlyPage === 'function' && isBranchOnlyPage(here)) {
+            canStay = false;
+            reason = 'ទំព័រនេះសម្រាប់តែសាខាមួយ · បានបើកទិដ្ឋភាពរួម';
+        } else {
+            const ids = scopeBranchIds(sc, me);
+            const f = typeof pageFeature === 'function' ? pageFeature(here) : '';
+            const perms = typeof pagePerms === 'function' ? pagePerms(here) : [];
+            const featOk = !f || ids.some(bid => featureOn(f, bid));
+            const permOk = perms === null || ids.some(bid => (perms || []).some(pm => canFor(me, pm, { branchId: bid })));
+            canStay = featOk && permOk;
+            if (!canStay) reason = `មុខងារនេះមិនមានក្នុង «${scopeChipLabel(sc, me)}» ទេ · បានបើកទិដ្ឋភាពរួម`;
+        }
+    }
+
+    if (canStay) {
+        if (!o.silent) flashToast(`វិសាលភាព៖ ${scopeChipLabel(sc, me)}`, 'info');
+        location.href = `${root}/${here}${location.search}`;
+    } else {
+        flashToast(reason || `បានប្តូរទៅ ${scopeChipLabel(sc, me)}`, 'info');
+        location.href = `${root}/${overviewPath}`;
+    }
+}
+
+function switchBranch(branchId, opts) {
+    const me = SESSION.userId;
+    if (!branchesOf(personById(me)).includes(branchId)) { showToast('ទីតាំងនេះនៅក្រៅវិសាលភាពរបស់លោកអ្នក', 'error'); return; }
+    const o = opts || {};
+    if (o.returnScope && typeof returnScopeSet === 'function') returnScopeSet(o.returnScope);
+    if (isOwnerNavMode()) {
+        setViewScope({ level: 'branch', branchId }, Object.assign({ keepReturn: !!o.returnScope }, o));
+        return;
+    }
+    const sess = lsGet('pos_session', null);
+    if (!sess) return;
+    sess.branchId = branchId;
+    sess.viewScope = { level: 'branch', branchId };
+    lsSet('pos_session', sess);
+    const last = posRead('pos_last_branch', {}) || {};
+    last[`${me}|${sess.shopId}`] = branchId;
+    posWrite('pos_last_branch', last);
+    const root = getRoleRoot();
+    const here = location.pathname.replace(/^.*?\/((?:admin|manager|cashier|ops|apps)\/.*)$/, '$1');
+    flashToast(`បានប្តូរទៅ ${branchName(branchId)}`);
+    location.href = `${root}/${o.href || (canOpenPathFor(me, location.pathname, branchId) ? here + location.search : homeOf(me, branchId))}`;
+}
+
+function openWorkItemInBranch(branchId, href) {
+    const cur = typeof viewScope === 'function' ? viewScope() : { level: 'all' };
+    const ret = cur.level === 'branch' ? (returnScopeGet() || { level: 'all' }) : cur;
+    switchBranch(branchId, { returnScope: ret, href, silent: true });
+}
+
+function returnToOverviewScope() {
+    const ret = (typeof returnScopeGet === 'function' && returnScopeGet()) || { level: 'all' };
+    if (typeof returnScopeClear === 'function') returnScopeClear();
+    setViewScope(ret, { href: 'admin/dashboard/dashboard.html', silent: true });
+}
+
+/* ក្បាលទំព័រ៖ បង្ហាញវិសាលភាពបច្ចុប្បន្ន + ប៊ូតុង «← ទាំងអស់» ពេលមិននៅ All (អ្នកមានសាខាតែមួយ = គ្មាន) */
 function branchSwitcherHtml() {
     if (typeof SESSION === 'undefined' || !SESSION || typeof branchesOf !== 'function') return '';
     const mine = branchesOf(personById(SESSION.userId));
     const list = shopBranches().filter(b => mine.includes(b.id));
     if (list.length < 2) return '';
+
+    if (isOwnerNavMode()) {
+        const sc = viewScope();
+        const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(sc.branchId);
+        const label = scopeChipLabel(sc);
+        const allLabel = allScopeTitle();
+        const backAll = sc.level !== 'all'
+            ? `<button id="hdBackAllBtn" type="button" onclick="setViewScope({ level: 'all' })"
+                class="h-10 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 sm-badge font-semibold transition whitespace-nowrap">
+                <iconify-icon icon="mdi:arrow-left" class="text-base text-slate-500"></iconify-icon>
+                <span>${escapeText(allLabel)}</span>
+               </button>` : '';
+        return `<div class="flex items-center gap-1.5">
+            ${backAll}
+            <button id="hdScopeChip" type="button" onclick="openScopePicker()" aria-label="ប្តូរវិសាលភាព · ឥឡូវ ${escapeText(label)}" title="ប្តូរវិសាលភាព (Ctrl/⌘+K)" aria-haspopup="dialog"
+                class="h-10 pl-2.5 pr-2.5 rounded-xl border ${idn.border} ${idn.bg} hover:opacity-90 ${idn.text} inline-flex items-center gap-1.5 max-w-[240px] transition cursor-pointer">
+                <iconify-icon icon="${idn.icon}" class="text-lg flex-shrink-0"></iconify-icon>
+                <span class="sm-badge font-semibold truncate">${escapeText(label)}</span>
+                <iconify-icon icon="mdi:chevron-down" class="text-base opacity-60 flex-shrink-0"></iconify-icon>
+            </button>
+        </div>`;
+    }
+
     const groups = shopBusinesses().map(z => [z, list.filter(b => branchBusinessId(b) === z.id)]).filter(([, bs]) => bs.length);
-    const icon = id => ({ mart: 'mdi:storefront-outline', restaurant: 'mdi:silverware-fork-knife', warehouse: 'mdi:warehouse' })[branchTypeOf(id)] || 'mdi:map-marker-outline';
+    const icon = id => bizIdentityOf(id).icon;
     return `<div class="relative">
         <button id="hdBranchBtn" type="button" onclick="toggleRowActionMenu(event, 'hdBranchMenu')" aria-label="ប្តូរទីតាំង" title="ប្តូរទីតាំង" aria-haspopup="menu"
             class="h-10 pl-2.5 pr-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 inline-flex items-center gap-1.5 max-w-[240px] transition">
@@ -261,21 +413,185 @@ function branchSwitcherHtml() {
                     ${b.id === ACTIVE_BRANCH_ID ? '<iconify-icon icon="mdi:check" class="text-lg text-blue-600"></iconify-icon>' : ''}</button>`).join('')}`).join('')}
         </div></div>`;
 }
-function switchBranch(branchId) {
-    const me = SESSION.userId;
-    if (!branchesOf(personById(me)).includes(branchId)) { showToast('ទីតាំងនេះនៅក្រៅវិសាលភាពរបស់លោកអ្នក', 'error'); return; }
-    const sess = lsGet('pos_session', null);
-    if (!sess) return;
-    sess.branchId = branchId;
-    lsSet('pos_session', sess);
-    const last = posRead('pos_last_branch', {}) || {};
-    last[`${me}|${sess.shopId}`] = branchId;
-    posWrite('pos_last_branch', last);
-    const root = (document.body && document.body.dataset.roleRoot) || '../..';
-    const here = location.pathname.replace(/^.*?\/((?:admin|manager|cashier|ops|apps)\/.*)$/, '$1');
-    flashToast(`បានប្តូរទៅ ${branchName(branchId)}`);
-    location.href = `${root}/${canOpenPathFor(me, location.pathname, branchId) ? here + location.search : homeOf(me, branchId)}`;
+
+/* ===== ផ្ទាំងជ្រើសវិសាលភាព (Scope Search Picker · Ctrl/⌘+K · ព្រួញ + Enter + Esc · Top Sheet លើទូរស័ព្ទ) ===== */
+let SCOPE_PICKER_IDX = 0;
+function openScopePicker() {
+    if (!isOwnerNavMode()) return;
+    closePortalDrawer();
+    let modal = document.getElementById('scopePickerModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'scopePickerModal';
+        document.body.appendChild(modal);
+    }
+    modal.__returnFocus = document.activeElement;
+    modal.className = 'fixed inset-0 z-[9990] bg-slate-950/60 backdrop-blur-[2px] flex items-start justify-center p-0 md:p-4 md:pt-14';
+    modal.style.display = 'flex';
+    modal.onclick = closeScopePicker;
+    SCOPE_PICKER_IDX = 0;
+    modal.innerHTML = `
+        <div id="scopePickerSheet" role="dialog" aria-modal="true" aria-label="ជ្រើសវិសាលភាពមើល" onclick="event.stopPropagation()"
+            class="scope-picker-sheet w-full md:max-w-lg bg-white rounded-b-2xl md:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-3.5 border-b border-slate-100 flex items-center gap-2.5">
+                <iconify-icon icon="mdi:magnify" class="text-xl text-slate-400 flex-shrink-0"></iconify-icon>
+                <input id="scopePickerInput" type="search" autocomplete="off" aria-label="ស្វែងរកអាជីវកម្ម ឬសាខា" placeholder="ស្វែងរកអាជីវកម្ម ឬសាខា (ឧ. ទួល)…"
+                    oninput="renderScopePickerList(this.value)"
+                    class="flex-1 h-11 bg-transparent text-slate-800 sm-td focus:outline-none">
+                <span class="kbd max-md:hidden">Esc</span>
+                <button type="button" onclick="closeScopePicker()" aria-label="បិទ" class="w-11 h-11 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center flex-shrink-0">
+                    <iconify-icon icon="mdi:close" class="text-xl"></iconify-icon>
+                </button>
+            </div>
+            <div id="scopePickerList" role="listbox" aria-label="បញ្ជីវិសាលភាព" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
+            <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50 flex items-center justify-between sm-td-sub text-slate-500 max-md:hidden">
+                <span><span class="kbd">↑</span> <span class="kbd">↓</span> ជ្រើស · <span class="kbd">Enter</span> បើក</span>
+                <span><span class="kbd">Ctrl</span>/<span class="kbd">⌘</span>+<span class="kbd">K</span></span>
+            </div>
+        </div>`;
+    renderScopePickerList('');
+    modal.__keyHandler = e => {
+        const opts = [...modal.querySelectorAll('[data-scope-opt]')];
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeScopePicker(); }
+        else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (opts.length) { SCOPE_PICKER_IDX = (SCOPE_PICKER_IDX + 1) % opts.length; highlightScopeOpt(opts); }
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (opts.length) { SCOPE_PICKER_IDX = (SCOPE_PICKER_IDX - 1 + opts.length) % opts.length; highlightScopeOpt(opts); }
+        } else if (e.key === 'Enter') {
+            const active = opts[SCOPE_PICKER_IDX];
+            if (active) { e.preventDefault(); active.click(); }
+        }
+    };
+    document.addEventListener('keydown', modal.__keyHandler, true);
+    const inp = document.getElementById('scopePickerInput');
+    if (inp) setTimeout(() => inp.focus(), 20);
 }
+
+function highlightScopeOpt(opts) {
+    opts.forEach((el, i) => {
+        const on = i === SCOPE_PICKER_IDX;
+        el.setAttribute('aria-selected', on ? 'true' : 'false');
+        el.classList.toggle('scope-opt-focus', on);
+        if (on) el.scrollIntoView({ block: 'nearest' });
+    });
+}
+
+function closeScopePicker() {
+    const modal = document.getElementById('scopePickerModal');
+    if (!modal) return;
+    modal.style.display = 'none';
+    modal.innerHTML = '';
+    if (modal.__keyHandler) {
+        document.removeEventListener('keydown', modal.__keyHandler, true);
+        modal.__keyHandler = null;
+    }
+    const back = modal.__returnFocus;
+    modal.__returnFocus = null;
+    if (back && typeof back.focus === 'function' && document.contains(back)) {
+        try { back.focus({ preventScroll: true }); } catch (e) {}
+    }
+}
+
+function renderScopePickerList(query) {
+    const box = document.getElementById('scopePickerList');
+    if (!box) return;
+    const me = SESSION.userId;
+    const mine = branchesOf(personById(me));
+    const branches = shopBranches().filter(b => mine.includes(b.id));
+    const bizs = shopBusinesses().filter(z => branches.some(b => branchBusinessId(b) === z.id));
+    const sc = viewScope();
+    const q = String(query || '').trim().toLowerCase();
+    const badge = n => n > 0 ? `<span class="scope-red-badge min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-600 text-white text-[12px] font-bold inline-flex items-center justify-center sm-figure" aria-label="${n} បញ្ហាត្រូវពិនិត្យ">${n > 99 ? '99+' : n}</span>` : '';
+    const check = on => on ? '<iconify-icon icon="mdi:check" class="text-lg text-blue-600 flex-shrink-0"></iconify-icon>' : '';
+
+    const parts = [];
+    // 1. ថ្មីៗ (3 សាខាចុងក្រោយ · ពេលមិនស្វែងរក)
+    if (!q) {
+        const rec = recentBranches(me).filter(id => mine.includes(id));
+        if (rec.length) {
+            parts.push(`<p class="px-3 pt-1.5 pb-1 sm-td-sub font-semibold text-slate-400">ថ្មីៗ</p>`);
+            rec.forEach(bid => {
+                const b = branchById(bid);
+                if (!b) return;
+                const idn = bizIdentityOf(bid);
+                const cnt = branchAttentionCount(bid, me);
+                const cur = sc.level === 'branch' && sc.branchId === bid;
+                parts.push(`<button type="button" role="option" data-scope-opt data-pick-branch="${bid}" aria-selected="${cur}" onclick="closeScopePicker(); setViewScope({ level: 'branch', branchId: '${bid}' })"
+                    class="w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-xl text-left transition ${cur ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'}">
+                    <span class="w-8 h-8 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-lg"></iconify-icon></span>
+                    <span class="flex-1 min-w-0"><span class="block sm-td truncate">${escapeText(b.name)}</span><span class="block sm-td-sub text-slate-400 truncate">${escapeText(bizShortName(businessOf(bid)))}</span></span>
+                    ${badge(cnt)}${check(cur)}
+                </button>`);
+            });
+        }
+    }
+
+    // 2. ទាំងអស់ / សាខារបស់ខ្ញុំទាំងអស់
+    const allTitle = allScopeTitle(me);
+    const allSub = bizs.length > 1 ? `${bizs.length} អាជីវកម្ម · ${branches.length} ទីតាំង` : siteCountText(branches);
+    if (!q || `${allTitle} all ទាំងអស់`.toLowerCase().includes(q)) {
+        const totalAlerts = scopeAttentionCount(mine, me);
+        const cur = sc.level === 'all';
+        parts.push(`<p class="px-3 pt-2 pb-1 sm-td-sub font-semibold text-slate-400">ទិដ្ឋភាពរួម</p>
+            <button type="button" role="option" data-scope-opt data-pick-all="1" aria-selected="${cur}" onclick="closeScopePicker(); setViewScope({ level: 'all' })"
+                class="w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition ${cur ? 'bg-emerald-50 border border-emerald-200 font-semibold text-slate-900' : 'text-slate-800 hover:bg-slate-50'}">
+                <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0"><iconify-icon icon="mdi:domain" class="text-lg"></iconify-icon></span>
+                <span class="flex-1 min-w-0"><span class="block sm-td font-semibold truncate">${escapeText(allTitle)}</span><span class="block sm-td-sub text-slate-500 truncate">${escapeText(allSub)}</span></span>
+                ${badge(totalAlerts)}${check(cur)}
+            </button>`);
+    }
+
+    // 3. អាជីវកម្មនីមួយៗ និងសាខារបស់វា
+    bizs.forEach(z => {
+        const zBranches = branches.filter(b => branchBusinessId(b) === z.id);
+        const idn = bizIdentityOf(z.type);
+        const bizMatches = !q || `${z.name} ${idn.label}`.toLowerCase().includes(q);
+        const matchedBranches = zBranches.filter(b => bizMatches || `${b.name} ${b.address || ''} ${b.id}`.toLowerCase().includes(q));
+        if (!matchedBranches.length) return;
+        const bizAlerts = businessAttentionCount(z.id, mine, me);
+        const isBizCur = sc.level === 'business' && sc.businessId === z.id;
+        const isSingleWh = zBranches.length === 1 && z.type === 'warehouse';
+        const bizClick = isSingleWh
+            ? `closeScopePicker(); setViewScope({ level: 'branch', branchId: '${zBranches[0].id}' })`
+            : `closeScopePicker(); setViewScope({ level: 'business', businessId: '${z.id}' })`;
+        parts.push(`<div class="pt-2">
+            <button type="button" role="option" data-scope-opt data-pick-biz="${z.id}" aria-selected="${isBizCur}" onclick="${bizClick}"
+                class="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition ${isBizCur ? `${idn.bg} border ${idn.border} font-semibold text-slate-900` : 'hover:bg-slate-50 text-slate-800'}">
+                <span class="w-7 h-7 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-base"></iconify-icon></span>
+                <span class="flex-1 min-w-0 sm-td font-semibold truncate">${escapeText(bizShortName(z))} <span class="sm-td-sub font-normal text-slate-400">· ${isSingleWh ? '1 ឃ្លាំង' : `${zBranches.length} សាខា`}</span></span>
+                ${badge(bizAlerts)}${check(isBizCur)}
+            </button>
+            <div class="pl-4 mt-0.5 space-y-0.5">${matchedBranches.map(b => {
+                const cnt = branchAttentionCount(b.id, me);
+                const cur = sc.level === 'branch' && sc.branchId === b.id;
+                return `<button type="button" role="option" data-scope-opt data-pick-branch="${b.id}" aria-selected="${cur}" onclick="closeScopePicker(); setViewScope({ level: 'branch', branchId: '${b.id}' })"
+                    class="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition ${cur ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'}">
+                    <span class="w-2 h-2 rounded-full ${idn.dot} flex-shrink-0"></span>
+                    <span class="flex-1 min-w-0 sm-td truncate">${escapeText(b.name)}</span>
+                    ${badge(cnt)}${check(cur)}
+                </button>`;
+            }).join('')}</div>
+        </div>`);
+    });
+
+    box.innerHTML = parts.length ? parts.join('') : `<div class="py-10 text-center sm-td-sub text-slate-400">រកមិនឃើញអាជីវកម្ម ឬសាខាត្រូវនឹង «${escapeText(query)}»</div>`;
+    SCOPE_PICKER_IDX = 0;
+    const opts = [...box.querySelectorAll('[data-scope-opt]')];
+    if (opts.length) highlightScopeOpt(opts);
+}
+
+// ផ្លូវកាត់ក្តារចុច៖ Ctrl+K / ⌘+K បើកផ្ទាំងជ្រើសវិសាលភាព
+document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (!isOwnerNavMode()) return;
+        e.preventDefault();
+        const modal = document.getElementById('scopePickerModal');
+        if (modal && modal.style.display === 'flex') closeScopePicker();
+        else openScopePicker();
+    }
+});
 
 /* ម៉ឺនុយអ្នកគ្រប់គ្រងតាមប្រភេទសាខា (ដំណាក់កាលទី 3)៖ ការងារចម្បងនៃប្រភេទនោះឡើងលើគេ
    ឧ. ឃ្លាំង៖ សំណើពីសាខា ផ្ទេរស្តុក និងបញ្ជាទិញមុន · ភោជនីយដ្ឋាន៖ តុ និងផ្ទះបាយ */
@@ -292,7 +608,10 @@ function navForBranch(nav, portalId) {
     if (!ids.length) return list;
     const top = ids.map(id => list.find(i => i.id === id)).filter(Boolean).map(i => Object.assign({}, i, { group: 'ការងារចម្បង' }));
     const rest = list.filter(i => !ids.includes(i.id));
-    const at = rest.findIndex(i => i.id === 'dashboard') + 1;
+    // ដាក់បន្ទាប់ពីក្រុម "ថ្ងៃនេះ" ទាំងមូល កុំកាត់ក្រុមជាពីរ (ចំណងជើងក្រុមលេចពីរដង)
+    const firstGroup = (rest.find(i => i.id === 'dashboard') || rest[0] || {}).group;
+    let at = 0;
+    while (at < rest.length && rest[at].group === firstGroup) at++;
     return rest.slice(0, at).concat(top, rest.slice(at));
 }
 
@@ -429,41 +748,182 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar
 
 /* របារចំហៀងមិនអាចបង្រួមបានទេ (សម្រេចដោយម្ចាស់ផលិតផល) · លើទូរស័ព្ទប្រើថតចល័តជំនួសវិញ */
 
+/* របារចំហៀងសម្រាប់ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់៖
+   1) កាតវិសាលភាពខាងលើ (បើកផ្ទាំងជ្រើសវិសាលភាព · Ctrl/⌘+K)
+   2) ផ្នែកខាងលើ «ម្ចាស់ក្រុមហ៊ុន» ថេរជានិច្ច មិនប្តូរលំដាប់ (8 មុខ)
+   3) ផ្នែកខាងក្រោមប្តូរតាមវិសាលភាព៖ ទាំងអស់/អាជីវកម្ម → «សាខាថ្មីៗ» · សាខាមួយ → «ការងារនៅ [សាខា]» តាមប្រភេទសាខា */
+function buildOwnerSidebarParts(roleRoot, activeId) {
+    const me = SESSION.userId;
+    const sc = viewScope(me);
+    const mine = branchesOf(personById(me));
+    const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(sc.branchId);
+    const alertsHere = scopeAttentionCount(scopeBranchIds(sc, me), me);
+
+    const scopeCardHtml = `<div class="px-3 pt-3 pb-1">
+        <button id="sbScopeCard" type="button" onclick="openScopePicker()" aria-label="ប្តូរវិសាលភាព · ឥឡូវ ${escapeText(scopeChipLabel(sc, me))}" aria-haspopup="dialog"
+            class="sb-scope-card w-full p-2.5 rounded-xl text-left flex items-center gap-2.5 transition cursor-pointer">
+            <span class="w-9 h-9 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0">
+                <iconify-icon icon="${idn.icon}" class="text-xl"></iconify-icon>
+            </span>
+            <span class="min-w-0 flex-1">
+                <span class="block text-[14.5px] font-semibold sb-strong leading-tight truncate">${escapeText(scopeChipLabel(sc, me))}</span>
+                <span class="block sb-sub text-[12px] leading-snug truncate mt-0.5">${escapeText(scopeMetaSubtitle(sc, me))}</span>
+            </span>
+            ${alertsHere ? `<span class="sb-count sb-count-urgent flex-shrink-0 sm-figure">${alertsHere > 99 ? '99+' : alertsHere}</span>` : ''}
+            <iconify-icon icon="mdi:unfold-more-horizontal" class="text-lg sb-muted flex-shrink-0"></iconify-icon>
+        </button>
+    </div>`;
+
+    const isOwner = isOwnerId(me);
+    const topGroup = isOwner ? 'ម្ចាស់ក្រុមហ៊ុន' : 'អ្នកគ្រប់គ្រងតំបន់';
+    const reportsHref = can('cost.view') ? 'admin/reports/profit-report.html' : 'manager/reports/sales-report.html';
+    const topItems = [
+        { id: 'dashboard', match: ['dashboard'], label: `ទិដ្ឋភាពរួម · ${scopeNavSuffix(sc, me)}`, icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html', always: true },
+        { id: 'approvals', match: ['approvals', 'reviews'], label: 'សំណើរង់ចាំ / ត្រូវពិនិត្យ', icon: 'mdi:shield-check-outline', href: 'manager/approvals/approvals.html', badgeFn: 'ownerPendingBadgeCount', badgeUrgent: true, permAny: ['sale.approve', 'review.mark'] },
+        { id: 'reports', match: ['reports', 'stock-value', 'shrinkage', 'stock-places', 'daily-variance', 'payroll', 'sales-report'], label: 'របាយការណ៍', icon: 'mdi:chart-box-outline', href: reportsHref, permAny: ['cost.view', 'report.sales'] },
+        { id: 'catalog', match: ['catalog', 'products', 'assortment', 'discounts'], label: 'ទំនិញ និងកាតាឡុក', icon: 'mdi:layers-outline', href: 'ops/catalog/catalog.html', permAny: ['product.manage', 'price.override'] },
+        { id: 'branches', match: ['branches', 'locations'], label: 'អាជីវកម្ម និងសាខា', icon: 'mdi:source-branch', href: 'admin/branches/branches.html', permAny: ['settings.manage'] },
+        { id: 'staff', match: ['staff', 'roles'], label: 'បុគ្គលិក និងតួនាទី', icon: 'mdi:account-group-outline', href: 'admin/staff/staff.html', permAny: ['staff.manage', 'role.manage'] },
+        { id: 'bills', match: ['bills', 'suppliers', 'purchase'], label: 'អ្នកផ្គត់ផ្គង់ និងវិក្កយបត្រ', icon: 'mdi:file-document-multiple-outline', href: 'admin/bills/bills.html', permAny: ['bill.pay'] },
+        { id: 'settings', match: ['settings', 'audit', 'telegram'], label: 'ការកំណត់', icon: 'mdi:tune-variant', href: 'admin/settings/settings.html', permAny: ['settings.manage', 'branch.settings'] }
+    ].filter(item => item.always || (item.permAny || []).some(pm => mine.some(bid => canFor(me, pm, { branchId: bid }))));
+
+    const herePath = typeof pagePathKey === 'function' ? pagePathKey(location.pathname) : '';
+    const isTopActive = item => {
+        if (item.id === 'dashboard' && herePath.startsWith('admin/dashboard/')) return true;
+        if (item.id === 'reports' && (herePath.includes('/reports/') || activeId === 'reports')) return true;
+        return (item.match || [item.id]).includes(activeId);
+    };
+
+    const topHtml = `<div id="sbTopSection" data-sb-section="owner-top">
+        <p class="sb-group px-3 pt-1 pb-1">${topGroup}</p>
+        ${topItems.map(item => {
+            const on = isTopActive(item);
+            const badge = item.badgeFn
+                ? `<span data-badge-fn="${item.badgeFn}" class="sb-badge sb-count ${item.badgeUrgent ? 'sb-count-urgent' : ''} hidden">0</span>`
+                : '';
+            return `<a href="${roleRoot}/${item.href}" data-nav-id="${item.id}" ${on ? 'aria-current="page"' : ''} class="sb-nav-item sb-row relative">
+                <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0">${getIconHtml(item.icon)}</span>
+                <span class="sb-label flex-1 truncate">${escapeText(item.label)}</span>
+                ${badge}
+            </a>`;
+        }).join('')}
+    </div>`;
+
+    let bottomHtml = '';
+    if (sc.level === 'branch') {
+        const bid = sc.branchId;
+        const btype = branchTypeOf(bid);
+        const bidn = bizIdentityOf(btype);
+        const branchToolsByType = {
+            mart: [
+                { id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', perm: 'stock.view' },
+                { id: 'stock-count', label: 'រាប់ស្តុក', icon: 'mdi:clipboard-check-outline', href: 'manager/stock-count/stock-count.html', feat: 'cycleCount', perm: 'stock.count' },
+                { id: 'shifts', label: 'វេន និងសាច់ប្រាក់', icon: 'mdi:cash-register', href: 'manager/shifts/shifts.html', feat: 'till', perm: 'shift.review' },
+                { id: 'stock-requests', label: 'សំណើស្តុក', icon: 'mdi:clipboard-arrow-down-outline', href: 'manager/stock-request/requests.html', feat: 'stockRequest', perm: 'stock.request' },
+                { id: 'stock-transfer', label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', href: 'manager/stock-transfer/transfers.html', perm: 'stock.transfer' }
+            ],
+            restaurant: [
+                { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', feat: 'tables', perm: 'table.serve' },
+                { id: 'kitchen', label: 'ផ្ទះបាយ / បារ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', feat: 'kitchen', perm: 'kitchen.view' },
+                { id: 'daily-close', label: 'បិទស្តុកប្រចាំថ្ងៃ', icon: 'mdi:weather-night', href: 'manager/daily-close/daily-close.html', feat: 'recipe', perm: 'stock.count' },
+                { id: 'waste', label: 'ម្ហូបខូច', icon: 'mdi:delete-variant', href: 'manager/waste/waste.html', feat: 'recipe', perm: 'kitchen.waste' },
+                { id: 'stock-requests', label: 'សំណើស្តុក', icon: 'mdi:clipboard-arrow-down-outline', href: 'manager/stock-request/requests.html', feat: 'stockRequest', perm: 'stock.request' }
+            ],
+            warehouse: [
+                { id: 'wh-requests', label: 'សំណើពីសាខា', icon: 'mdi:clipboard-arrow-up-outline', href: 'manager/warehouse/requests.html', feat: 'warehouse', perm: 'stock.request.approve' },
+                { id: 'wh-pick', label: 'រៀបចំ និងផ្ញើ', icon: 'mdi:package-up', href: 'manager/warehouse/requests.html?tab=pick', feat: 'warehouse', perm: 'stock.transfer' },
+                { id: 'stock-transfer', label: 'ផ្ទេរស្តុក', icon: 'mdi:truck-delivery-outline', href: 'manager/stock-transfer/transfers.html', perm: 'stock.transfer' },
+                { id: 'purchase', label: 'បញ្ជាទិញ', icon: 'mdi:cart-arrow-down', href: 'manager/purchase/purchase-orders.html', perm: 'po.create' }
+            ]
+        };
+        const tools = (branchToolsByType[btype] || branchToolsByType.mart).filter(t =>
+            (!t.feat || featureOn(t.feat, bid)) && (!t.perm || canFor(me, t.perm, { branchId: bid }))
+        );
+        bottomHtml = `<div id="sbBottomSection" data-sb-section="branch-work" data-branch-type="${btype}" class="pt-4">
+            <p class="sb-group px-3 pb-1 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full ${bidn.dot} flex-shrink-0"></span>
+                <span class="truncate">ការងារនៅ ${escapeText(branchShortName(bid))}</span>
+            </p>
+            ${tools.map(t => {
+                const on = t.id === activeId && !(t.id === 'wh-pick' && !location.search.includes('tab=pick'));
+                return `<a href="${roleRoot}/${t.href}" data-branch-tool="${t.id}" ${on ? 'aria-current="page"' : ''} class="sb-nav-item sb-row relative">
+                    <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0">${getIconHtml(t.icon)}</span>
+                    <span class="sb-label flex-1 truncate">${escapeText(t.label)}</span>
+                </a>`;
+            }).join('')}
+        </div>`;
+    } else {
+        const rec = recentBranches(me);
+        const pool = scopeBranchIds(sc, me);
+        const list = rec.concat(pool.filter(id => !rec.includes(id))).slice(0, 3);
+        bottomHtml = `<div id="sbBottomSection" data-sb-section="recent-branches" class="pt-4">
+            <p class="sb-group px-3 pb-1">សាខាថ្មីៗ</p>
+            ${list.map(bid => {
+                const bidn = bizIdentityOf(bid);
+                const cnt = branchAttentionCount(bid, me);
+                return `<button type="button" onclick="setViewScope({ level: 'branch', branchId: '${bid}' })" data-recent-branch="${bid}"
+                    class="sb-nav-item sb-row relative w-full text-left cursor-pointer">
+                    <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0"><iconify-icon icon="${bidn.icon}" class="text-lg"></iconify-icon></span>
+                    <span class="sb-label flex-1 truncate">${escapeText(branchShortName(bid))}</span>
+                    ${cnt ? `<span class="sb-count sb-count-urgent sm-figure">${cnt > 99 ? '99+' : cnt}</span>` : ''}
+                </button>`;
+            }).join('')}
+            <button type="button" onclick="openScopePicker()" data-pick-branch-btn
+                class="mt-1.5 w-full sb-row sb-pick-btn text-left cursor-pointer">
+                <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0"><iconify-icon icon="mdi:magnify" class="text-lg"></iconify-icon></span>
+                <span class="sb-label flex-1 truncate">ជ្រើសសាខា</span>
+            </button>
+        </div>`;
+    }
+
+    return { scopeCardHtml, navHtml: topHtml + bottomHtml };
+}
+
 function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portalIdArg) {
     const portalId = portalIdArg || effectivePortalId();
+    const ownerMode = isOwnerNavMode();
 
-    let lastGroup = null;
-    // multiBranch = បង្ហាញតែហាងដែលមានសាខាច្រើន (ឧ. ផ្ទេរស្តុក)
-    const multi = typeof shopBranches === 'function' && shopBranches().length > 1;
-    // ops = បង្ហាញតែពេលសាខាបើកមុខងារនោះ (ops-data.js opsNavOn)
-    // បង្ហាញតែធាតុដែលមុខងារសាខាបើក ហើយអ្នកចូលមានសិទ្ធិបើកទំព័រ (can + PAGE_PERMS)
-    const navHtml = navForBranch(cfg.nav, portalId).filter(item => (!item.multiBranch || multi) && (!item.ops || (typeof opsNavOn === 'function' && opsNavOn(item.ops)))
-        && (typeof canOpenPage !== 'function' || canOpenPage(item.href))).map(item => {
-        let groupHtml = '';
-        const group = item.group || (portalId === 'posPortal' ? 'វេនរបស់ខ្ញុំ' : lastGroup);
-        if (group && group !== lastGroup) {
-            groupHtml = `<p class="sb-group px-3 ${lastGroup ? 'pt-4' : 'pt-1'} pb-1">${group}</p>`;
-            lastGroup = group;
-        }
-        const isActive = item.id === activeId;
-        let badgeHtml = '';
-        if (item.badge) badgeHtml += '<span id="navQueueBadge" class="sb-badge sb-count hidden">0</span>';
-        if (item.alertBadge) badgeHtml += '<span id="navAlertBadge" class="sb-badge sb-count sb-count-warn hidden">0</span>';
-        if (item.badgeFn) badgeHtml += `<span data-badge-fn="${item.badgeFn}" class="sb-badge sb-count ${item.badgeTone === 'amber' ? 'sb-count-warn' : ''} hidden">0</span>`;
-        return `${groupHtml}
-            <a href="${roleRoot}/${item.href}" ${isActive ? 'aria-current="page"' : ''} class="sb-nav-item sb-row relative">
-                <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0">${getIconHtml(item.icon)}</span>
-                <span class="sb-label flex-1 truncate">${item.label}</span>
-                ${badgeHtml}
-            </a>`;
-    }).join('');
+    let scopeCardHtml = '';
+    let navHtml = '';
+    if (ownerMode) {
+        const built = buildOwnerSidebarParts(roleRoot, activeId);
+        scopeCardHtml = built.scopeCardHtml;
+        navHtml = built.navHtml;
+    } else {
+        let lastGroup = null;
+        // multiBranch = បង្ហាញតែហាងដែលមានសាខាច្រើន (ឧ. ផ្ទេរស្តុក)
+        const multi = typeof shopBranches === 'function' && shopBranches().length > 1;
+        // ops = បង្ហាញតែពេលសាខាបើកមុខងារនោះ (ops-data.js opsNavOn)
+        // បង្ហាញតែធាតុដែលមុខងារសាខាបើក ហើយអ្នកចូលមានសិទ្ធិបើកទំព័រ (can + PAGE_PERMS)
+        navHtml = navForBranch(cfg.nav, portalId).filter(item => (!item.multiBranch || multi) && (!item.ops || (typeof opsNavOn === 'function' && opsNavOn(item.ops)))
+            && (typeof canOpenPage !== 'function' || canOpenPage(item.href))).map(item => {
+            let groupHtml = '';
+            const group = item.group || (portalId === 'posPortal' ? 'វេនរបស់ខ្ញុំ' : lastGroup);
+            if (group && group !== lastGroup) {
+                groupHtml = `<p class="sb-group px-3 ${lastGroup ? 'pt-4' : 'pt-1'} pb-1">${group}</p>`;
+                lastGroup = group;
+            }
+            const isActive = item.id === activeId;
+            let badgeHtml = '';
+            if (item.badge) badgeHtml += '<span id="navQueueBadge" class="sb-badge sb-count hidden">0</span>';
+            if (item.alertBadge) badgeHtml += '<span id="navAlertBadge" class="sb-badge sb-count sb-count-warn hidden">0</span>';
+            if (item.badgeFn) badgeHtml += `<span data-badge-fn="${item.badgeFn}" class="sb-badge sb-count ${item.badgeTone === 'amber' ? 'sb-count-warn' : ''} hidden">0</span>`;
+            return `${groupHtml}
+                <a href="${roleRoot}/${item.href}" ${isActive ? 'aria-current="page"' : ''} class="sb-nav-item sb-row relative">
+                    <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0">${getIconHtml(item.icon)}</span>
+                    <span class="sb-label flex-1 truncate">${item.label}</span>
+                    ${badgeHtml}
+                </a>`;
+        }).join('');
+    }
 
     const avatar = cfg.userId && typeof avatarHtml === 'function'
         ? avatarHtml(cfg.userId, 'w-8 h-8')
         : `<div class="w-8 h-8 rounded-full sb-avatar border flex items-center justify-center font-semibold text-xs flex-shrink-0">${cfg.userInitials}</div>`;
     // ឈ្មោះតួនាទីពិតរបស់អ្នកប្រើ (ឧ. អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល) ពេលនៅទិដ្ឋភាពរបស់ខ្លួន · ប្តូរទិដ្ឋភាព = ឈ្មោះទិដ្ឋភាព
     const myRole = cfg.userId && typeof roleOfPerson === 'function' && typeof personById === 'function' ? roleOfPerson(personById(cfg.userId)) : null;
-    const ownRoleName = myRole && (ROLE_REGISTRY[myRole.base] || {}).portal === portalId ? myRole.name : '';
+    const ownRoleName = myRole && ((ROLE_REGISTRY[myRole.base] || {}).portal === portalId || ownerMode) ? myRole.name : '';
     const roleLabel = ownRoleName || {
         adminPortal: 'ម្ចាស់ក្រុមហ៊ុន',
         managerPortal: 'អ្នកគ្រប់គ្រងសាខា',
@@ -475,7 +935,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
         stockPortal: 'អ្នកថែស្តុក',
         kitchenPortal: 'អេក្រង់ផ្ទះបាយ'
     }[portalId] || cfg.title;
-    const canSwitch = (cfg.views || []).length > 1;
+    const canSwitch = !ownerMode && (cfg.views || []).length > 1;
     // ចំណុចពណ៌ទិដ្ឋភាព៖ សម្គាល់ទិដ្ឋភាពនីមួយៗ (របារចំហៀងខ្លួនឯងនៅតែអព្យាក្រឹត)
     const viewOf = { adminPortal: 'admin', managerPortal: 'manager', posPortal: 'cashier', salesPortal: 'manager', purchaserPortal: 'manager', financePortal: 'admin', deliveryPortal: 'manager', stockPortal: 'manager', kitchenPortal: 'cashier' };
     const dot = id => `<span class="sb-view-dot view-${id}" aria-hidden="true"></span>`;
@@ -487,7 +947,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
         <aside id="portalSidebar" class="w-[272px] flex flex-col flex-shrink-0 select-none z-20">
             <div class="sb-brand h-[72px] px-6 flex items-center justify-between flex-shrink-0 border-b">
                 <button type="button" data-sb-menu onclick="if(${canSwitch}){openSidebarMenu(this, 'sbRoleMenu', 'down');}" aria-haspopup="${canSwitch ? 'menu' : 'false'}" aria-expanded="false"
-                    class="sb-switcher relative -mx-2 px-2 py-1.5 flex-1 min-w-0 flex items-center gap-3 rounded-lg text-left transition-colors cursor-pointer" aria-label="${canSwitch ? `ប្តូរទិដ្ឋភាព · ឥឡូវ ${roleLabel}` : roleLabel}">
+                    class="sb-switcher relative -mx-2 px-2 py-1.5 flex-1 min-w-0 flex items-center gap-3 rounded-lg text-left transition-colors ${canSwitch ? 'cursor-pointer' : 'cursor-default'}" aria-label="${canSwitch ? `ប្តូរទិដ្ឋភាព · ឥឡូវ ${roleLabel}` : roleLabel}">
                     <span class="sb-logo w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0">
                         <img src="${typeof shopLogoSrc !== 'function' ? `${sharedRoot}/assets/spg-logo-mark.png` : shopLogoSrc(MERCHANT, roleRoot)}" alt="" class="w-[34px] h-[34px] object-contain">
                     </span>
@@ -507,6 +967,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
                     : `<button type="button" role="menuitem" onclick="location.href='${roleRoot}/${v.href}'" class="sb-menu-item w-full flex items-center gap-3 px-3 py-2 rounded-md text-left">${dot(v.id)}<span class="flex-1">${v.label}</span><iconify-icon icon="mdi:arrow-right" class="text-[16px] opacity-60"></iconify-icon></button>`).join('')}
             </div>` : ''}
 
+            ${scopeCardHtml}
             <div id="sbStatus" class="mx-3 mt-3 px-3 py-2.5 rounded-lg"></div>
 
             <nav aria-label="ម៉ឺនុយរុករក" class="flex-1 overflow-y-auto px-3 py-3 space-y-0.5 scrollbar-hide">
@@ -535,9 +996,10 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
                 </div>
                 <div class="sb-divider h-px my-1"></div>
                 ${typeof SESSION !== 'undefined' && SESSION && (typeof myRole !== 'function' || (myRole() || {}).multiApp) ? menuItem('mdi:apps', 'ផ្ទាំងកម្មវិធី BMS', `onclick="location.href='${roleRoot}/apps/home/home.html'"`) : ''}
-                ${(cfg.views || []).filter(v => !v.current).map(v => menuItem(v.icon, `ប្តូរទៅ${v.label}`, `onclick="location.href='${roleRoot}/${v.href}'"`)).join('')}
-                ${typeof SESSION !== 'undefined' && SESSION && typeof branchesOf === 'function' && branchesOf(personById(SESSION.userId)).length > 1
-                    ? menuItem('mdi:source-branch', `ប្តូរទីតាំង · ${escapeText(MERCHANT.branch)}`, `onclick="location.href='${roleRoot}/index.html?branch=1'"`) : ''}
+                ${!ownerMode ? (cfg.views || []).filter(v => !v.current).map(v => menuItem(v.icon, `ប្តូរទៅ${v.label}`, `onclick="location.href='${roleRoot}/${v.href}'"`)).join('') : ''}
+                ${ownerMode ? menuItem('mdi:source-branch', `ប្តូរវិសាលភាព · ${escapeText(scopeChipLabel())}`, 'onclick="closeSidebarMenus(); openScopePicker()"')
+                    : (typeof SESSION !== 'undefined' && SESSION && typeof branchesOf === 'function' && branchesOf(personById(SESSION.userId)).length > 1
+                        ? menuItem('mdi:source-branch', `ប្តូរទីតាំង · ${escapeText(MERCHANT.branch)}`, `onclick="location.href='${roleRoot}/index.html?branch=1'"`) : '')}
                 ${menuItem('mdi:lifebuoy', 'ជំនួយ និងទំនាក់ទំនង', 'onclick="closeSidebarMenus(); showSupportInfo()"')}
                 ${menuItem('mdi:theme-light-dark', 'ទម្រង់ភ្លឺ ឬងងឹត', 'onclick="toggleDarkMode(); closeSidebarMenus()"')}
                 ${menuItem('mdi:shield-check-outline', 'គោលការណ៍សិទ្ធិ', "onclick=\"document.getElementById('sbPolicyBody').classList.toggle('hidden')\"")}
@@ -727,6 +1189,22 @@ function markPortalNotificationsRead() {
 
 /* ប៊ូតុងផ្ទាំងកម្មវិធី៖ ត្រឡប់ទៅជ្រើសកម្មវិធីផ្សេង (គិតលុយ ស្តុក ដឹកជញ្ជូន…) ពីគ្រប់ទំព័រ
    tone 'dark' សម្រាប់របារខ្មៅនៃផ្ទាំងគិតលុយ និងការបើកវេន */
+/* «សំណើរង់ចាំ» គ្រប់ទំព័រ៖ ចំនួនក្រហម = សំណើដែលខ្ញុំសម្រេចបាន · ចុចទៅបញ្ជីតែមួយ (ម្ចាស់ក្រុមហ៊ុនគ្មានបញ្ជរ → ទំព័រពិនិត្យ) */
+function pendingRequestsBtnHtml() {
+    const me = typeof sessionUserId === 'function' ? sessionUserId() : '';
+    if (!me || typeof myPendingRequestCount !== 'function') return '';
+    const toApprovals = canOpenPathFor(me, '/manager/approvals/approvals.html', ACTIVE_BRANCH_ID);
+    const toReviews = canOpenPathFor(me, '/manager/reviews/reviews.html', ACTIVE_BRANCH_ID);
+    if (!toApprovals && !toReviews) return '';
+    const n = myPendingRequestCount();
+    const root = (document.body && document.body.dataset.roleRoot) || '../..';
+    const href = `${root}/manager/${toApprovals ? 'approvals/approvals.html' : 'reviews/reviews.html'}`;
+    return `<a id="hdPendingBtn" href="${href}" aria-label="សំណើរង់ចាំ ${n}" title="សំណើរង់ចាំ"
+        class="relative w-10 h-10 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition">
+        <iconify-icon icon="mdi:clipboard-clock-outline" class="text-xl"></iconify-icon>
+        ${n ? `<span id="hdPendingCount" class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold leading-[18px] text-center sm-figure">${n > 99 ? '99+' : n}</span>` : ''}
+    </a>`;
+}
 function appsButtonHtml(tone) {
     if (typeof SESSION === 'undefined' || !SESSION) return '';
     if (typeof myRole === 'function' && !(myRole() || {}).multiApp) return '';
@@ -736,6 +1214,164 @@ function appsButtonHtml(tone) {
     return `<a href="${getRoleRoot()}/apps/home/home.html" id="appsHomeBtn" aria-label="ផ្ទាំងកម្មវិធី BMS" title="ផ្ទាំងកម្មវិធី BMS"
         class="${cls} inline-flex items-center justify-center gap-2 transition flex-shrink-0">
         <iconify-icon icon="mdi:apps" class="text-[22px]"></iconify-icon><span class="sm-badge hidden lg:!inline">កម្មវិធី</span></a>`;
+}
+
+/* របារ «កំពុងធ្វើការនៅ [សាខា]» + Breadcrumb (ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់ប៉ុណ្ណោះ) */
+function ownerContextBarsHtml() {
+    if (!isOwnerNavMode()) return '';
+    const me = SESSION.userId;
+    const sc = viewScope(me);
+    const mine = branchesOf(personById(me));
+    const allLabel = allScopeTitle(me);
+    let stripHtml = '';
+
+    if (sc.level === 'branch') {
+        const bid = sc.branchId;
+        const idn = bizIdentityOf(bid);
+        const ret = typeof returnScopeGet === 'function' ? returnScopeGet() : null;
+        const retLabel = ret && ret.level === 'business' ? `← ត្រឡប់ទៅ${bizShortName(businessById(ret.businessId))}` : `← ត្រឡប់ទៅ${allLabel}`;
+        stripHtml = `<div id="workingInStrip" class="${idn.strip} text-white px-4 md:px-6 py-1.5 flex items-center justify-between gap-3 flex-shrink-0 no-print">
+            <span class="inline-flex items-center gap-2 text-[13.5px] font-semibold min-w-0 truncate">
+                <iconify-icon icon="${idn.icon}" class="text-base flex-shrink-0"></iconify-icon>
+                <span class="truncate">កំពុងធ្វើការនៅ ${escapeText(branchName(bid))}</span>
+            </span>
+            <button type="button" id="workingInReturnBtn" onclick="${ret ? 'returnToOverviewScope()' : "setViewScope({ level: 'all' }, { href: 'admin/dashboard/dashboard.html' })"}"
+                class="text-[13px] font-semibold text-white/95 hover:text-white underline underline-offset-2 whitespace-nowrap flex-shrink-0 cursor-pointer">
+                ${escapeText(retLabel)}
+            </button>
+        </div>`;
+    }
+
+    // Breadcrumb: ទាំងអស់ › ម៉ាត › សាខាទួលគោក (ចុចបានគ្រប់ផ្នែក)
+    const crumbs = [];
+    if (sc.level === 'all') {
+        crumbs.push(`<span class="inline-flex items-center gap-1.5 font-semibold text-slate-800"><iconify-icon icon="mdi:domain" class="text-base text-emerald-600"></iconify-icon>${escapeText(allLabel)}</span>`);
+    } else if (sc.level === 'business') {
+        const bz = businessById(sc.businessId);
+        const idn = bizIdentityOf(sc.businessId);
+        crumbs.push(`<button type="button" data-crumb="all" onclick="setViewScope({ level: 'all' })" class="text-slate-500 hover:text-slate-900 font-medium cursor-pointer">${escapeText(allLabel)}</button>`);
+        crumbs.push(`<span class="text-slate-300 select-none" aria-hidden="true">›</span>`);
+        crumbs.push(`<span class="inline-flex items-center gap-1.5 font-semibold ${idn.text}"><iconify-icon icon="${idn.icon}" class="text-base"></iconify-icon>${escapeText(bizShortName(bz))}</span>`);
+    } else if (sc.level === 'branch') {
+        const bid = sc.branchId;
+        const bz = businessOf(bid);
+        const idn = bizIdentityOf(bid);
+        const bizBrs = bz ? businessBranches(bz.id).filter(b => mine.includes(b.id)) : [];
+        crumbs.push(`<button type="button" data-crumb="all" onclick="setViewScope({ level: 'all' })" class="text-slate-500 hover:text-slate-900 font-medium cursor-pointer">${escapeText(allLabel)}</button>`);
+        if (bz && !(bizBrs.length === 1 && bz.type === 'warehouse')) {
+            crumbs.push(`<span class="text-slate-300 select-none" aria-hidden="true">›</span>`);
+            crumbs.push(`<button type="button" data-crumb="business" data-biz-id="${bz.id}" onclick="setViewScope({ level: 'business', businessId: '${bz.id}' })" class="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 font-medium cursor-pointer"><iconify-icon icon="${idn.icon}" class="text-base ${idn.text}"></iconify-icon>${escapeText(bizShortName(bz))}</button>`);
+        }
+        crumbs.push(`<span class="text-slate-300 select-none" aria-hidden="true">›</span>`);
+        crumbs.push(`<span class="inline-flex items-center gap-1.5 font-semibold text-slate-900 truncate"><span class="w-2 h-2 rounded-full ${idn.dot} flex-shrink-0"></span>${escapeText(branchShortName(bid))}</span>`);
+    }
+
+    const crumbHtml = `<nav id="ownerBreadcrumb" aria-label="ផ្លូវវិសាលភាព" class="bg-white/90 border-b border-slate-200/80 px-4 md:px-6 py-2 flex items-center gap-2 text-[13.5px] overflow-x-auto scrollbar-hide flex-shrink-0 no-print">
+        ${crumbs.join('')}
+        <button type="button" onclick="openScopePicker()" class="ml-auto hidden sm:inline-flex items-center gap-1.5 text-[12.5px] text-slate-400 hover:text-slate-700 whitespace-nowrap flex-shrink-0 cursor-pointer" title="ប្តូរវិសាលភាព">
+            <span>ប្តូរ</span><span class="kbd">⌘K</span>
+        </button>
+    </nav>`;
+
+    return stripHtml + crumbHtml;
+}
+
+/* របារខាងក្រោមសម្រាប់ទូរស័ព្ទ (< 768px · ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់) · ទំហំប៉ះ ≥ 44px */
+function initOwnerMobileTabBar() {
+    if (!isOwnerNavMode() || document.getElementById('ownerMobileTabBar')) return;
+    const root = getRoleRoot();
+    const activeId = (document.body && document.body.dataset.active) || '';
+    const here = typeof pagePathKey === 'function' ? pagePathKey(location.pathname) : '';
+    const n = typeof ownerPendingBadgeCount === 'function' ? ownerPendingBadgeCount() : 0;
+    const reportHref = can('cost.view') ? 'admin/reports/profit-report.html' : 'manager/reports/sales-report.html';
+    const isDash = here.startsWith('admin/dashboard/') || activeId === 'dashboard';
+    const isApr = activeId === 'approvals' || activeId === 'reviews';
+    const isRep = here.includes('/reports/') || activeId === 'reports';
+
+    const bar = document.createElement('nav');
+    bar.id = 'ownerMobileTabBar';
+    bar.setAttribute('aria-label', 'ម៉ឺនុយរហ័សទូរស័ព្ទ');
+    bar.className = 'md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 grid grid-cols-4 px-1 pt-1 pb-1.5 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] no-print';
+    const tabCls = on => `min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition relative ${on ? 'text-blue-700 font-semibold' : 'text-slate-500 hover:text-slate-800'}`;
+    bar.innerHTML = `
+        <a href="${root}/admin/dashboard/dashboard.html" class="${tabCls(isDash)}" ${isDash ? 'aria-current="page"' : ''}>
+            <iconify-icon icon="mdi:view-dashboard-outline" class="text-[22px]"></iconify-icon>
+            <span class="text-[11.5px] leading-tight">ទិដ្ឋភាពរួម</span>
+        </a>
+        <a href="${root}/manager/approvals/approvals.html" class="${tabCls(isApr)}" ${isApr ? 'aria-current="page"' : ''}>
+            <span class="relative inline-flex">
+                <iconify-icon icon="mdi:shield-check-outline" class="text-[22px]"></iconify-icon>
+                <span data-badge-fn="ownerPendingBadgeCount" class="${n ? '' : 'hidden'} absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10.5px] font-bold inline-flex items-center justify-center sm-figure">${n > 99 ? '99+' : n}</span>
+            </span>
+            <span class="text-[11.5px] leading-tight">សំណើ</span>
+        </a>
+        <a href="${root}/${reportHref}" class="${tabCls(isRep)}" ${isRep ? 'aria-current="page"' : ''}>
+            <iconify-icon icon="mdi:chart-box-outline" class="text-[22px]"></iconify-icon>
+            <span class="text-[11.5px] leading-tight">របាយការណ៍</span>
+        </a>
+        <button type="button" onclick="openPortalDrawer()" class="${tabCls(false)}">
+            <iconify-icon icon="mdi:dots-horizontal" class="text-[22px]"></iconify-icon>
+            <span class="text-[11.5px] leading-tight">ច្រើនទៀត</span>
+        </button>`;
+    document.body.appendChild(bar);
+    document.body.classList.add('has-owner-mobile-tabs');
+    const main = document.querySelector('main');
+    if (main) main.classList.add('max-md:pb-20');
+}
+
+/* ទំព័រសម្រាប់តែសាខាមួយ (POS · រាប់ស្តុក · បិទស្តុក · តុ · ផ្ទះបាយ · កែស្តុក · ផ្ទេរ)៖
+   ពេលបើកពីវិសាលភាព «ទាំងអស់» ឬ «អាជីវកម្ម» → បង្ហាញផ្ទាំងជ្រើសសាខាសិន (តែសាខាដែលបើកមុខងារនោះ) · មិនដែលធ្វើលើសាខាដែលមិនបានជ្រើស */
+function enforceBranchOnlyGate() {
+    if (!isOwnerNavMode()) return;
+    const sc = viewScope();
+    if (sc.level === 'branch') return;
+    const here = typeof pagePathKey === 'function' ? pagePathKey(location.pathname) : '';
+    if (!here || typeof isBranchOnlyPage !== 'function' || !isBranchOnlyPage(here)) return;
+    window.__branchGateActive = true;
+
+    const me = SESSION.userId;
+    const mine = branchesOf(personById(me));
+    const f = typeof pageFeature === 'function' ? pageFeature(here) : '';
+    const eligible = shopBranches().filter(b => mine.includes(b.id) && (!f || featureOn(f, b.id)) && canOpenPathFor(me, here, b.id));
+    const root = getRoleRoot();
+    const title = (document.getElementById('portalTitle') && document.getElementById('portalTitle').textContent) || document.title || 'ជ្រើសសាខា';
+
+    let gate = document.getElementById('branchOnlyGateModal');
+    if (!gate) {
+        gate = document.createElement('div');
+        gate.id = 'branchOnlyGateModal';
+        document.body.appendChild(gate);
+    }
+    gate.className = 'fixed inset-0 z-[9995] bg-slate-950/70 backdrop-blur-[3px] flex items-center justify-center p-4';
+    gate.innerHTML = `
+        <div role="dialog" aria-modal="true" aria-labelledby="branchGateTitle" class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 sm:p-6">
+            <div class="flex items-start gap-3">
+                <span class="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0"><iconify-icon icon="mdi:source-branch" class="text-2xl"></iconify-icon></span>
+                <div class="min-w-0 flex-1">
+                    <h3 id="branchGateTitle" class="sm-card-title text-slate-900">ជ្រើសសាខាមុនចាប់ផ្តើម</h3>
+                    <p class="sm-td-sub text-slate-500 mt-0.5">«${escapeText(title)}» ធ្វើការលើសាខាមួយជាក់លាក់ · បង្ហាញតែសាខាដែលបើកមុខងារនេះ</p>
+                </div>
+            </div>
+            <div class="mt-4 space-y-2 max-h-[55vh] overflow-y-auto">
+                ${eligible.length ? eligible.map(b => {
+                    const idn = bizIdentityOf(b.id);
+                    return `<button type="button" data-gate-branch="${b.id}" onclick="openWorkItemInBranch('${b.id}', '${here}${location.search.replace(/'/g, "\\'")}')"
+                        class="w-full min-h-[52px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50 flex items-center gap-3 text-left transition cursor-pointer">
+                        <span class="w-9 h-9 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-xl"></iconify-icon></span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block sm-td font-semibold text-slate-900 truncate">${escapeText(b.name)}</span>
+                            <span class="block sm-td-sub text-slate-500 truncate">${escapeText(bizShortName(businessOf(b.id)))}</span>
+                        </span>
+                        <iconify-icon icon="mdi:arrow-right" class="text-lg text-slate-400"></iconify-icon>
+                    </button>`;
+                }).join('') : `<p class="py-6 text-center sm-td-sub text-slate-500">គ្មានសាខាណាបើកមុខងារនេះទេ</p>`}
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+                <a href="${root}/admin/dashboard/dashboard.html" class="h-11 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 sm-badge font-semibold inline-flex items-center gap-2">
+                    <iconify-icon icon="mdi:arrow-left" class="text-base"></iconify-icon> ត្រឡប់ទៅទិដ្ឋភាពរួម
+                </a>
+            </div>
+        </div>`;
 }
 
 function renderPortalHeader() {
@@ -772,6 +1408,7 @@ function renderPortalHeader() {
 
             <div class="flex items-center gap-1.5 flex-shrink-0">
                 ${branchSwitcherHtml()}
+                ${pendingRequestsBtnHtml()}
                 ${appsButtonHtml()}
                 <!-- Dark Mode Toggle Button -->
                 <button onclick="toggleDarkMode()" type="button" aria-label="ប្តូររវាងទម្រង់ភ្លឺ និងទម្រង់ងងឹត" id="darkModeToggleBtn"
@@ -789,7 +1426,8 @@ function renderPortalHeader() {
                     <div id="portalNotifMenu" role="dialog" aria-label="ការជូនដំណឹង" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 text-left z-50 overflow-hidden"></div>
                 </div>
             </div>
-        </header>`;
+        </header>
+        ${ownerContextBarsHtml()}`;
 
     refreshPortalNotifications();
     initDarkMode();
@@ -1333,6 +1971,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const appsHost = document.getElementById('appsBtnHost');
     if (appsHost) appsHost.outerHTML = appsButtonHtml('dark');
     initPortalMobileDrawer();
+    initOwnerMobileTabBar();
+    enforceBranchOnlyGate();
     updatePortalBadges();
 
     document.addEventListener('click', (e) => {

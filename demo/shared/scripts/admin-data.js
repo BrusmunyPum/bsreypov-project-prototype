@@ -646,7 +646,7 @@ function pctChange(now, before) {
 function adminLog(type, note, extra) {
     const list = posRead(ADMIN_LOG_KEY, []);
     list.unshift(Object.assign({ id: newId('AL'), type, note, at: isoLocal(new Date()), by: ME_MANAGER }, extra || {}));
-    posWrite(ADMIN_LOG_KEY, list.slice(0, 500));
+    posWrite(ADMIN_LOG_KEY, list); // សវនកម្ម៖ មិនកាត់ចោល មិនលុប (ប្រព័ន្ធពិត៖ តារាង append-only)
 }
 
 function adminLogList() {

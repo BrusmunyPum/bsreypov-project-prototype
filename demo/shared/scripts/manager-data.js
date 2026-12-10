@@ -417,12 +417,19 @@ function ensureManagerSeed() {
 /* ===== ការសម្រេចលើសំណើ ===== */
 
 /* extra៖ ព័ត៌មានបន្ថែមពីការសម្រេច (ឧ. restock = ទំនិញប្រគល់វិញចូលស្តុកវិញ ឬខូច) */
+/* ច្បាប់តឹងរ៉ឹង៖ អនុម័ត = PIN របស់អ្នកអនុម័ត (pinProofFresh) · បដិសេធ = PIN + មូលហេតុ · មិនអនុម័តខ្លួនឯង · ក្នុងដែន និងសាខា
+   ការសម្រេចកត់ក្នុងកំណត់ហេតុសវនកម្ម ហើយកែ ឬលុបមិនបាន · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យទាំងអស់នេះម្តងទៀត */
 function decideApproval(reqId, approve, approverId, note, extra) {
     const req = liveApprovals().find(a => a.id === reqId);
     if (!req || req.status !== 'pending') return null;
+    if (!pinProofFresh(approverId)) return null;
+    if (!approve && !String(note || '').trim()) return null;
+    if (approve ? approverMayDecide(approverId, req) : [req.cashierId, req.requestedBy].includes(approverId)) return null;
     const at = isoLocal(new Date());
     const rec = Object.assign({}, req, extra || {}, { status: approve ? 'approved' : 'rejected', decidedBy: approverId, decidedAt: at, decisionNote: note || '' });
+    if (approve && isOwnerId(approverId) && req.cashierId !== approverId) rec.flags = (rec.flags || []).concat(['owner_approved']);
     saveApproval(rec);
+    approvalAudit(rec, approve ? 'អនុម័ត' : 'បដិសេធ', approverId);
     if (approve) applyApprovalToSale(rec, approverId, updateAnySale);
     logPosEvent(approve ? 'request_approved' : 'request_rejected', {
         shiftId: req.shiftId, register: req.register, cashierId: req.cashierId, actorId: approverId,
@@ -587,6 +594,8 @@ const PO_STATUS = {
     ordered: { label: 'រង់ចាំដឹក', cls: 'bg-slate-50 text-slate-700 border-slate-200' },
     partial: { label: 'ទទួលខ្លះ', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
     received: { label: 'ទទួលគ្រប់', cls: 'bg-slate-50 text-slate-700 border-slate-200' },
+    approval: { label: 'រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+    rejected: { label: 'ម្ចាស់ក្រុមហ៊ុនបដិសេធ', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
     closed: { label: 'បិទ · ទទួលមិនគ្រប់', cls: 'bg-slate-50 text-slate-600 border-slate-200' }
 };
 
@@ -635,6 +644,8 @@ function createPO(supplierId, lines, expectedOn, note) {
     const po = { id: `PO-${d}-${pad2(list.filter(x => x.id.includes(d)).length + 1)}`, supplierId, expectedOn, note: note || '',
         lines: lines.map(l => ({ sku: l.sku, qty: Number(l.qty), received: 0, price: l.price != null && l.price !== '' ? Number(l.price) : undefined })), status: 'ordered',
         createdBy: currentActorId(), createdAt: isoLocal(new Date()), receipts: [] };
+    // ច្បាប់តឹងរ៉ឹង៖ បញ្ជាទិញលើស $200 = ម្ចាស់ក្រុមហ៊ុនអនុម័តមុនផ្ញើ (មិនផុតកំណត់ · បង្ហាញ «រង់ចាំ N ថ្ងៃ»)
+    if (!isOwnerId(po.createdBy) && poTotal(po) > approvalRules().poUSD + 1e-9) po.status = 'approval';
     list.push(po);
     savePOs(list);
     logPosEvent('po_created', { ref: po.id, note: `${(supplierById(supplierId) || {}).name || ''} · ${po.lines.length} មុខ` });
@@ -643,7 +654,22 @@ function createPO(supplierId, lines, expectedOn, note) {
 
 /* ហេតុផលដែលបុគ្គលិកនេះមិនអាចទទួលទំនិញនៃការបញ្ជាទិញ ('' = ទទួលបាន)
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេត្រូវពិនិត្យដូចគ្នា ព្រោះអ្នកណាក៏អាចហៅ API បាន */
+/* ម្ចាស់ក្រុមហ៊ុនអនុម័ត ឬបដិសេធការបញ្ជាទិញលើសដែន (PIN · បដិសេធត្រូវមានមូលហេតុ · កត់សវនកម្ម) */
+function pendingPOApprovals() { return purchaseOrders().filter(po => po.status === 'approval'); }
+function decidePO(id, approve, note, branchId) {
+    const me = currentActorId();
+    const key = storeKey(PO_KEY, branchId || ACTIVE_BRANCH_ID);
+    const list = lsGet(key, []) || [];
+    const po = list.find(x => x.id === id);
+    if (!po || po.status !== 'approval' || !isOwnerId(me) || !pinProofFresh(me)) return null;
+    if (!approve && !String(note || '').trim()) return null;
+    Object.assign(po, { status: approve ? 'ordered' : 'rejected', approvedBy: me, approvedAt: isoLocal(new Date()), approvalNote: note || '' });
+    lsSet(key, list);
+    approvalAudit({ id: po.id, type: 'po', ref: po.id, amount: poTotal(po), reason: note || '', branchId: branchId || ACTIVE_BRANCH_ID }, approve ? 'អនុម័តការបញ្ជាទិញ' : 'បដិសេធការបញ្ជាទិញ', me);
+    return po;
+}
 function poReceiveBlock(po, personId) {
+    if (po && po.status === 'approval') return 'ការបញ្ជាទិញនេះរង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត';
     if (!canFor(personId, 'stock.receive')) return 'គ្មានសិទ្ធិទទួលទំនិញ';
     if (posSettings().poSegregation !== false && po.createdBy === personId && !isAdminId(personId))
         return 'លោកអ្នកជាអ្នកបង្កើតការបញ្ជាទិញនេះ · សូមឱ្យបុគ្គលិកម្នាក់ទៀតរាប់ និងទទួលទំនិញ';
@@ -670,6 +696,10 @@ function receivePO(id, qtys, invoice) {
     savePOs(list);
     saveStockMoves(got.map(g => stockMove({ type: 'stock_in', sku: g.sku, qty: g.qty, at, supplier: sup.name, invoice: invoice || po.id,
         date: isoDate(new Date()), costConfirmed: false, reason: 'ទទួលតាមការបញ្ជាទិញ', ref: po.id })));
+    // ច្បាប់តឹងរ៉ឹង៖ ទទួលលើសការបញ្ជាទិញ → ម្ចាស់ក្រុមហ៊ុនពិនិត្យ (review · needs_owner)
+    const extra = got.filter(g => g.extra > 0);
+    if (extra.length) recordReview({ type: 'po_diff', ref: po.id, amount: extra.reduce((n, g) => n + g.extra * ((po.lines.find(l => l.sku === g.sku) || {}).price || 0), 0),
+        reason: extra.map(g => `${(getProduct(g.sku) || {}).name || g.sku} +${g.extra}`).join(', '), flags: ['needs_owner'] });
     return po;
 }
 
@@ -677,6 +707,9 @@ function closePO(id, reason) {
     const list = posRead(PO_KEY, []) || [];
     const po = list.find(x => x.id === id);
     if (!po) return;
+    // បិទដោយទទួលមិនគ្រប់ = ចំនួនខុសពីការបញ្ជាទិញ → ម្ចាស់ក្រុមហ៊ុនពិនិត្យ
+    const short = po.lines.filter(l => l.received < l.qty);
+    if (short.length) recordReview({ type: 'po_diff', ref: po.id, amount: short.reduce((n, l) => n + (l.qty - l.received) * (l.price || 0), 0), reason: `${reason || ''} · ${short.map(l => `${(getProduct(l.sku) || {}).name || l.sku} −${l.qty - l.received}`).join(', ')}`, flags: ['needs_owner'] });
     Object.assign(po, { status: 'closed', closeReason: reason, closedAt: isoLocal(new Date()), closedBy: currentActorId() });
     savePOs(list);
 }
@@ -1602,8 +1635,8 @@ async function mgrDecide(reqId, approve) {
         showToast('សំណើនេះត្រូវបានសម្រេចរួចហើយ', 'warning');
         return null;
     }
-    if (req.cashierId === ME_MANAGER) {
-        showToast('លោកអ្នកមិនអាចសម្រេចលើសំណើពីការលក់របស់ខ្លួនឯងបានទេ · សូមឱ្យអ្នកគ្រប់គ្រងម្នាក់ទៀតសម្រេច', 'error');
+    if ([req.cashierId, req.requestedBy].includes(ME_MANAGER)) {
+        showToast('លោកអ្នកមិនអាចសម្រេចលើសំណើរបស់ខ្លួនឯងបានទេ · សូមឱ្យអ្នកគ្រប់គ្រងម្នាក់ទៀត ឬម្ចាស់ក្រុមហ៊ុនសម្រេច', 'error');
         return null;
     }
     // ដែនកំណត់អ្នកអនុម័ត (ប្រគល់ប្រាក់ · កែស្តុក) · ការបដិសេធមិនត្រូវការដែន · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ
@@ -1638,6 +1671,7 @@ async function mgrDecide(reqId, approve) {
     });
     if (!ok) return null;
     const rec = decideApproval(reqId, approve, ME_MANAGER, note, extra);
+    if (!rec) { showToast('មិនអាចសម្រេចបាន · សំណើប្តូរ ឬលើសដែនកំណត់', 'error'); return null; }
     showToast(`${approve ? 'បានអនុម័ត' : 'បានបដិសេធ'}${APPROVAL_TYPE[req.type].label} ${approvalRef(req)}`, approve ? 'success' : 'info');
     return rec;
 }
@@ -1834,35 +1868,166 @@ function weekGaps(weekStart) {
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេបូកសរុប (GROUP BY company, business, branch) ហើយត្រងសាខាតាមវិសាលភាពតួនាទី */
 function branchSummaryHere(range) {
     const today = businessDate();
-    const sales = mgrAllSales().filter(s => s.time && !isVoided(s));
+    const todayDate = new Date(today + 'T12:00');
+    const yestStr = isoDate(addDays(todayDate, -1));
+    const weekStart = isoDate(addDays(todayDate, -6));
+    const hasTill = typeof featureOn === 'function' ? featureOn('till') : true;
+    const btype = typeof branchTypeOf === 'function' ? branchTypeOf() : 'mart';
+    const allSalesRaw = hasTill ? mgrAllSales() : [];
+    const sales = allSalesRaw.filter(s => s.time && !isVoided(s));
+    const allShifts = hasTill ? mgrAllShifts() : [];
+    const withCost = typeof costAt === 'function' && (typeof can !== 'function' || can('cost.view'));
+
+    const aggSales = list => {
+        let gross = 0, net = 0, cost = 0;
+        list.forEach(s => {
+            const keep = 1 - (Number(s.discountPercent) || 0) / 100;
+            (s.items || []).forEach(l => {
+                const qn = l.qty - returnedQty(s, l);
+                if (qn <= 0) return;
+                const g = linePrice(l) * qn * keep;
+                gross += g;
+                net += g / 1.1;
+                if (withCost) cost += costAt(l.sku, s.time) * qn;
+            });
+        });
+        const tx = list.length;
+        const profit = withCost ? net - cost : 0;
+        const margin = withCost && net > 0 ? profit / net * 100 : 0;
+        return { gross, net, cost, profit, margin, tx, avg: tx ? gross / tx : 0 };
+    };
+
     const todays = sales.filter(s => s.time.startsWith(today));
+    const yests = sales.filter(s => s.time.startsWith(yestStr));
+    const weeks = sales.filter(s => s.time.slice(0, 10) >= weekStart && s.time.slice(0, 10) <= today);
     const inR = range ? sales.filter(s => inRange(s.time, range)) : [];
-    const withCost = typeof costAt === 'function';
-    let gross = 0, net = 0, cost = 0;
-    inR.forEach(s => {
+
+    const todayAgg = aggSales(todays);
+    const yestAgg = aggSales(yests);
+    const weekAgg = aggSales(weeks);
+    const rangeAgg = aggSales(inR);
+
+    // លុបចោល & លម្អៀងសាច់ប្រាក់តាមថ្ងៃ / សប្តាហ៍
+    const voidsOn = d => allSalesRaw.filter(s => s.time && s.time.startsWith(d) && isVoided(s)).length;
+    const voidsWeek = allSalesRaw.filter(s => s.time && s.time.slice(0, 10) >= weekStart && s.time.slice(0, 10) <= today && isVoided(s)).length;
+    const shiftVarFor = fn => {
+        let variance = 0, counted = 0;
+        allShifts.filter(fn).forEach(sh => {
+            const v = shiftVariance(sh);
+            if (v) { variance += v.diff; counted += 1; }
+        });
+        return { variance, counted };
+    };
+    const tv = shiftVarFor(sh => sh.openedAt && sh.openedAt.startsWith(today));
+    const wv = shiftVarFor(sh => sh.openedAt && sh.openedAt.slice(0, 10) >= weekStart && sh.openedAt.slice(0, 10) <= today);
+    todayAgg.voids = voidsOn(today);
+    todayAgg.variance = tv.variance;
+    todayAgg.counted = tv.counted;
+    yestAgg.voids = voidsOn(yestStr);
+    weekAgg.voids = voidsWeek;
+    weekAgg.variance = wv.variance;
+    weekAgg.counted = wv.counted;
+
+    // 14 ថ្ងៃចុងក្រោយសម្រាប់ក្រាហ្វរួម
+    const days14 = [];
+    for (let i = 13; i >= 0; i--) {
+        const dStr = isoDate(addDays(todayDate, -i));
+        const ds = aggSales(sales.filter(s => s.time.startsWith(dStr)));
+        const dv = shiftVarFor(sh => sh.openedAt && sh.openedAt.startsWith(dStr));
+        days14.push({ date: dStr, gross: ds.gross, net: ds.net, cost: ds.cost, profit: ds.profit, tx: ds.tx, voids: voidsOn(dStr), variance: dv.variance });
+    }
+
+    // ស្តុក + ទំនិញជិតអស់
+    const lv = onHandLevels();
+    const bySku = {};
+    let stockValue = 0, stockRetail = 0, units = 0, productCount = 0, lowCount = 0, outCount = 0;
+    const lowItems = [];
+    stockItems().forEach(p => {
+        const qty = Math.max(0, lv[p.sku] || 0);
+        const c = withCost ? costOf(p.sku) : (p.price || 0);
+        if (qty > 0) {
+            bySku[p.sku] = { qty, value: qty * (withCost ? costOf(p.sku) : 0), retail: qty * (p.price || 0) };
+            stockValue += qty * (withCost ? costOf(p.sku) : 0);
+            stockRetail += qty * (p.price || 0);
+            units += qty;
+            productCount += 1;
+        }
+        const min = Number(p.minStock) || 0;
+        if (min > 0 && qty <= min) {
+            lowCount += 1;
+            if (qty <= 0) outCount += 1;
+            lowItems.push({ sku: p.sku, name: p.name, qty, min, unit: p.unit || '' });
+        }
+    });
+    lowItems.sort((a, b) => (a.qty - a.min) - (b.qty - b.min));
+
+    // ខាតបង់ / ម្ហូបខូច / ខ្វះស្តុក 7 ថ្ងៃចុងក្រោយ
+    const weekRange = { start: addDays(todayDate, -6), end: todayDate };
+    const shrink = withCost && range && typeof shrinkageStats === 'function' ? shrinkageStats(range) : null;
+    const shrinkWeek = withCost && typeof shrinkageStats === 'function' ? shrinkageStats(weekRange) : null;
+    let wasteValue = 0;
+    if (typeof opsWasteMoves === 'function') {
+        const wMoves = opsWasteMoves(weekStart);
+        wMoves.forEach(m => {
+            const q = Math.abs(Number(m.qty) || 0);
+            const unitVal = withCost ? costOf(m.sku) : ((getProduct(m.sku) || {}).price || 0);
+            wasteValue += q * unitVal;
+        });
+    }
+    const shrinkValWeek = shrinkWeek ? Math.max(0, shrinkWeek.totalValue || 0) : 0;
+    const shortageValWeek = Math.max(shrinkValWeek, wasteValue);
+    weekAgg.wasteValue = wasteValue;
+    weekAgg.shrinkValue = shrinkValWeek;
+    weekAgg.shortageValue = shortageValWeek;
+
+    // ឃ្លាំង និងការផ្ទេរ
+    const allReqs = typeof stockRequests === 'function' ? stockRequests() : [];
+    const allTr = typeof shopTransfers === 'function' ? shopTransfers() : [];
+    const inTransitHere = allTr.filter(t => (t.status === 'sent' || t.status === 'in_transit') && (t.from === ACTIVE_BRANCH_ID || t.to === ACTIVE_BRANCH_ID));
+    const openPOs = typeof purchaseOrders === 'function' ? purchaseOrders().filter(po => !['received', 'closed', 'cancelled'].includes(po.status)) : [];
+    const latePOs = openPOs.filter(po => po.expectedOn && po.expectedOn < today);
+    const warehouse = {
+        pendingRequests: btype === 'warehouse' ? allReqs.filter(r => r.status === 'requested').length : allReqs.filter(r => r.from === ACTIVE_BRANCH_ID && r.status === 'requested').length,
+        pickingRequests: btype === 'warehouse' ? allReqs.filter(r => r.status === 'approved' || r.status === 'picking').length : 0,
+        inTransitCount: inTransitHere.length,
+        inTransitUnits: inTransitHere.reduce((n, t) => n + (t.lines || []).reduce((s, l) => s + (l.sent || l.qty || 0), 0), 0),
+        openPOs: openPOs.length,
+        latePOs: latePOs.length
+    };
+
+    // ទំនិញរកប្រាក់ចំណេញច្រើន (7 ថ្ងៃ) និងលទ្ធផលបុគ្គលិក (7 ថ្ងៃ)
+    const prodMap = {};
+    weeks.forEach(s => {
         const keep = 1 - (Number(s.discountPercent) || 0) / 100;
-        s.items.forEach(l => {
+        (s.items || []).forEach(l => {
             const qn = l.qty - returnedQty(s, l);
             if (qn <= 0) return;
             const g = linePrice(l) * qn * keep;
-            gross += g;
-            net += g / 1.1;
-            if (withCost) cost += costAt(l.sku, s.time) * qn;
+            const n = g / 1.1;
+            const c = withCost ? costAt(l.sku, s.time) * qn : 0;
+            const cur = prodMap[l.sku] = prodMap[l.sku] || { sku: l.sku, name: (getProduct(l.sku) || {}).name || l.sku, qty: 0, gross: 0, net: 0, cost: 0, profit: 0 };
+            cur.qty += qn; cur.gross += g; cur.net += n; cur.cost += c; cur.profit += withCost ? (n - c) : g;
         });
     });
-    const lv = onHandLevels();
-    const bySku = {};
-    let stockValue = 0, stockRetail = 0, units = 0;
-    stockItems().forEach(p => {
-        const qty = Math.max(0, lv[p.sku] || 0);
-        if (!qty) return;
-        const c = withCost ? costOf(p.sku) : 0;
-        bySku[p.sku] = { qty, value: qty * c, retail: qty * (p.price || 0) };
-        stockValue += qty * c;
-        stockRetail += qty * (p.price || 0);
-        units += qty;
+    const topProducts = Object.values(prodMap).map(p => Object.assign(p, { margin: withCost && p.net > 0 ? p.profit / p.net * 100 : 0 }))
+        .sort((a, b) => b.profit - a.profit).slice(0, 6);
+
+    const staffMap = {};
+    allShifts.filter(sh => sh.openedAt && sh.openedAt.slice(0, 10) >= weekStart && sh.openedAt.slice(0, 10) <= today).forEach(sh => {
+        const cid = sh.cashierId;
+        if (!cid) return;
+        const cur = staffMap[cid] = staffMap[cid] || { id: cid, name: personName(cid), shifts: 0, sales: 0, tx: 0, voids: 0, variance: 0 };
+        cur.shifts += 1;
+        const v = shiftVariance(sh);
+        if (v) cur.variance += v.diff;
+        salesOfAnyShift(sh.id).forEach(s => {
+            if (isVoided(s)) { cur.voids += 1; return; }
+            cur.tx += 1;
+            cur.sales += saleTotals(s.items, s.discountPercent).gross;
+        });
     });
-    const shrink = withCost && range && typeof shrinkageStats === 'function' ? shrinkageStats(range) : null;
+    const staffWeek = Object.values(staffMap).sort((a, b) => b.sales - a.sales);
+
     // ការប្រើ 14 ថ្ងៃចុងក្រោយ (លក់ ឬផ្ញើចេញ) → ថ្ងៃស្តុកនៅសល់ · ចេញចុងក្រោយ → ស្តុកយឺតនៅឃ្លាំង
     const since = isoLocal(addDays(new Date(), -14));
     const used14 = {}, lastOut = {};
@@ -1873,13 +2038,16 @@ function branchSummaryHere(range) {
     });
     return {
         branchId: ACTIVE_BRANCH_ID, businessId: ACTIVE_BUSINESS_ID,
-        count: todays.length, total: todays.reduce((n, s) => n + saleTotals(s.items, s.discountPercent).gross, 0),
-        open: mgrAllShifts().filter(s => s.status === 'open').length,
-        range: { gross, net, cost, count: inR.length, withCost },
-        stock: { value: stockValue, retail: stockRetail, units, bySku },
-        used14, lastOut, type: typeof branchTypeOf === 'function' ? branchTypeOf() : 'mart',
+        hasTill, type: btype,
+        count: todayAgg.tx, total: todayAgg.gross,
+        open: allShifts.filter(s => s.status === 'open').length,
+        today: todayAgg, yesterday: yestAgg, week: weekAgg, days14,
+        range: { gross: rangeAgg.gross, net: rangeAgg.net, cost: rangeAgg.cost, count: rangeAgg.tx, withCost },
+        stock: { value: stockValue, retail: stockRetail, units, productCount, lowCount, outCount, lowItems: lowItems.slice(0, 8), bySku },
+        warehouse, topProducts, staffWeek,
+        alerts: typeof branchAttentionCount === 'function' ? branchAttentionCount(ACTIVE_BRANCH_ID) : 0,
+        used14, lastOut,
         shrink: shrink ? { value: shrink.totalValue, net: shrink.netValue } : null,
-        // ទំនិញត្រូវបញ្ជាទិញ (មិនទាន់មានការបញ្ជាទិញ) → ក្រុមតាមអ្នកផ្គត់ផ្គង់ទូទាំងក្រុមហ៊ុន
         low: shopSuppliers().filter(x => x.active !== false).flatMap(sup => lowStockForSupplier(sup).map(p => ({ sku: p.sku, supplierId: sup.id, qty: lv[p.sku] || 0, min: p.minStock, reorder: roundUpToPack(p, p.reorderQty) })))
     };
 }
@@ -1912,17 +2080,24 @@ function loadScopeSummaries(range, id, onUpdate, branchList) {
     const [from, to] = key.split('|');
     (branchList || reportBranches()).filter(b => b.id !== ACTIVE_BRANCH_ID).forEach(b => {
         const f = document.createElement('iframe');
-        f.src = `${root}/admin/branches/branch-summary.html?summaryBranch=${encodeURIComponent(b.id)}${from && from !== 'none' ? `&from=${from}&to=${to}` : ''}`;
+        f.src = `${root}/admin/branches/branch-summary.html?summaryBranch=${encodeURIComponent(b.id)}${from && from !== 'none' ? `&from=${from}&to=${to}` : ''}&_t=${Date.now()}`;
         f.setAttribute('aria-hidden', 'true');
         f.tabIndex = -1;
         f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
-        f.onload = () => setTimeout(() => f.remove(), 0);
+        f.onload = () => setTimeout(() => f.remove(), 1200);
         document.body.appendChild(f);
     });
 }
 
-/* កាតរបាយការណ៍តាមវិសាលភាព៖ kind = sales | profit | stock | shrink · ជ្រើស ក្រុមហ៊ុន / អាជីវកម្ម / សាខា */
-let SCOPE_FILTER = 'company';
+/* កាតរបាយការណ៍តាមវិសាលភាព៖ kind = sales | profit | stock | shrink · ចាប់ផ្តើមពី viewScope ហើយប្តូរបានក្នុងរបាយការណ៍ */
+function defaultScopeFilter() {
+    if (typeof viewScope !== 'function') return 'company';
+    const sc = viewScope();
+    if (sc.level === 'business' && sc.businessId) return `biz:${sc.businessId}`;
+    if (sc.level === 'branch' && sc.branchId) return `br:${sc.branchId}`;
+    return 'company';
+}
+let SCOPE_FILTER = defaultScopeFilter();
 function renderScopeCard(hostId, kind, range) {
     const host = document.getElementById(hostId);
     if (!host) return;
@@ -1931,6 +2106,10 @@ function renderScopeCard(hostId, kind, range) {
     host.classList.remove('hidden');
     loadScopeSummaries(range, hostId, () => renderScopeCard(hostId, kind, range));
     const bizList = shopBusinesses().filter(z => branches.some(b => branchBusinessId(b) === z.id));
+    const validFilter = SCOPE_FILTER === 'company'
+        || bizList.some(z => `biz:${z.id}` === SCOPE_FILTER)
+        || branches.some(b => `br:${b.id}` === SCOPE_FILTER);
+    if (!validFilter) SCOPE_FILTER = 'company';
     const inScope = b => SCOPE_FILTER === 'company' || SCOPE_FILTER === `biz:${branchBusinessId(b)}` || SCOPE_FILTER === `br:${b.id}`;
     const showCost = can('cost.view');
     const val = d => {
@@ -1952,24 +2131,28 @@ function renderScopeCard(hostId, kind, range) {
             need++;
             const v = val(SCOPE_DATA[b.id]);
             if (v) { loaded++; sub[0] += v[0]; sub[1] += v[1]; }
-            return { label: b.name, v, indent: true };
+            return { label: b.name, v, indent: true, branchId: b.id, type: z.type };
         });
         company[0] += sub[0]; company[1] += sub[1];
         rows.push({ label: z.name, v: sub, biz: true, type: z.type });
         brRows.forEach(r => rows.push(r));
     });
-    const opts = [['company', 'ក្រុមហ៊ុនទាំងមូល']].concat(bizList.map(z => [`biz:${z.id}`, `អាជីវកម្ម · ${z.name}`])).concat(branches.map(b => [`br:${b.id}`, `${branchTypeOf(b.id) === 'warehouse' ? 'ឃ្លាំងកណ្តាល' : 'សាខា'} · ${b.name}`]));
+    const allLabel = typeof allScopeTitle === 'function' ? allScopeTitle() : 'ក្រុមហ៊ុនទាំងមូល';
+    const opts = [['company', allLabel]].concat(bizList.map(z => [`biz:${z.id}`, `អាជីវកម្ម · ${z.name}`])).concat(branches.map(b => [`br:${b.id}`, `${branchTypeOf(b.id) === 'warehouse' ? 'ឃ្លាំងកណ្តាល' : 'សាខា'} · ${b.name}`]));
     const needList = branches.filter(b => bizList.some(z => branchBusinessId(b) === z.id) && inScope(b));
     host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0"><p class="sm-card-title text-slate-800">តាមក្រុមហ៊ុន · អាជីវកម្ម · ទីតាំង</p><p class="sm-card-sub text-slate-500">${loaded < need ? `កំពុងគណនា ${loaded}/${need} ទីតាំង…` : `${siteCountText(needList)} · តារាងលម្អិតខាងក្រោមជារបស់ ${escapeText(MERCHANT.branch)}`}</p></div>
-            <select onchange="SCOPE_FILTER=this.value; renderScopeCard('${hostId}', '${kind}', getSelectedRange ? getSelectedRange() : null)" class="f-input" style="height:38px;max-width:320px">${opts.map(([v, l]) => `<option value="${v}" ${v === SCOPE_FILTER ? 'selected' : ''}>${escapeText(l)}</option>`).join('')}</select></div>
+            <div class="min-w-0"><p class="sm-card-title text-slate-800">តាមវិសាលភាព · អាជីវកម្ម · ទីតាំង</p><p class="sm-card-sub text-slate-500">${loaded < need ? `កំពុងគណនា ${loaded}/${need} ទីតាំង…` : `${siteCountText(needList)} · តារាងលម្អិតខាងក្រោមជារបស់ ${escapeText(MERCHANT.branch)}`}</p></div>
+            <select id="reportScopeSelect" aria-label="ត្រងតាមវិសាលភាព" onchange="SCOPE_FILTER=this.value; renderScopeCard('${hostId}', '${kind}', typeof getSelectedRange==='function' ? getSelectedRange() : null)" class="f-input" style="height:38px;max-width:320px">${opts.map(([v, l]) => `<option value="${v}" ${v === SCOPE_FILTER ? 'selected' : ''}>${escapeText(l)}</option>`).join('')}</select></div>
         <div class="overflow-x-auto"><table class="w-full min-w-[520px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
             <th class="sm-th py-2.5 px-5 text-left text-slate-500"></th><th class="sm-th py-2.5 px-3 text-right text-slate-500">${cols[0]}</th><th class="sm-th py-2.5 px-5 text-right text-slate-500">${kind === 'profit' && !showCost ? '' : cols[1]}</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
-            ${SCOPE_FILTER === 'company' ? `<tr class="bg-slate-50/60"><td class="py-2.5 px-5 sm-td font-semibold text-slate-900">${escapeText(MERCHANT.nameKh || 'ក្រុមហ៊ុន')} · សរុប</td><td class="py-2.5 px-3 text-right sm-value sm-figure">${fmt2(0, company[0])}</td><td class="py-2.5 px-5 text-right sm-value sm-figure">${kind === 'profit' && !showCost ? '' : fmt2(1, company[1])}</td></tr>` : ''}
-            ${rows.map(r => `<tr><td class="py-2 ${r.indent ? 'pl-10' : 'pl-5'} pr-3 sm-td ${r.biz ? 'font-semibold text-slate-800' : 'text-slate-600'}">${r.biz ? `<i class="fas ${(typeof BUSINESS_TYPES !== 'undefined' && BUSINESS_TYPES[r.type] || {}).icon || 'fa-store'} mr-2 text-slate-400"></i>` : ''}${escapeText(r.label)}</td>
+            ${SCOPE_FILTER === 'company' ? `<tr class="bg-slate-50/60"><td class="py-2.5 px-5 sm-td font-semibold text-slate-900">${escapeText(allLabel)} · សរុប</td><td class="py-2.5 px-3 text-right sm-value sm-figure">${fmt2(0, company[0])}</td><td class="py-2.5 px-5 text-right sm-value sm-figure">${kind === 'profit' && !showCost ? '' : fmt2(1, company[1])}</td></tr>` : ''}
+            ${rows.map(r => {
+                const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(r.type) : { icon: 'mdi:store-outline', text: 'text-slate-500' };
+                return `<tr><td class="py-2 ${r.indent ? 'pl-10' : 'pl-5'} pr-3 sm-td ${r.biz ? 'font-semibold text-slate-800' : 'text-slate-600'}">${r.biz ? `<iconify-icon icon="${idn.icon}" class="align-middle mr-1.5 ${idn.text}"></iconify-icon>` : ''}${escapeText(r.label)}</td>
                 <td class="py-2 px-3 text-right sm-td sm-figure ${r.biz ? 'font-semibold' : ''}">${r.v ? fmt2(0, r.v[0]) : '<span class="text-slate-300">…</span>'}</td>
-                <td class="py-2 px-5 text-right sm-td sm-figure ${r.biz ? 'font-semibold' : ''}">${kind === 'profit' && !showCost ? '' : r.v ? fmt2(1, r.v[1]) : ''}</td></tr>`).join('')}
+                <td class="py-2 px-5 text-right sm-td sm-figure ${r.biz ? 'font-semibold' : ''}">${kind === 'profit' && !showCost ? '' : r.v ? fmt2(1, r.v[1]) : ''}</td></tr>`;
+            }).join('')}
             </tbody></table></div>`;
 }
 

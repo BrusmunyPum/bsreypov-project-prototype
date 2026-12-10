@@ -210,7 +210,6 @@
             if (step === 1) {
                 const b = shiftBlockers();
                 if (b.held) return `មានការលក់ព្យួរ ${b.held} · សូមបន្ត ឬបោះបង់នៅផ្ទាំងគិតលុយជាមុន`;
-                if (b.drops) return `ការផ្ទេរចូលទូដែក ${b.drops} ដងរង់ចាំអ្នកគ្រប់គ្រងទទួល`;
             }
             if (step === 2 && !(totalCountedUSD() + totalCountedKHR())) {
                 return 'រាប់ក្រដាសប្រាក់យ៉ាងហោចណាស់មួយសន្លឹកសិន';
@@ -323,8 +322,10 @@
         function shiftBlockers() {
             const sh = SH();
             const pendingReq = liveApprovals().filter(a => a.shiftId === sh.id && a.status === 'pending').length;
+            // ច្បាប់តឹងរ៉ឹង៖ ការបិទវេនមិនដែលរង់ចាំការអនុម័ត · ការលក់ព្យួរ «រង់ចាំអនុម័ត» ផុតកំណត់ពេលបិទវេន · ផ្ទេរចូលទូដែកបញ្ជាក់ក្រោយបាន
+            const waiting = h => h.approvalId && (liveApprovals().find(a => a.id === h.approvalId) || {}).status === 'pending';
             return {
-                held: heldOfShift(sh.id).length,
+                held: heldOfShift(sh.id).filter(h => !waiting(h)).length,
                 drops: movementsOfShift(sh.id).filter(m => m.type === 'drop' && m.status === 'pending').length,
                 requests: pendingReq
             };
@@ -359,7 +360,7 @@
             document.getElementById('blockerCard').innerHTML = `<div class="space-y-3">
                 ${b.held ? row('bg-amber-50 border-amber-200 text-amber-800', 'fa-pause', `មានការលក់ព្យួរ ${b.held} ដែលមិនទាន់បញ្ចប់។ សូមបន្ត ឬបោះបង់ជាមុនសិន ទើបអាចបិទវេនបាន។`, '../terminal/pos-terminal.html', 'ទៅផ្ទាំងគិតលុយ') : ''}
                 ${b.drops ? `<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 flex flex-wrap items-center gap-3">
-                    <i class="fas fa-vault"></i><p class="sm-card-sub flex-1 min-w-0">ការផ្ទេរចូលទូដែក ${b.drops} ដងមិនទាន់មានអ្នកគ្រប់គ្រងទទួល។ វេនមិនអាចបិទបានទេ រហូតដល់បញ្ជាក់ការទទួល។</p>
+                    <i class="fas fa-vault"></i><p class="sm-card-sub flex-1 min-w-0">ការផ្ទេរចូលទូដែក ${b.drops} ដងមិនទាន់មានអ្នកគ្រប់គ្រងទទួល។ លោកអ្នកនៅតែបិទវេនបាន · អ្នកគ្រប់គ្រងបញ្ជាក់ការទទួលក្រោយ។</p>
                     <button onclick="confirmDropsHere()" type="button" class="sm-badge px-4 py-2 rounded-xl bg-white border border-amber-300 font-semibold">អ្នកគ្រប់គ្រងបញ្ជាក់នៅទីនេះ</button></div>` : ''}
                 ${b.requests ? row('bg-blue-50 border-blue-200 text-blue-800', 'fa-hourglass-half', `មានសំណើ ${b.requests} កំពុងរង់ចាំអ្នកគ្រប់គ្រង។ បើអនុម័តក្រោយបិទវេន ការផ្ទៀងផ្ទាត់នឹងត្រូវកែតម្រូវដោយអ្នកគ្រប់គ្រង។`) : ''}
             </div>`;
@@ -388,7 +389,7 @@
             const khr = drops.reduce((n, m) => n + m.khr, 0);
             const ok = await showManagerOverride({
                 title: 'បញ្ជាក់ការទទួលប្រាក់ផ្ទេរចូលទូដែក',
-                approvers: approversFor('cash.manage'),
+                approvers: approversFor('cash.manage', null, 0, [sh.cashierId]),
                 lines: [['ចំនួនដង', `${drops.length}`], ['ដុល្លារ', fmtUSD(usd)], ['រៀល', fmtKHR(khr)]],
                 reason: 'រាប់ ហើយទទួលប្រាក់ត្រឹមត្រូវ',
                 excludeIds: [sh.cashierId],
@@ -561,7 +562,7 @@
         function canClose() {
             const v = varianceData();
             const b = shiftBlockers();
-            if (b.held || b.drops) return { ok: false, why: 'សូមដោះស្រាយការលក់ព្យួរ ឬការផ្ទេរចូលទូដែកក្នុងជំហានទី 1' };
+            if (b.held) return { ok: false, why: 'សូមបន្ត ឬបោះបង់ការលក់ព្យួរក្នុងជំហានទី 1' };
             if (!(totalCountedUSD() + totalCountedKHR())) return { ok: false, why: 'សូមរាប់សាច់ប្រាក់ជាមុនសិន' };
             if (v.level === 'small' && !ackDraft) return { ok: false, why: 'សូមទទួលស្គាល់ភាពខុសគ្នាក្នុងជំហានទី 3' };
             if (v.level === 'large' && reasonText().length < 20) return { ok: false, why: 'សូមពន្យល់ភាពខុសគ្នាយ៉ាងតិច 20 តួអក្សរ ក្នុងជំហានទី 3' };
@@ -639,7 +640,20 @@
                 reason: v.level === 'exact' ? '' : reasonText(),
                 firstCount: firstCount ? { countedUSD: firstCount.countedUSD, countedKHR: firstCount.countedKHR } : null
             });
+            // ច្បាប់តឹងរ៉ឹង៖ វេនបិទជានិច្ច · ខុសតិចជាង $1 = ទទួលដោយស្វ័យប្រវត្តិ · ផ្សេងទៀត = review (អ្នកគ្រប់គ្រង មិនមែនអ្នកគិតលុយ)
+            // លើស $10 ឬអ្នកគ្រប់គ្រងបិទវេនខ្លួនឯង → «រង់ចាំម្ចាស់ក្រុមហ៊ុនពិនិត្យ»
+            const rules = approvalRules();
+            const absDiff = Math.abs(v.diff);
+            const selfMgr = isOwnerId(sh.cashierId) || canFor(sh.cashierId, 'shift.review');
+            if (absDiff < rules.cashAutoUSD) Object.assign(record, { status: 'reviewed', reviewedBy: 'auto', reviewedAt: record.closedAt, reviewNote: `ទទួលដោយស្វ័យប្រវត្តិ (ខុសតិចជាង ${fmtUSD(rules.cashAutoUSD)})` });
+            else record.needsOwner = absDiff > rules.cashOwnerUSD || selfMgr;
             saveLiveShift(record);
+            const flags = record.needsOwner ? ['needs_owner'].concat(selfMgr ? [isOwnerId(sh.cashierId) ? 'by_owner' : 'manager_on_till'] : []) : [];
+            recordReview({ type: 'cash_diff', shiftId: sh.id, register: sh.register, cashierId: sh.cashierId, amount: absDiff, reason: record.reason || (absDiff ? DIRECTION_LABEL[v.direction] : 'ត្រឹមត្រូវ'),
+                flags, reviewStatus: absDiff < rules.cashAutoUSD ? 'auto' : 'pending' });
+            // សំណើនៅបញ្ជរដែលនៅរង់ចាំ ផុតកំណត់ · ការលក់ព្យួរ «រង់ចាំអនុម័ត» ត្រូវបោះបង់
+            expireTillRequests(sh.id);
+            heldOfShift(sh.id).filter(h => h.approvalId).forEach(h => { removeHeld(h.id); logPosEvent('hold_discarded', { shiftId: sh.id, amount: saleTotals(h.items).gross, reason: 'សំណើផុតកំណត់ពេលបិទវេន', note: h.label }); });
             setTerminalLock(false);
             logPosEvent('shift_closed', { shiftId: sh.id, amount: v.diff, reason: record.reason });
 
@@ -647,7 +661,7 @@
             renderClosedScreen(record);
             updatePortalBadges();
             refreshPortalNotifications();
-            showToast(`បានបិទវេន ${sh.id} · រង់ចាំអ្នកគ្រប់គ្រងត្រួតពិនិត្យ`, 'success');
+            showToast(`បានបិទវេន ${sh.id} · ${record.status === 'reviewed' ? 'ទទួលដោយស្វ័យប្រវត្តិ' : record.needsOwner ? 'រង់ចាំម្ចាស់ក្រុមហ៊ុនពិនិត្យ' : 'រង់ចាំអ្នកគ្រប់គ្រងត្រួតពិនិត្យ'}`, 'success');
         }
 
         function nextShiftToday(cashierId, currentTemplateCode) {
@@ -682,7 +696,7 @@
             const s = shiftSummary(record);
             const v = varianceOf(record.countedUSD, record.countedKHR, s.expectedUSD, s.expectedKHR, s.rate);
             document.getElementById('closedNote').textContent =
-                `វេន ${record.id} បានបិទម៉ោង ${fmtTime(record.closedAt)} · ${DIRECTION_LABEL[v.direction]} ${fmtUSD(v.abs)} · ${SHIFT_STATUS[record.status].label}`;
+                `វេន ${record.id} បានបិទម៉ោង ${fmtTime(record.closedAt)} · ${DIRECTION_LABEL[v.direction]} ${fmtUSD(v.abs)} · ${shiftStatusLabel(record)}`;
 
             const next = nextShiftToday(record.cashierId, record.templateCode || (record.template ? record.template.code : ''));
             const nextCardEl = document.getElementById('nextShiftCard');

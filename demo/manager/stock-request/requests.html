@@ -41,8 +41,11 @@
                 <div id="kpis" class="ctl-kpis"></div>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                     <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                        <div><h3 class="sm-card-title text-slate-800">សំណើរបស់សាខានេះ</h3><p class="sm-card-sub text-slate-500">ឃ្លាំងអនុម័តតាមជួរ (អនុម័ត · បន្ថយ · បដិសេធ) រួចរៀបចំ ហើយផ្ញើ</p></div>
-                        <a href="create-request.html" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>ស្នើស្តុកថ្មី</a>
+                        <div><h3 id="reqHeading" class="sm-card-title text-slate-800">សំណើរបស់សាខានេះ</h3><p class="sm-card-sub text-slate-500">ឃ្លាំងអនុម័តតាមជួរ (អនុម័ត · បន្ថយ · បដិសេធ) រួចរៀបចំ ហើយផ្ញើ</p></div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="reqBranchFilter" onchange="render()" aria-label="ត្រងតាមសាខា" class="hidden sm-td h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700"></select>
+                            <a href="create-request.html" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>ស្នើស្តុកថ្មី</a>
+                        </div>
                     </div>
                     <div id="list" class="divide-y divide-slate-100"></div>
                 </section>
@@ -65,8 +68,22 @@
         const units = r => r.lines.reduce((n, l) => n + l.qty, 0);
         const qtyText = (sku, q) => { const p = getProduct(sku) || { unit: '' }; const pt = packText(p, q); return `${q} ${escapeText(p.unit || '')}${pt ? ` <span class="text-slate-400">(${pt})</span>` : ''}`; };
         /* សំណើស្តុក (សាខា)៖ ស្នើពីឃ្លាំងកណ្តាល · ទទួលតាមការផ្ទេរ (ខុសចំនួន → ច្បាប់ការផ្ទេរ) */
+        function isMultiScope() {
+            return typeof isOwnerNavMode === 'function' && isOwnerNavMode() && typeof scopeBranchIds === 'function' && scopeBranchIds().length > 1;
+        }
+        function reqBranchPill(bid) {
+            const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(bid) : { icon: 'mdi:store-outline', badge: 'bg-slate-50 text-slate-700 border-slate-200' };
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.badge}"><iconify-icon icon="${idn.icon}" width="13"></iconify-icon>${escapeText(branchShortName(bid))}</span>`;
+        }
         function render() {
-            const list = requestsFrom();
+            const multi = isMultiScope();
+            const ids = multi ? scopeBranchIds() : [ACTIVE_BRANCH_ID];
+            const brSel = multi && document.getElementById('reqBranchFilter') ? document.getElementById('reqBranchFilter').value : '';
+            const h = document.getElementById('reqHeading');
+            if (h) h.textContent = multi ? `សំណើស្តុកគ្រប់សាខា (${ids.length} សាខា)` : 'សំណើរបស់សាខានេះ';
+            const list = multi
+                ? stockRequests().filter(r => (ids.includes(r.from) || ids.includes(r.to)) && (!brSel || r.from === brSel))
+                : requestsFrom();
             const open = list.filter(r => REQUEST_OPEN.includes(r.status));
             const fill = requestFillRate(list);
             document.getElementById('kpis').innerHTML = kpiCard('កំពុងដំណើរការ', `${open.length}`, 'ស្នើ · អនុម័ត · រៀបចំ · ដឹក')
@@ -75,13 +92,23 @@
                 + kpiCard('អត្រាបំពេញ', fill.rate == null ? '—' : `${Math.round(fill.rate * 100)}%`, `ផ្ញើ ${fill.sent} / ស្នើ ${fill.asked} ឯកតា`);
             document.getElementById('list').innerHTML = list.map(r => `<a href="view-request.html?id=${r.id}" data-row-id="${r.id}" class="px-5 py-3.5 flex items-center gap-3 hover:bg-slate-50">
                 <span class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0"><i class="fas fa-clipboard-list"></i></span>
-                <span class="flex-1 min-w-0"><span class="block sm-td font-semibold text-slate-800 sm-figure">${r.id}</span>
+                <span class="flex-1 min-w-0"><span class="flex flex-wrap items-center gap-2"><span class="sm-td font-semibold text-slate-800 sm-figure">${r.id}</span>${multi ? reqBranchPill(r.from) : ''}</span>
                     <span class="block sm-td-sub text-slate-500 sm-figure">${fmtDate(r.requestedAt)} ${fmtTime(r.requestedAt)} · ${r.lines.length} មុខ · ${units(r)} ឯកតា · ${personName(r.requestedBy)}</span></span>
                 ${reqChip(r)}</a>`).join('') || emptyState('fa-clipboard-list', 'មិនទាន់មានសំណើ', 'ចុច «ស្នើស្តុកថ្មី» · ប្រព័ន្ធណែនាំចំនួនតាមស្តុកអតិបរមា');
             flashViewedRow();
         }
         window.onStoreChanged = render;
-        document.addEventListener('DOMContentLoaded', render);
+        document.addEventListener('DOMContentLoaded', () => {
+            if (isMultiScope()) {
+                const sel = document.getElementById('reqBranchFilter');
+                if (sel) {
+                    const ids = scopeBranchIds().filter(id => branchTypeOf(id) !== 'warehouse');
+                    sel.classList.remove('hidden');
+                    sel.innerHTML = `<option value="">គ្រប់សាខា (${ids.length})</option>` + ids.map(id => `<option value="${id}">${escapeText(branchShortName(id))}</option>`).join('');
+                }
+            }
+            render();
+        });
     </script>
 </body>
 </html>

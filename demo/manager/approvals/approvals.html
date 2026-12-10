@@ -30,12 +30,16 @@
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="សំណើរង់ចាំអនុម័ត"
-             data-subtitle="សំណើលុបចោល និងប្រគល់ទំនិញវិញពីអ្នកគិតលុយ"></div>
+             data-subtitle="សំណើទាំងអស់កន្លែងតែមួយ · អនុម័តដោយ PIN · បដិសេធត្រូវមានមូលហេតុ · មិនអនុម័តសំណើរបស់ខ្លួនឯង"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full space-y-4">
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
                     <div id="statusTabs" class="flex flex-wrap items-center gap-2"></div>
                     <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <div id="branchFilterWrap" class="hidden w-full sm:w-[200px]">
+                            <select id="branchFilter" onchange="renderList()" aria-label="ត្រងតាមសាខា"
+                                class="sm-td h-9 px-3 w-full rounded-xl bg-slate-50 border border-slate-200 text-slate-700 focus:outline-none focus:border-blue-500 transition"></select>
+                        </div>
                         <div id="cashierFilter" data-bms-select data-onchange="renderList()" class="w-full sm:w-[200px] h-9"></div>
                         <div class="relative w-full sm:w-[240px]">
                             <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -51,6 +55,7 @@
                             <thead class="bg-slate-50 text-slate-500 border-b border-slate-100">
                                 <tr>
                                     <th class="sm-th py-2.5 px-4">ពេលស្នើ</th>
+                                    <th id="branchColHead" class="hidden sm-th py-2.5 px-4">សាខា</th>
                                     <th class="sm-th py-2.5 px-4">ប្រភេទ</th>
                                     <th class="sm-th py-2.5 px-4">វិក្កយបត្រ</th>
                                     <th class="sm-th py-2.5 px-4">អ្នកគិតលុយ</th>
@@ -85,17 +90,39 @@
         const TABS = [
             { id: 'pending', label: 'រង់ចាំអនុម័ត' },
             { id: 'approved', label: 'បានអនុម័ត' },
-            { id: 'rejected', label: 'បានបដិសេធ' }
+            { id: 'rejected', label: 'បានបដិសេធ' },
+            { id: 'expired', label: 'ផុតកំណត់' }
         ];
 
+        function isMultiBranchList() {
+            return typeof isOwnerNavMode === 'function' && isOwnerNavMode() && typeof scopeBranchIds === 'function' && scopeBranchIds().length > 1;
+        }
+        function scopedAllApprovals() {
+            if (!isMultiBranchList()) return mgrAllApprovals().map(a => Object.assign({ branchId: ACTIVE_BRANCH_ID }, a));
+            const ids = scopeBranchIds();
+            const out = [];
+            ids.forEach(bid => {
+                const live = (posReadAt(POS_KEYS.approvals, [], bid) || []).map(a => Object.assign({ branchId: bid }, a));
+                live.forEach(a => out.push(a));
+                if (bid === ACTIVE_BRANCH_ID) {
+                    generateHistory().approvals.forEach(a => out.push(Object.assign({ branchId: bid }, a)));
+                }
+            });
+            return out.sort((a, b) => (b.raisedAt || '').localeCompare(a.raisedAt || ''));
+        }
+        function scopedPendingApprovals() {
+            if (!isMultiBranchList()) return pendingApprovals().map(a => Object.assign({ branchId: ACTIVE_BRANCH_ID }, a));
+            return pendingApprovalsInScope(scopeBranchIds());
+        }
         function all() {
-            return tab === 'pending' ? pendingApprovals() : mgrAllApprovals().filter(a => a.status === tab);
+            return tab === 'pending' ? scopedPendingApprovals() : scopedAllApprovals().filter(a => a.status === tab);
         }
 
         function renderTabs() {
-            const list = mgrAllApprovals();
+            const list = scopedAllApprovals();
+            const pendCount = scopedPendingApprovals().length;
             document.getElementById('statusTabs').innerHTML = TABS.map(t => {
-                const n = t.id === 'pending' ? pendingApprovals().length : list.filter(a => a.status === t.id).length;
+                const n = t.id === 'pending' ? pendCount : list.filter(a => a.status === t.id).length;
                 return `<button onclick="pickTab('${t.id}')" class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center ${tab === t.id
                     ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100 font-medium'}">${t.label}<span class="ml-1 text-[12px] sm-figure ${tab === t.id ? 'text-blue-100' : 'text-slate-400'}">${n}</span></button>`;
             }).join('');
@@ -110,40 +137,115 @@
 
         function clearFilters() {
             bmsSetSelect('cashierFilter', '');
+            const bf = document.getElementById('branchFilter');
+            if (bf) bf.value = '';
             document.getElementById('searchInput').value = '';
             renderList();
         }
 
+        function openReqDetail(id, bid) {
+            if (bid && bid !== ACTIVE_BRANCH_ID && typeof openWorkItemInBranch === 'function') {
+                openWorkItemInBranch(bid, `manager/approvals/view-request.html?id=${encodeURIComponent(id)}`);
+                return;
+            }
+            location.href = `view-request.html?id=${encodeURIComponent(id)}`;
+        }
+
         function menu(a, id) {
+            const bid = a.branchId || ACTIVE_BRANCH_ID;
             const item = (href, onclick, icon, tone, label) => href
                 ? `<a href="${href}" class="sm-row-menu-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50"><span class="w-7 h-7 rounded-lg ${tone} flex items-center justify-center"><i class="fas ${icon} text-[11px]"></i></span>${label}</a>`
                 : `<button onclick="${onclick}" type="button" class="sm-row-menu-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50 text-left"><span class="w-7 h-7 rounded-lg ${tone} flex items-center justify-center"><i class="fas ${icon} text-[11px]"></i></span>${label}</button>`;
             return `<div id="${id}" class="hidden bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 text-left">
-                ${item(`view-request.html?id=${a.id}`, '', 'fa-eye', 'bg-slate-100 text-slate-600', 'មើលលម្អិត')}
-                ${a.status === 'pending' ? item('', `decide('${a.id}', true)`, 'fa-check', 'bg-emerald-100 text-emerald-700', 'អនុម័ត') : ''}
-                ${a.status === 'pending' ? item('', `decide('${a.id}', false)`, 'fa-xmark', 'bg-rose-100 text-rose-700', 'បដិសេធ') : ''}
+                ${item('', `openReqDetail('${a.id}', '${bid}')`, 'fa-eye', 'bg-slate-100 text-slate-600', 'មើលលម្អិត')}
+                ${a.status === 'pending' ? item('', `decide('${a.id}', true, '${bid}')`, 'fa-check', 'bg-emerald-100 text-emerald-700', 'អនុម័ត') : ''}
+                ${a.status === 'pending' ? item('', `decide('${a.id}', false, '${bid}')`, 'fa-xmark', 'bg-rose-100 text-rose-700', 'បដិសេធ') : ''}
             </div>`;
         }
 
-        async function decide(id, approve) {
+        /* ប៊ូតុងធំ អនុម័ត / បដិសេធ (PIN តាមផ្ទាំងលេខសម្ងាត់ដដែល) · លាក់ពេលជាសំណើរបស់ខ្លួនឯង */
+        function bigButtons(a) {
+            const bid = a.branchId || ACTIVE_BRANCH_ID;
+            if (a.status !== 'pending' || [a.cashierId, a.requestedBy].includes(ME_MANAGER)) return '';
+            const okDisabled = !!approverMayDecide(ME_MANAGER, a);
+            return `<button type="button" data-act="reject" onclick="decide('${a.id}', false, '${bid}')" class="sm-badge h-11 px-4 rounded-xl border border-rose-200 text-rose-700 font-semibold hover:bg-rose-50">បដិសេធ</button>
+                <button type="button" data-act="approve" onclick="decide('${a.id}', true, '${bid}')" ${okDisabled ? 'disabled title="លើសដែនរបស់លោកអ្នក"' : ''} class="sm-badge h-11 px-5 rounded-xl font-semibold ${okDisabled ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white'}">អនុម័ត</button>`;
+        }
+
+        async function decide(id, approve, branchId) {
             closeAllFloatingDropdowns();
-            if (await mgrDecide(id, approve)) refresh();
+            const bid = branchId || ACTIVE_BRANCH_ID;
+            if (bid === ACTIVE_BRANCH_ID) {
+                if (await mgrDecide(id, approve)) refresh();
+                return;
+            }
+            const req = scopedPendingApprovals().find(a => a.id === id && a.branchId === bid);
+            if (!req) return;
+            let note = '';
+            let extra = null;
+            if (!approve) {
+                note = await showReasonPrompt({
+                    title: 'បដិសេធសំណើ',
+                    message: `${(APPROVAL_TYPE[req.type] || {}).label || 'សំណើ'} · ${fmtUSD(req.amount || 0)}`,
+                    branchId: bid,
+                    reasons: ['ព័ត៌មានមិនគ្រប់គ្រាន់', 'មិនត្រូវតាមគោលការណ៍', 'អតិថិជនយកទំនិញរួចហើយ'],
+                    confirmText: 'បន្តបញ្ជាក់ PIN',
+                    danger: true
+                });
+                if (!note) return;
+            } else if (req.type === 'return') {
+                const restock = await showCustomConfirm({
+                    title: 'ទំនិញប្រគល់វិញ',
+                    message: 'តើទំនិញនេះនៅល្អហើយដាក់ចូលស្តុកវិញមែនទេ?',
+                    branchId: bid,
+                    confirmText: 'ដាក់ចូលស្តុកវិញ',
+                    cancelText: 'ទំនិញខូច (មិនដាក់ចូល)'
+                });
+                extra = { restock: !!restock };
+            }
+            const ok = await showPinConfirm({
+                title: approve ? 'បញ្ជាក់ការអនុម័ត' : 'បញ្ជាក់ការបដិសេធ',
+                message: `${(APPROVAL_TYPE[req.type] || {}).label || 'សំណើ'} · ${fmtUSD(req.amount || 0)} (${branchName(bid)})`,
+                userId: ME_MANAGER,
+                branchId: bid,
+                confirmText: approve ? 'អនុម័ត' : 'បដិសេធ',
+                danger: !approve
+            });
+            if (!ok) return;
+            const res = decideApprovalAt(bid, id, approve, ME_MANAGER, note, extra);
+            if (!res) { showToast('មិនអាចសម្រេចសំណើនេះបានទេ', 'error'); return; }
+            showToast(approve ? `បានអនុម័តសំណើនៅ ${branchShortName(bid)}` : `បានបដិសេធសំណើនៅ ${branchShortName(bid)}`, approve ? 'success' : 'warning');
+            refresh();
         }
 
         function lastCol(a) {
             if (a.status === 'pending') {
                 const age = new Date() - new Date(a.raisedAt);
-                return `<span class="sm-td sm-figure ${age > 10 * 60000 ? 'text-rose-600 font-semibold' : 'text-slate-600'}">${fmtDuration(age)}</span>`;
+                // សំណើនៅបញ្ជរផុតកំណត់ពេលបិទវេន · សំណើផ្សេងមិនផុតកំណត់ (បង្ហាញ «រង់ចាំ N ថ្ងៃ») · លើសដែន = ប្រាប់ថាត្រូវការអ្នកណា
+                const why = approverMayDecide(ME_MANAGER, a);
+                return `<span class="sm-td sm-figure ${age > 10 * 60000 ? 'text-rose-600 font-semibold' : 'text-slate-600'}">${fmtDuration(age)}</span>
+                    ${TILL_REQUEST_TYPES.includes(a.type) ? '<p class="sm-td-sub text-slate-400">ផុតកំណត់ពេលបិទវេន</p>' : waitingBadge(a.raisedAt)}
+                    ${why ? `<p class="sm-td-sub text-amber-700 max-w-[220px]">${escapeText(why)}</p>` : ''}`;
             }
+            if (a.status === 'expired') return `<span class="sm-td-sub text-slate-500">ផុតកំណត់ពេលបិទវេន · ${fmtTime(a.expiredAt)}</span>`;
             return `<div>${personChip(a.decidedBy)}<p class="sm-td-sub text-slate-400 mt-0.5">${a.mode === 'onsite' ? 'នៅបញ្ជរ' : 'ពីបញ្ជីសំណើ'} · ${fmtTime(a.decidedAt)}</p></div>`;
         }
 
+        function branchTag(bid) {
+            if (typeof bizIdentityOf !== 'function' || !bid) return '';
+            const idn = bizIdentityOf(bid);
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.badge}"><iconify-icon icon="${idn.icon}" width="13"></iconify-icon>${escapeText(branchShortName(bid))}</span>`;
+        }
+
         function renderList() {
+            const multi = isMultiBranchList();
+            document.getElementById('branchColHead').classList.toggle('hidden', !multi);
             const cashier = bmsGetSelect('cashierFilter');
+            const brSel = multi && document.getElementById('branchFilter') ? document.getElementById('branchFilter').value : '';
             const q = document.getElementById('searchInput').value.trim().toLowerCase();
             if (listReady) saveListState('approvals', { tab, cashier, q: document.getElementById('searchInput').value });
-            const matched = all().filter(a => (!cashier || a.cashierId === cashier) && (!q || approvalRef(a).toLowerCase().includes(q)));
-            const pg = pagerSlice('approvals', matched, { render: 'renderList', sig: [tab, cashier, q].join('|') });
+            const matched = all().filter(a => (!brSel || (a.branchId || ACTIVE_BRANCH_ID) === brSel) && (!cashier || a.cashierId === cashier) && (!q || approvalRef(a).toLowerCase().includes(q) || branchName(a.branchId || ACTIVE_BRANCH_ID).toLowerCase().includes(q)));
+            const pg = pagerSlice('approvals', matched, { render: 'renderList', sig: [tab, brSel, cashier, q].join('|') });
             document.getElementById('pager').innerHTML = pg.html;
             const rows = pg.rows;
             const empty = document.getElementById('empty');
@@ -151,7 +253,7 @@
                 document.getElementById('rows').innerHTML = '';
                 document.getElementById('cards').innerHTML = '';
                 empty.classList.remove('hidden');
-                empty.innerHTML = cashier || q
+                empty.innerHTML = brSel || cashier || q
                     ? emptyState('fa-filter-circle-xmark', 'គ្មានលទ្ធផល', 'មិនមានសំណើត្រូវនឹងតម្រងនេះទេ',
                         '<button onclick="clearFilters()" type="button" class="sm-badge mt-4 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">ជម្រះតម្រង</button>')
                     : emptyState('fa-circle-check', tab === 'pending' ? 'គ្មានសំណើរង់ចាំទេ' : 'មិនទាន់មានកំណត់ត្រា', 'សំណើលុបចោល ប្រគល់ទំនិញវិញ និងកែស្តុកលើសដែន នឹងបង្ហាញនៅទីនេះ');
@@ -159,41 +261,50 @@
             }
             empty.classList.add('hidden');
             const typeChip = a => {
-                const t = APPROVAL_TYPE[a.type];
+                const t = APPROVAL_TYPE[a.type] || { icon: 'fa-circle', label: a.type };
                 return `<span class="sm-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border bg-slate-50 text-slate-700 border-slate-200"><i class="fas ${t.icon} text-[10px] text-slate-400"></i>${t.label}</span>`;
             };
-            document.getElementById('rows').innerHTML = rows.map(a => `
-                <tr data-row-id="${a.id}" onclick="if (!event.target.closest('button, a, [id^=m-]')) location.href='view-request.html?id=${a.id}'" class="cursor-pointer hover:bg-slate-50 transition">
+            document.getElementById('rows').innerHTML = rows.map(a => {
+                const bid = a.branchId || ACTIVE_BRANCH_ID;
+                return `
+                <tr data-row-id="${a.id}" data-branch-id="${bid}" onclick="if (!event.target.closest('button, a, [id^=m-]')) openReqDetail('${a.id}', '${bid}')" class="cursor-pointer hover:bg-slate-50 transition">
                     <td class="py-2.5 px-4"><p class="sm-td-strong">${fmtTime(a.raisedAt)}</p><p class="sm-td-sub text-slate-400">${fmtDate(a.raisedAt)}</p></td>
+                    ${multi ? `<td class="py-2.5 px-4">${branchTag(bid)}</td>` : ''}
                     <td class="py-2.5 px-4">${typeChip(a)}</td>
                     <td class="py-2.5 px-4 sm-td max-w-[220px] truncate">${escapeText(approvalRef(a))}</td>
                     <td class="py-2.5 px-4"><div class="sm-td">${personChip(a.cashierId)}</div><p class="sm-td-sub text-slate-400 mt-0.5">${a.register || '—'}</p></td>
                     <td class="py-2.5 px-4 text-right sm-td-strong sm-figure">${fmtUSD(a.amount)}</td>
                     <td class="py-2.5 px-4 sm-td text-slate-600 max-w-[220px]"><p class="truncate">${escapeText(a.reason)}</p>${a.decisionNote ? `<p class="sm-td-sub text-rose-600 truncate">${escapeText(a.decisionNote)}</p>` : ''}</td>
                     <td class="py-2.5 px-4 sm-td">${lastCol(a)}</td>
-                    <td class="py-2.5 px-4 text-right">
-                        <button onclick="toggleRowActionMenu(event, 'm-${a.id}')" type="button" aria-label="សកម្មភាព"
+                    <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                        ${bigButtons(a)}
+                        <button onclick="toggleRowActionMenu(event, 'm-${bid}-${a.id}')" type="button" aria-label="សកម្មភាព"
                             class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center"><i class="fas fa-ellipsis-vertical text-sm"></i></button>
-                        ${menu(a, 'm-' + a.id)}
+                        ${menu(a, 'm-' + bid + '-' + a.id)}
                     </td>
-                </tr>`).join('');
-            document.getElementById('cards').innerHTML = rows.map(a => `
-                <div data-row-id="${a.id}" class="p-4">
+                </tr>`;
+            }).join('');
+            document.getElementById('cards').innerHTML = rows.map(a => {
+                const bid = a.branchId || ACTIVE_BRANCH_ID;
+                return `
+                <div data-row-id="${a.id}" data-branch-id="${bid}" class="p-4">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
-                            ${typeChip(a)}
+                            <div class="flex flex-wrap items-center gap-1.5">${multi ? branchTag(bid) : ''}${typeChip(a)}</div>
                             <p class="sm-value text-slate-800 mt-1.5">${escapeText(approvalRef(a))} · <span class="sm-figure">${fmtUSD(a.amount)}</span></p>
                             <p class="sm-td-sub text-slate-500">${personName(a.cashierId)} · ${a.register || '—'} · ${fmtTime(a.raisedAt)}</p>
                             <p class="sm-td-sub text-slate-500 mt-1">${escapeText(a.reason)}</p>
                         </div>
                         <div class="flex-shrink-0 relative">
-                            <button onclick="toggleRowActionMenu(event, 'c-${a.id}')" type="button" aria-label="សកម្មភាព"
+                            <button onclick="toggleRowActionMenu(event, 'c-${bid}-${a.id}')" type="button" aria-label="សកម្មភាព"
                                 class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center"><i class="fas fa-ellipsis-vertical text-sm"></i></button>
-                            ${menu(a, 'c-' + a.id)}
+                            ${menu(a, 'c-' + bid + '-' + a.id)}
                         </div>
                     </div>
                     <div class="mt-2 sm-td">${lastCol(a)}</div>
-                </div>`).join('');
+                    ${a.status === 'pending' ? `<div class="mt-3 flex gap-2">${bigButtons(a)}</div>` : ''}
+                </div>`;
+            }).join('');
         }
 
         function refresh() {
@@ -206,6 +317,15 @@
         window.onStoreChanged = refresh;
 
         document.addEventListener('DOMContentLoaded', () => {
+            if (isMultiBranchList()) {
+                const wrap = document.getElementById('branchFilterWrap');
+                const sel = document.getElementById('branchFilter');
+                if (wrap && sel) {
+                    wrap.classList.remove('hidden');
+                    sel.innerHTML = `<option value="">គ្រប់សាខាក្នុងវិសាលភាព (${scopeBranchIds().length})</option>` +
+                        scopeBranchIds().map(id => `<option value="${id}">${escapeText(branchShortName(id))}</option>`).join('');
+                }
+            }
             bmsSetSelectOptions('cashierFilter', [{ value: '', label: 'អ្នកគិតលុយទាំងអស់' }].concat(CASHIERS.map(c => ({ value: c.id, label: c.name }))));
             const saved = loadListState('approvals') || {};
             if (TABS.some(t => t.id === saved.tab)) tab = saved.tab;

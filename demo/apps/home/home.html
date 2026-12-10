@@ -225,8 +225,11 @@
 
         function visibleApps() {
             const multi = shopBranches().length > 1;
+            const sc = typeof viewScope === 'function' ? viewScope() : { level: 'branch', branchId: ACTIVE_BRANCH_ID };
+            const ids = typeof scopeBranchIds === 'function' ? scopeBranchIds(sc) : [ACTIVE_BRANCH_ID];
+            const opsOnInScope = flag => sc.level === 'branch' ? opsNavOn(flag) : ids.some(bid => featureOn(flag, bid));
             // សិទ្ធិ (can + PAGE_PERMS) និងមុខងារសាខា · roles = ក្រុមគោលដៅសម្រាប់អានកូដតែប៉ុណ្ណោះ
-            return APPS.filter(a => canOpenPage(a.href) && !(a.skipIf && canOpenPage(a.skipIf)) && (!a.multiBranch || multi) && (!a.ops || opsNavOn(a.ops)) && (!a.when || a.when()));
+            return APPS.filter(a => canOpenPage(a.href) && !(a.skipIf && canOpenPage(a.skipIf)) && (!a.multiBranch || multi) && (!a.ops || opsOnInScope(a.ops)) && (!a.when || a.when()));
         }
 
         /* កម្មវិធីប្រើថ្មីៗ (តាមអ្នកប្រើ) · សម្អាតពេលកំណត់គំរូឡើងវិញ */
@@ -321,7 +324,9 @@
             const multi = shopBranches().length > 1;
             document.getElementById('shopLogo').src = shopLogoSrc(MERCHANT, '../..');
             document.getElementById('shopName').textContent = MERCHANT.nameKh || '';
-            document.getElementById('branchLine').textContent = `${MERCHANT.branch || ''}${MY_REGISTER && ROLE !== 'admin' ? ` · ${MY_REGISTER}` : ''}`;
+            document.getElementById('branchLine').textContent = (typeof isMultiBranchOverviewUser === 'function' && isMultiBranchOverviewUser(SESSION.userId) && branchesOf(p).length > 1)
+                ? `${scopeChipLabel()} · ${scopeMetaSubtitle()}`
+                : `${MERCHANT.branch || ''}${MY_REGISTER && ROLE !== 'admin' ? ` · ${MY_REGISTER}` : ''}`;
             document.getElementById('userAvatar').innerHTML = avatarHtml(p.id, 'w-8 h-8');
             document.getElementById('userName').textContent = p.name;
             const h = new Date().getHours();

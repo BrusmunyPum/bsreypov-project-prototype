@@ -16,7 +16,8 @@ const ALL_SECTIONS = [
     { id: 'money', pos: true, icon: 'fa-money-bill-transfer', label: 'អត្រាប្តូរប្រាក់', keys: ['fxRate', 'nbcRate'] },
     { id: 'cash', pos: true, icon: 'fa-vault', label: 'សាច់ប្រាក់ក្នុងថត', keys: ['varianceTolerance', 'drawerLimitUSD', 'drawerLimitKHR', 'defaultFloatUSD', 'defaultFloatKHR'], admin: true },
     { id: 'shifts', pos: true, icon: 'fa-clock', label: 'គំរូវេន', keys: ['shiftTemplates'], admin: true },
-    { id: 'till', pos: true, icon: 'fa-cash-register', label: 'ដែនកំណត់បញ្ជរ', keys: ['khqrSeconds', 'holdLimit', 'managerDiscountLimit'], admin: true },
+    { id: 'till', pos: true, icon: 'fa-cash-register', label: 'ដែនកំណត់បញ្ជរ', keys: ['khqrSeconds', 'holdLimit'], admin: true },
+    { id: 'approvals', icon: 'fa-user-shield', label: 'ច្បាប់អនុម័ត', keys: ['approvalRules'], admin: true },
     { id: 'banks', pos: true, icon: 'fa-building-columns', label: 'ធនាគារទទួលប្រាក់', keys: ['payBanks'], admin: true },
     { id: 'stock', icon: 'fa-boxes-stacked', label: 'ស្តុក', keys: ['allowNegativeStock', 'poSegregation', 'adjustLimitQty', 'adjustLimitUSD', 'countSchedule'], admin: true },
     { id: 'display', pos: true, icon: 'fa-desktop', label: 'អេក្រង់អតិថិជន', keys: ['cfdMessages'] },
@@ -449,7 +450,37 @@ function renderTill(s) {
     return sectionHead(s, 'កូដស្កេនបាគង ការលក់ព្យួរ និងដែនកំណត់បញ្ចុះតម្លៃទំនិញ') + `<div class="px-5 sm:px-6">
         ${row('khqrSeconds', 'សុពលភាពកូដស្កេនបាគង', 'ក្រោយពេលនេះ កូដផុតសុពលភាព ហើយអ្នកគិតលុយបង្កើតកូដថ្មី', numInput('khqrSeconds', 'វិនាទី'), noteFor('khqrSeconds'))}
         ${row('holdLimit', 'ការលក់ព្យួរក្នុងមួយវេន', 'ត្រូវបន្ត ឬបោះបង់ទាំងអស់មុនបិទវេន', numInput('holdLimit', 'ដង'))}
-        ${row('managerDiscountLimit', 'ការបញ្ចុះតម្លៃទំនិញដោយអ្នកគ្រប់គ្រង', 'អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញបានដល់កម្រិតនេះ · លើសនេះ ម្ចាស់ក្រុមហ៊ុនត្រូវអនុម័ត', `<div class="w-40">${numInput('managerDiscountLimit', '%')}</div>`)}
+        <p class="sm-td-sub text-slate-500 py-4">ដែនបញ្ចុះតម្លៃទំនិញរបស់អ្នកគ្រប់គ្រង ប្តូរនៅ «ច្បាប់អនុម័ត»</p>
+    </div>`;
+}
+
+/* ច្បាប់អនុម័តតឹងរ៉ឹង (ម្ចាស់ក្រុមហ៊ុនកែ)៖ លើសចំនួននេះ = ទៅម្ចាស់ក្រុមហ៊ុន · ដែនអ្នកគ្រប់គ្រងកាត់ត្រឹមចំនួននេះ
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេអានច្បាប់ទាំងនេះ ហើយគណនាផ្លូវអនុម័តរាល់សំណើ */
+const APPROVAL_RULE_ROWS = [
+    ['discountPct', '%', 'បញ្ចុះលើវិក្កយបត្រនៅបញ្ជរ', 'អ្នកគិតលុយស្នើ · អ្នកគ្រប់គ្រងអនុម័ត (PIN) · លើសនេះ = ម្ចាស់ក្រុមហ៊ុន'],
+    ['voidUSD', '$', 'លុបចោលការលក់ដែលបានបង់', 'អ្នកគ្រប់គ្រងអនុម័ត · លើសនេះ = ម្ចាស់ក្រុមហ៊ុន'],
+    ['refundUSD', '$', 'ប្រគល់ប្រាក់', 'អ្នកគ្រប់គ្រងអនុម័ត · លើសនេះ = ម្ចាស់ក្រុមហ៊ុន'],
+    ['dishCancelUSD', '$', 'លុបម្ហូបដែលបានបញ្ជូនទៅផ្ទះបាយ ឬបារ', 'ធ្វើរួច = កត់ជាខូច · លើសនេះ = ម្ចាស់ក្រុមហ៊ុន'],
+    ['cashAutoUSD', '$', 'ប្រាក់ខុសពេលបិទវេន៖ ទទួលដោយស្វ័យប្រវត្តិ', 'ខុសតិចជាងនេះ = មិនចាំបាច់ពិនិត្យ · វេនបិទជានិច្ច'],
+    ['cashOwnerUSD', '$', 'ប្រាក់ខុសពេលបិទវេន៖ ទៅម្ចាស់ក្រុមហ៊ុន', 'អ្នកគ្រប់គ្រងពិនិត្យ (មិនមែនអ្នកគិតលុយ) · លើសនេះ = ម្ចាស់ក្រុមហ៊ុន'],
+    ['payoutUSD', '$', 'ដកប្រាក់ចំណាយពីថត', 'អ្នកគ្រប់គ្រងអនុម័ត · លើសនេះ = ម្ចាស់ក្រុមហ៊ុនមុនដកប្រាក់'],
+    ['adjustUSD', '$', 'កែតម្រូវស្តុក ឬខូច (ក្នុងមួយដង)', 'អ្នកគ្រប់គ្រងអនុម័ត · លើសនេះ = ម្ចាស់ក្រុមហ៊ុន'],
+    ['countUSD', '$', 'ខុសគ្នាពេលរាប់ស្តុក ឬបិទស្តុកប្រចាំថ្ងៃ', 'លើសនេះ ឬមានមុខមិនបានរាប់ = ម្ចាស់ក្រុមហ៊ុនពិនិត្យ'],
+    ['transferUSD', '$', 'ខុសគ្នាពេលផ្ទេរស្តុក', 'អ្នកគ្រប់គ្រងទីតាំងផ្ញើបញ្ជាក់ · លើសនេះ = ម្ចាស់ក្រុមហ៊ុន'],
+    ['poUSD', '$', 'ការបញ្ជាទិញ', 'លើសនេះ = ម្ចាស់ក្រុមហ៊ុនអនុម័តមុនផ្ញើ'],
+    ['markdownPct', '%', 'បញ្ចុះតម្លៃទំនិញជិតផុតកំណត់', 'លើសនេះ = ម្ចាស់ក្រុមហ៊ុនអនុម័ត']
+];
+function ruleChanged(k, el) {
+    const raw = el.value.replace(/[^0-9.]/g, '');
+    draft.approvalRules = Object.assign({}, draft.approvalRules, { [k]: raw === '' ? 0 : Number(raw) });
+    renderSaveBar();
+}
+function renderApprovals(s) {
+    const r = Object.assign({}, POS_SETTINGS_DEFAULTS.approvalRules, draft.approvalRules || {});
+    return sectionHead(s, 'ពេលណាត្រូវការអ្នកគ្រប់គ្រង ហើយពេលណាទៅម្ចាស់ក្រុមហ៊ុន') + `<div class="px-5 sm:px-6">
+        <p class="sm-td-sub text-slate-500 pt-4"><i class="fas fa-lock mr-1 text-slate-400"></i>ច្បាប់ដែលមិនប្តូរ៖ មិនអនុម័តខ្លួនឯង · PIN គ្រប់ការអនុម័ត · បដិសេធត្រូវមានមូលហេតុ · គ្មានអ្វីប្តូរមុនអនុម័ត · ការអនុម័តកែ ឬលុបមិនបាន · បង់អ្នកផ្គត់ផ្គង់ ប្តូរតម្លៃលក់ បុគ្គលិក តួនាទី និងការកំណត់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ</p>
+        ${APPROVAL_RULE_ROWS.map(([k, unit, label, help]) => row('', label, help, `<div class="relative w-40"><input type="text" inputmode="decimal" data-rule="${k}" value="${r[k]}" oninput="ruleChanged('${k}', this)"
+            class="sm-value w-full h-12 pl-3.5 pr-10 rounded-xl border bg-white ${(posSettings().approvalRules || {})[k] !== r[k] ? 'border-amber-400' : 'border-slate-200'} text-right sm-figure focus:outline-none focus:border-blue-500 transition"><span class="absolute right-3.5 top-1/2 -translate-y-1/2 sm-td-sub text-slate-400">${unit}</span></div>`)).join('')}
     </div>`;
 }
 
@@ -653,7 +684,7 @@ function renderRules(s) {
         ${item('សុពលភាពកូដស្កេនបាគង', `${Math.round(v.khqrSeconds / 60)} នាទី`)}
         ${item('ការលក់ព្យួរក្នុងមួយវេន', `${v.holdLimit} ដង`)}
         ${item('ធនាគារទទួលប្រាក់', v.payBanks.filter(b => b.on).map(b => bankName(b.id)).join(' · ') || 'មិនទទួលកូដស្កេន')}
-        ${item('បញ្ចុះតម្លៃទំនិញបានដល់', `${v.managerDiscountLimit}% · លើសនេះម្ចាស់ក្រុមហ៊ុនអនុម័ត`)}
+        ${item('បញ្ចុះតម្លៃទំនិញបានដល់', `${managerDiscountLimit()}% · លើសនេះម្ចាស់ក្រុមហ៊ុនអនុម័ត`)}
         ${item('អនុញ្ញាតលក់ពេលស្តុកអវិជ្ជមាន', v.allowNegativeStock ? 'អនុញ្ញាត' : 'មិនអនុញ្ញាត')}`}
         ${item('អ្នកបញ្ជាទិញមិនអាចទទួលខ្លួនឯង', v.poSegregation !== false ? 'បើក' : 'បិទ')}
         ${item('ដែនកំណត់កែតម្រូវស្តុក', `${v.adjustLimitQty} ឯកតា · ${fmtUSD(v.adjustLimitUSD)}`)}
@@ -825,7 +856,8 @@ function navSummary(id) {
         case 'money': return `${fmtInt(d.fxRate)} ៛`;
         case 'cash': return `ល្បឹម ${fmtUSD(d.varianceTolerance)} · បាត ${fmtUSD(d.defaultFloatUSD)}`;
         case 'shifts': return `${d.shiftTemplates.length} វេន · ${d.shiftTemplates.map(t => t.start).join(' ')}`;
-        case 'till': return `KHQR ${Math.round(d.khqrSeconds / 60)} នាទី · ព្យួរ ${d.holdLimit} · បញ្ចុះតម្លៃ ${d.managerDiscountLimit}%`;
+        case 'till': return `KHQR ${Math.round(d.khqrSeconds / 60)} នាទី · ព្យួរ ${d.holdLimit}`;
+        case 'approvals': { const r = d.approvalRules || {}; return `បញ្ចុះ ${r.discountPct}% · ប្រគល់ ${fmtUSD(r.refundUSD)} · បញ្ជាទិញ ${fmtUSD(r.poUSD)}`; }
         case 'banks': return d.payBanks.filter(b => b.on).map(b => bankName(b.id)).join(' · ') || 'បិទ';
         case 'stock': return `${d.allowNegativeStock ? 'លក់អវិជ្ជមាន' : 'ស្តុកវិជ្ជមាន'} · ដែន ${d.adjustLimitQty} · ${d.countSchedule === 'weekly' ? 'សប្តាហ៍' : 'ខែ'}`;
         case 'display': return `${d.cfdMessages.filter(m => m.on).length} សារបើក`;
@@ -855,7 +887,7 @@ function renderNav() {
 
 function render() {
     const s = SECTIONS.find(x => x.id === section) || SECTIONS[0];
-    const fn = { money: renderMoney, cash: renderCash, shifts: renderShifts, till: renderTill, banks: renderBanks, display: renderDisplay, stock: renderStock, quick: renderQuick, reasons: renderReasons, rules: renderRules, devices: renderDevices, shop: renderShopInfo, history: renderHistory }[s.id];
+    const fn = { approvals: renderApprovals, money: renderMoney, cash: renderCash, shifts: renderShifts, till: renderTill, banks: renderBanks, display: renderDisplay, stock: renderStock, quick: renderQuick, reasons: renderReasons, rules: renderRules, devices: renderDevices, shop: renderShopInfo, history: renderHistory }[s.id];
     document.getElementById('sectionBody').innerHTML = fn(s);
     renderNav();
     renderSaveBar();

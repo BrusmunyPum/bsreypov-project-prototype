@@ -274,16 +274,23 @@
                 { value: 'yes', label: 'ធ្វើរួចហើយ', desc: 'កត់ជាម្ហូបខូច · ម្ចាស់ក្រុមហ៊ុនឃើញក្នុងរបាយការណ៍ខាតបង់', icon: 'fa-fire-burner' }] });
             if (!cooked) return;
             // ម្ហូបបានបញ្ជូនទៅផ្ទះបាយហើយ៖ គ្មានសិទ្ធិ table.cancel → អ្នកគ្រប់គ្រងវាយលេខសម្ងាត់ (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ)
+            // ច្បាប់តឹងរ៉ឹង៖ អ្នកគ្រប់គ្រង/ម្ចាស់ ក្នុងដែន → ធ្វើភ្លាម + review · អ្នកគិតលុយ → អ្នកគ្រប់គ្រងវាយ PIN · លើស $20 → ម្ចាស់ក្រុមហ៊ុន
             let approvedBy = '';
-            if (!can('table.cancel')) {
-                const p = getProduct(l.sku);
-                const amount = l.price * l.qty;
-                const ov = await showManagerOverride({ title: `លុបម្ហូបដែលបានបញ្ជូន`, lines: [[`${l.qty} × ${p.name}`, fmtUSD(amount)], ['តុ', (opsTable(tab.tableId) || {}).name || ''], ['ផ្ទះបាយ', cooked === 'yes' ? 'ធ្វើរួច · កាត់ជាខូច' : 'មិនទាន់ធ្វើ']],
-                    approvers: approversFor('table.cancel', null, 0, [ME_CASHIER]), reason, confirmText: 'អនុម័តការលុប' });
+            const p = getProduct(l.sku);
+            const amount = l.price * l.qty;
+            const ref = `${(opsTable(tab.tableId) || {}).name || ''} · ${p.name}`;
+            const route = approvalRoute('table.cancel', 'dishCancel', amount);
+            if (route.mode === 'review') {
+                recordReview({ type: 'dish_cancel', ref, sku: l.sku, qty: l.qty, amount, reason, flags: [route.flag] });
+                approvedBy = currentActorId();
+            } else {
+                const ov = await showManagerOverride({ title: `លុបម្ហូបដែលបានបញ្ជូន`, why: route.why, lines: [[`${l.qty} × ${p.name}`, fmtUSD(amount)], ['តុ', (opsTable(tab.tableId) || {}).name || ''], ['ផ្ទះបាយ', cooked === 'yes' ? 'ធ្វើរួច · កាត់ជាខូច' : 'មិនទាន់ធ្វើ']],
+                    approvers: route.onsite.length ? route.onsite : route.approvers, reason, confirmText: 'អនុម័តការលុប' });
                 if (!ov) return;
                 approvedBy = ov.approverId;
-                saveApproval({ id: newId('REQ'), type: 'dish_cancel', status: 'approved', mode: 'onsite', ref: `${(opsTable(tab.tableId) || {}).name || ''} · ${p.name}`, sku: l.sku, qty: l.qty, amount, reason,
-                    cashierId: ME_CASHIER, raisedAt: isoLocal(new Date()), decidedBy: ov.approverId, decidedAt: isoLocal(new Date()) });
+                const rec = saveApproval({ id: newId('REQ'), type: 'dish_cancel', status: 'approved', mode: 'onsite', ref, sku: l.sku, qty: l.qty, amount, reason,
+                    shiftId: (currentShift() || {}).id || '', cashierId: ME_CASHIER, raisedAt: isoLocal(new Date()), decidedBy: ov.approverId, decidedAt: isoLocal(new Date()) });
+                approvalAudit(rec, 'អនុម័តនៅបញ្ជរ (PIN)', ov.approverId);
                 logPosEvent('request_approved', { cashierId: ME_CASHIER, actorId: ov.approverId, approverId: ov.approverId, amount, reason, note: APPROVAL_TYPE.dish_cancel.label });
             }
             opsCancelTabLine(TAB_ID, ri, li, reason, cooked === 'yes', approvedBy);

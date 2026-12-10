@@ -160,7 +160,7 @@
                     <td class="py-2.5 px-4 sm-td sm-figure">${fmtTime(s.openedAt)} – ${s.closedAt ? fmtTime(s.closedAt) : '…'}</td>
                     <td class="py-2.5 px-4 text-right"><p class="sm-td-strong sm-figure">${fmtUSD(sum.netSales)}</p><p class="sm-td-sub text-slate-400">${sum.count} វិក្កយបត្រ</p></td>
                     <td class="py-2.5 px-4 text-right">${varianceCell(s)}</td>
-                    <td class="py-2.5 px-4">${statusChip(SHIFT_STATUS[s.status])}</td>
+                    <td class="py-2.5 px-4">${statusChip(Object.assign({}, SHIFT_STATUS[s.status], { label: shiftStatusLabel(s) }))}</td>
                     <td class="py-2.5 px-4 text-right">
                         <button onclick="toggleRowActionMenu(event, 'm-${s.id}')" type="button" aria-label="សកម្មភាព" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center"><i class="fas fa-ellipsis-vertical text-sm"></i></button>
                         ${menu(s, 'm-' + s.id)}
@@ -175,7 +175,7 @@
                             <p class="sm-value text-slate-800">${s.register} · ${s.templateName} · ${fmtDate(s.openedAt)}</p>
                             <p class="sm-td-sub text-slate-500">${personName(s.cashierId)} · ${sum.count} វិក្កយបត្រ · ${fmtUSD(sum.netSales)}</p>
                         </div>
-                        ${statusChip(SHIFT_STATUS[s.status])}
+                        ${statusChip(Object.assign({}, SHIFT_STATUS[s.status], { label: shiftStatusLabel(s) }))}
                     </div>
                     <div class="mt-1.5 text-left">${varianceCell(s)}</div>
                 </a>`;

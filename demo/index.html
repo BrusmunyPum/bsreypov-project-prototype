@@ -1001,6 +1001,9 @@
 
       /* ផ្ទាំងគោលដៅបន្ទាប់ពីចូលប្រើ (យកពី ROLE_REGISTRY ក្នុង data.js) */
       function destinationOf(p) {
+        if (typeof isMultiBranchOverviewUser === "function" && isMultiBranchOverviewUser(p.id) && branchesOf(p).length > 1) {
+          return isAreaManagerId(p.id) ? "ទិដ្ឋភាពរួម · សាខារបស់ខ្ញុំទាំងអស់" : "ទិដ្ឋភាពរួម · ទាំងអស់";
+        }
         const role = roleOf(p.id);
         return roleConfig(role).dest || "ផ្ទាំងការងារ";
       }
@@ -1587,9 +1590,10 @@
         renderDemoDevice();
         tick();
         setInterval(tick, 10000);
-        // សាកល្បងរហ័សតាមតួនាទីដែលប្រើពិត (ម្ចាស់ · ម៉ាត · ភោជនីយដ្ឋាន · ឃ្លាំងកណ្តាល)
+        // សាកល្បងរហ័សតាមតួនាទីដែលប្រើពិត (ម្ចាស់ · អ្នកគ្រប់គ្រងតំបន់ · ម៉ាត · ភោជនីយដ្ឋាន · ឃ្លាំងកណ្តាល)
         const QUICK_IDS = [
           "ADM-01",
+          "MGR-06",
           "MGR-01",
           "CAS-01",
           "MGR-07",

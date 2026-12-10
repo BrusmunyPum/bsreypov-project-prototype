@@ -149,7 +149,8 @@
             const t = transferById(ID);
             const ok = await showCustomConfirm({ title: 'បញ្ជាក់ភាពខុសគ្នា', message: `${t.id} · ${t.variance.lines.length} មុខ · កត់ត្រាជាការខាតបង់ ឬកែតម្រូវស្តុក ${escapeText(branchName(t.from))}`, confirmText: 'បញ្ជាក់' });
             if (!ok) return;
-            confirmTransferVariance(ID);
+            const r = confirmTransferVariance(ID);
+            if (!r || r.error) return showToast((r && r.error) || 'មិនអាចបញ្ជាក់បាន', 'error', 6000);
             showToast('បានបញ្ជាក់ភាពខុសគ្នា');
             render();
         }

@@ -274,12 +274,21 @@
             if (!ok) return;
             const open = type === 'bank' || type === 'float' ? null : openShiftOn(register);
             const now = isoLocal(new Date());
-            saveMovement({
+            const mv = {
                 id: newId('MV'), type, register: type === 'bank' ? '' : register, shiftId: open ? open.id : '',
                 usd: v.usd, khr: v.khr, reason: v.reason, ref: v.ref, createdBy: ME_MANAGER, createdAt: now,
                 status: type === 'float' ? 'pending' : 'confirmed',
                 confirmedBy: type === 'float' ? '' : ME_MANAGER, confirmedAt: type === 'float' ? '' : now
-            });
+            };
+            // ច្បាប់តឹងរ៉ឹង៖ ដកប្រាក់ចំណាយលើស $50 = ម្ចាស់ក្រុមហ៊ុនអនុម័តមុន · ប្រាក់មិនចេញពីថតរហូតដល់អនុម័ត
+            const amount = Math.round((v.usd + v.khr / fxRate()) * 100) / 100;
+            if (type === 'payout' && !isOwnerId(ME_MANAGER) && !withinLimit(ME_MANAGER, 'payout', amount)) {
+                requestApproval({ type: 'payout', amount, reason: v.reason || 'ចំណាយ', ref: `${register} · ${v.reason || ''}`, cashierId: ME_MANAGER, requestedBy: ME_MANAGER, shiftId: open ? open.id : '', register, movement: mv, mode: 'remote' });
+                showToast(`${approvalWhy('payout', amount)} · បានផ្ញើទៅម្ចាស់ក្រុមហ៊ុន · ប្រាក់មិនទាន់ចេញពីថត`, 'info', 6000);
+                setTimeout(() => { location.href = 'cash.html'; }, 900);
+                return;
+            }
+            saveMovement(mv);
             showToast(`បានកត់ត្រា${MOVEMENT_TYPE[type].label}`, 'success');
             setTimeout(() => { location.href = 'cash.html'; }, 500);
         }

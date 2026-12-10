@@ -1233,6 +1233,21 @@
             return true;
         }
 
+        /* ម៉ាត៖ ទំនិញស្តុក 0 ក្នុងប្រព័ន្ធ → អ្នកគ្រប់គ្រងវាយ PIN ម្តងក្នុងមួយការលក់ (មិនមែនខ្ញុំ សាខាដដែល) */
+        const zeroStockOk = {};
+        async function approveZeroStock(sku) {
+            const p = getProduct(sku);
+            const approvers = approversFor('sale.negativeStock', null, 0, [ME_CASHIER]);
+            const ok = await showManagerOverride({ title: `លក់ ${p.name} ពេលស្តុក 0`, dark: true, approvers, why: 'ម៉ាត៖ ប្រព័ន្ធបង្ហាញថាអស់ស្តុក · ត្រូវការអ្នកគ្រប់គ្រងវាយ PIN ដើម្បីលក់',
+                lines: [['ទំនិញ', escapeText(p.name)], ['ស្តុកក្នុងប្រព័ន្ធ', String(Math.max(0, leftAfterCart(sku)))]], reason: 'ទំនិញមាននៅលើធ្នើ តែស្តុកក្នុងប្រព័ន្ធ 0', confirmText: 'អនុញ្ញាតឱ្យលក់' });
+            if (!ok || ok.remote) return;
+            const rec = saveApproval({ id: newId('REQ'), type: 'zero_stock', saleId: '', ref: p.name, amount: p.price, reason: ok.reason, shiftId: (SH() || {}).id, register: MY_REGISTER,
+                cashierId: ME_CASHIER, raisedAt: isoLocal(new Date()), status: 'approved', decidedBy: ok.approverId, decidedAt: isoLocal(new Date()), mode: 'onsite' });
+            approvalAudit(rec, 'អនុម័តនៅបញ្ជរ (PIN)', ok.approverId);
+            zeroStockOk[sku] = ok.approverId;
+            addToCart(sku);
+        }
+
         function addToCart(sku) {
             if (!requireOpenShift()) return false;
             const p = getProduct(sku);
@@ -1242,6 +1257,9 @@
                 return false;
             }
             if (leftAfterCart(sku) <= 0) {
+                // ច្បាប់តឹងរ៉ឹង៖ ភោជនីយដ្ឋាន = លក់បាន ដាក់ទង់ · ម៉ាត = អ្នកគ្រប់គ្រងវាយ PIN (អ្នកមាន sale.negativeStock = ដាក់ទង់)
+                const rule = featureOn('recipe') || can('sale.negativeStock') ? 'flag' : 'pin';
+                if (rule === 'pin' && !zeroStockOk[sku]) { approveZeroStock(sku); return false; }
                 showToast(`ប្រព័ន្ធបង្ហាញថា ${p.name} អស់ស្តុក · នៅតែលក់បាន ហើយអ្នកគ្រប់គ្រងនឹងទទួលដំណឹង`, 'warning');
             }
             const line = findLine(sku);
@@ -1267,6 +1285,7 @@
                 showToast(`${getProduct(sku).name} អស់ស្តុកហើយ`, 'error');
                 return;
             }
+            if (delta > 0 && leftAfterCart(sku) <= 0 && !featureOn('recipe') && !can('sale.negativeStock') && !zeroStockOk[sku]) { approveZeroStock(sku); return; }
             line.qty += delta;
             if (isStickerLine(line) && delta < 0) line.codes = line.codes.slice(0, line.qty);
             if (line.qty <= 0) {
@@ -1321,6 +1340,7 @@
         function resetSale() {
             checkout = false;
             cart = [];
+            Object.keys(zeroStockOk).forEach(k => delete zeroStockOk[k]);
             pay = { usdCash: 0, khrCash: 0, khqr: 0 };
             customerId = '';
             billPct = 0;
@@ -1350,9 +1370,11 @@
                 </div>
                 ${held.length ? held.map(h => {
                     const t = saleTotals(h.items, h.discountPercent);
+                    const a = heldApproval(h);
+                    const chip = a ? `<span class="sm-badge ml-1 px-2 py-0.5 rounded-full border ${APPROVAL_STATUS[a.status].cls}">${a.status === 'pending' ? 'រង់ចាំអនុម័ត' : APPROVAL_STATUS[a.status].label}</span>` : '';
                     return `<div class="px-3 py-2.5 rounded-lg hover:bg-slate-50 flex items-center gap-3">
                         <div class="min-w-0 flex-1">
-                            <p class="sm-value text-slate-700">${h.label} · <span class="sm-figure">${fmtUSD(t.gross)}</span></p>
+                            <p class="sm-value text-slate-700">${h.label} · <span class="sm-figure">${fmtUSD(t.gross)}</span>${chip}</p>
                             <p class="sm-td-sub text-slate-400">${fmtTime(h.at)} · ${h.items.length} មុខ · ${t.qty} ឯកតា</p>
                         </div>
                         <button onclick="resumeHeld('${h.id}')" type="button" class="sm-badge !min-h-[40px] px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">បន្ត</button>
@@ -1361,7 +1383,17 @@
                 }).join('') : '<p class="px-3 py-6 text-center sm-td-sub text-slate-400">មិនមានការលក់ព្យួរទេ</p>'}`;
         }
 
-        function holdSale() {
+        /* សំណើពីចម្ងាយ៖ ការលក់ព្យួរ «រង់ចាំអនុម័ត» · អ្នកគិតលុយបម្រើភ្ញៀវបន្ទាប់ · ពេលអនុម័ត ចុចបន្តដើម្បីបញ្ចប់ */
+        function holdForApproval(fields) {
+            if (heldOfShift(SH().id).length >= posSettings().holdLimit) return showToast('ការលក់ព្យួរពេញហើយ · សូមបន្ត ឬបោះបង់ការលក់ព្យួរចាស់ជាមុន', 'warning');
+            const rec = requestApproval(Object.assign({ cashierId: ME_CASHIER }, fields));
+            holdSale({ approvalId: rec.id });
+            refreshPortalNotifications && refreshPortalNotifications();
+            showToast(`បានផ្ញើសំណើ${APPROVAL_TYPE[rec.type].label} · ការលក់ព្យួរ «រង់ចាំអនុម័ត» · បម្រើភ្ញៀវបន្ទាប់បាន`, 'info', 6000);
+        }
+        function heldApproval(h) { return h && h.approvalId ? liveApprovals().find(a => a.id === h.approvalId) || null : null; }
+
+        function holdSale(extra) {
             if (!cart.length || !requireOpenShift()) return;
             const sh = SH();
             const held = heldOfShift(sh.id);
@@ -1375,13 +1407,13 @@
             const t = saleTotals(cart, billPct);
             saveHeld({
                 id: newId('HOLD'), shiftId: sh.id, label: `#${n}`, at: isoLocal(new Date()),
-                items: cart.map(l => ({ ...l })), customerId
+                items: cart.map(l => ({ ...l })), customerId, ...(extra && extra.approvalId ? { approvalId: extra.approvalId } : {})
             });
             logPosEvent('hold', { amount: t.gross, note: `#${n}` });
             resetSale();
             renderHeld();
             closeCartPanel();
-            showToast(`បានព្យួរការលក់ #${n} (${fmtUSD(t.gross)}) · អាចបន្តពីប៊ូតុង «ព្យួរ» លើរបារខាងលើ`, 'info');
+            if (!(extra && extra.approvalId)) showToast(`បានព្យួរការលក់ #${n} (${fmtUSD(t.gross)}) · អាចបន្តពីប៊ូតុង «ព្យួរ» លើរបារខាងលើ`, 'info');
         }
 
         function resumeHeld(id) {
@@ -1390,8 +1422,12 @@
             const h = sh && heldOfShift(sh.id).find(x => x.id === id);
             if (!h) return;
             if (cart.length) return showToast('សូមព្យួរ ឬបញ្ចប់ការលក់បច្ចុប្បន្នជាមុនសិន', 'warning');
+            const a = heldApproval(h);
+            if (a && a.status === 'pending') return showToast(`${h.label} នៅរង់ចាំអនុម័ត · ${approvalWhy('discount', a.pct || 0)}`, 'info');
             cart = h.items.map(l => ({ ...l }));
             customerId = h.customerId || '';
+            if (a && a.status === 'approved') { billPct = a.pct || 0; billPctBy = { approverId: a.decidedBy, approverName: personName(a.decidedBy), reason: a.reason }; }
+            else if (a) showToast(`${APPROVAL_TYPE[a.type].label} ${APPROVAL_STATUS[a.status].label}${a.decisionNote ? ' · ' + a.decisionNote : ''} · បន្តដោយគ្មានការបញ្ចុះ`, 'warning', 6000);
             removeHeld(id);
             persistCart();
             renderHeld();
@@ -1601,23 +1637,33 @@
             if (!v) return;
             const pct = Math.round(Number(v.pct) * 100) / 100;
             let by = null;
+            const due = saleTotals(cart).gross;
+            const amount = Math.round(due * pct) / 100;
+            const REASONS = ['អតិថិជនទិញច្រើន', 'អតិថិជនប្រចាំ', 'ទំនិញមានស្នាម', 'ការផ្សព្វផ្សាយ', 'ផ្សេងៗ'];
+            // ច្បាប់តឹងរ៉ឹង៖ អ្នកគ្រប់គ្រង/ម្ចាស់នៅបញ្ជរ ក្នុងដែន → ធ្វើភ្លាម + review · អ្នកគិតលុយក្នុងដែនខ្លួន → អនុវត្ត · លើសដែន → gate (PIN ឬផ្ញើទៅទូរស័ព្ទ)
+            const route = pct > 0 ? approvalRoute('sale.approve', 'discount', pct) : null;
             const mine = can('sale.discount') && withinLimit(ME_CASHIER, 'discount', pct);
-            if (pct > 0 && !mine) {
-                const approvers = approversFor('sale.approve', 'discount', pct, [ME_CASHIER]);
-                if (!approvers.length) return showToast(`គ្មានអ្នកអនុម័តដែលមានដែនកំណត់ ${pct}% នៅសាខានេះទេ`, 'error');
-                const due = saleTotals(cart).gross;
+            if (route && route.mode === 'review') {
+                const reason = await showReasonPicker({ title: `បញ្ចុះ ${pct}% · ${fmtUSD(amount)}`, message: route.flag === 'by_owner' ? 'ម្ចាស់ក្រុមហ៊ុន៖ មិនត្រូវការអនុម័ត · កត់ត្រាក្នុងកំណត់ហេតុសវនកម្ម' : 'អ្នកគ្រប់គ្រងនៅបញ្ជរ៖ អនុវត្តភ្លាម · ម្ចាស់ក្រុមហ៊ុនពិនិត្យក្រោយ', reasons: REASONS, confirmText: 'អនុវត្ត', dark: true });
+                if (!reason) return;
+                recordReview({ type: 'discount', amount, pct, reason, flags: [route.flag] });
+                by = { approverId: ME_CASHIER, approverName: personName(ME_CASHIER), reason, flag: route.flag };
+            } else if (pct > 0 && !mine) {
                 const ok = await showManagerOverride({
-                    title: `អនុម័តបញ្ចុះ ${pct}%`, dark: true, approvers,
-                    lines: [['សរុបមុនបញ្ចុះ', fmtUSD(due)], ['បញ្ចុះ', `${pct}% · − ${fmtUSD(due * pct / 100)}`], ['ដែនកំណត់អ្នកគិតលុយ', limitText(roleLimit(ME_CASHIER, 'discount'), x => x + '%')]],
-                    reasons: ['អតិថិជនទិញច្រើន', 'អតិថិជនប្រចាំ', 'ទំនិញមានស្នាម', 'ការផ្សព្វផ្សាយ']
+                    title: `អនុម័តបញ្ចុះ ${pct}%`, dark: true, approvers: route.onsite, why: route.why,
+                    lines: [['សរុបមុនបញ្ចុះ', fmtUSD(due)], ['បញ្ចុះ', `${pct}% · − ${fmtUSD(amount)}`], ['ដែនកំណត់អ្នកគិតលុយ', limitText(roleLimit(ME_CASHIER, 'discount'), x => x + '%')]],
+                    reasons: REASONS,
+                    remote: { label: 'ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង', who: route.needOwner ? 'ម្ចាស់ក្រុមហ៊ុនអនុម័តពីទូរស័ព្ទ' : 'អ្នកគ្រប់គ្រងអនុម័តពីទូរស័ព្ទ' }
                 });
                 if (!ok) return;
+                if (ok.remote) return holdForApproval({ type: 'discount', saleId: '', amount, pct, reason: ok.reason || REASONS[0] });
                 by = { approverId: ok.approverId, approverName: ok.approverName, reason: ok.reason };
                 // កំណត់ត្រាការអនុម័ត (ប្រភេទ discount) ក្នុងបញ្ជីសំណើ · សម្រេចនៅបញ្ជរដោយ PIN
-                saveApproval({ id: newId('REQ'), type: 'discount', saleId: '', amount: Math.round(due * pct) / 100, pct, reason: ok.reason,
+                const rec = saveApproval({ id: newId('REQ'), type: 'discount', saleId: '', amount, pct, reason: ok.reason,
                     shiftId: (SH() || {}).id, register: MY_REGISTER, cashierId: ME_CASHIER, raisedAt: isoLocal(new Date()),
                     status: 'approved', decidedBy: ok.approverId, decidedAt: isoLocal(new Date()), mode: 'onsite' });
-                logPosEvent('request_approved', { approverId: ok.approverId, amount: Math.round(due * pct) / 100, reason: ok.reason, note: `បញ្ចុះលើវិក្កយបត្រ ${pct}%` });
+                approvalAudit(rec, 'អនុម័តនៅបញ្ជរ (PIN)', ok.approverId);
+                logPosEvent('request_approved', { approverId: ok.approverId, amount, reason: ok.reason, note: `បញ្ចុះលើវិក្កយបត្រ ${pct}%` });
             }
             billPct = pct;
             billPctBy = by;
@@ -2233,7 +2279,7 @@
                 closeDropDialog();
                 const ok = await showManagerOverride({
                     title: 'ទទួលប្រាក់ផ្ទេរចូលទូដែក',
-                    approvers: approversFor('cash.manage'),
+                    approvers: approversFor('cash.manage', null, 0, [ME_CASHIER, sh.cashierId]),
                     lines: [['ដុល្លារ', fmtUSD(usd)], ['រៀល', fmtKHR(khr)], ['ពីបញ្ជរ', `${sh.register} · ${personName(ME_CASHIER)}`]],
                     reason: 'រាប់ ហើយទទួលប្រាក់ត្រឹមត្រូវ',
                     excludeIds: [ME_CASHIER],
@@ -2322,6 +2368,7 @@
         };
 
         document.addEventListener('DOMContentLoaded', () => {
+            if (window.__branchGateActive) return;
             const me = personById(ME_CASHIER);
             document.getElementById('switchToManager').style.display = isManagerId(ME_CASHIER) ? '' : 'none';
             if (foreignShift()) {

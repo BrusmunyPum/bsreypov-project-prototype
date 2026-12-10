@@ -802,7 +802,7 @@ function opsBillBalance(b) { return b.status === 'cancelled' ? 0 : Math.max(0, o
    ចំនួនគិត > ចំនួនទទួល · តម្លៃ > តម្លៃព្រមព្រៀងលើការបញ្ជាទិញ · ទំនិញមិនមានលើការបញ្ជាទិញ → ដាក់ទង់
    វិក្កយបត្រមានទង់ ត្រូវហិរញ្ញវត្ថុ ឬម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបង់ (មិនមែនអ្នកដែលកត់វិក្កយបត្រ)
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាទង់ពីការបញ្ជាទិញ និងការទទួលដោយខ្លួនឯង ហើយបដិសេធការបង់ដែលមិនទាន់អនុម័ត */
-const BILL_FLAG = { qty: 'គិតច្រើនជាងទទួល', price: 'តម្លៃលើសការបញ្ជាទិញ', extra: 'មិនមានលើការបញ្ជាទិញ' };
+const BILL_FLAG = { qty: 'គិតច្រើនជាងទទួល', qtyLess: 'ចំនួនមិនស្មើនឹងទំនិញទទួល', price: 'តម្លៃលើសការបញ្ជាទិញ', extra: 'មិនមានលើការបញ្ជាទិញ' };
 function opsBillFlags(bill) {
     const po = bill.poId && typeof poById === 'function' ? poById(bill.poId) : null;
     if (!po) return [];
@@ -816,17 +816,20 @@ function opsBillFlags(bill) {
     return out;
 }
 function opsBillNeedsApproval(b) { return !!(b && b.check && b.check.status === 'pending'); }
+/* ច្បាប់តឹងរ៉ឹង៖ វិក្កយបត្រខុសពីការបញ្ជាទិញ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះអនុម័ត · បង់អ្នកផ្គត់ផ្គង់ = ម្ចាស់ក្រុមហ៊ុន (bill.pay) */
 function opsCanApproveBill(b, personId) {
     const me = personId || currentActorId();
-    if (isAdminId(me)) return true;
-    return canFor(me, 'bill.pay') && canFor(me, 'cost.view') && me !== b.createdBy;
+    return isOwnerId(me);
 }
 function opsDecideBill(id, ok, note) {
     const list = posRead(OPS_KEYS.bills, []) || [];
     const b = list.find(x => x.id === id);
     if (!b || !opsBillNeedsApproval(b) || !opsCanApproveBill(b)) return null;
+    if (!ok && !String(note || '').trim()) return null;
+    if (!pinProofFresh(currentActorId())) return null; // គ្រប់ការអនុម័តត្រូវការ PIN
     Object.assign(b.check, { status: ok ? 'approved' : 'rejected', by: currentActorId(), at: opsNow(), note: note || '' });
     posWrite(OPS_KEYS.bills, list);
+    approvalAudit({ id: b.id, type: 'bill', ref: `${b.supplierName || ''} ${b.supplierInvoice || ''}`.trim(), amount: opsBillTotal(b), reason: note || '' }, ok ? 'អនុម័តវិក្កយបត្រអ្នកផ្គត់ផ្គង់' : 'បដិសេធវិក្កយបត្រអ្នកផ្គត់ផ្គង់', currentActorId());
     return b;
 }
 function opsBillCheckCount() { return opsBills().filter(b => b.status !== 'cancelled' && opsBillNeedsApproval(b)).length; }
@@ -845,6 +848,10 @@ function opsSaveBill(bill) {
     const list = posRead(OPS_KEYS.bills, []) || [];
     if (!list.some(x => x.id === bill.id)) {
         const flags = opsBillFlags(bill);
+        // ត្រូវនឹងការបញ្ជាទិញ និងទំនិញដែលទទួល (ចំនួន និងតម្លៃ) → ទទួលដោយស្វ័យប្រវត្តិ · ខុស → រង់ចាំម្ចាស់ក្រុមហ៊ុន
+        if (!flags.length && bill.poId) bill.check = { status: 'auto', flags: [], at: opsNow() };
+        bill.lines.forEach(l => { const pl = bill.poId && typeof poById === 'function' && poById(bill.poId) ? poById(bill.poId).lines.find(x => x.sku === l.sku) : null;
+            if (pl && l.qty < (pl.received || 0)) flags.push({ sku: l.sku, kind: 'qtyLess', billed: l.qty, expected: pl.received || 0 }); });
         if (flags.length) {
             bill.check = { status: 'pending', flags, at: opsNow() };
             opsTg('owner', `⚠️ វិក្កយបត្រ ${bill.supplierName} ${bill.supplierInvoice} ខុសពីការបញ្ជាទិញ ${bill.poId}៖ ${flags.slice(0, 3).map(f => `${getProduct(f.sku).name} (${BILL_FLAG[f.kind]})`).join(', ')} · ត្រូវអនុម័តមុនបង់`, 'owner', bill.id);
@@ -901,6 +908,7 @@ function opsSaveClose(lines) {
     const skipped = lines.filter(l => l.notCounted);
     const skipTxt = skipped.length ? ` · ⚠️ មិនបានរាប់ ${skipped.length} មុខ (${skipped.slice(0, 3).map(l => getProduct(l.sku).name).join(', ')}${skipped.length > 3 ? '…' : ''})` : '';
     opsTg('owner', `🌙 បិទស្តុក ${fmtDate(rec.date)}៖ រាប់ ${lines.length - skipped.length} មុខ · ខ្វះ ${off} មុខ${skipTxt} · មើលតម្លៃខាតក្នុងរបាយការណ៍`, 'owner');
+    countReviewCheck(id, lines, 'បិទស្តុកប្រចាំថ្ងៃ');
     return rec;
 }
 
@@ -1161,6 +1169,7 @@ function opsPayBill(id, amount, method, ref) {
     const b = list.find(x => x.id === id);
     if (!b || b.status === 'cancelled') return null;
     if (opsBillNeedsApproval(b) || (b.check && b.check.status === 'rejected')) return null; // ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេបដិសេធដូចគ្នា
+    if (!can('bill.pay')) return null; // បង់អ្នកផ្គត់ផ្គង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
     const pay = { id: newId('PAY'), at: opsNow(), amount: Math.round(Number(amount) * 100) / 100, method, ref: ref || '', by: currentActorId() };
     b.payments = (b.payments || []).concat(pay);
     posWrite(OPS_KEYS.bills, list);

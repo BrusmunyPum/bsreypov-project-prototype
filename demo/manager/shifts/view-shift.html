@@ -105,7 +105,7 @@
             host.innerHTML = `
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center gap-4">
                     <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-2">${statusChip(SHIFT_STATUS[sh.status])}
+                        <div class="flex flex-wrap items-center gap-2">${statusChip(Object.assign({}, SHIFT_STATUS[sh.status], { label: shiftStatusLabel(sh) }))}
                             ${live && new Date() > shiftEndDate(sh) ? `<span class="sm-badge px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">ហួសម៉ោងវេន ${fmtDuration(new Date() - shiftEndDate(sh))}</span>` : ''}
                             ${sh.firstCount ? '<span class="sm-badge px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">បានរាប់ឡើងវិញ</span>' : ''}
                         </div>
@@ -173,6 +173,9 @@
         async function countersign() {
             const sh = SHIFT();
             const v = shiftVariance(sh);
+            // ច្បាប់តឹងរ៉ឹង៖ មិនពិនិត្យវេនខ្លួនឯង · លើស $10 ឬវេនរបស់អ្នកគ្រប់គ្រង = ម្ចាស់ក្រុមហ៊ុន (ឬអ្នកគ្រប់គ្រងតំបន់)
+            const block = shiftReviewBlock(sh, ME_MANAGER);
+            if (block) return showToast(block, 'error');
             let note = '';
             if (v && v.level === 'large') {
                 note = await showReasonPrompt({
@@ -186,6 +189,8 @@
             const ok = await showPinConfirm({ title: 'ចុះហត្ថលេខាត្រួតពិនិត្យវេន', message: `${sh.id}<br>ហត្ថលេខានេះមិនអាចដកវិញបានទេ`, userId: ME_MANAGER, confirmText: 'ចុះហត្ថលេខា' });
             if (!ok) return;
             updateAnyShift(sh.id, { status: 'reviewed', reviewedBy: ME_MANAGER, reviewedAt: isoLocal(new Date()), reviewNote: note });
+            const rv = reviewItems([ACTIVE_BRANCH_ID]).find(a => a.type === 'cash_diff' && a.shiftId === sh.id && a.reviewStatus === 'pending');
+            if (rv) markReviewed(ACTIVE_BRANCH_ID, rv.id, ME_MANAGER, 'reviewed', note);
             logPosEvent('shift_reviewed', { shiftId: sh.id, register: sh.register, cashierId: sh.cashierId, actorId: ME_MANAGER, approverId: ME_MANAGER, amount: v ? v.diff : 0, note });
             showToast(`បានចុះហត្ថលេខាត្រួតពិនិត្យ ${sh.id}`, 'success');
             render();

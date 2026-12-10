@@ -41,7 +41,7 @@
             <div class="w-full space-y-5">
                 <div id="kpis" class="ctl-kpis"></div>
                 <div id="pending"></div>
-                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between"><div id="tabs"></div><a href="create-bill.html" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>កត់វិក្កយបត្រ</a></div>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between"><div id="tabs"></div><div class="flex flex-wrap items-center gap-2"><select id="billBranchFilter" onchange="render()" aria-label="ត្រងតាមសាខា" class="hidden sm-td h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700"></select><a href="create-bill.html" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>កត់វិក្កយបត្រ</a></div></div>
                     <div id="list" class="overflow-x-auto"></div></section>
             </div>
         </main>
@@ -57,8 +57,20 @@
 
         let tab = 'open';
         function setTab(t) { tab = t; render(); }
+        function billBranchOf(b) { return b.branchId || (typeof warehouseBranchId === 'function' ? warehouseBranchId() : ACTIVE_BRANCH_ID); }
+        function billBranchPill(bid) {
+            const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(bid) : { icon: 'mdi:store-outline', badge: 'bg-slate-50 text-slate-700 border-slate-200' };
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.badge}"><iconify-icon icon="${idn.icon}" width="13"></iconify-icon>${escapeText(branchShortName(bid))}</span>`;
+        }
         function render() {
-            const all = opsBills();
+            const scopeIds = typeof scopeBranchIds === 'function' ? scopeBranchIds() : [ACTIVE_BRANCH_ID];
+            const brSel = document.getElementById('billBranchFilter') ? document.getElementById('billBranchFilter').value : '';
+            const all = opsBills().filter(b => {
+                const bid = billBranchOf(b);
+                if (scopeIds.length && !scopeIds.includes(bid)) return false;
+                if (brSel && bid !== brSel) return false;
+                return true;
+            });
             const st = b => opsBillState(b).key;
             const open = all.filter(b => ['unpaid', 'partial', 'overdue', 'check', 'rejected'].includes(st(b)));
             const toCheck = all.filter(b => st(b) === 'check');
@@ -73,12 +85,21 @@
                 <div class="flex flex-wrap gap-2">${pos.slice(0, 6).map(po => `<a href="create-bill.html?po=${po.id}" class="h-9 px-3 rounded-lg bg-white border border-amber-200 sm-td-sub text-amber-900 hover:bg-amber-100 inline-flex items-center gap-2"><span class="sm-figure font-semibold">${po.id}</span>${escapeText((supplierById(po.supplierId) || {}).name || '')}<i class="fas fa-arrow-right text-[10px]"></i></a>`).join('')}</div></section>` : '';
             document.getElementById('tabs').innerHTML = opsTabsBar([{ id: 'open', label: 'មិនទាន់បង់គ្រប់', count: open.length }, { id: 'check', label: 'ត្រូវអនុម័ត', count: toCheck.length }, { id: 'paid', label: 'បង់គ្រប់' }, { id: 'all', label: 'ទាំងអស់' }], tab, 'setTab');
             const rows = tab === 'open' ? open : tab === 'check' ? toCheck : tab === 'paid' ? all.filter(b => st(b) === 'paid') : all;
-            document.getElementById('list').innerHTML = rows.length ? `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">អ្នកផ្គត់ផ្គង់</th><th class="text-left px-3 py-2.5 font-medium">លេខវិក្កយបត្រ</th><th class="text-left px-3 py-2.5 font-medium">ថ្ងៃ</th><th class="text-left px-3 py-2.5 font-medium">ផុតកំណត់</th><th class="text-right px-3 py-2.5 font-medium">សរុប</th><th class="text-right px-3 py-2.5 font-medium">នៅជំពាក់</th><th class="text-left px-5 py-2.5 font-medium">ស្ថានភាព</th></tr></thead>
-                <tbody class="divide-y divide-slate-100">${rows.map(b => { const s = opsBillState(b); return `<tr onclick="location.href='view-bill.html?id=${b.id}'" class="sm-td cursor-pointer hover:bg-slate-50/70"><td class="px-5 py-3 font-medium text-slate-800">${escapeText(b.supplierName)}${b.poId ? `<span class="block sm-td-sub text-slate-500 font-normal">${b.poId}</span>` : ''}</td><td class="px-3 py-3 sm-figure">${escapeText(b.supplierInvoice)}</td><td class="px-3 py-3 text-slate-600">${fmtKhDate(b.date)}</td>
+            const showBranch = scopeIds.length > 1;
+            document.getElementById('list').innerHTML = rows.length ? `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">អ្នកផ្គត់ផ្គង់</th>${showBranch ? '<th class="text-left px-3 py-2.5 font-medium">សាខា</th>' : ''}<th class="text-left px-3 py-2.5 font-medium">លេខវិក្កយបត្រ</th><th class="text-left px-3 py-2.5 font-medium">ថ្ងៃ</th><th class="text-left px-3 py-2.5 font-medium">ផុតកំណត់</th><th class="text-right px-3 py-2.5 font-medium">សរុប</th><th class="text-right px-3 py-2.5 font-medium">នៅជំពាក់</th><th class="text-left px-5 py-2.5 font-medium">ស្ថានភាព</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">${rows.map(b => { const s = opsBillState(b); return `<tr onclick="location.href='view-bill.html?id=${b.id}'" class="sm-td cursor-pointer hover:bg-slate-50/70"><td class="px-5 py-3 font-medium text-slate-800">${escapeText(b.supplierName)}${b.poId ? `<span class="block sm-td-sub text-slate-500 font-normal">${b.poId}</span>` : ''}</td>${showBranch ? `<td class="px-3 py-3">${billBranchPill(billBranchOf(b))}</td>` : ''}<td class="px-3 py-3 sm-figure">${escapeText(b.supplierInvoice)}</td><td class="px-3 py-3 text-slate-600">${fmtKhDate(b.date)}</td>
                     <td class="px-3 py-3 ${s.key === 'overdue' ? 'text-rose-700 font-semibold' : 'text-slate-600'}">${fmtKhDate(b.due)}</td><td class="px-3 py-3 text-right sm-figure">${fmtUSD(opsBillTotal(b))}</td><td class="px-3 py-3 text-right sm-figure font-semibold">${opsBillBalance(b) ? fmtUSD(opsBillBalance(b)) : '—'}</td><td class="px-5 py-3">${opsChip(s.label, s.tone || (s.key === 'paid' ? 'green' : ''))}</td></tr>`; }).join('')}</tbody></table>`
                 : opsEmpty('fa-file-invoice', 'គ្មានវិក្កយបត្រ', '');
         }
-        document.addEventListener('DOMContentLoaded', render);
+        document.addEventListener('DOMContentLoaded', () => {
+            const ids = typeof scopeBranchIds === 'function' ? scopeBranchIds() : [];
+            const sel = document.getElementById('billBranchFilter');
+            if (sel && ids.length > 1) {
+                sel.classList.remove('hidden');
+                sel.innerHTML = `<option value="">គ្រប់សាខា (${ids.length})</option>` + ids.map(id => `<option value="${id}">${escapeText(branchShortName(id))}</option>`).join('');
+            }
+            render();
+        });
     </script>
 </body>
 </html>
