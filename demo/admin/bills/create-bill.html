@@ -40,12 +40,15 @@
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
 
             <div class="w-full grid gap-5 xl:grid-cols-5">
+                <div class="xl:col-span-5 min-w-0">
+                    <section id="sup" class="form-card rounded-2xl border border-slate-200/80 shadow-sm"></section>
+                    <span id="eSup" class="f-err"></span>
+                </div>
                 <section class="xl:col-span-2 form-card rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4 min-w-0">
-                    <div id="sup"></div><span id="eSup" class="f-err"></span>
                     <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">លេខវិក្កយបត្ររបស់អ្នកផ្គត់ផ្គង់ <span class="text-rose-600">*</span></span><input id="supInv" class="f-input sm-figure" type="text"><span id="eInv" class="f-err"></span></label>
                     <div class="grid grid-cols-2 gap-3">
-                        <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ថ្ងៃវិក្កយបត្រ</span><input id="date" class="f-input sm-figure" type="date"><span class="f-err"></span></label>
-                        <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ផុតកំណត់បង់</span><input id="due" class="f-input sm-figure" type="date"><span id="eDue" class="f-err"></span></label>
+                        <div class="block"><span class="sm-td-sub text-slate-500 block mb-1">ថ្ងៃវិក្កយបត្រ</span><div class="relative bms-date-picker"><button type="button" onclick="toggleSingleDatePicker('date')" class="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between transition"><span id="date-display" class="bms-date-label font-medium text-slate-800 sm-figure"></span><i class="fas fa-calendar-days text-slate-400"></i></button><input type="hidden" id="date"></div><span class="f-err"></span></div>
+                        <div class="block"><span class="sm-td-sub text-slate-500 block mb-1">ផុតកំណត់បង់</span><div class="relative bms-date-picker"><button type="button" onclick="toggleSingleDatePicker('due')" class="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between transition"><span id="due-display" class="bms-date-label font-medium text-slate-800 sm-figure"></span><i class="fas fa-calendar-days text-slate-400"></i></button><input type="hidden" id="due"></div><span id="eDue" class="f-err"></span></div>
                     </div>
                     <div id="match"></div>
                 </section>
@@ -73,14 +76,15 @@
         // ពីការបញ្ជាទិញ៖ ចំនួន = ចំនួនទទួល · ថ្លៃ = តម្លៃព្រមព្រៀង (បើមាន) · កែតាមវិក្កយបត្រពិត ហើយប្រព័ន្ធធៀប
         let lines = PO ? PO.lines.filter(l => l.received > 0).map(l => ({ sku: l.sku, qty: l.received, cost: l.price != null ? l.price : Math.round(costOf(l.sku) * 10000) / 10000 })) : [];
         const total = () => lines.reduce((n, l) => n + l.qty * l.cost, 0);
+        // ជ្រើសអ្នកផ្គត់ផ្គង់ = បញ្ជីកាតមានប្រអប់ស្វែងរក រចនាបថដូចបញ្ជីទំនិញ (partyPicker ក្នុង ui-components.js)
         function renderSup() {
-            const s = supplierById(supId);
-            document.getElementById('sup').innerHTML = s ? `<div class="flex items-center gap-3"><span class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fas fa-truck"></i></span><span class="flex-1 min-w-0"><span class="sm-value text-slate-800 block">${escapeText(s.name)}</span><span class="sm-td-sub text-slate-500">${PO ? `ពីការបញ្ជាទិញ ${PO.id}` : 'វាយបញ្ចូលផ្ទាល់'}</span></span>${PO ? '' : '<button type="button" onclick="pickSup()" class="h-9 px-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 sm-td-sub font-semibold">ប្តូរ</button>'}</div>`
-                : `<button type="button" onclick="pickSup()" class="w-full h-14 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-blue-500 hover:text-blue-700 sm-td font-semibold"><i class="fas fa-truck mr-2"></i>ជ្រើសអ្នកផ្គត់ផ្គង់</button>`;
-        }
-        async function pickSup() {
-            const v = await showOptionDialog({ title: 'ជ្រើសអ្នកផ្គត់ផ្គង់', options: shopSuppliers().map(s => ({ value: s.id, label: s.name, icon: 'fa-truck', desc: s.phone || '' })) });
-            if (v) { supId = v; document.getElementById('eSup').textContent = ''; renderSup(); }
+            partyPicker('sup', {
+                title: 'អ្នកផ្គត់ផ្គង់', placeholder: 'ស្វែងរកតាមឈ្មោះ ឬលេខទូរស័ព្ទ', icon: 'fa-truck', cols: 'sm:grid-cols-2 xl:grid-cols-3',
+                items: () => shopSuppliers().map(s => ({ id: s.id, name: s.name, search: s.phone || '', desc: s.phone || '', selDesc: PO ? `ពីការបញ្ជាទិញ ${PO.id}` : (s.phone || 'វាយបញ្ចូលផ្ទាល់') })),
+                value: () => supId,
+                canChange: () => !PO,
+                onPick: id => { supId = id; document.getElementById('eSup').textContent = ''; }
+            });
         }
         async function addItem() {
             const opts = stockItems().filter(p => !lines.some(l => l.sku === p.sku) && (!supId || !(supplierById(supId) || {}).skus || supplierById(supId).skus.includes(p.sku))).slice(0, 30);
@@ -93,7 +97,7 @@
         function setLine(i, k, v) { const n = Number(v); if (!isNaN(n)) lines[i][k] = n; renderTotals(); }
         function renderLines() {
             document.getElementById('lines').innerHTML = lines.length ? `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">ទំនិញ</th><th class="text-right px-3 py-2.5 font-medium w-32">ចំនួន</th><th class="text-right px-3 py-2.5 font-medium w-36">ថ្លៃដើម/ឯកតា</th><th class="text-right px-3 py-2.5 font-medium">សរុប</th><th class="w-12"></th></tr></thead>
-                <tbody class="divide-y divide-slate-100">${lines.map((l, i) => { const p = getProduct(l.sku); return `<tr class="sm-td"><td class="px-5 py-2">${escapeText(p.name)} <span class="sm-td-sub text-slate-400">${p.unit || ''}</span></td>
+                <tbody class="divide-y divide-slate-100">${lines.map((l, i) => { const p = getProduct(l.sku); return `<tr class="sm-td"><td class="px-5 py-2"><span class="flex items-center gap-3">${productThumb(p)}<span>${escapeText(p.name)} <span class="sm-td-sub text-slate-400">${p.unit || ''}</span></span></span></td>
                     <td class="px-3 py-2"><input type="text" inputmode="decimal" value="${l.qty}" oninput="setLine(${i}, 'qty', this.value)" class="f-input sm-figure text-right" style="height:38px"></td>
                     <td class="px-3 py-2"><input type="text" inputmode="decimal" value="${l.cost}" oninput="setLine(${i}, 'cost', this.value)" class="f-input sm-figure text-right" style="height:38px"></td>
                     <td id="lt-${i}" class="px-3 py-2 text-right sm-figure font-semibold"></td><td class="pr-3"><button type="button" onclick="lines.splice(${i}, 1); renderLines()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" aria-label="ដកចេញ"><i class="fas fa-xmark"></i></button></td></tr>`; }).join('')}</tbody></table>`

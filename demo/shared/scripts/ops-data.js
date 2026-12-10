@@ -498,7 +498,8 @@ const ONLINE_STATUS = {
 const ONLINE_CHANNELS = {
     telegram: { label: 'Telegram', icon: 'fa-paper-plane' },
     phone: { label: 'ទូរស័ព្ទ', icon: 'fa-phone' },
-    facebook: { label: 'ផេក Facebook', icon: 'fa-comment-dots' }
+    facebook: { label: 'ផេក Facebook', icon: 'fa-comment-dots' },
+    counter: { label: 'បញ្ជរ/អ្នកលក់', icon: 'fa-store' }
 };
 const DELIVERY_FEE = 1;
 
@@ -596,6 +597,41 @@ function opsCompleteOnline(id) {
 function opsFailOnline(id, reason) {
     const o = opsPatchOnline(id, x => opsTimeline(x, 'failed', reason));
     if (o) opsTg('owner', `⚠️ ការកម្មង់ ${opsOnlineNo(o)} ដឹកមិនដល់ · ${reason} · ទំនិញត្រូវយកមកហាងវិញ`, 'branch');
+}
+
+/* ===== ការងារដឹកជូនភ្ញៀវ (អ្នកដឹកទទួលការងារដោយខ្លួនឯង) =====
+   1. បញ្ជរ/អ្នកលក់/អ្នកគ្រប់គ្រង បង្កើតការងារ (opsCreateDeliveryTask) → ស្ថានភាព «ready» (រួចរាល់) គ្មានអ្នកដឹក
+   2. អ្នកដឹកគ្រប់គ្នាក្នុងសាខាឃើញក្នុង «ការងារថ្មី» → ចុច «ទទួលការងារ» (opsClaimDelivery) → «out» (កំពុងដឹក) ជារបស់គាត់
+   3. ដឹកដល់ (opsCompleteOnline → កត់ជាការលក់ ស្តុកកាត់) ឬដឹកមិនដល់ (opsFailOnline) → COD ដែលទទួលហើយរង់ចាំប្រគល់ក្នុង «ប្រាក់ត្រូវប្រគល់»
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេចាក់សោការទទួល (មនុស្សពីរនាក់ទទួលការងារតែមួយមិនបាន) · អ្នកដឹកឃើញតែការងារនៃសាខាខ្លួន */
+function opsMyRiderId() { const me = personById(sessionUserId()); return (me && me.riderId) || ''; }
+function opsDeliveryTasks() { return opsOnlineOrders().filter(o => o.fulfil === 'delivery' && o.status === 'ready' && !o.riderId); }
+function opsMyActiveDeliveries() { const r = opsMyRiderId(); return r ? opsOnlineOrders().filter(o => o.status === 'out' && o.riderId === r) : []; }
+function opsMyFinishedDeliveries() { const r = opsMyRiderId(); return r ? opsOnlineOrders().filter(o => ['delivered', 'failed'].includes(o.status) && o.riderId === r) : []; }
+function opsRiderTaskBadge() { return opsDeliveryTasks().length; }
+function opsMyDeliveryBadge() { return opsMyActiveDeliveries().length; }
+function opsMyCodBadge() { const r = opsMyRiderId(); return r ? opsCodPending(r).length : 0; }
+
+/* បង្កើតការងារដឹក (ពីបញ្ជរ ឬអ្នកលក់) · ទទួលភ្លាម · គ្មានផ្ទះបាយ = រួចរាល់ភ្លាម អ្នកដឹកឃើញ */
+function opsCreateDeliveryTask(o) {
+    const order = opsCreateOnlineOrder(Object.assign({}, o, { channel: 'counter', fulfil: 'delivery', fee: DELIVERY_FEE, createdBy: sessionUserId() }));
+    opsAcceptOnline(order.id);
+    if ((opsOnlineById(order.id) || {}).status === 'accepted') opsMarkOnlineReady(order.id);
+    opsTg('order_new', `🛵 ការងារដឹកថ្មី ${opsOnlineNo(order)} · ${order.customer.address || ''} · ${order.pay === 'cod' ? 'ប្រមូលប្រាក់ ' + fmtUSD(opsOnlineTotal(order)) : 'បង់រួច'}`, 'branch');
+    return opsOnlineById(order.id);
+}
+
+/* អ្នកដឹកទទួលការងារ · បរាជ័យពេលអ្នកដឹកផ្សេងទទួលមុន ឬមិនទាន់រួចរាល់ */
+function opsClaimDelivery(id) {
+    const rid = opsMyRiderId();
+    if (!rid) return { error: 'គណនីនេះមិនមែនអ្នកដឹកទេ' };
+    const o = opsOnlineById(id);
+    if (!o) return { error: 'រកមិនឃើញការងារនេះ' };
+    if (o.riderId && o.riderId !== rid) return { error: `អ្នកដឹក ${opsRider(o.riderId).name} បានទទួលការងារនេះរួចហើយ` };
+    if (o.riderId === rid && o.status === 'out') return { order: o };
+    if (o.fulfil !== 'delivery' || o.status !== 'ready') return { error: 'ការងារនេះមិនអាចទទួលបានទេ (មិនទាន់រួចរាល់ ឬត្រូវបានលុប)' };
+    opsAssignRider(id, rid);
+    return { order: opsOnlineById(id) };
 }
 
 /* ការលក់ដែលមិនឆ្លងកាត់ថតប្រាក់បញ្ជរ (អនឡាញ) · លេខ ONL-MMDD-NNNN */

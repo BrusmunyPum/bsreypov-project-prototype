@@ -77,6 +77,8 @@ Khmer needs room: do not shrink text below these sizes, do not use `uppercase` o
 - Destructive: `bg-rose-600 hover:bg-rose-700 text-white`, placed apart from the primary button
 - One primary button per area. Icons are Font Awesome (`fas fa-…`) in buttons.
 
+**Product thumbnail:** wherever a product (or stock item) appears as a row in a list or table, show `productThumb(p)` (40 px; `productThumb(p, 'w-9 h-9')` for dense rows) in front of the name, inside `<span class="flex items-center gap-3">`. Items with no photo get a coloured name tile automatically.
+
 **Status chip:** `statusChip({ label, cls })`. **Person:** `personChip(id)`. **Branch pill:** `bmsPopupBranchPillHtml(bid)` (shared), or `bizIdentityOf(bid).pill` on a `sm-badge rounded-full border` span. **Empty list:** `emptyState(icon, title, note, action)`.
 
 **Info line** (explains the page or a count, not a banner): `<p class="sm-td-sub text-slate-500"><i class="fas fa-circle-info mr-1.5"></i>…</p>`. Use an amber box (`bg-amber-50 border-amber-200 text-amber-800 rounded-2xl p-4`) only when something is blocked or waiting.
@@ -88,7 +90,14 @@ Khmer needs room: do not shrink text below these sizes, do not use `uppercase` o
 **Selects and dates:** use the shared components, never a native `<select>` or `<input type="date">` in page UI:
 - dropdown: `<div id="x" data-bms-select data-onchange="fn()">` + `bmsSetSelectOptions / bmsSetSelect / bmsGetSelect`
 - date range: `<div id="dateRange">` + `renderDateRangePicker('dateRange')` + `window.onDateRangeApplied`
-- single date: `initSingleDatePicker`
+- single date: `initSingleDatePicker` (markup: copy the date field from `demo/manager/stock/create-stock-in.html`; wrap it in a `<div>`, **not** a `<label>`, or a click inside the calendar re-opens it)
+- pick a customer / supplier / user on a form: `partyPicker(hostId, opts)` (in `ui-components.js`) into an empty `<section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">`. It looks like the product list (search box + card grid, selected row with «ប្តូរ»). Do not use a dashed button + `showOptionDialog` for this. Examples: `demo/manager/invoices/create-invoice.html`, `demo/admin/bills/create-bill.html`.
+- dropdown inside a table that is redrawn: render `<div id="…" data-bms-select data-options='…' data-value="…" data-onchange="…">` and call `initBmsSelects()` after setting the HTML (see `bsel()` in `demo/ops/catalog/catalog.html`). `host.disabled = true` makes it read-only.
+
+**Charts (ECharts via `posChart`, helpers in `charts.js`):** use a chart only when it shows a **trend over time** (days, hours) or compares two measures over time. Everything else (shares, rankings, by category / reason / person / product) is a **table or list**: the numbers are easier to read and compare.
+- Over time → area line: `chartAreaSeries(...)` (see the owner dashboard, the manager's hourly sales, and the sales report by day / by hour).
+- Two measures over time (sales vs margin) → bar + line (see `admin/reports/profit-report.html`).
+- Do not add pie, donut or ranking-bar charts. A page that has no chart must not load `echarts` or `charts.js`.
 
 **Icons:** iconify `mdi:*` in the sidebar, nav and app tiles (via `getIconHtml`); Font Awesome `fas fa-*` inside page content and buttons. Do not mix both in one control.
 
@@ -124,7 +133,7 @@ Khmer needs room: do not shrink text below these sizes, do not use `uppercase` o
   - **Never uses the POS:** till pages are blocked for the owner (`OWNER_BLOCKED_PATHS`) and shift pages are read-only.
 - Owner hub pages get the shared tab bar automatically (`ownerHubBarHtml`). Do not add a second tab bar for the same pages.
 - One control per job: do not repeat the scope switcher, a "back to all" button and a breadcrumb that all do the same thing.
-- Area manager and sales are **templates**: keep them working in data, do not add them to login quick-pick or promote them in UI.
+- Area manager is a **template**: keep it working in data, do not add it to login quick-pick or promote it in UI. Sales, purchaser, finance and rider are normal seeded roles.
 - **No keyboard shortcuts or shortcut hints yet** (no Ctrl/⌘+K, no `Esc`/`↑↓` hints in the UI). Focus outlines must stay visible.
 
 ## 8. Responsive and dark mode

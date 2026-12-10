@@ -72,11 +72,6 @@
                         <p class="sm-td-sub text-slate-400">ចំនួនក្នុងស្តុកជាក់ស្តែង × ថ្លៃដើមក្នុងមួយឯកតា</p>
                     </div>
 
-                    <!-- ក្រាហ្វ ECharts -->
-                    <div class="px-5 pt-4 pb-2 border-b border-slate-100 no-print">
-                        <div id="chart" class="w-full h-[240px]"></div>
-                    </div>
-
                     <!-- តារាងទិន្នន័យ -->
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[720px]">
@@ -91,14 +86,12 @@
         </main>
     </div>
 
-    <script async src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
     <script src="../../shared/scripts/ui-components.js"></script>
     <script src="../../shared/scripts/data.js"></script>
     <script src="../../shared/scripts/manager-data.js"></script>
     <script src="../../shared/scripts/admin-data.js"></script>
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
-    <script src="../../shared/scripts/charts.js"></script>
     <script>
         let currentView = new URLSearchParams(location.search).get('view') === 'slow' ? 'slow' : 'category'; // 'category' | 'product' | 'slow'
         const SLOW = new Set(slowMovingProducts().map(p => p.sku));
@@ -151,31 +144,6 @@
                 kpiCard('ប្រាក់ជាប់ក្នុងទំនិញលក់យឺត', fmtUSD(slowValue(stats)), `${SLOW.size} មុខ មិនបានលក់ ${VELOCITY_DAYS} ថ្ងៃ`, slowValue(stats) > 0 ? 'text-amber-600' : '', 'stock-value.html?view=slow') +
                 kpiCard('មុខទំនិញសរុប', `${stats.productCount}`, `${stats.byCategory.length} ប្រភេទទំនិញ`) +
                 kpiCard('ស្តុកចូលរង់ចាំបញ្ជាក់ថ្លៃដើម', `${pendingIns} វិក្កយបត្រ`, pendingIns ? 'ប្រើថ្លៃដើមមធ្យមបណ្តោះអាសន្ន' : 'បានបញ្ជាក់រួចរាល់', pendingIns ? 'text-amber-600' : '', '../stock/stock-in.html');
-        }
-
-        function renderChart(stats) {
-            const chartData = stats.byCategory.filter(c => c.value > 0);
-            posChart('chart', {
-                grid: { left: 8, right: 16, top: 20, bottom: 8, containLabel: true },
-                xAxis: chartCategoryAxis(chartData.map(c => c.label)),
-                yAxis: chartValueAxis(v => '$' + v),
-                tooltip: {
-                    formatter: ps => {
-                        const d = chartData[ps[0].dataIndex];
-                        return chartTipTitle(d.label) +
-                            chartTipRow(CHART_TONE.accent, 'តម្លៃស្តុក', fmtUSD(d.value)) +
-                            chartTipRow(CHART_TONE.slate, 'ចំនួនឯកតា', `${d.units} ឯកតា`) +
-                            chartTipRow(CHART_TONE.slate, 'មុខទំនិញ', `${d.products} មុខ`);
-                    }
-                },
-                series: [{
-                    name: 'តម្លៃស្តុក',
-                    type: 'bar',
-                    barMaxWidth: 40,
-                    itemStyle: { color: CHART_TONE.accent, borderRadius: [4, 4, 0, 0] },
-                    data: chartData.map(c => +c.value.toFixed(2))
-                }]
-            });
         }
 
         function renderTable(stats) {
@@ -307,7 +275,6 @@
             renderSameItemCard('sameItemCard');
             const stats = totalStockValueAtCost();
             renderKpis(stats);
-            renderChart(stats);
             renderTable(stats);
         }
 

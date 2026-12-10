@@ -84,7 +84,7 @@
             const rows = SUG.filter(x => { const p = getProduct(x.sku); return (!q || p.name.toLowerCase().includes(q) || x.sku.includes(q)) && (!only || x.low || SEL[x.sku].on); });
             document.getElementById('rows').innerHTML = rows.map(x => { const p = getProduct(x.sku); const st = SEL[x.sku]; return `<tr class="sm-td ${x.low ? 'bg-amber-50/40' : ''}">
                 <td class="py-2 px-5"><input type="checkbox" ${st.on ? 'checked' : ''} onchange="SEL['${x.sku}'].on = this.checked; if (this.checked && !SEL['${x.sku}'].qty) SEL['${x.sku}'].qty = ${x.suggested || 1}; render()" aria-label="ជ្រើស"></td>
-                <td class="py-2 px-3"><span class="block font-medium text-slate-800">${escapeText(p.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${x.sku}${packOf(p) ? ` · 1 ${escapeText(packOf(p).unit)} = ${packOf(p).qty}` : ''}</span></td>
+                <td class="py-2 px-3"><span class="flex items-center gap-3">${productThumb(p)}<span class="min-w-0"><span class="block font-medium text-slate-800">${escapeText(p.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${x.sku}${packOf(p) ? ` · 1 ${escapeText(packOf(p).unit)} = ${packOf(p).qty}` : ''}</span></span></span></td>
                 <td class="py-2 px-3 text-right sm-figure ${x.low ? 'text-amber-700 font-semibold' : 'text-slate-700'}">${x.onHand}</td>
                 <td class="py-2 px-3 text-right sm-figure text-slate-500">${x.coming || '—'}</td>
                 <td class="py-2 px-3 text-right sm-figure text-slate-500">${x.min} / ${x.max}</td>

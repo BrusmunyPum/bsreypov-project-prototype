@@ -45,6 +45,7 @@ const PORTAL_CONFIGS = {
             { id: 'pos', label: 'ផ្ទាំងគិតលុយ', icon: 'mdi:point-of-sale', href: 'cashier/terminal/pos-terminal.html' },
             { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', ops: 'tables', badgeFn: 'opsTablesBadge', badgeTone: 'amber' },
             { id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
+            { id: 'delivery-new', label: 'ដឹកជូនភ្ញៀវ', icon: 'mdi:moped-outline', href: 'ops/delivery/new-delivery.html', ops: 'delivery' },
             { id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', ops: 'kitchen', badgeFn: 'opsKitchenBadge' },
             { id: 'receipts', label: 'វិក្កយបត្រក្នុងវេន', icon: 'mdi:receipt-text-outline', href: 'cashier/receipts/receipts.html', badge: true },
             { id: 'close-shift', label: 'បិទវេន និងរាប់សាច់ប្រាក់', icon: 'mdi:lock-outline', href: 'cashier/shift/close-shift.html' }
@@ -67,6 +68,7 @@ const PORTAL_CONFIGS = {
             { id: 'shifts', label: 'វេន និងបញ្ជរគិតលុយ', icon: 'mdi:cash-register', href: 'manager/shifts/shifts.html', badgeFn: 'mgrAwaitingReviewCount', badgeTone: 'amber' },
             { id: 'cash', label: 'ចលនាសាច់ប្រាក់', icon: 'mdi:safe', href: 'manager/cash/cash.html', badgeFn: 'mgrPendingDropCount', badgeTone: 'amber' },
             { group: 'ការកម្មង់ និងដឹកជញ្ជូន', id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
+            { id: 'delivery-new', label: 'ដឹកជូនភ្ញៀវ', icon: 'mdi:moped-outline', href: 'ops/delivery/new-delivery.html', ops: 'delivery' },
             { id: 'delivery', label: 'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
             { group: 'ភោជនីយដ្ឋាន', id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', ops: 'kitchen', badgeFn: 'opsKitchenBadge' },
             { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', ops: 'tables', badgeFn: 'opsTablesBadge', badgeTone: 'amber' },
@@ -137,8 +139,9 @@ const PORTAL_CONFIGS = {
         userRole: 'អ្នកដឹកជញ្ជូន',
         policyNote: 'មើលការកម្មង់ដែលត្រូវដឹក កត់ត្រាដឹកដល់ និងតាមដានប្រាក់ COD ដែលត្រូវប្រគល់ជូនក្រុមហ៊ុន · ការទទួល និងផ្ទៀងផ្ទាត់ប្រាក់ COD ធ្វើដោយអ្នកគ្រប់គ្រង ឬហិរញ្ញវត្ថុ។',
         nav: [
-            { group: 'ដឹកជញ្ជូន', id: 'delivery', label: 'ផ្ទាំងដឹកជញ្ជូន', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
-            { id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' }
+            { group: 'ការងារដឹក', id: 'tasks', label: 'ការងារថ្មី', icon: 'mdi:bell-ring-outline', href: 'ops/delivery/tasks.html', badgeFn: 'opsRiderTaskBadge', badgeTone: 'amber' },
+            { id: 'mine', label: 'ការដឹករបស់ខ្ញុំ', icon: 'mdi:moped-outline', href: 'ops/delivery/my-deliveries.html', badgeFn: 'opsMyDeliveryBadge', badgeTone: 'amber' },
+            { id: 'rcash', label: 'ប្រាក់ត្រូវប្រគល់ (COD)', icon: 'mdi:hand-coin-outline', href: 'ops/delivery/my-cash.html', badgeFn: 'opsMyCodBadge', badgeTone: 'amber' }
         ]
     },
     salesPortal: {
@@ -154,6 +157,7 @@ const PORTAL_CONFIGS = {
             { group: 'ការលក់', id: 'invoices', label: 'វិក្កយបត្រលក់ដុំ', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
             { id: 'customers', label: 'បញ្ជីអតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html' },
             { id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
+            { id: 'delivery-new', label: 'ដឹកជូនភ្ញៀវ', icon: 'mdi:moped-outline', href: 'ops/delivery/new-delivery.html', ops: 'delivery' },
             { id: 'delivery', label: 'ដឹកជញ្ជូន', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
             { group: 'ស្តុក និងរបាយការណ៍', id: 'stock', label: 'ស្តុកទំនិញ', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html', badgeFn: 'mgrLowStockCount', badgeTone: 'amber' },
             { id: 'reports', label: 'របាយការណ៍លក់', icon: 'mdi:chart-box-outline', href: 'manager/reports/sales-report.html' }
@@ -183,13 +187,14 @@ const PORTAL_CONFIGS = {
         userInitials: 'ហវ',
         userName: 'ហិរញ្ញវត្ថុ',
         userRole: 'ហិរញ្ញវត្ថុ',
-        policyNote: 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ បញ្ជាក់វិក្កយបត្រលក់ដុំ លុបការបង់ដែលកត់ខុស ទទួលប្រាក់ COD បញ្ជាក់ថ្លៃដើម និងពិនិត្យរបាយការណ៍ · មិនកែបុគ្គលិក តម្លៃ ឬការកំណត់ប្រព័ន្ធ។',
+        policyNote: 'កត់ និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ បញ្ជាក់វិក្កយបត្រលក់ដុំ លុបការបង់ដែលកត់ខុស ទទួលប្រាក់ COD ស្នើបើកប្រាក់ខែបុគ្គលិក (ម្ចាស់ក្រុមហ៊ុនអនុម័ត) បញ្ជាក់ថ្លៃដើម និងពិនិត្យរបាយការណ៍ · មិនកែបុគ្គលិក តម្លៃ ឬការកំណត់ប្រព័ន្ធ។',
         nav: [
             { group: 'ការទូទាត់', id: 'bills', label: 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់', icon: 'mdi:file-document-multiple-outline', href: 'admin/bills/bills.html', badgeFn: 'opsBillDueCount', badgeTone: 'amber' },
             { id: 'invoices', label: 'វិក្កយបត្រលក់ដុំ', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
             { id: 'customers', label: 'អតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html', ops: 'invoices' },
             { id: 'delivery', label: 'ប្រាក់ពីអ្នកដឹក (COD)', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
             { id: 'cash', label: 'ចលនាសាច់ប្រាក់', icon: 'mdi:safe', href: 'manager/cash/cash.html', badgeFn: 'mgrPendingDropCount', badgeTone: 'amber' },
+            { id: 'payroll', label: 'ប្រាក់ខែបុគ្គលិក', icon: 'mdi:cash-multiple', href: 'admin/reports/payroll.html' },
             { group: 'ថ្លៃដើម និងរបាយការណ៍', id: 'stock-in', label: 'បញ្ជាក់ថ្លៃដើមស្តុកចូល', icon: 'mdi:truck-check-outline', href: 'admin/stock/stock-in.html', badgeFn: 'unconfirmedStockInCount', badgeTone: 'amber' },
             { id: 'reports', label: 'ចំណូល និងប្រាក់ចំណេញ', icon: 'mdi:finance', href: 'admin/reports/profit-report.html', ops: 'till' },
             { id: 'sales-report', label: 'របាយការណ៍លក់', icon: 'mdi:chart-box-outline', href: 'manager/reports/sales-report.html' },
@@ -947,6 +952,8 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
                 { id: 'waste', label: 'ម្ហូប និងគ្រឿងផ្សំខូច', icon: 'mdi:delete-variant', href: 'manager/waste/waste.html', feat: 'recipe', perm: 'kitchen.waste' },
                 { id: 'invoices', label: 'វិក្កយបត្រលក់ដុំ', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', feat: 'invoices' },
                 { id: 'customers', label: 'អតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html', feat: 'invoices' },
+                { id: 'delivery-new', label: 'ដឹកជូនភ្ញៀវ', icon: 'mdi:moped-outline', href: 'ops/delivery/new-delivery.html', feat: 'delivery', perm: 'delivery.create' },
+                { id: 'delivery', label: 'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', feat: 'delivery', badgeFn: 'opsDeliveryBadge' },
                 { id: 'catalog-branch', label: 'ទំនិញ និងតម្លៃសាខា', icon: 'mdi:tag-outline', href: `ops/catalog/catalog.html?tab=branch&branch=${bid}`, perm: 'price.override' },
                 { id: 'discounts', label: 'បញ្ចុះតម្លៃទំនិញ', icon: 'mdi:sale-outline', href: 'manager/discounts/discounts.html', badgeFn: 'mgrMarkdownBadge' }
             ] },
@@ -2240,8 +2247,8 @@ function bmsRenderSelect(hostId) {
     const menuId = `${hostId}__menu`;
 
     host.innerHTML = `
-        <button type="button" onclick="toggleRowActionMenu(event, '${menuId}')"
-            class="w-full h-full flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 hover:bg-slate-100 focus:border-blue-500 outline-none transition text-left">
+        <button type="button" ${st.disabled ? 'disabled' : `onclick="toggleRowActionMenu(event, '${menuId}')"`}
+            class="w-full h-full flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 hover:bg-slate-100 focus:border-blue-500 outline-none transition text-left ${st.disabled ? 'opacity-60 cursor-not-allowed' : ''}">
             <span class="text-xs font-medium ${muted} truncate">${label}</span>
             <i class="fas fa-chevron-down text-[10px] text-slate-400 flex-shrink-0 transition-transform"></i>
         </button>
@@ -2338,6 +2345,12 @@ function initBmsSelects(root) {
             configurable: true,
             get() { return bmsGetSelect(id); },
             set(v) { bmsSetSelect(id, v); }
+        });
+        // .disabled ដូច <select> ដើម (ទំព័រអានតែប៉ុណ្ណោះ)
+        Object.defineProperty(host, 'disabled', {
+            configurable: true,
+            get() { return !!BMS_SELECT_STATE[id].disabled; },
+            set(v) { BMS_SELECT_STATE[id].disabled = !!v; bmsRenderSelect(id); }
         });
 
         host.dataset.bmsReady = 'true';
@@ -2700,27 +2713,4 @@ document.addEventListener('DOMContentLoaded', () => applyPermGates());
     }, true);
 })();
 
-/* ===== ផ្លូវកាត់ក្តារចុច (សម្រាប់បុគ្គលិកប្រើរាល់ថ្ងៃ) — តិចតែចាំបាច់ =====
-   «/»  → ទៅប្រអប់ស្វែងរកនៃទំព័រ (ដូចផ្ទាំងកម្មវិធី)
-   Esc → ក្នុងប្រអប់ស្វែងរក៖ សម្អាតអត្ថបទ ហើយចេញ (ប្រអប់ និងម៉ឺនុយបិទដោយ Esc រួចហើយ) */
-(function () {
-    const SEARCH_SEL = 'main input[type="search"], main input[placeholder*="ស្វែងរក"]';
-    const typing = el => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-    const visible = el => el.offsetParent !== null && !el.disabled;
-    document.addEventListener('keydown', e => {
-        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-        const a = document.activeElement;
-        if (e.key === '/' && !typing(a)) {
-            const s = [...document.querySelectorAll(SEARCH_SEL)].find(visible);
-            if (!s) return;
-            e.preventDefault(); s.focus(); s.select && s.select();
-        } else if (e.key === 'Escape' && a && a.matches && a.matches(SEARCH_SEL)) {
-            if (a.value) { a.value = ''; a.dispatchEvent(new Event('input', { bubbles: true })); }
-            a.blur();
-        }
-    });
-    // បង្ហាញជំនួយ «/» លើប្រអប់ស្វែងរក (អ្នកអានអេក្រង់ និង tooltip)
-    document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-        document.querySelectorAll(SEARCH_SEL).forEach(s => { s.setAttribute('aria-keyshortcuts', '/'); if (!s.title) s.title = 'ចុច / ដើម្បីស្វែងរក · Esc សម្អាត'; });
-    }, 800));
-})();
+/* ផ្លូវកាត់ក្តារចុច «/» និង Esc លើប្រអប់ស្វែងរក ត្រូវបានដកចេញ (ui_rule.md §7៖ មិនទាន់មានផ្លូវកាត់ ឬសញ្ញាណែនាំផ្លូវកាត់) */

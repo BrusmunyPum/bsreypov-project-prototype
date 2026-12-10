@@ -76,7 +76,7 @@
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                     <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3"><h3 class="sm-card-title text-slate-800">ទំនិញ</h3>${reqChip(r)}</div>
                     <div class="overflow-x-auto"><table class="w-full"><thead><tr class="border-b border-slate-100 bg-slate-50/60"><th class="sm-th py-2.5 px-5 text-left text-slate-500">ទំនិញ</th><th class="sm-th py-2.5 px-3 text-right text-slate-500">ស្នើ</th><th class="sm-th py-2.5 px-3 text-right text-slate-500">អនុម័ត</th><th class="sm-th py-2.5 px-3 text-right text-slate-500">ផ្ញើ</th><th class="sm-th py-2.5 px-5 text-left text-slate-500">សម្រេច</th></tr></thead>
-                    <tbody class="divide-y divide-slate-100">${r.lines.map(l => `<tr class="sm-td"><td class="py-2.5 px-5 font-medium text-slate-800">${escapeText(getProduct(l.sku).name)}</td>
+                    <tbody class="divide-y divide-slate-100">${r.lines.map(l => `<tr class="sm-td"><td class="py-2.5 px-5 font-medium text-slate-800"><span class="flex items-center gap-3">${productThumb(getProduct(l.sku))}${escapeText(getProduct(l.sku).name)}</span></td>
                         <td class="py-2.5 px-3 text-right sm-figure">${qtyText(l.sku, l.qty)}</td><td class="py-2.5 px-3 text-right sm-figure">${l.approvedQty != null ? l.approvedQty : '—'}</td>
                         <td class="py-2.5 px-3 text-right sm-figure">${l.picked != null ? l.picked : '—'}</td><td class="py-2.5 px-5">${l.decision ? dec[l.decision] : '—'}</td></tr>`).join('')}</tbody></table></div>
                 </section></div>

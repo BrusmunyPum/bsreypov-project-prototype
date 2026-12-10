@@ -40,9 +40,11 @@ This repository is a **clickable prototype**: static HTML pages, Tailwind from a
 - reports, payroll and the Telegram summary;
 - the owner's company overview and inbox.
 
-**Later (code kept, switched off for every site):** online shop (Telegram Mini App), delivery and cash on delivery. The `online` and `delivery` features are locked "later" in Locations, so their menus and pages stay hidden.
+**Delivery and cash on delivery (COD):** the owner can switch `delivery` on per site in Locations. In the demo it is on at BR-01 (សាខាកណ្តាល ភ្នំពេញ), where the rider works.
 
-**Template roles (in the data, not in active use):** area manager and sales. They are not in the login quick-pick. The owner can assign them later from the staff page.
+**Later (code kept, switched off for every site):** the online shop (Telegram Mini App). The `online` feature is locked "later" in Locations, so its menus and pages stay hidden.
+
+**Template role (in the data, not in active use):** area manager. It is not in the login quick-pick. The owner can assign it later from the staff page. Sales, purchaser, finance and rider are seeded roles with demo accounts; the rider works at sites where delivery is switched on (BR-01 in the demo).
 
 ## Key decisions on this branch
 

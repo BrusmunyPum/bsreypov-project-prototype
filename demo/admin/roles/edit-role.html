@@ -45,7 +45,7 @@
                     <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ឈ្មោះតួនាទី <span class="text-rose-600">*</span></span><input id="name" class="f-input" type="text"><span id="eName" class="f-err"></span></label>
                     <div id="baseBox"><span class="sm-td-sub text-slate-500 block mb-1.5">ផ្អែកលើតួនាទីគំរូ <span class="text-slate-400">(ម៉ឺនុយ និងរូបរាង · ចម្លងសិទ្ធិជាមុន)</span></span><div id="base" class="flex flex-wrap gap-1.5"></div></div>
                     <div><span class="sm-td-sub text-slate-500 block mb-1.5">មើលឃើញទីតាំង</span><div id="scope" class="flex flex-wrap gap-1.5"></div></div>
-                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ទំព័រដំបូងក្រោយចូលប្រើ</span><select id="home" class="f-input"></select></label>
+                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ទំព័រដំបូងក្រោយចូលប្រើ</span><div id="home" data-bms-select class="h-12 w-full"></div></label>
                     <label class="flex items-center gap-2 sm-td text-slate-700"><input id="multiApp" type="checkbox" class="w-4 h-4"> បង្ហាញប៊ូតុង «កម្មវិធី» (ប្រើម៉ូឌុលច្រើន)</label>
                     <p class="sm-td-sub text-slate-500 bg-slate-50 rounded-lg px-3 py-2"><i class="fas fa-circle-info mr-1"></i>ដែនកំណត់៖ ទុកទទេ = គ្មានដែនកំណត់ · 0 = មិនអនុញ្ញាត · លើសដែន = ត្រូវការការអនុម័ត</p>
                     <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">បញ្ចុះតម្លៃអតិបរមា (%)</span><input id="lDisc" class="f-input sm-figure" type="text" inputmode="numeric" placeholder="គ្មានដែន"><span class="f-err"></span></label>
@@ -87,7 +87,8 @@
             document.getElementById('scope').innerHTML = Object.entries(OPS_SCOPES).map(([k, l]) => `<button type="button" ${RO ? 'disabled' : `onclick="role.scope='${k}'; render()"`} class="sm-badge h-10 px-4 rounded-xl border ${role.scope === k ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${l}</button>`).join('');
             const homes = HOME_CHOICES.filter(([h]) => homeOk(h));
             if (!homes.some(([h]) => h === role.home)) role.home = (homes[0] || ['apps/home/home.html'])[0];
-            document.getElementById('home').innerHTML = (homes.length ? homes : [['apps/home/home.html', 'ផ្ទាំងកម្មវិធី']]).map(([h, l]) => `<option value="${h}" ${h === role.home ? 'selected' : ''}>${l}</option>`).join('');
+            bmsSetSelectOptions('home', (homes.length ? homes : [['apps/home/home.html', 'ផ្ទាំងកម្មវិធី']]).map(([h, l]) => ({ value: h, label: l })));
+            bmsSetSelect('home', role.home);
             document.getElementById('multiApp').checked = role.multiApp !== false;
             document.getElementById('permCount').textContent = `${role.perms.length} / ${OPS_ALL_PERMS.length}`;
             document.getElementById('perms').innerHTML = OPS_PERMISSIONS.map(g => { const on = g.items.filter(i => role.perms.includes(i[0])).length; return `<div class="px-5 py-4"><div class="flex items-center justify-between mb-2"><p class="sm-td font-semibold text-slate-700">${g.group} <span class="font-normal text-slate-400 sm-figure">${on}/${g.items.length}</span></p>${RO ? '' : `<button type="button" onclick="all_('${g.group}', ${on < g.items.length})" class="sm-td-sub text-blue-700 font-semibold">${on < g.items.length ? 'ជ្រើសទាំងអស់' : 'ដកទាំងអស់'}</button>`}</div>

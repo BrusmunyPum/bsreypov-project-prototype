@@ -457,6 +457,11 @@ const STAFF_SEED = [
     { id: 'KIT-02', name: 'មាស វុទ្ធី', initials: 'មវ', pin: '111111', phone: '016 515 702', email: 'resto.kitchen@digitechkh.com', password: '111111', role: 'kitchen', branchId: 'BR-04' },
     { id: 'MGR-09', name: 'ជា វិរៈ', initials: 'ជវ', pin: '111111', phone: '012 535 909', email: 'wh.manager@digitechkh.com', password: '111111', roleId: 'warehouse_manager', branchId: 'BR-06' },
     { id: 'STK-01', name: 'ប៊ុន សារ៉េត', initials: 'បស', pin: '111111', phone: '017 535 901', email: 'wh.store@digitechkh.com', password: '111111', roleId: 'warehouse_staff', branchId: 'BR-06' },
+    // v9៖ អ្នកបញ្ជាទិញ ហិរញ្ញវត្ថុ អ្នកដឹកជញ្ជូន (អ្នកលក់ SLS-01 ខាងលើ) · អ្នកដឹកជញ្ជូនប្រើបានពេលម្ចាស់បើកមុខងារ «delivery» (ឥឡូវ «ពេលក្រោយ»)
+    { id: 'PUR-01', name: 'គង់ ប៊ុនធឿន', initials: 'គប', pin: '111111', phone: '017 620 334', email: 'purchaser@digitechkh.com', password: '111111', roleId: 'purchaser' },
+    { id: 'FIN-01', name: 'សុខ សុវណ្ណា', initials: 'សស', pin: '111111', phone: '011 830 445', email: 'finance@digitechkh.com', password: '111111', roleId: 'finance' },
+    { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '111111', phone: '012 640 118', email: 'vibol@digitechkh.com', password: '111111', roleId: 'rider', branchId: 'BR-01', riderId: 'RD-01' },
+    { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '111111', phone: '096 771 205', email: 'samnang@digitechkh.com', password: '111111', roleId: 'rider', branchId: 'BR-01', riderId: 'RD-02' },
     // អ្នកគ្រប់គ្រងតំបន់គំរូ (ម៉ាត 2 សាខា៖ កណ្តាល + ទួលគោក)
     { id: 'MGR-06', name: 'សុខ សុវណ្ណ', initials: 'សស', pin: '111111', phone: '012 810 442', email: 'area.manager@digitechkh.com', password: '111111', roleId: 'area_manager', branchIds: ['BR-01', 'BR-02'] },
 ];
@@ -606,18 +611,18 @@ function siteCountText(list) {
 const PERMISSIONS = [
     { group: 'លក់នៅបញ្ជរ', items: [['sale.sell', 'លក់ និងទទួលប្រាក់នៅបញ្ជរ'], ['sale.discount', 'បញ្ចុះតម្លៃលើវិក្កយបត្រ (ក្នុងដែនកំណត់)'], ['sale.request', 'ស្នើលុបចោល ឬប្រគល់ទំនិញវិញ'], ['sale.approve', 'អនុម័តសំណើ (លុបចោល ប្រគល់ប្រាក់ កែស្តុក)'], ['sale.negativeStock', 'លក់ពេលស្តុកបង្ហាញ 0'], ['discount.manage', 'កំណត់ការបញ្ចុះតម្លៃទំនិញ'], ['shift.review', 'ពិនិត្យ និងបិទវេនអ្នកគិតលុយ'], ['review.mark', 'ពិនិត្យការងារអ្នកគ្រប់គ្រងនៅបញ្ជរ (ម្ចាស់ក្រុមហ៊ុន · អ្នកគ្រប់គ្រងតំបន់)'], ['cash.manage', 'ចលនាសាច់ប្រាក់ និងទូដែក']] },
     { group: 'តុ និងផ្ទះបាយ', items: [['table.serve', 'បើកតុ និងបញ្ជូនម្ហូប'], ['table.cancel', 'លុបម្ហូបដែលបានបញ្ជូនទៅផ្ទះបាយ'], ['kitchen.view', 'មើលអេក្រង់ផ្ទះបាយ'], ['kitchen.waste', 'កត់ត្រាម្ហូប និងគ្រឿងផ្សំខូច']] },
-    { group: 'អនឡាញ និងដឹកជញ្ជូន', items: [['online.view', 'មើលការកម្មង់អនឡាញ'], ['online.accept', 'ទទួល ឬបដិសេធការកម្មង់'], ['delivery.assign', 'ចាត់អ្នកដឹក'], ['delivery.deliver', 'ដឹក និងប្រមូលប្រាក់ពីភ្ញៀវ'], ['cod.settle', 'ទទួលប្រាក់ពីអ្នកដឹក']] },
+    { group: 'អនឡាញ និងដឹកជញ្ជូន', items: [['online.view', 'មើលការកម្មង់អនឡាញ'], ['online.accept', 'ទទួល ឬបដិសេធការកម្មង់'], ['delivery.create', 'បង្កើតការដឹកជូនភ្ញៀវ (ពីបញ្ជរ ឬអ្នកលក់)'], ['delivery.assign', 'ចាត់អ្នកដឹក'], ['delivery.deliver', 'ទទួលការងារដឹក ដឹក និងប្រមូលប្រាក់ពីភ្ញៀវ'], ['cod.settle', 'ទទួលប្រាក់ពីអ្នកដឹក']] },
     // វិក្កយបត្រលក់ដុំ៖ អ្នកគ្រប់គ្រងសាខាធ្វើ (សាខាខ្លួន) · អនុម័តលើសដែន លុបចោលវិក្កយបត្របានបញ្ជាក់ និងលុបការបង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
     { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់ដុំ'], ['invoice.confirm', 'បញ្ជាក់វិក្កយបត្រ (ក្នុងដែនកំណត់ជំពាក់)'], ['customer.manage', 'បន្ថែម និងកែអតិថិជន'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['invoice.overCredit', 'អនុម័តវិក្កយបត្រលើសដែនកំណត់ជំពាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['invoice.cancel', 'លុបចោលវិក្កយបត្រដែលបានបញ្ជាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស (ម្ចាស់ក្រុមហ៊ុន)'], ['bill.create', 'កត់វិក្កយបត្រអ្នកផ្គត់ផ្គង់'], ['bill.pay', 'អនុម័ត និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ (ម្ចាស់ក្រុមហ៊ុន)']] },
     { group: 'ស្តុក និងការទិញ', items: [['stock.view', 'មើលចំនួនស្តុក'], ['stock.receive', 'ទទួលទំនិញ'], ['stock.adjust', 'កែតម្រូវស្តុក'], ['stock.count', 'រាប់ស្តុក និងបិទស្តុកប្រចាំថ្ងៃ'], ['stock.transfer', 'ផ្ទេរស្តុករវាងទីតាំង'], ['stock.request', 'ស្នើសុំស្តុកពីឃ្លាំងកណ្តាល'], ['stock.request.approve', 'អនុម័ត រៀបចំ និងផ្ញើសំណើស្តុក (ឃ្លាំងកណ្តាល)'], ['po.create', 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់'], ['cost.view', 'មើលថ្លៃដើម និងប្រាក់ចំណេញ']] },
     { group: 'ទំនិញ និងតម្លៃ', items: [['product.manage', 'កែទំនិញ កាតាឡុក និងតម្លៃ'], ['price.override', 'ប្តូរតម្លៃនៅសាខា (±10%)']] },
-    { group: 'គ្រប់គ្រងប្រព័ន្ធ', items: [['dashboard.branch', 'ផ្ទាំងគ្រប់គ្រងសាខា'], ['dashboard.owner', 'ទិដ្ឋភាពរួមអាជីវកម្ម'], ['report.sales', 'របាយការណ៍លក់'], ['roster.manage', 'កាលវិភាគវេន'], ['branch.settings', 'ការកំណត់សាខា (អត្រាប្តូរប្រាក់ ដែនសាច់ប្រាក់)'], ['staff.manage', 'បន្ថែម និងកែបុគ្គលិក'], ['role.manage', 'កំណត់តួនាទី និងសិទ្ធិ'], ['settings.manage', 'ការកំណត់ក្រុមហ៊ុន និងសាខា'], ['payroll.view', 'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍'], ['audit.view', 'កំណត់ហេតុសវនកម្ម'], ['telegram.manage', 'ការកំណត់ Telegram']] }
+    { group: 'គ្រប់គ្រងប្រព័ន្ធ', items: [['dashboard.branch', 'ផ្ទាំងគ្រប់គ្រងសាខា'], ['dashboard.owner', 'ទិដ្ឋភាពរួមអាជីវកម្ម'], ['report.sales', 'របាយការណ៍លក់'], ['roster.manage', 'កាលវិភាគវេន'], ['branch.settings', 'ការកំណត់សាខា (អត្រាប្តូរប្រាក់ ដែនសាច់ប្រាក់)'], ['staff.manage', 'បន្ថែម និងកែបុគ្គលិក'], ['role.manage', 'កំណត់តួនាទី និងសិទ្ធិ'], ['settings.manage', 'ការកំណត់ក្រុមហ៊ុន និងសាខា'], ['payroll.view', 'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍'], ['payroll.request', 'ស្នើបើកប្រាក់ខែ (ហិរញ្ញវត្ថុ · ម្ចាស់ក្រុមហ៊ុនអនុម័ត)'], ['payroll.pay', 'បើកប្រាក់ខែ និងអនុម័តសំណើបើកប្រាក់ខែ (ម្ចាស់ក្រុមហ៊ុន)'], ['audit.view', 'កំណត់ហេតុសវនកម្ម'], ['telegram.manage', 'ការកំណត់ Telegram']] }
 ];
 const ALL_PERMS = PERMISSIONS.flatMap(g => g.items.map(i => i[0]));
 /* សិទ្ធិសម្រាប់តែម្ចាស់ក្រុមហ៊ុន៖ តួនាទីផ្សេងមិនអាចមានបានទេ ទោះបីម្ចាស់ធីកក្នុងតួនាទីក៏ដោយ
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ role = owner រាល់សំណើ (អនុម័តលើសដែនជំពាក់ · លុបចោលវិក្កយបត្របានបញ្ជាក់ · លុបការបង់) */
 // ច្បាប់អនុម័តតឹងរ៉ឹង៖ បង់អ្នកផ្គត់ផ្គង់ ប្តូរតម្លៃលក់ បុគ្គលិក តួនាទី និងការកំណត់ក្រុមហ៊ុន = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
-const OWNER_ONLY_PERMS = ['invoice.overCredit', 'invoice.cancel', 'payment.void', 'bill.pay', 'product.manage', 'price.override', 'staff.manage', 'role.manage', 'settings.manage'];
+const OWNER_ONLY_PERMS = ['invoice.overCredit', 'invoice.cancel', 'payment.void', 'bill.pay', 'payroll.pay', 'product.manage', 'price.override', 'staff.manage', 'role.manage', 'settings.manage'];
 const ROLE_SCOPES = { all: 'គ្រប់ទីតាំង', some: 'ទីតាំងដែលបានចាត់', own: 'តែទីតាំងរបស់ខ្លួន' };
 const ROLES_KEY = 'pos_ops_roles';
 const SCHEMA_KEY = 'pos_schema_version';
@@ -631,7 +636,7 @@ const ROLE_REGISTRY = {
     purchaser: { label: 'អ្នកបញ្ជាទិញ', home: 'manager/purchase/purchase-orders.html', dest: 'ផ្ទាំងបញ្ជាទិញ', portal: 'purchaserPortal', order: 5, prefix: 'PUR', icon: 'fa-cart-arrow-down', desc: 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់ គ្រប់គ្រងអ្នកផ្គត់ផ្គង់ និងពិនិត្យទំនិញជិតអស់' },
     finance: { label: 'ហិរញ្ញវត្ថុ', home: 'admin/bills/bills.html', dest: 'ផ្ទាំងហិរញ្ញវត្ថុ', portal: 'financePortal', order: 6, prefix: 'FIN', icon: 'fa-file-invoice-dollar', desc: 'បង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ ផ្ទៀងការបង់ លុបការបង់ខុស COD និងរបាយការណ៍' },
     kitchen: { label: 'អេក្រង់ផ្ទះបាយ', home: 'cashier/display/kitchen.html', dest: 'អេក្រង់ផ្ទះបាយ', portal: 'kitchenPortal', order: 7, prefix: 'KIT', icon: 'fa-fire-burner', desc: 'ទទួលសំបុត្រម្ហូប កត់ម្ហូបខូច និងរាប់ស្តុកពេលបិទថ្ងៃ' },
-    delivery: { label: 'អ្នកដឹកជញ្ជូន', home: 'ops/delivery/delivery.html', dest: 'ផ្ទាំងដឹកជញ្ជូន', portal: 'deliveryPortal', order: 8, prefix: 'DEL', icon: 'fa-motorcycle', desc: 'ដឹកការកម្មង់ជូនភ្ញៀវ កត់ត្រាដឹកដល់ និងតាមដានប្រាក់ COD' },
+    delivery: { label: 'អ្នកដឹកជញ្ជូន', home: 'ops/delivery/tasks.html', dest: 'ផ្ទាំងដឹកជញ្ជូន', portal: 'deliveryPortal', order: 8, prefix: 'DEL', icon: 'fa-motorcycle', desc: 'ដឹកការកម្មង់ជូនភ្ញៀវ កត់ត្រាដឹកដល់ និងតាមដានប្រាក់ COD' },
     waiter: { label: 'អ្នករត់តុ', home: 'cashier/tables/tables.html', dest: 'ផ្ទាំងតុអាហារ', portal: 'posPortal', order: 9, prefix: 'WTR', icon: 'fa-utensils', desc: 'បើកតុ កត់ម្ហូប និងបញ្ជូនទៅផ្ទះបាយ' },
     storekeeper: { label: 'អ្នកថែស្តុក', home: 'manager/stock/stock.html', dest: 'ផ្ទាំងស្តុកទំនិញ', portal: 'stockPortal', order: 10, prefix: 'STK', icon: 'fa-boxes-stacked', desc: 'ទទួលទំនិញ រាប់ស្តុក និងផ្ទេរស្តុករវាងទីតាំង' }
 };
@@ -642,10 +647,11 @@ const LEGACY_ROLE_IDS = { admin: 'owner', owner: 'owner', manager: 'branch_manag
 
 /* តួនាទីគំរូ · limits៖ null = គ្មានដែនកំណត់ · 0 = មិនអនុញ្ញាត · ចំនួន = អតិបរមា
    discount = % បញ្ចុះលើវិក្កយបត្រ · refund = $ ប្រគល់ប្រាក់ដែលអាចអនុម័ត · adjust = $ តម្លៃកែស្តុកក្នុងមួយដង */
+const DELIVERY_ROLE_PERMS = { branch_manager: 'delivery.create delivery.assign cod.settle', area_manager: 'delivery.create delivery.assign cod.settle', cashier: 'delivery.create', sales: 'delivery.create', finance: 'cod.settle' };
 function roleSeed() {
     const P = s => s.split(' ');
     const R = (id, name, base, scope, perms, limits, extra) => Object.assign({ id, name, base, scope, perms, limits, home: ROLE_REGISTRY[base].home, multiApp: true }, extra || {});
-    return [
+    const list = [
         R('owner', 'ម្ចាស់ក្រុមហ៊ុន', 'admin', 'all', ALL_PERMS.slice(), { discount: null, refund: null, adjust: null }, { system: true }),
         R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste online.view online.accept delivery.assign cod.settle invoice.create invoice.confirm customer.manage payment.receive stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),
         // ឃ្លាំងកណ្តាល៖ អនុម័តសំណើស្តុក បញ្ជាទិញសម្រាប់ឃ្លាំង បញ្ជាក់ភាពខុសគ្នាពេលផ្ទេរ · បុគ្គលិកឃ្លាំង៖ ទទួល រៀបចំ វេចខ្ចប់ រាប់
@@ -655,10 +661,18 @@ function roleSeed() {
         R('kitchen', 'ចុងភៅ', 'kitchen', 'own', P('kitchen.view kitchen.waste stock.view stock.count'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
         // អ្នកគ្រប់គ្រងតំបន់ (គំរូ)៖ សិទ្ធិដូចអ្នកគ្រប់គ្រងសាខា · ទីតាំងជ្រើសតាមបុគ្គលិក (branchIds) · ពិនិត្យការងារអ្នកគ្រប់គ្រងនៅបញ្ជរ
         R('area_manager', 'អ្នកគ្រប់គ្រងតំបន់', 'manager', 'some', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review review.mark cash.manage table.serve table.cancel kitchen.view kitchen.waste online.view online.accept delivery.assign cod.settle invoice.create invoice.confirm customer.manage payment.receive stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }, { template: true }),
-        R('sales', 'អ្នកលក់', 'sales', 'some', P('online.view online.accept delivery.assign invoice.create customer.manage payment.receive stock.view report.sales'), { discount: 10, refund: 0, adjust: 0 }, { template: true })
+        R('sales', 'អ្នកលក់', 'sales', 'some', P('online.view online.accept delivery.assign invoice.create customer.manage payment.receive stock.view report.sales'), { discount: 10, refund: 0, adjust: 0 }),
+        // v9៖ អ្នកលក់ អ្នកបញ្ជាទិញ ហិរញ្ញវត្ថុ អ្នកដឹកជញ្ជូន ជាតួនាទីគំរូប្រើពិត (មានគណនីគំរូ) · សិទ្ធិម្ចាស់ក្រុមហ៊ុនតែមួយ (bill.pay payment.void …) មិនផ្តល់ឱ្យទេ
+        R('purchaser', 'អ្នកបញ្ជាទិញ', 'purchaser', 'all', P('stock.view po.create'), { discount: 0, refund: 0, adjust: 0 }),
+        // ប្រាក់ខែ៖ ហិរញ្ញវត្ថុមើល និងស្នើបើកបាន (payroll.request) · ម្ចាស់ក្រុមហ៊ុនអនុម័ត និងបើកក្នុង «សំណើ និងការពិនិត្យ» (payroll.pay)
+        R('finance', 'ហិរញ្ញវត្ថុ', 'finance', 'all', P('invoice.confirm payment.receive bill.create cost.view report.sales audit.view cash.manage payroll.view payroll.request'), { discount: 0, refund: 0, adjust: 0 }),
+        R('rider', 'អ្នកដឹកជញ្ជូន', 'delivery', 'own', P('delivery.deliver'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false })
         // v3៖ តួនាទីគំរូដែលមិនទាន់ប្រើ (អ្នកគ្រប់គ្រងតំបន់ អ្នករត់តុ អ្នកឆុងភេសជ្ជៈ អ្នកថែស្តុក អ្នកបញ្ជាទិញ អ្នកដឹកជញ្ជូន ហិរញ្ញវត្ថុ) ត្រូវបានដកចេញ
         // ម្ចាស់ក្រុមហ៊ុនបង្កើតវិញនៅ «តួនាទី និងសិទ្ធិ» ពេលត្រូវការ (ប្រភេទមូលដ្ឋាននៅ ROLE_REGISTRY នៅតែមាន)
     ];
+    // v11៖ បញ្ជរ អ្នកលក់ អ្នកគ្រប់គ្រង បង្កើតការងារដឹក · អ្នកគ្រប់គ្រង/អ្នកលក់ឃើញក្តារដឹក · អ្នកគ្រប់គ្រង/ហិរញ្ញវត្ថុទទួលប្រាក់ COD
+    Object.entries(DELIVERY_ROLE_PERMS).forEach(([id, add]) => { const r = list.find(x => x.id === id); if (r) add.split(' ').forEach(p => { if (!r.perms.includes(p)) r.perms.push(p); }); });
+    return list;
 }
 
 /* ===== ការផ្ទេរទិន្នន័យចាស់ (pos_schema_version) =====
@@ -666,7 +680,19 @@ function roleSeed() {
    ប្រព័ន្ធពិត៖ migration នៃមូលដ្ឋានទិន្នន័យ (ឧ. TypeORM/Prisma) នៅម៉ាស៊ីនមេ */
 const SCHEMA_MIGRATIONS = [];
 function lsGet(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
-function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* មិនអាចរក្សាទុក */ } }
+/* រក្សាទុកមិនបាន (ឧ. ទំហំ localStorage ពេញ) → ប្រាប់អ្នកប្រើម្តង (កុំបាត់ទិន្នន័យដោយស្ងាត់) · ត្រឡប់ true/false */
+let LS_FAIL_NOTIFIED = false;
+function lsSet(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+    catch (e) {
+        console.error('lsSet', k, e);
+        if (!LS_FAIL_NOTIFIED && typeof showToast === 'function') {
+            LS_FAIL_NOTIFIED = true;
+            showToast('រក្សាទុកទិន្នន័យមិនបាន · ទំហំផ្ទុកក្នុងកម្មវិធីរុករកអស់ · សូមចុច «ទិន្នន័យថ្មី» នៅទំព័រណែនាំ', 'error');
+        }
+        return false;
+    }
+}
 function schemaShops() {
     const ids = new Set(['SHOP-01']);
     try { Object.keys(localStorage).forEach(k => { const m = k.match(/@(SHOP-[^#]+)/); if (m) ids.add(m[1]); }); } catch (e) { /* */ }
@@ -847,12 +873,67 @@ SCHEMA_MIGRATIONS[8] = function migrateV8() {
         lsSet(key, roles);
     });
 };
+/* v9៖ បន្ថែមតួនាទី អ្នកបញ្ជាទិញ ហិរញ្ញវត្ថុ អ្នកដឹកជញ្ជូន ដែល v4 បានដកចេញ · «អ្នកលក់» លែងជាគំរូ · ទិន្នន័យដែលម្ចាស់កែរួច មិនត្រូវបានសរសេរជាន់ */
+SCHEMA_MIGRATIONS[9] = function migrateV9() {
+    const seed = roleSeed();
+    schemaShops().forEach(shop => {
+        const key = storeKey(ROLES_KEY, 'BR-01', shop);
+        const roles = lsGet(key, null);
+        if (!roles) return;
+        ['purchaser', 'finance', 'rider'].forEach(id => {
+            if (!roles.some(r => r.id === id)) roles.push(seed.find(r => r.id === id));
+        });
+        roles.forEach(r => { if (r.id === 'sales') delete r.template; });
+        lsSet(key, roles);
+    });
+};
+/* v10៖ ដឹកជញ្ជូន + COD បើកបាន (លែងជា «ពេលក្រោយ») · គំរូ៖ បើកនៅ BR-01 សម្រាប់អ្នកដឹកជញ្ជូន · ម្ចាស់ក្រុមហ៊ុនប្តូរបានក្នុង «ប្រភេទអាជីវកម្ម និងទីតាំង» */
+SCHEMA_MIGRATIONS[10] = function migrateV10() {
+    const key = storeKey(BRANCH_CFG_KEY, 'BR-01', 'SHOP-01');
+    const cfg = lsGet(key, {}) || {};
+    cfg['BR-01'] = Object.assign({}, cfg['BR-01'] || {});
+    if (cfg['BR-01'].delivery === undefined) cfg['BR-01'].delivery = true;
+    lsSet(key, cfg);
+};
+/* v11៖ សិទ្ធិថ្មី delivery.create + ការចែកសិទ្ធិដឹកជូនទៅតួនាទីដែលបានរក្សាទុក · អ្នកដឹកលែងមាន online.view */
+SCHEMA_MIGRATIONS[11] = function migrateV11() {
+    schemaShops().forEach(shop => {
+        const key = storeKey(ROLES_KEY, 'BR-01', shop);
+        const roles = lsGet(key, null);
+        if (!roles) return;
+        roles.forEach(r => {
+            if (r.id === 'owner') r.perms = ALL_PERMS.slice();
+            const add = DELIVERY_ROLE_PERMS[r.id];
+            if (add) add.split(' ').forEach(p => { if (!r.perms.includes(p)) r.perms.push(p); });
+            if (r.id === 'rider') r.perms = r.perms.filter(p => p !== 'online.view');
+            if (r.id === 'rider' && (!r.home || r.home === 'ops/delivery/delivery.html')) r.home = 'ops/delivery/tasks.html';
+        });
+        lsSet(key, roles);
+    });
+};
+/* v12៖ ស្នើបើកប្រាក់ខែ — ហិរញ្ញវត្ថុ: payroll.view + payroll.request · ម្ចាស់ក្រុមហ៊ុន: សិទ្ធិទាំងអស់ (រួម payroll.pay) · តួនាទីផ្សេងដក payroll.pay */
+SCHEMA_MIGRATIONS[12] = function migrateV12() {
+    schemaShops().forEach(shop => {
+        const key = storeKey(ROLES_KEY, 'BR-01', shop);
+        const roles = lsGet(key, null);
+        if (!roles) return;
+        roles.forEach(r => {
+            if (r.id === 'owner') r.perms = ALL_PERMS.slice();
+            else r.perms = (r.perms || []).filter(p => p !== 'payroll.pay');
+            if (r.id === 'finance') ['payroll.view', 'payroll.request'].forEach(p => { if (!r.perms.includes(p)) r.perms.push(p); });
+        });
+        lsSet(key, roles);
+    });
+};
 function runSchemaMigrations() {
     const from = Number(lsGet(SCHEMA_KEY, 0)) || 0;
+    /* បរាជ័យ → ឈប់ត្រង់នោះ ហើយរក្សាកំណែចុងក្រោយដែលជោគជ័យ (migration ដែលខូចនឹងរត់ម្តងទៀតពេលផ្ទុកលើកក្រោយ) */
+    let done = from;
     for (let v = from + 1; v < SCHEMA_MIGRATIONS.length; v++) {
-        try { if (SCHEMA_MIGRATIONS[v]) SCHEMA_MIGRATIONS[v](); } catch (e) { console.error('migration', v, e); }
+        try { if (SCHEMA_MIGRATIONS[v]) SCHEMA_MIGRATIONS[v](); } catch (e) { console.error('migration', v, e); break; }
+        done = v;
     }
-    if (from < SCHEMA_MIGRATIONS.length - 1) lsSet(SCHEMA_KEY, SCHEMA_MIGRATIONS.length - 1);
+    if (done > from) lsSet(SCHEMA_KEY, done);
 }
 
 /* តួនាទីរបស់ហាងមួយ (ម្ចាស់ក្រុមហ៊ុនកែ ឬបង្កើតថ្មីនៅ «តួនាទី និងសិទ្ធិ») */
@@ -995,6 +1076,11 @@ const PAGE_PERMS = {
     'ops/online/create-order.html': ['online.accept'],
     'ops/online/': ['online.view', 'online.accept', 'delivery.assign'],
     'ops/delivery/settle-cod.html': ['cod.settle'],
+    'ops/delivery/new-delivery.html': ['delivery.create'],
+    'ops/delivery/tasks.html': ['delivery.deliver'],
+    'ops/delivery/my-deliveries.html': ['delivery.deliver'],
+    'ops/delivery/my-cash.html': ['delivery.deliver'],
+    'ops/delivery/delivery.html': ['delivery.assign', 'cod.settle'],
     'ops/delivery/': ['delivery.deliver', 'delivery.assign', 'cod.settle'],
     'ops/catalog/': ['product.manage', 'price.override']
 };
@@ -1034,7 +1120,7 @@ const FEATURE_TAGS = {
     delivery: 'ដឹកជញ្ជូន និងប្រមូលប្រាក់ពេលដឹកដល់ (COD)'
 };
 /* មុខងារ «ពេលក្រោយ»៖ ហាងអនឡាញ អ្នកដឹក និង COD បិទគ្រប់សាខា (កូដនៅដដែល · ម្ចាស់ក្រុមហ៊ុនមិនទាន់បើកបាន) */
-const LATER_FEATURES = ['online', 'delivery'];
+const LATER_FEATURES = ['online'];   // v10៖ «delivery» ម្ចាស់ក្រុមហ៊ុនបើក/បិទបានរាល់ទីតាំង (ហាងអនឡាញនៅ «ពេលក្រោយ»)
 const FEATURE_PRESETS = {
     // invoices (លក់ដុំ)៖ ម៉ាត = បើក · ភោជនីយដ្ឋាន = បិទ · ឃ្លាំងកណ្តាល = ជម្រើស (បិទជាលំនាំដើម) · ម្ចាស់ក្រុមហ៊ុនប្តូរតាមទីតាំង
     mart: { till: true, tables: false, kitchen: false, recipe: false, markdown: true, invoices: true, cycleCount: true, stockRequest: true, warehouse: false, online: false, delivery: false },
@@ -2329,6 +2415,12 @@ function productImgHtml(p) {
         return `<img src="${productImageSrc(p)}" alt="${p.name}" data-sku="${p.sku}" loading="lazy" onerror="productImgFallback(this)" class="w-full h-full object-contain">`;
     }
     return productTileHtml(p);
+}
+
+/* រូបតូចទំនិញក្នុងបញ្ជី/តារាង (ប្រើគ្រប់កន្លែងដែលបង្ហាញទំនិញ) · size = ថ្នាក់ទំហំ Tailwind · p ទទេ → មិនបង្ហាញអ្វី */
+function productThumb(p, size) {
+    if (!p || !p.sku) return '';
+    return `<span class="${size || 'w-10 h-10'} rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0 inline-block align-middle">${productImgHtml(p)}</span>`;
 }
 
 function findByBarcode(code) {
@@ -5146,6 +5238,10 @@ function ackNotCounted(branchId, docId, storeName, approve, approverId, note) {
     const list = posReadAt(key, [], branchId) || [];
     const doc = list.find(x => x.id === docId);
     if (!doc || doc.notCountedAck) return { error: 'បានសម្រេចរួចហើយ' };
+    // ច្បាប់ដូចក្នុងប្រអប់សំណើ (ត្រូវអនុវត្តនៅទីនេះផងដែរ មិនមែនតែលាក់ប៊ូតុង)៖ មិនសម្រេចលើការរាប់របស់ខ្លួនឯង · ត្រូវមានសិទ្ធិរាប់ស្តុកនៅសាខានោះ
+    const ownerOk = isOwnerId(approverId);
+    if (!ownerOk && doc.by === approverId) return { error: 'លោកអ្នកមិនអាចសម្រេចលើការរាប់របស់ខ្លួនឯងបានទេ' };
+    if (!ownerOk && !canFor(approverId, 'stock.count', { branchId })) return { error: 'គ្មានសិទ្ធិសម្រេចលើការរាប់ស្តុកនៅសាខានេះ' };
     doc.notCountedAck = { status: approve ? 'approved' : 'rejected', by: approverId, at: isoLocal(new Date()), note: note || '' };
     posWriteAt(key, list, branchId);
     const skipped = (doc.lines || []).filter(l => l.notCounted).length;
@@ -5173,7 +5269,8 @@ const INBOX_CATEGORIES = [
     { id: 'stock', label: 'ស្តុក' },
     { id: 'purchase', label: 'ការទិញ' },
     { id: 'price', label: 'តម្លៃ' },
-    { id: 'wholesale', label: 'លក់ដុំ' }
+    { id: 'wholesale', label: 'លក់ដុំ' },
+    { id: 'payroll', label: 'ប្រាក់ខែ' }
 ];
 const INBOX_REVIEW_FILTERS = [
     { id: 'todo', status: 'pending', label: 'ត្រូវពិនិត្យ' },
@@ -5190,6 +5287,7 @@ function approvalCategoryOf(type) {
     if (['po', 'bill', 'po_diff'].includes(type)) return 'purchase';
     if (['markdown', 'price_change'].includes(type)) return 'price';
     if (['credit_limit', 'invoice_cancel', 'payment_void'].includes(type)) return 'wholesale';
+    if (type === 'payroll') return 'payroll';
     return 'sale';
 }
 
@@ -5206,6 +5304,24 @@ function inboxScopeBranches(personId) {
     if (!me) return [ACTIVE_BRANCH_ID];
     if (isMultiBranchOverviewUser(me)) return scopeBranchIds(null, me);
     return [ACTIVE_BRANCH_ID];
+}
+
+/* សំណើបើកប្រាក់ខែ (ហិរញ្ញវត្ថុស្នើ → ម្ចាស់ក្រុមហ៊ុនអនុម័តក្នុង «សំណើ និងការពិនិត្យ»)
+   { id, periodKey, periodLabel, items: [{ staffId, staffName, role, baseSalaryUSD, grossUSD, deductionsUSD, netUSD, method }], totalUSD, note,
+     requestedBy, requestedAt, status: pending|approved|rejected|cancelled, decidedBy, decidedAt, decisionNote }
+   ការបង្កើត/សម្រេច៖ createPayrollRequest / decidePayrollRequest ក្នុង admin-data.js
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ payroll.request / payroll.pay ហើយបើកប្រាក់ក្នុងប្រតិបត្តិការតែមួយជាមួយការអនុម័ត */
+const PAYROLL_REQUESTS_KEY = 'pos_payroll_requests';
+function payrollRequests() { return posRead(PAYROLL_REQUESTS_KEY, []) || []; }
+/* រង់ចាំ = មិនទាន់សម្រេច ហើយនៅមានបុគ្គលិកម្នាក់មិនទាន់បានបើក (ម្ចាស់ក្រុមហ៊ុនបើកផ្ទាល់រួចអស់ → លែងរង់ចាំ) */
+function pendingPayrollRequests() {
+    const paid = typeof getPayrollDisbursements === 'function' ? getPayrollDisbursements() : [];
+    return payrollRequests().filter(r => r.status === 'pending'
+        && (r.items || []).some(i => !paid.some(d => d.staffId === i.staffId && d.periodKey === r.periodKey)));
+}
+/* សំណើរង់ចាំដែលគ្របដណ្ដប់បុគ្គលិកម្នាក់ក្នុងអំឡុងនោះ (បង្ហាញ «រង់ចាំម្ចាស់អនុម័ត» ហើយការពារស្នើស្ទួន) */
+function pendingPayrollRequestFor(staffId, periodKey) {
+    return pendingPayrollRequests().find(r => r.periodKey === periodKey && (r.items || []).some(i => i.staffId === staffId)) || null;
 }
 
 /* ប្រមូលសំណើ «ត្រូវអនុម័ត» ទាំង 6 ប្រភេទពីគ្រប់សាខាក្នុងវិសាលភាព · តម្រៀប៖ ទឹកប្រាក់ធំមុន រួចចាស់មុន */
@@ -5429,6 +5545,27 @@ function inboxApprovalItems(branchIds, personId) {
             canDecide: !selfBlocked && canOver,
             detailHref: `manager/invoices/view-invoice.html?id=${encodeURIComponent(inv.id)}`,
             raw: inv
+        });
+    });
+
+    // 9. សំណើបើកប្រាក់ខែពីហិរញ្ញវត្ថុ (pos_payroll_requests status=pending) · ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះដែលអនុម័តបាន
+    const payBid = idSet.has(warehouseBranchId()) ? warehouseBranchId() : ids[0];
+    if (payBid) pendingPayrollRequests().filter(r => owner || (!!me && r.requestedBy === me)).forEach(r => {
+        const selfBlocked = !owner && !!me && r.requestedBy === me;
+        const names = (r.items || []).slice(0, 3).map(i => i.staffName).join(', ');
+        out.push({
+            uid: `pay:${r.id}`, source: 'payroll', id: r.id, branchId: payBid,
+            category: 'payroll', type: 'payroll', typeLabel: 'ស្នើបើកប្រាក់ខែ', icon: 'fa-money-bill-wave',
+            title: `បើកប្រាក់ខែ ${r.periodLabel} · ${(r.items || []).length} នាក់`,
+            requesterId: r.requestedBy || '', requesterName: personName(r.requestedBy),
+            amount: Math.round((Number(r.totalUSD) || 0) * 100) / 100, amountLabel: fmtUSD(r.totalUSD || 0),
+            reason: r.note ? `${r.note} · ${names}` : `${names}${(r.items || []).length > 3 ? ` និង ${(r.items || []).length - 3} នាក់ទៀត` : ''}`,
+            at: r.requestedAt || '',
+            selfBlocked, overLimit: false,
+            blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំម្ចាស់ក្រុមហ៊ុន' : '',
+            canDecide: owner && canFor(me, 'payroll.pay'),
+            detailHref: 'admin/reports/payroll.html',
+            raw: r
         });
     });
 

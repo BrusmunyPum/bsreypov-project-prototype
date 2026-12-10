@@ -22,13 +22,13 @@ Menus, app tiles, buttons and the page guard all use these checks, so a page hid
 |---|---|
 | Till (លក់នៅបញ្ជរ) | `sale.sell`, `sale.discount`, `sale.request`, `sale.approve`, `sale.negativeStock`, `discount.manage`, `shift.review`, `review.mark`, `cash.manage` |
 | Tables and kitchen | `table.serve`, `table.cancel`, `kitchen.view`, `kitchen.waste` |
-| Online and delivery *(later)* | `online.view`, `online.accept`, `delivery.assign`, `delivery.deliver`, `cod.settle` |
+| Online *(later)* and delivery | `online.view`, `online.accept`, `delivery.create`, `delivery.assign`, `delivery.deliver`, `cod.settle` |
 | Invoices and payments | `invoice.create`, `invoice.confirm`, `customer.manage`, `payment.receive`, `invoice.overCredit`, `invoice.cancel`, `payment.void`, `bill.create`, `bill.pay` |
 | Stock and purchasing | `stock.view`, `stock.receive`, `stock.adjust`, `stock.count`, `stock.transfer`, `stock.request`, `stock.request.approve`, `po.create`, `cost.view` |
 | Products and prices | `product.manage`, `price.override` |
-| Management | `dashboard.branch`, `dashboard.owner`, `report.sales`, `roster.manage`, `branch.settings`, `staff.manage`, `role.manage`, `settings.manage`, `payroll.view`, `audit.view`, `telegram.manage` |
+| Management | `dashboard.branch`, `dashboard.owner`, `report.sales`, `roster.manage`, `branch.settings`, `staff.manage`, `role.manage`, `settings.manage`, `payroll.view`, `payroll.request`, `payroll.pay`, `audit.view`, `telegram.manage` |
 
-**Owner-only** (`OWNER_ONLY_PERMS`): `invoice.overCredit`, `invoice.cancel`, `payment.void`, `bill.pay`, `product.manage`, `price.override`, `staff.manage`, `role.manage`, `settings.manage`. Ticking one of these on another role has no effect.
+**Owner-only** (`OWNER_ONLY_PERMS`): `invoice.overCredit`, `invoice.cancel`, `payment.void`, `bill.pay`, `payroll.pay`, `product.manage`, `price.override`, `staff.manage`, `role.manage`, `settings.manage`. Ticking one of these on another role has no effect.
 
 **Company-wide** (`COMPANY_WIDE_PERMS`): `stock.request.approve`. The warehouse serves every branch.
 
@@ -66,7 +66,8 @@ Each site's business type gives a preset (`FEATURE_PRESETS`). The owner can chan
 | `cycleCount` | Scheduled stock counts | ✓ | – | ✓ |
 | `stockRequest` | Ask the central warehouse for stock | ✓ | ✓ | – |
 | `warehouse` | Approve, pick, pack and send requests | – | – | ✓ |
-| `online`, `delivery` | Telegram shop, riders, COD | *later*: locked off everywhere | | |
+| `online` | Telegram shop | *later*: locked off everywhere | | |
+| `delivery` | Riders, COD | optional per site; on at BR-01 in the demo | | |
 
 ## What each person sees
 

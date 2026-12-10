@@ -19,7 +19,7 @@ demo/
 │   ├── stock/  stock-count/  stock-history/  stock-transfer/  stock-request/  warehouse/
 │   ├── purchase/  suppliers/  invoices/  customers/  discounts/  daily-close/  waste/  reports/
 ├── cashier/                  till: terminal/, shift/ (open, close), receipts/, tables/, display/ (customer + kitchen)
-├── ops/                      shared operations: catalog/, kitchen/, online/ (later), delivery/ (later)
+├── ops/                      shared operations: catalog/, kitchen/, online/ (later), delivery/
 ├── apps/home/                apps launcher («កម្មវិធី» button in the header)
 ├── guide/flows/              in-app guide of the flows, with a "reset data" button
 ├── telegram/                 Telegram Mini App mock-ups (order, staff)
@@ -68,7 +68,7 @@ Every page is a standalone HTML file with the same structure. The exact rules ar
 
 ### Schema migrations
 
-Stored data from an older version must keep loading. `SCHEMA_MIGRATIONS[n]` runs once, in order, and the last version is saved in `pos_schema_version`. The current version is **8**:
+Stored data from an older version must keep loading. `SCHEMA_MIGRATIONS[n]` runs once, in order, and the last version is saved in `pos_schema_version`. The current version is **11**:
 
 | Version | Change |
 |---|---|
@@ -80,8 +80,11 @@ Stored data from an older version must keep loading. `SCHEMA_MIGRATIONS[n]` runs
 | v6 | Role permission fixes |
 | v7 | Wholesale invoices per site (on for marts); warehouse manager gets invoice permissions |
 | v8 | Strict approvals:<br>• the owner gets every permission;<br>• area manager template added;<br>• owner-only permissions removed from other roles (`bill.pay` → `bill.create`) |
+| v9 | Roles purchaser, finance and rider come back (with demo accounts); sales is no longer a template |
+| v10 | Delivery and COD can be switched on per site (no longer "later"); on at BR-01 for the demo |
+| v11 | New permission `delivery.create` (cashier, sales, manager); `cod.settle` for finance; rider home = new tasks; second demo rider |
 
-When you change the shape of stored data, add the next migration. Do not break old data.
+When you change the shape of stored data, add the next migration. Do not break old data. If a migration throws, the runner stops there and saves only the last version that succeeded, so the failed one runs again on the next page load.
 
 ## Scope and branches
 

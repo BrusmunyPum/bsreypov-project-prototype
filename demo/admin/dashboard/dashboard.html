@@ -105,6 +105,7 @@
         let ATT_FILTER = 'all';
         let SELECTED_DAY = '';
         let CHART_INST = null;
+        let CHART_DAYS = [];
         const SUMMARIES = {};
         const LOAD_INFLIGHT = {};
 
@@ -870,8 +871,8 @@
             const days = agg.days14 || [];
             document.getElementById('chartTitle').textContent = showCost ? 'ចំណូល និងប្រាក់ចំណេញ 14 ថ្ងៃ' : 'ការលក់ប្រចាំថ្ងៃ 14 ថ្ងៃ';
             document.getElementById('chartLegend').innerHTML = showCost
-                ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>ប្រាក់ចំណេញដុល</span>
-                   <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300"></span>ថ្លៃដើម</span>`
+                ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>ការលក់</span>
+                   <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-700"></span>ប្រាក់ចំណេញដុល</span>`
                 : `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>ការលក់ប្រចាំថ្ងៃ</span>`;
 
             const chartEl = document.getElementById('chart');
@@ -908,22 +909,29 @@
                 window.addEventListener('resize', () => { if (CHART_INST) CHART_INST.resize(); });
                 // ក្រាហ្វខ្ពស់ស្មើបណ្ណ «ត្រូវការការយកចិត្តទុកដាក់» · ប្តូរទំហំពេលបញ្ជីប្តូរ (ប្តូរផ្ទាំងតម្រង)
                 if (window.ResizeObserver) new ResizeObserver(() => { if (CHART_INST) CHART_INST.resize(); }).observe(el);
-                CHART_INST.on('click', params => {
-                    const hit = days[params.dataIndex];
+                // ចុចត្រង់ណាក្នុងតំបន់ក្រាហ្វ → ជ្រើសថ្ងៃជិតបំផុត (បន្ទាត់មានចំណុចតូច ដូច្នេះមិនពឹងលើការចុចលើចំណុច)
+                CHART_INST.getZr().on('click', e => {
+                    const p = [e.offsetX, e.offsetY];
+                    if (!CHART_INST.containPixel('grid', p)) return;
+                    const hit = CHART_DAYS[Math.round(CHART_INST.convertFromPixel({ gridIndex: 0 }, p)[0])];
                     if (hit) { SELECTED_DAY = hit.date; renderChart(viewScope(), sumBranches(scopeBranchIds())); }
                 });
             }
+            CHART_DAYS = days;
             const labels = days.map(x => x.date.slice(5));
+            const selIdx = days.findIndex(x => x.date === SELECTED_DAY);
+            const pt = k => days.map((x, i) => ({ value: Math.round(x[k] * 100) / 100, big: i === selIdx }));
+            /* ចំណូលតាមថ្ងៃ = ទិន្នន័យតាមពេលវេលា → បន្ទាត់ + ផ្ទៃ · ចំណុចធំ + បន្ទាត់ដាច់ = ថ្ងៃដែលបានជ្រើស */
             const series = showCost ? [
-                { name: 'ថ្លៃដើម', type: 'bar', stack: 'rev', data: days.map(x => Math.round(x.cost * 100) / 100), itemStyle: { color: '#d4d4d4', borderRadius: [0, 0, 3, 3] }, barMaxWidth: 26 },
-                { name: 'ប្រាក់ចំណេញដុល', type: 'bar', stack: 'rev', data: days.map(x => Math.round(x.profit * 100) / 100), itemStyle: { color: '#047857', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 26 }
+                chartAreaSeries('ការលក់', pt('gross'), '#047857', { markIndex: selIdx }),
+                chartAreaSeries('ប្រាក់ចំណេញដុល', pt('profit'), '#404040', { area: false, width: 2 })
             ] : [
-                { name: 'ការលក់', type: 'bar', data: days.map(x => Math.round(x.gross * 100) / 100), itemStyle: { color: '#047857', borderRadius: [4, 4, 0, 0] }, barMaxWidth: 26 }
+                chartAreaSeries('ការលក់', pt('gross'), '#047857', { markIndex: selIdx })
             ];
             CHART_INST.setOption({
-                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-                grid: { left: 48, right: 12, top: 14, bottom: 26 },
-                xAxis: { type: 'category', data: labels, axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#737373', fontSize: 11 } },
+                tooltip: { trigger: 'axis', axisPointer: { type: 'line' }, valueFormatter: v => '$' + Number(v).toFixed(2) },
+                grid: { left: 48, right: 16, top: 14, bottom: 26 },
+                xAxis: { type: 'category', boundaryGap: false, data: labels, axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#737373', fontSize: 11 } },
                 yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#737373', fontSize: 11, formatter: v => '$' + v } },
                 series
             }, true);

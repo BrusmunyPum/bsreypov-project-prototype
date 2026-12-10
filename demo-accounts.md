@@ -11,12 +11,15 @@ The system is sold to **one business** (one Owner, many branches). There is no S
   1. **Owner (`ម្ចាស់អាជីវកម្ម`)** → Owner dashboard (`admin/dashboard/dashboard.html`)
   2. **Manager (`អ្នកគ្រប់គ្រង`)** → Manager dashboard (`manager/dashboard/dashboard.html`)
   3. **Cashier (`អ្នកគិតលុយ`)** → POS system (`cashier/terminal/pos-terminal.html`)
-  4. **Sales (`អ្នកលក់`)** → *template / later*: the role and the `sales` account stay in the data, but are not in the login quick-pick. Wholesale invoices are done by the manager of the site for now.
+  4. **Sales (`អ្នកលក់`)** → invoices (`manager/invoices/invoices.html`)
   5. **Kitchen (`ផ្ទះបាយ`)** → Kitchen dashboard (`cashier/display/kitchen.html`)
   6. **Warehouse manager / warehouse staff** → stock center screens (stock requests to approve, pick and send)
   7. **Area manager (`អ្នកគ្រប់គ្រងតំបន់`)** → *template / later*: the role and the `area.manager` account stay in the data, but are not in the login quick-pick. This client doesn't use it yet.
+  8. **Purchaser (`អ្នកបញ្ជាទិញ`)** → purchase orders (`manager/purchase/purchase-orders.html`)
+  9. **Finance (`ហិរញ្ញវត្ថុ`)** → supplier bills (`admin/bills/bills.html`)
+  10. **Rider (`អ្នកដឹកជញ្ជូន`)** → new tasks (`ops/delivery/tasks.html`), then «ការដឹករបស់ខ្ញុំ» and «ប្រាក់ត្រូវប្រគល់ (COD)». Delivery is on at BR-01 only; at other sites the rider would land on the apps launcher with a message that nothing is open.
 
-**Seeded roles (v3):** owner, branch manager, stock center manager, stock center staff, cashier, kitchen, sales (template), area manager (**template / later**: role and the `area.manager` account MGR-06 stay in the data, but it is not in the login quick-pick; this client doesn't use it yet). Nothing else is seeded. The owner creates other roles (purchaser, finance, waiter, bar staff, rider…) under **តួនាទី និងសិទ្ធិ** when they are needed. Their screens are still in the code (`ROLE_REGISTRY`).
+**Seeded roles (v9):** owner, branch manager, stock center manager, stock center staff, cashier, kitchen, sales, purchaser, finance, rider, and area manager (**template / later**: role and the `area.manager` account MGR-06 stay in the data, but it is not in the login quick-pick; this client doesn't use it yet). The owner creates other roles (waiter, bar staff…) under **តួនាទី និងសិទ្ធិ** when they are needed. Their screens are still in the code (`ROLE_REGISTRY`). Owner-only permissions (`bill.pay`, `payment.void`, `invoice.cancel`, …) are never given to purchaser, finance or sales.
 
 **Wholesale invoices (v3, feature `invoices`):** the **manager of a site where `invoices` is on** creates and confirms invoices, adds customers and records payments, for their own site only (`invoice.create`, `invoice.confirm`, `customer.manage`, `payment.receive`). Both the branch manager and the stock center manager roles have these permissions. A confirmed invoice takes the stock from **that site**, even when the owner approves it while viewing another branch. A manager sees only their own site's invoices. The customer's credit balance is counted company-wide. Three actions are **owner only**. Each needs a reason, and each writes an entry to the audit log (`pos_admin_log`):
 - approving an invoice that goes over the customer's credit limit (the manager sends it to the owner: **រង់ចាំម្ចាស់អនុម័ត**, which shows on the owner dashboard);
@@ -58,7 +61,7 @@ Rules that always apply:
 **One company only (v3):** the demo has one company, SP Group. The restaurant is a business inside it, not a second company. The old second company "សុគន្ធា" (SHOP-02) and its data were removed (migration v5 clears stored copies). The code still supports many companies.
 
 > **Built now:** Mart, Restaurant & Café, Central stock center (warehouse).
-> **Later:** Online shop, delivery and cash on delivery (COD). Their code is kept, but `online` and `delivery` are off for every branch, so their menus, tiles, dashboard cards and pages are hidden. The switches in Locations are disabled and labelled "later".
+> **Delivery and COD:** the owner can switch `delivery` on or off per site in Locations (on at BR-01 in the demo, off elsewhere). **Later:** the online shop. The code is kept, but `online` is off for every branch, so its menus, tiles, dashboard cards and pages are hidden. Its switch in Locations is disabled and labelled "later".
 - **Optional POS till / PIN mode:** By default the login page opens in normal BMS web mode (no till lock; every role can sign in). To test fast 6-digit PIN login on a POS register, open "ព័ត៌មានសម្រាប់គំរូសាកល្បង" on the login page and pick a till (e.g., `POS-01`).
 
 ## Rules to know before you sign in
@@ -137,13 +140,17 @@ The warehouse manager approves stock requests (`stock.request.approve`): approve
 
 `online.manager` and `online.rider` were removed together with the online business. They come back when the online shop is built.
 
-### Sales (template / later)
+### Sales, purchaser, finance and rider (v9)
 
-Kept in the data as a template. Not in the login quick-pick. Wholesale invoices are done by the manager of the site.
+All four are in the login quick-pick. Wholesale invoices can also still be done by the manager of the site.
 
 | Role | Name | Username | Email | Phone | Password | PIN | Scope |
 |---|---|---|---|---|---|---|---|
-| Sales | លឹម ស្រីមុំ | `sales` | sales@digitechkh.com | 012 710 225 | `111111` | `111111` | ម៉ាត សាខាកណ្តាល ភ្នំពេញ |
+| Sales (`sales`) | លឹម ស្រីមុំ | `sales` | sales@digitechkh.com | 012 710 225 | `111111` | `111111` | ម៉ាត សាខាកណ្តាល ភ្នំពេញ |
+| Purchaser (`purchaser`) | គង់ ប៊ុនធឿន | `purchaser` | purchaser@digitechkh.com | 017 620 334 | `111111` | `111111` | all sites |
+| Finance (`finance`) | សុខ សុវណ្ណា | `finance` | finance@digitechkh.com | 011 830 445 | `111111` | `111111` | all sites |
+| Rider (`rider`) | ស៊ុន វិបុល | `vibol` | vibol@digitechkh.com | 012 640 118 | `111111` | `111111` | ម៉ាត សាខាកណ្តាល ភ្នំពេញ |
+| Rider (`rider`) | កែវ សំណាង | `samnang` | samnang@digitechkh.com | 096 771 205 | `111111` | `111111` | ម៉ាត សាខាកណ្តាល ភ្នំពេញ |
 
 ### Area manager (template / later)
 
@@ -159,14 +166,18 @@ One account per role. All use password `111111` and PIN `111111`.
 
 | Role (roleId) | Sign in as | Lands on | Try this |
 |---|---|---|---|
-| Owner (`owner`) | `chantha` | `admin/dashboard/dashboard.html` | Branch compare grouped by business + company total; Locations → branch features (online/delivery locked "later"); Products → max stock and buy direct per branch; approve a bill priced above its PO; Reports → stock by place |
+| Owner (`owner`) | `chantha` | `admin/dashboard/dashboard.html` | Branch compare grouped by business + company total; Locations → branch features (online locked "later"; delivery can be switched on per site); Products → max stock and buy direct per branch; approve a bill priced above its PO; Reports → stock by place |
 | Branch manager (`branch_manager`) | `vanna` (mart) · `resto.manager` (restaurant) | `manager/dashboard/dashboard.html` | **Stock requests** → new request (suggested = max − on hand, rounded up to the pack; buy-direct items are not listed) → receive when it arrives; receive a short transfer (reason required); confirm a variance on a transfer you sent |
 | Warehouse manager (`warehouse_manager`) | `wh.manager` | `manager/dashboard/dashboard.html` | Requests to approve, to pick and in transit; approve / reduce / reject per line; print the picking list (oldest first); send with the driver's name; push stock without a request |
 | Warehouse staff (`warehouse_staff`) | `wh.store` | stock center screens | Pick and send approved requests; cannot approve |
 | Cashier (`cashier`) | `makara` (mart) · `resto.cashier1` (restaurant) | `cashier/terminal/pos-terminal.html` | Mart till shows no dishes; restaurant: open a table, send to kitchen, **split the bill** (by items or equally by N), pay each part |
 | Kitchen (`kitchen`) | `resto.kitchen` | `cashier/display/kitchen.html` | Tickets, waste, daily close (leave a line empty → "not counted") |
 | Area manager (`area_manager`) — *template / later* | `area.manager` (type it; not in the quick-pick) | `admin/dashboard/dashboard.html` («សាខារបស់ខ្ញុំទាំងអស់») | Only BR-01 + BR-02; approve in both, never their own; reviews other managers' till work |
-| Sales (`sales`) — *template / later* | `sales` | `manager/invoices/invoices.html` | Not in the quick-pick. Use `vanna` for wholesale invoices |
+| Sales (`sales`) | `sales` | `manager/invoices/invoices.html` | Create invoices and customers, take payments; cannot cancel an invoice or void a payment (owner only) |
+| Purchaser (`purchaser`) | `purchaser` | `manager/purchase/purchase-orders.html` | Create a PO with an agreed price; sees stock only |
+| Finance (`finance`) | `finance` | `admin/bills/bills.html` | Record a supplier bill, confirm invoices, take payments, see cost reports and the audit log; **view payroll and request a salary payout** (sidebar «ប្រាក់ខែបុគ្គលិក» → «ស្នើបើកប្រាក់ខែទាំងអស់»; `chantha` approves it in **សំណើ និងការពិនិត្យ → ប្រាក់ខែ**); cannot pay a bill or pay salaries (owner only) |
+| Rider (`rider`) | `vibol` · `samnang` | `ops/delivery/tasks.html` | Take a new delivery task, mark it delivered or failed, see the COD cash to hand back. Two riders: the first to take a task owns it |
+| Delivery task (cashier, sales, manager) | `makara` · `sales` · `vanna` (sidebar **ដឹកជូនភ្ញៀវ**) | `ops/delivery/new-delivery.html` | Create a delivery order for a customer; it shows to the riders at once; watch who took it under «ការងារដឹកថ្ងៃនេះ». Then `vanna` or `finance` take the cash on the delivery board («ទទួលប្រាក់»)
 | Wholesale invoice (site manager) | `vanna` or `sophal` (marts, sidebar **លក់ដុំ និងបំណុល** → **វិក្កយបត្រលក់ដុំ**) · `wh.manager` after `chantha` turns on invoices for the central warehouse | `manager/invoices/invoices.html` | Create → confirm within the credit limit; over the limit → "send to owner" → `chantha` approves (reason, audit log); only `chantha` can cancel a confirmed invoice or void a payment |
 
 ### Phase 4 scenarios to try
@@ -174,7 +185,7 @@ One account per role. All use password `111111` and PIN `111111`.
 1. **Open table at the nightly close:** `resto.cashier1` opens a table and sends dishes → `resto.manager` does the daily close while the table is still open → no false shortage (the ingredients left stock at send).
 2. **Split bill:** on a table, choose "split bill" → by items or equally by N → pay each part at the till → the table closes when every part is paid.
 3. **Not counted:** in the daily close, leave one line empty → saved as "not counted" (stock not changed), shown in the variance report and in the owner's Telegram message.
-4. **Bill above the PO** (first, as `chantha`, create a Purchaser and a Finance role and add one person to each): the purchaser creates a PO with an agreed price → `vanna` receives it → the finance person records the bill at a higher price → flagged → `chantha` approves → it can be paid.
+4. **Bill above the PO** (sign in as `purchaser`): the purchaser creates a PO with an agreed price → `vanna` receives it → `finance` records the bill at a higher price → flagged → `chantha` approves → it can be paid.
 5. **Short transfer:** `vanna` sends 10 to BR-02 → `sophal` receives 8 (reason required) → `vanna` confirms → 2 booked as lost in transit.
 6. **Coca-Cola request:** `vanna` requests Coca-Cola → `wh.manager` reduces the line, picks and sends → `vanna` receives → stock and in-transit are correct at every step.
 

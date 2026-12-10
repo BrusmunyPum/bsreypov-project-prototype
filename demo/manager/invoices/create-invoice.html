@@ -41,11 +41,14 @@
 
             <div class="w-full grid gap-5 xl:grid-cols-5">
                 <div class="xl:col-span-3 space-y-5 min-w-0">
+                    <div>
+                        <section id="cust" class="form-card rounded-2xl border border-slate-200/80 shadow-sm"></section>
+                        <span id="eCust" class="f-err"></span>
+                    </div>
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
-                        <div id="cust"></div><span id="eCust" class="f-err"></span>
                         <div class="grid gap-4 sm:grid-cols-2">
-                            <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ថ្ងៃចេញ</span><input id="date" class="f-input sm-figure" type="date" onchange="syncDue()"><span class="f-err"></span></label>
-                            <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ផុតកំណត់បង់</span><input id="due" class="f-input sm-figure" type="date"><span id="eDue" class="f-err"></span></label>
+                            <div class="block"><span class="sm-td-sub text-slate-500 block mb-1">ថ្ងៃចេញ</span><div class="relative bms-date-picker"><button type="button" onclick="toggleSingleDatePicker('date')" class="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between transition"><span id="date-display" class="bms-date-label font-medium text-slate-800 sm-figure"></span><i class="fas fa-calendar-days text-slate-400"></i></button><input type="hidden" id="date" onchange="syncDue()"></div><span class="f-err"></span></div>
+                            <div class="block"><span class="sm-td-sub text-slate-500 block mb-1">ផុតកំណត់បង់</span><div class="relative bms-date-picker"><button type="button" onclick="toggleSingleDatePicker('due')" class="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between transition"><span id="due-display" class="bms-date-label font-medium text-slate-800 sm-figure"></span><i class="fas fa-calendar-days text-slate-400"></i></button><input type="hidden" id="due"></div><span id="eDue" class="f-err"></span></div>
                         </div>
                         <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">កំណត់ចំណាំលើវិក្កយបត្រ</span><input id="note" class="f-input" type="text" placeholder="ឧ. ដឹកដល់ឃ្លាំងក្រោយ"><span class="f-err"></span></label>
                     </section>
@@ -79,17 +82,18 @@
         let custId = new URLSearchParams(location.search).get('customer') || '';
         const lines = [];
         const total = () => opsItemsTotal(lines);
+        // ជ្រើសអតិថិជន = បញ្ជីកាតមានប្រអប់ស្វែងរក រចនាបថដូចបញ្ជីទំនិញ (partyPicker ក្នុង ui-components.js)
         function renderCust() {
-            const c = opsCustomerById(custId);
-            document.getElementById('cust').innerHTML = c ? `<div class="flex items-center gap-3"><span class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fas ${c.type === 'person' ? 'fa-user' : 'fa-building'}"></i></span>
-                <span class="flex-1 min-w-0"><span class="sm-value text-slate-800 block">${escapeText(c.name)}</span><span class="sm-td-sub text-slate-500">${c.terms ? `បង់ក្នុង ${c.terms} ថ្ងៃ` : 'បង់ភ្លាម'} · ជំពាក់ ${fmtUSD(opsCustomerBalance(c.id))}${c.creditLimit ? ` / ${fmtUSD(c.creditLimit)}` : ''}</span></span>
-                <button type="button" onclick="pickCust()" class="h-9 px-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 sm-td-sub font-semibold">ប្តូរ</button></div>`
-                : `<button type="button" onclick="pickCust()" class="w-full h-14 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-blue-500 hover:text-blue-700 sm-td font-semibold"><i class="fas fa-user-plus mr-2"></i>ជ្រើសអតិថិជន</button>`;
-        }
-        async function pickCust() {
-            const v = await showOptionDialog({ title: 'ជ្រើសអតិថិជន', options: opsCustomers().map(c => ({ value: c.id, label: c.name, icon: c.type === 'person' ? 'fa-user' : 'fa-building', desc: `ជំពាក់ ${fmtUSD(opsCustomerBalance(c.id))}${c.creditLimit ? ` / ${fmtUSD(c.creditLimit)}` : ''} · ${c.terms} ថ្ងៃ` })).concat(!opsCan('customer.manage') ? [] : [{ value: '__new', label: 'អតិថិជនថ្មី', icon: 'fa-plus', desc: 'បន្ថែមក្នុងបញ្ជីអតិថិជន' }]) });
-            if (v === '__new') { location.href = '../customers/create-customer.html'; return; }
-            if (v) { custId = v; document.getElementById('eCust').textContent = ''; syncDue(); renderCust(); renderLines(); }
+            const owed = c => `ជំពាក់ ${fmtUSD(opsCustomerBalance(c.id))}${c.creditLimit ? ` / ${fmtUSD(c.creditLimit)}` : ''}`;
+            partyPicker('cust', {
+                title: 'អតិថិជន', placeholder: 'ស្វែងរកតាមឈ្មោះ ឬលេខទូរស័ព្ទ',
+                items: () => opsCustomers().map(c => ({ id: c.id, name: c.name, icon: c.type === 'person' ? 'fa-user' : 'fa-building', search: c.phone || '',
+                    desc: `${owed(c)} · ${c.terms ? `${c.terms} ថ្ងៃ` : 'បង់ភ្លាម'}`,
+                    selDesc: `${c.terms ? `បង់ក្នុង ${c.terms} ថ្ងៃ` : 'បង់ភ្លាម'} · ${owed(c)}` })),
+                value: () => custId,
+                onPick: id => { custId = id; document.getElementById('eCust').textContent = ''; syncDue(); renderLines(); },
+                extra: !opsCan('customer.manage') ? null : { label: 'អតិថិជនថ្មី', desc: 'បន្ថែមក្នុងបញ្ជីអតិថិជន', icon: 'fa-plus', onClick: () => { location.href = '../customers/create-customer.html'; } }
+            });
         }
         function syncDue() {
             const c = opsCustomerById(custId);

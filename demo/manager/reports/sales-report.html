@@ -61,7 +61,7 @@
                         </div>
                         <p id="viewTitle" class="sm-card-title text-slate-700"></p>
                         <p id="viewSub" class="sm-card-sub text-slate-500"></p>
-                        <div id="viewChart" class="mt-3 w-full h-[260px]"></div>
+                        <div id="viewChart" class="mt-3 w-full h-[260px] hidden"></div>
                         <div id="viewBody" class="mt-2"></div>
                     </div>
                 </section>
@@ -102,31 +102,26 @@
                 kpiCard('អាករលើតម្លៃបន្ថែម', fmtUSD(a.vat), `តម្លៃមុនអាករ ${fmtUSD(a.net)} · បញ្ចុះ ${fmtUSD(a.discount)}`);
         }
 
-        /* ក្រាហ្វ ECharts (ជួរឈរ ឬរបារផ្តេកសម្រាប់ឈ្មោះវែង) + តារាងលេខ — ជួរនីមួយៗ៖ ស្លាក · តម្លៃ · ព័ត៌មានបន្ថែម */
+        /* ក្រាហ្វមានតែ «តាមថ្ងៃ» និង «តាមម៉ោង» (ទិន្នន័យតាមពេលវេលា · មើលនិន្នាការ) · ចំណែក ចំណាត់ថ្នាក់ (ប្រភេទ ទូទាត់ អ្នកគិតលុយ ទំនិញ) ប្រើតារាងខាងក្រោម */
         function renderChart(rows, valueLabel, fmt) {
             const box = document.getElementById('viewChart');
-            box.classList.toggle('hidden', !rows.length);
-            if (!rows.length) return;
-            const horizontal = view === 'product' || view === 'cashier' || view === 'category' || view === 'payment';
+            const timeline = view === 'day' || view === 'hour';
+            box.classList.toggle('hidden', !rows.length || !timeline);
+            if (!rows.length || !timeline) return;
             const list = view === 'day' ? rows.slice().reverse() : rows;
-            const labels = list.map(r => r.label.length > 22 ? r.label.slice(0, 21) + '…' : r.label);
-            box.style.height = horizontal ? `${Math.max(160, list.length * 30 + 30)}px` : '260px';
-            const cat = chartCategoryAxis(horizontal ? labels.slice().reverse() : labels, horizontal ? { axisLine: { show: false } } : {});
-            const val = chartValueAxis(v => view === 'product' ? v : '$' + v);
-            const data = (horizontal ? list.slice().reverse() : list).map(r => +Number(r.value).toFixed(2));
             posChart(box, {
-                grid: { left: 4, right: 12, top: 12, bottom: 4, containLabel: true },
-                xAxis: horizontal ? val : cat,
-                yAxis: horizontal ? cat : val,
+                grid: { left: 4, right: 16, top: 16, bottom: 4, containLabel: true },
+                xAxis: chartCategoryAxis(list.map(r => r.label), { boundaryGap: false }),
+                yAxis: chartValueAxis(v => '$' + v),
                 tooltip: {
+                    axisPointer: { type: 'line' },
                     formatter: ps => {
-                        const r = (horizontal ? list.slice().reverse() : list)[ps[0].dataIndex];
+                        const r = list[ps[0].dataIndex];
                         return chartTipTitle(r.label) + chartTipRow(CHART_TONE.accent, valueLabel, fmt(r.value)) +
                             (r.extra || []).map(x => chartTipRow('#a2a2a2', x[0], x[1])).join('');
                     }
                 },
-                series: [{ type: 'bar', barMaxWidth: horizontal ? 18 : 30, data,
-                    itemStyle: { color: CHART_TONE.accent, borderRadius: horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0] } }]
+                series: [chartAreaSeries(valueLabel, list.map(r => ({ value: +Number(r.value).toFixed(2) })), CHART_TONE.accent, { showSymbol: list.length <= 31 })]
             });
         }
 
@@ -140,7 +135,7 @@
                     ${rows[0].extra ? rows[0].extra.map(x => `<th class="sm-th py-2.5 pl-3 text-right text-slate-500">${x[0]}</th>`).join('') : ''}
                 </tr></thead>
                 <tbody>${rows.map(r => `<tr class="border-b border-slate-50">
-                    <td class="py-2 pr-3 sm-td text-slate-700 whitespace-nowrap">${r.label}</td>
+                    <td class="py-2 pr-3 sm-td text-slate-700 whitespace-nowrap">${r.sku ? `<span class="inline-flex items-center gap-3">${productThumb(getProduct(r.sku))}${r.label}</span>` : r.label}</td>
                     <td class="py-2 px-3 text-right sm-td-strong sm-figure">${fmt(r.value)}</td>
                     ${(r.extra || []).map(x => `<td class="py-2 pl-3 text-right sm-td sm-figure text-slate-600">${x[1]}</td>`).join('')}
                 </tr>`).join('')}</tbody></table></div>`;
@@ -205,7 +200,7 @@
                     t.qty += net;
                     t.amount += linePrice(l) * net * (1 - (s.discountPercent || 0) / 100);
                 }));
-                rows = Object.keys(tally).map(sku => ({ label: getProduct(sku).name, value: tally[sku].qty, extra: [['ឯកតា', getProduct(sku).unit], ['ទឹកប្រាក់', fmtUSD(tally[sku].amount)]] }))
+                rows = Object.keys(tally).map(sku => ({ sku, label: getProduct(sku).name, value: tally[sku].qty, extra: [['ឯកតា', getProduct(sku).unit], ['ទឹកប្រាក់', fmtUSD(tally[sku].amount)]] }))
                     .sort((a, b) => b.value - a.value).slice(0, 15);
                 document.getElementById('viewBody').innerHTML = barTable(rows, 'ចំនួនលក់', n => n);
                 return;

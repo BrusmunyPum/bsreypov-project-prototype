@@ -261,14 +261,17 @@
                     <div id="viewTabs" class="flex flex-wrap gap-1"></div>
                     <div class="flex items-center gap-2">
                         <div id="dateRange" class="flex items-center"></div>
-                        <button onclick="disburseAll()" type="button" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm">
-                            <i class="fas fa-check-double"></i> បើកប្រាក់ខែទាំងអស់
+                        <button id="payAllBtn" onclick="payAllAction()" type="button" class="hidden sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm">
+                            <i class="fas fa-check-double"></i> <span id="payAllLabel">បើកប្រាក់ខែទាំងអស់</span>
                         </button>
                         <button onclick="printTable()" type="button" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2">
                             <i class="fas fa-print"></i> បោះពុម្ពតារាង
                         </button>
                     </div>
                 </div>
+
+                <!-- សំណើបើកប្រាក់ខែដែលរង់ចាំម្ចាស់ក្រុមហ៊ុន (ហិរញ្ញវត្ថុឃើញស្ថានភាព · ម្ចាស់ឃើញតំណទៅប្រអប់សំណើ) -->
+                <div id="reqBanner" class="no-print"></div>
 
                 <!-- កាតសង្ខេបស្ថិតិ KPI (សម្រាប់តែបង្ហាញលើអេក្រង់ មិនបោះពុម្ពឡើយ) -->
                 <div id="kpiRow" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up no-print"></div>
@@ -498,8 +501,42 @@
                 <div id="pm-${id}" class="hidden bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 text-left min-w-[220px]">
                     ${item.tracked ? mi('fa-calendar-days', 'ម៉ោងធ្វើការលម្អិត', 'openTimesheet') : ''}
                     ${mi('fa-file-invoice', 'ប័ណ្ណបើកប្រាក់ខែ', 'openPayslip')}
-                    ${item.status === 'pending' ? `<div class="h-px bg-slate-100 my-1"></div>${mi('fa-check', 'បើកប្រាក់ខែ', 'disburseSingle')}` : ''}
+                    ${payAction(item)}
                 </div>`;
+        }
+
+        /* ម្ចាស់ក្រុមហ៊ុន (payroll.pay) បើកផ្ទាល់ · ហិរញ្ញវត្ថុ (payroll.request) ស្នើទៅម្ចាស់ក្រុមហ៊ុន · សំណើរង់ចាំ = មិនស្នើស្ទួន */
+        const canPay = () => can('payroll.pay');
+        const canRequest = () => !can('payroll.pay') && can('payroll.request');
+        const requestOf = item => item.status === 'pending' ? pendingPayrollRequestFor(item.staff.id, currentPayrollData.summary.periodKey) : null;
+        function payAction(item) {
+            if (item.status !== 'pending') return '';
+            const id = item.staff.id;
+            const mi = (icon, label, fn) => `<button type="button" onclick="${fn}('${id}')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 text-left sm-td text-slate-700"><i class="fas ${icon} w-4 text-slate-400"></i>${label}</button>`;
+            const req = requestOf(item);
+            if (req) return req.requestedBy === sessionUserId() ? `<div class="h-px bg-slate-100 my-1"></div>${mi('fa-rotate-left', 'ដកសំណើបើកប្រាក់ខែ', 'cancelRequest')}` : '';
+            if (canPay()) return `<div class="h-px bg-slate-100 my-1"></div>${mi('fa-check', 'បើកប្រាក់ខែ', 'disburseSingle')}`;
+            if (canRequest()) return `<div class="h-px bg-slate-100 my-1"></div>${mi('fa-paper-plane', 'ស្នើបើកប្រាក់ខែ', 'requestSingle')}`;
+            return '';
+        }
+
+        /* ប៊ូតុងលើតារាង + បដា «សំណើរង់ចាំ» */
+        function renderPayControls() {
+            const btn = document.getElementById('payAllBtn');
+            btn.classList.toggle('hidden', !canPay() && !canRequest());
+            document.getElementById('payAllLabel').textContent = canPay() ? 'បើកប្រាក់ខែទាំងអស់' : 'ស្នើបើកប្រាក់ខែទាំងអស់';
+            const key = currentPayrollData.summary.periodKey;
+            const reqs = pendingPayrollRequests().filter(r => r.periodKey === key);
+            const host = document.getElementById('reqBanner');
+            if (!reqs.length) { host.innerHTML = ''; return; }
+            const staffN = reqs.reduce((n, r) => n + r.items.length, 0);
+            const total = reqs.reduce((n, r) => n + (Number(r.totalUSD) || 0), 0);
+            const mine = reqs.filter(r => r.requestedBy === sessionUserId());
+            host.innerHTML = `<div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <p class="sm-td"><i class="fas fa-hourglass-half mr-2"></i><strong class="sm-figure">${staffN}</strong> នាក់ · <strong class="sm-figure">${usd(total)}</strong> · ${canPay() ? `ហិរញ្ញវត្ថុបានស្នើបើកប្រាក់ខែ រង់ចាំលោកអ្នកអនុម័ត` : 'បានស្នើបើកប្រាក់ខែ រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត'}</p>
+                ${canPay() ? `<a href="../../manager/approvals/inbox.html?tab=approve&type=payroll" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap">ទៅអនុម័ត <i class="fas fa-arrow-right text-xs"></i></a>`
+                    : mine.length ? `<button type="button" onclick="cancelRequest()" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-rotate-left text-xs"></i> ដកសំណើរបស់ខ្ញុំ</button>` : ''}
+            </div>`;
         }
 
         function renderList() {
@@ -519,7 +556,7 @@
 
             tbody.innerHTML = list.map((item, idx) => {
                 const s = item.staff;
-                const statusChip = item.status === 'disbursed' ? chip('បានបើករួច', 'emerald') : chip('រង់ចាំបើក', 'amber');
+                const statusChip = item.status === 'disbursed' ? chip('បានបើករួច', 'emerald') : requestOf(item) ? chip('រង់ចាំម្ចាស់អនុម័ត', 'amber') : chip('រង់ចាំបើក', 'amber');
                 const breakdown = item.tracked
                     ? [chip(`ធម្មតា ${item.regularHours}`, 'slate'),
                         item.otHours ? chip(`បន្ថែម ${item.otHours}`, 'amber') : '',
@@ -620,6 +657,7 @@
             updatePrintHeader(currentPayrollData.summary);
             renderKPIs(currentPayrollData.summary);
             renderTabs(currentPayrollData.summary);
+            renderPayControls();
             renderList();
         }
 
@@ -648,7 +686,44 @@
 
         /* ===== សកម្មភាពបើកប្រាក់បៀវត្សរ៍ ===== */
 
+        function payAllAction() { return canPay() ? disburseAll() : requestAll(); }
+
+        /* ហិរញ្ញវត្ថុ៖ ស្នើទៅម្ចាស់ក្រុមហ៊ុន (ឃើញក្នុង «សំណើ និងការពិនិត្យ») · មិនទាន់បើកប្រាក់ទេ */
+        async function sendPayrollRequest(list) {
+            if (!list.length) { showToast('គ្មានបុគ្គលិករង់ចាំបើក ឬស្នើរួចហើយ', 'info'); return; }
+            const total = list.reduce((n, p) => n + p.netUSD, 0);
+            const v = await showFormDialog({
+                title: `ស្នើបើកប្រាក់ខែ (${list.length} នាក់)`,
+                message: `ទឹកប្រាក់សរុប <strong class="sm-figure">${usd(total)}</strong> · ${currentPayrollData.summary.periodLabel}<br>ម្ចាស់ក្រុមហ៊ុនត្រូវអនុម័ត (PIN) មុនប្រាក់ត្រូវបានបើក`,
+                icon: 'fa-paper-plane',
+                confirmText: 'ផ្ញើសំណើ',
+                fields: [{ key: 'note', label: 'ចំណាំដល់ម្ចាស់ក្រុមហ៊ុន (មិនចាំបាច់)', value: '' }]
+            });
+            if (!v) return;
+            const res = createPayrollRequest(list, currentPayrollData.summary.periodKey, currentPayrollData.summary.periodLabel, v.note);
+            if (res.error) { showToast(res.error, 'error'); return; }
+            showToast(`បានផ្ញើសំណើបើកប្រាក់ខែ ${res.id} · ${res.items.length} នាក់ · រង់ចាំម្ចាស់ក្រុមហ៊ុន`, 'success');
+            renderAll();
+        }
+        function requestSingle(staffId) {
+            sendPayrollRequest(currentPayrollData.staffPayrolls.filter(p => p.staff.id === staffId && p.status === 'pending'));
+        }
+        function requestAll() {
+            sendPayrollRequest(currentPayrollData.staffPayrolls.filter(p => p.status === 'pending'));
+        }
+        async function cancelRequest() {
+            const mine = pendingPayrollRequests().filter(r => r.periodKey === currentPayrollData.summary.periodKey && r.requestedBy === sessionUserId());
+            if (!mine.length) return;
+            const n = mine.reduce((s, r) => s + r.items.length, 0);
+            const ok = await showCustomConfirm({ title: 'ដកសំណើបើកប្រាក់ខែ', message: `ដកសំណើរបស់លោកអ្នក ${n} នាក់ ចេញពីការរង់ចាំម្ចាស់ក្រុមហ៊ុន? ប្រាក់មិនត្រូវបានបើកទេ។`, confirmText: 'ដកសំណើ', danger: true });
+            if (!ok) return;
+            mine.forEach(r => cancelPayrollRequest(r.id));
+            showToast('បានដកសំណើបើកប្រាក់ខែ', 'info');
+            renderAll();
+        }
+
         async function disburseSingle(staffId) {
+            if (!canPay()) { showToast('មានតែម្ចាស់ក្រុមហ៊ុនបើកប្រាក់ខែបាន · សូមស្នើទៅម្ចាស់ក្រុមហ៊ុន', 'warning'); return; }
             const item = currentPayrollData.staffPayrolls.find(p => p.staff.id === staffId);
             if (!item) return;
 
@@ -678,6 +753,7 @@
         }
 
         async function disburseAll() {
+            if (!canPay()) { showToast('មានតែម្ចាស់ក្រុមហ៊ុនបើកប្រាក់ខែបាន · សូមស្នើទៅម្ចាស់ក្រុមហ៊ុន', 'warning'); return; }
             const pendingList = currentPayrollData.staffPayrolls.filter(p => p.status === 'pending');
             if (!pendingList.length) {
                 showToast('បុគ្គលិកទាំងអស់បានបើកប្រាក់បៀវត្សរ៍រួចរាល់ហើយ', 'info');

@@ -87,7 +87,7 @@
     <script src="../../shared/scripts/portal.js"></script>
     <script>
         /* ===== ប្រអប់សំណើ និងការពិនិត្យតែមួយ («សំណើ និងការពិនិត្យ») =====
-           URL ស្តង់ដារ៖ ?tab=approve|review&type=all|sale|cash|stock|purchase|price|wholesale&filter=todo|asked|done|auto|owner&branch=...&from=...&to=...
+           URL ស្តង់ដារ៖ ?tab=approve|review&type=all|sale|cash|stock|purchase|price|wholesale|payroll&filter=todo|asked|done|auto|owner&branch=...&from=...&to=...
            ត្រួតពិនិត្យតម្លៃទាំងអស់ជានិច្ច មិនដែលដាក់កូដក្នុង URL */
         const ME = sessionUserId();
         const VALID_TABS = ['approve', 'review'];
@@ -193,7 +193,7 @@
             return true;
         }
 
-        const CAT_TONE = { sale: 'bg-emerald-50 text-emerald-700', cash: 'bg-amber-50 text-amber-700', stock: 'bg-sky-50 text-sky-700', purchase: 'bg-violet-50 text-violet-700', price: 'bg-pink-50 text-pink-700', wholesale: 'bg-indigo-50 text-indigo-700' };
+        const CAT_TONE = { sale: 'bg-emerald-50 text-emerald-700', cash: 'bg-amber-50 text-amber-700', stock: 'bg-sky-50 text-sky-700', purchase: 'bg-violet-50 text-violet-700', price: 'bg-pink-50 text-pink-700', wholesale: 'bg-indigo-50 text-indigo-700', payroll: 'bg-lime-50 text-lime-700' };
         function catTone(type) { return CAT_TONE[approvalCategoryOf(type)] || 'bg-slate-100 text-slate-700'; }
         /* រង់ចាំ < 1 ម៉ោង = ប្រផេះ · < 1 ថ្ងៃ = លឿង · ≥ 1 ថ្ងៃ = ក្រហម */
         function waitChipHtml(iso) {
@@ -353,7 +353,7 @@
                                    ${it.source !== 'transfer_variance' ? `<button type="button" data-act="reject" onclick="event.stopPropagation(); decideInboxItem(${idx}, false)"
                                        class="min-h-[44px] px-4 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[14px] font-semibold transition cursor-pointer">បដិសេធ</button>` : ''}
                                    <button type="button" data-act="approve" onclick="event.stopPropagation(); decideInboxItem(${idx}, true)"
-                                       class="min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[14px] font-semibold transition cursor-pointer shadow-sm">${it.source === 'transfer_variance' ? 'បញ្ជាក់ (PIN)' : 'អនុម័ត'}</button>
+                                       class="min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[14px] font-semibold transition cursor-pointer shadow-sm">${it.source === 'transfer_variance' ? 'បញ្ជាក់ (PIN)' : it.source === 'payroll' ? 'អនុម័ត និងបើក' : 'អនុម័ត'}</button>
                                </div>`;
 
                 return `<div data-inbox-row="${esc(it.uid)}" data-category="${it.category}" data-type="${it.type}" data-branch="${it.branchId}" data-amount="${it.amount}"
@@ -478,6 +478,9 @@
                 const inv = opsInvoiceById(it.id);
                 return !!(inv && inv.status === 'draft' && inv.creditHold);
             }
+            if (it.source === 'payroll') {
+                return pendingPayrollRequests().some(r => r.id === it.id);
+            }
             if (it.source === 'not_counted') {
                 const key = it.storeName === 'count' ? STOCK_KEYS.counts : 'pos_ops_closes';
                 const doc = (posReadAt(key, [], it.branchId) || []).find(x => x.id === it.id);
@@ -556,6 +559,8 @@
                 res = confirmTransferVariance(it.id, note);
             } else if (it.source === 'credit_invoice') {
                 res = opsDecideCreditInvoice(it.id, approve, note);
+            } else if (it.source === 'payroll') {
+                res = decidePayrollRequest(it.id, approve, note);
             } else if (it.source === 'not_counted') {
                 res = ackNotCounted(it.branchId, it.id, it.storeName, approve, ME, note);
             }

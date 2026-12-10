@@ -1626,6 +1626,59 @@ function showOptionDialog(opts = {}) {
     });
 }
 
+/* ជ្រើសអតិថិជន / អ្នកផ្គត់ផ្គង់ / អ្នកប្រើ ជាបញ្ជីកាតមានប្រអប់ស្វែងរក — រចនាបថដូចបញ្ជីជ្រើសទំនិញ (មិនប្រើប៊ូតុងរង្វង់ + ប្រអប់លោត)
+   host = <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm"> ទទេ
+   opts: { title, placeholder, icon, cols, items: () => [{ id, name, desc, selDesc, icon, search }], value: () => id,
+           onPick(id), canChange: () => bool, extra: { label, desc, icon, onClick } }
+   ជ្រើសរួច → បង្ហាញជួរតែមួយ + «ប្តូរ» · មិនទាន់ជ្រើស → ប្រអប់ស្វែងរក + កាត */
+const PARTY_PICKERS = {};
+function partyPicker(hostId, opts) {
+    PARTY_PICKERS[hostId] = Object.assign({ open: null, q: '', shown: [], icon: 'fa-user', cols: 'sm:grid-cols-2', canChange: () => true }, opts);
+    partyPickerRender(hostId);
+}
+function partyPickerRender(hostId, focus) {
+    const c = PARTY_PICKERS[hostId], host = document.getElementById(hostId);
+    if (!c || !host) return;
+    const sel = c.items().find(x => x.id === c.value());
+    const open = c.open == null ? !sel : c.open;
+    const tile = ic => `<span class="w-11 h-11 rounded-lg bg-slate-50 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas ${ic}"></i></span>`;
+    const btn = (act, label) => `<button type="button" onclick="partyPickerAct('${hostId}', '${act}')" class="h-9 px-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 sm-td-sub font-semibold flex-shrink-0">${label}</button>`;
+    if (sel && !open) {
+        host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">${posEsc(c.title)}</h3></div>
+            <div class="px-5 py-4 flex items-center gap-3">${tile(sel.icon || c.icon)}
+                <span class="flex-1 min-w-0"><span class="sm-value text-slate-800 block">${posEsc(sel.name)}</span><span class="sm-td-sub text-slate-500">${posEsc(sel.selDesc || sel.desc || '')}</span></span>${c.canChange() ? btn('open', 'ប្តូរ') : ''}</div>`;
+        return;
+    }
+    host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100">
+            <div class="flex items-center justify-between gap-3"><h3 class="sm-card-title text-slate-800">${posEsc(c.title)}</h3>${sel ? btn('close', 'បោះបង់') : ''}</div>
+            <label class="relative block mt-3"><i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i><input id="${hostId}-q" type="text" autocomplete="off" value="${posEsc(c.q)}" placeholder="${posEsc(c.placeholder || 'ស្វែងរកតាមឈ្មោះ')}" oninput="partyPickerSearch('${hostId}', this.value)" class="f-input" style="padding-left:40px;height:44px"></label></div>
+        <div id="${hostId}-list" class="p-3 grid gap-2 ${c.cols} max-h-[26rem] overflow-y-auto"></div>`;
+    partyPickerList(hostId);
+    if (focus) { const q = document.getElementById(`${hostId}-q`); if (q) q.focus(); }
+}
+function partyPickerList(hostId) {
+    const c = PARTY_PICKERS[hostId], list = document.getElementById(`${hostId}-list`);
+    if (!c || !list) return;
+    const q = c.q.trim().toLowerCase(), cur = c.value();
+    c.shown = c.items().filter(x => !q || `${x.name} ${x.search || ''}`.toLowerCase().includes(q));
+    list.innerHTML = (c.shown.length ? '' : '<p class="col-span-full sm-td-sub text-slate-400 py-3 text-center">រកមិនឃើញ</p>') + c.shown.map((x, i) => `<button type="button" onclick="partyPickerAct('${hostId}', 'pick', ${i})" class="text-left rounded-xl border ${x.id === cur ? 'border-blue-600 ring-1 ring-blue-600' : 'border-slate-200 hover:border-blue-500'} transition p-2.5 flex items-center gap-3">
+            <span class="w-11 h-11 rounded-lg bg-slate-50 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas ${x.icon || c.icon}"></i></span>
+            <span class="min-w-0 flex-1"><span class="sm-td font-medium text-slate-800 block truncate">${posEsc(x.name)}</span><span class="sm-td-sub text-slate-500 block">${posEsc(x.desc || '')}</span></span>
+            <i class="fas ${x.id === cur ? 'fa-check text-blue-600' : 'fa-chevron-right text-slate-400'} text-sm"></i></button>`).join('')
+        + (c.extra ? `<button type="button" onclick="partyPickerAct('${hostId}', 'extra')" class="text-left rounded-xl border border-dashed border-slate-300 hover:border-blue-500 transition p-2.5 flex items-center gap-3">
+            <span class="w-11 h-11 rounded-lg bg-slate-50 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas ${c.extra.icon || 'fa-plus'}"></i></span>
+            <span class="min-w-0 flex-1"><span class="sm-td font-medium text-slate-800 block">${posEsc(c.extra.label)}</span><span class="sm-td-sub text-slate-500 block">${posEsc(c.extra.desc || '')}</span></span></button>` : '');
+}
+function partyPickerSearch(hostId, v) { const c = PARTY_PICKERS[hostId]; if (!c) return; c.q = v; partyPickerList(hostId); }
+function partyPickerAct(hostId, act, i) {
+    const c = PARTY_PICKERS[hostId];
+    if (!c) return;
+    if (act === 'open') { c.open = true; c.q = ''; partyPickerRender(hostId, true); }
+    else if (act === 'close') { c.open = null; partyPickerRender(hostId); }
+    else if (act === 'extra') c.extra.onClick();
+    else if (act === 'pick') { const x = c.shown[i]; if (!x) return; c.open = null; c.q = ''; c.onPick(x.id); partyPickerRender(hostId); }
+}
+
 /* opts: { title, message, icon, confirmText, fields: [{ key, label, value, type: 'text'|'number'|'pin', prefix, suffix, hint, step }],
            validate(values) → សារកំហុស ឬ '', preview(values) → html } → Promise<values|null>
    ប្រអប់បញ្ចូលទិន្នន័យខ្លីៗ (ឈ្មោះ តម្លៃ លេខសម្ងាត់) · preview បង្ហាញលទ្ធផលភ្លាមៗពេលវាយ (ឧ. អត្រាចំណេញថ្មី) */

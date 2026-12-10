@@ -137,8 +137,8 @@
 
         <div id="noMatch" class="hidden py-16 text-center">
             <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3"><iconify-icon icon="mdi:magnify-close" class="text-3xl"></iconify-icon></div>
-            <p class="sm-td font-medium text-slate-700">រកមិនឃើញកម្មវិធី</p>
-            <p class="sm-td-sub text-slate-500 mt-1">កម្មវិធីខ្លះលាក់ ព្រោះតួនាទីរបស់អ្នក ឬសាខានេះមិនបានបើកមុខងារនោះ</p>
+            <p id="noMatchTitle" class="sm-td font-medium text-slate-700">រកមិនឃើញកម្មវិធី</p>
+            <p id="noMatchNote" class="sm-td-sub text-slate-500 mt-1">កម្មវិធីខ្លះលាក់ ព្រោះតួនាទីរបស់អ្នក ឬសាខានេះមិនបានបើកមុខងារនោះ</p>
         </div>
 
         <p class="sm-td-sub text-slate-400 mt-12 text-center">
@@ -197,7 +197,11 @@
             { sec: 'front', id: 'close-shift', label: 'បិទវេន និងរាប់ប្រាក់', icon: 'mdi:lock-outline', c: '#334155', href: 'cashier/shift/close-shift.html', roles: ['cashier'], kw: 'shift close', when: () => !!myOpenShift() },
 
             { sec: 'orders', id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', c: '#0369a1', href: 'ops/online/online-orders.html', roles: ['cashier', 'manager', 'admin', 'delivery', 'sales', 'finance'], ops: 'online', badgeFn: 'opsOnlineBadge', kw: 'online telegram facebook' },
-            { sec: 'orders', id: 'delivery', label: 'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក', icon: 'mdi:moped-outline', c: '#6d28d9', href: 'ops/delivery/delivery.html', roles: ['manager', 'admin', 'delivery', 'sales', 'finance'], ops: 'delivery', badgeFn: 'opsDeliveryBadge', kw: 'delivery cod' },
+            { sec: 'orders', id: 'delivery-new', label: 'ដឹកជូនភ្ញៀវ', icon: 'mdi:moped-outline', c: '#0e7490', href: 'ops/delivery/new-delivery.html', roles: ['cashier', 'manager', 'admin', 'sales'], ops: 'delivery', kw: 'delivery new order' },
+            { sec: 'orders', id: 'rider-tasks', label: 'ការងារដឹកថ្មី', icon: 'mdi:bell-ring-outline', c: '#b45309', href: 'ops/delivery/tasks.html', roles: ['delivery'], ops: 'delivery', badgeFn: 'opsRiderTaskBadge', kw: 'rider task' },
+            { sec: 'orders', id: 'rider-mine', label: 'ការដឹករបស់ខ្ញុំ', icon: 'mdi:moped-outline', c: '#6d28d9', href: 'ops/delivery/my-deliveries.html', roles: ['delivery'], ops: 'delivery', badgeFn: 'opsMyDeliveryBadge', kw: 'rider deliver' },
+            { sec: 'orders', id: 'rider-cash', label: 'ប្រាក់ត្រូវប្រគល់ (COD)', icon: 'mdi:hand-coin-outline', c: '#047857', href: 'ops/delivery/my-cash.html', roles: ['delivery'], ops: 'delivery', badgeFn: 'opsMyCodBadge', kw: 'rider cod cash' },
+            { sec: 'orders', id: 'delivery', label: 'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក', icon: 'mdi:moped-outline', c: '#6d28d9', href: 'ops/delivery/delivery.html', roles: ['manager', 'admin', 'sales', 'finance'], ops: 'delivery', badgeFn: 'opsDeliveryBadge', kw: 'delivery cod' },
 
             { sec: 'daily', id: 'mgr-dashboard', label: 'ផ្ទាំងអ្នកគ្រប់គ្រងសាខា', icon: 'mdi:view-dashboard-outline', c: '#0f766e', href: 'manager/dashboard/dashboard.html', roles: MGMT, kw: 'dashboard manager' },
             { sec: 'daily', id: 'approvals', label: 'សំណើរង់ចាំអនុម័ត', icon: 'mdi:shield-check-outline', c: '#c2410c', href: 'manager/approvals/approvals.html', roles: MGMT, badgeFn: 'mgrPendingApprovalCount', kw: 'approve void refund' },
@@ -347,6 +351,12 @@
             document.getElementById('recentLine').innerHTML = recent;
             document.getElementById('sections').innerHTML = html;
             document.getElementById('noMatch').classList.toggle('hidden', !!html);
+            // គ្មានកម្មវិធីសោះ (មិនមែនស្វែងរកមិនឃើញ) → ប្រាប់មូលហេតុ និងអ្វីត្រូវធ្វើ
+            const nothing = !html && !q && !apps.length;
+            document.getElementById('noMatchTitle').textContent = nothing ? 'មិនទាន់មានកម្មវិធីសម្រាប់តួនាទីនេះ' : 'រកមិនឃើញកម្មវិធី';
+            document.getElementById('noMatchNote').textContent = nothing
+                ? 'មុខងារដែលតួនាទីនេះប្រើ មិនទាន់បើកនៅទីតាំងនេះទេ (ឧ. ដឹកជញ្ជូន ជាមុខងារ «ពេលក្រោយ») · សូមឱ្យម្ចាស់ក្រុមហ៊ុនបើកមុខងារនៅ «ប្រភេទអាជីវកម្ម និងទីតាំង» ឬចូលប្រើដោយគណនីផ្សេង'
+                : 'កម្មវិធីខ្លះលាក់ ព្រោះតួនាទីរបស់អ្នក ឬសាខានេះមិនបានបើកមុខងារនោះ';
             // សង្ខេបការងាររង់ចាំ (ផលបូកផ្លាកលេខ)
             const busy = apps.map(a => [a, badgeOf(a)]).filter(x => x[1] > 0);
             const total = busy.reduce((n, x) => n + x[1], 0);
@@ -406,7 +416,8 @@
             document.getElementById('userName').textContent = p.name;
             const h = new Date().getHours();
             document.getElementById('hello').textContent = `${h < 12 ? 'អរុណសួស្តី' : h < 17 ? 'សួស្តី' : 'សាយ័ណ្ហសួស្តី'} ${p.name}`;
-            document.getElementById('helloSub').innerHTML = `${escapeText(roleNameOf(personById(SESSION.userId)))} · ជ្រើសម៉ូឌុល BMS ឬ <a href="../../${homeOf(SESSION.userId)}" class="text-blue-700 font-semibold hover:underline">ត្រឡប់ទៅ${roleConfig(ROLE).dest}</a>`;
+            const ownHome = homeOf(SESSION.userId);
+            document.getElementById('helloSub').innerHTML = ownHome === 'apps/home/home.html' ? escapeText(roleNameOf(personById(SESSION.userId))) : `${escapeText(roleNameOf(personById(SESSION.userId)))} · ជ្រើសម៉ូឌុល BMS ឬ <a href="../../${ownHome}" class="text-blue-700 font-semibold hover:underline">ត្រឡប់ទៅ${roleConfig(ROLE).dest}</a>`;
             const item = (icon, label, attrs, tone) => `<button type="button" role="menuitem" ${attrs}
                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left sm-td ${tone || 'text-slate-700 hover:bg-slate-50'}">
                 <iconify-icon icon="${icon}" class="text-[18px] opacity-80"></iconify-icon><span>${label}</span></button>`;

@@ -39,6 +39,7 @@ The owner sets every limit in **ច្បាប់ និងការកំណ�
 | Receive goods | Not the PO creator | – | Quantity differs from the PO |
 | Supplier bill | – | Auto when it matches PO and receipt | Any mismatch |
 | Expiry markdown | Manager | Owner | Over 30% |
+| Pay salaries (`admin/reports/payroll.html`) | Finance requests; the owner can also pay directly | Owner (PIN) | Always |
 | Pay supplier · change selling price · staff, roles, settings | – | Owner only | Always |
 
 **Rules that always apply:**
@@ -65,7 +66,8 @@ One page for everything waiting, across the person's scope.
   - purchase orders over the limit;
   - supplier bills that don't match;
   - markdowns;
-  - invoices over the credit limit.
+  - invoices over the credit limit;
+  - salary payout requests (ប្រាក់ខែ): finance sends «ស្នើបើកប្រាក់ខែ» from the payroll page; the owner approves with a PIN («អនុម័ត និងបើក») and every salary in the request is recorded as paid. A rejection needs a reason and pays nothing. The requester can withdraw it before it is decided. If the owner pays the same staff directly first, the request drops out of the inbox.
 - **ត្រូវពិនិត្យ** (to review; owner only): managers' till actions, with «ពិនិត្យទាំងអស់ថ្ងៃនេះ» to mark a whole day reviewed.
 - **Sorting and filters:**
   - Items are sorted by amount (biggest first), then oldest first. A wait chip turns grey → amber → rose as the wait grows.
@@ -132,6 +134,16 @@ Numbers are added up from every branch in scope (see [architecture.md](architect
 2. **Confirm:** within the customer's credit limit, the manager confirms it and stock leaves **that site**. Over the limit, it is sent to the owner («រង់ចាំម្ចាស់អនុម័ត»), who approves with a reason.
 3. **Payments:** they are recorded against the invoice. The credit balance is counted company-wide.
 4. **Owner only:** cancel a confirmed invoice, void a payment, approve over credit. Each needs a reason and is audited.
+
+## Delivery to the customer (sites with `delivery` on)
+
+1. **Create the task:** a cashier, a salesperson or a manager opens **ដឹកជូនភ្ញៀវ** (`delivery.create`) and enters the customer, address, goods and how it is paid (cash on delivery, or already paid by KHQR with a reference). The order is accepted at once and marked ready (`status: ready`, no rider). At a site with a kitchen it waits for the kitchen first.
+2. **A rider takes it:** every rider of the site sees it in **ការងារថ្មី** and presses **ទទួលការងារ** (`delivery.deliver`). The first rider wins; the others no longer see it. The creator sees who took it in «ការងារដឹកថ្ងៃនេះ».
+3. **Deliver:** in **ការដឹករបស់ខ្ញុំ** the rider presses **ដឹកដល់** (the order becomes a sale and stock is deducted) or **ដឹកមិនដល់** (a reason is required; the goods return to the shop and the owner gets a Telegram message).
+4. **Hand back the cash:** for cash-on-delivery orders the rider owes the money until a manager or finance person (`cod.settle`) presses **ទទួលប្រាក់** on the delivery board. The rider sees what is owed in **ប្រាក់ត្រូវប្រគល់ (COD)**. A difference is flagged to the owner.
+5. **Dispatcher view:** `delivery.assign` (manager, salesperson) opens the delivery board with every rider, what each carries and the cash each owes.
+
+**Real system:** the server must lock the task when a rider takes it (two riders cannot take the same task), and a rider must only see tasks of their own site.
 
 ## Markdowns and discounts
 
