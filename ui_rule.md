@@ -142,7 +142,7 @@ Khmer needs room: do not shrink text below these sizes, do not use `uppercase` o
 - Touch targets ≥ 32 px (`portal.css` enforces this for coarse pointers); checkboxes ≥ 20 px.
 - **`.hidden` gotcha:** `custom.css` sets `.hidden { display:none !important }`, so `hidden sm:flex` never shows. Use `max-sm:hidden flex` (or `hidden md:!block` with `!`).
 - **`.bg-white` gotcha:** `custom.css` makes every button full width on phone inside a `.bg-white` box that has a submit button. Use `form-card` for form containers.
-- Dark mode exists (`html.dark`, toggle in the header). Use the standard classes above; they already have dark styles. If you add a custom colour in CSS, add its `html.dark` rule too.
+- Dark mode exists (`html.dark`, toggle in the header). Use the standard classes above; they already have dark styles. If you add a custom colour in CSS, add its `html.dark` rule too. Every tinted chip/tile colour (`bg-sky-50`, `bg-orange-50`…) and every `hover:bg-…` variant used on a row or card needs a dark rule in `custom.css` (a missing `hover:bg-slate-50/70` turned inbox rows light grey under the mouse). Check each new page in dark mode with the mouse over its rows.
 
 ## 9. Before you finish
 

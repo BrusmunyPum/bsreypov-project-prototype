@@ -146,6 +146,8 @@
     overflow: hidden;
 }
 
+/* ផ្លូវរបារវឌ្ឍនភាពក្នុងទម្រង់ងងឹត៖ កុំឱ្យនៅពណ៌ស្លេក */
+html.dark [id$="Portal"] .sm-rail { background-color: #292929; }
 [id$="Portal"] .sm-rail > span {
     display: block;
     height: 100%;
