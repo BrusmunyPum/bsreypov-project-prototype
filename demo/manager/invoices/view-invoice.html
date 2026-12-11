@@ -72,11 +72,20 @@
             acts.push(`<button type="button" onclick="window.print()" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-print"></i>បោះពុម្ព</button>`);
             const menu = [];
             if (i.status === 'confirmed' && opsCan('invoice.cancel')) menu.push(opsMenuItem('fa-ban', opsInvoicePaid(i) > 0.005 ? 'លុបចោល (ត្រូវលុបការបង់ជាមុន)' : 'លុបចោលវិក្កយបត្រ', 'cancelInv()', true));
+            // អ្នកលក់មិនលុបចោលវិក្កយបត្របានបញ្ជាក់ទេ → ស្នើម្ចាស់ក្រុមហ៊ុន (មូលហេតុ) តាមប្រអប់សំណើ «លក់ដុំ»
+            const cr = i.cancelRequest;
+            if (i.status === 'confirmed' && !opsCan('invoice.cancel') && opsCan('invoice.create') && !(cr && cr.status === 'pending')) menu.push(opsMenuItem('fa-ban', 'ស្នើលុបចោល', 'requestCancel()', true));
+            const dlv = opsOnlineOrders().filter(o => o.invoiceId === i.id && o.status !== 'returned').pop();
+            const site = i.branchId || ACTIVE_BRANCH_ID;
+            if (i.status === 'confirmed' && !dlv && featureOn('delivery', site) && opsCan('delivery.create', { branchId: site })) acts.unshift(`<button type="button" onclick="sendDelivery()" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-motorcycle"></i>ផ្ញើជាមួយការដឹក</button>`);
             if (c.telegram) menu.push(opsMenuItem('fa-paper-plane', `ផ្ញើតាម Telegram ${escapeText(c.telegram)}`, "showToast('ប្រព័ន្ធពិត៖ ផ្ញើ PDF វិក្កយបត្រ និង KHQR ទៅអតិថិជនតាមបូត', 'info')"));
             root.innerHTML = `<section class="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
                 <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
                     <div><h3 class="sm-card-title text-slate-800 flex items-center gap-2"><span class="sm-figure">${i.no}</span>${opsChip(s.label, s.tone || (s.key === 'paid' ? 'green' : ''))}</h3><p class="sm-card-sub text-slate-500">${branchName(i.branchId)}</p></div>
                     <div class="flex items-center gap-2">${acts.join('')}${menu.length ? opsDots('m-inv') + opsMenu('m-inv', menu) : ''}</div></div>
+                ${cr && cr.status === 'pending' && i.status === 'confirmed' ? `<p class="mx-5 mt-4 sm-td text-amber-800 bg-amber-50 rounded-lg px-3 py-2.5"><i class="fas fa-hourglass-half mr-1.5"></i>ស្នើលុបចោល៖ ${escapeText(cr.reason)} · ${opsPersonName(cr.by)} · រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត</p>` : ''}
+                ${cr && cr.status === 'rejected' && i.status === 'confirmed' ? `<p class="mx-5 mt-4 sm-td text-slate-600 bg-slate-50 rounded-lg px-3 py-2.5"><i class="fas fa-circle-xmark mr-1.5"></i>ម្ចាស់ក្រុមហ៊ុនបដិសេធការលុបចោល · ${escapeText(cr.note || '')}</p>` : ''}
+                ${dlv ? `<a href="../../ops/online/view-order.html?id=${dlv.id}" class="mx-5 mt-4 sm-td text-slate-700 bg-slate-50 rounded-lg px-3 py-2.5 flex items-center gap-2"><i class="fas fa-motorcycle text-slate-400"></i><span class="flex-1">ការដឹក ${opsOnlineNo(dlv)} · ${(ONLINE_STATUS[dlv.status] || {}).label || dlv.status}${dlv.riderId ? ` · ${escapeText(opsRider(dlv.riderId).name)}` : ''} · ${dlv.pay === 'cod' ? `ប្រមូល ${fmtUSD(opsOnlineTotal(dlv))}` : 'មិនប្រមូលប្រាក់'}</span><i class="fas fa-chevron-right text-slate-400"></i></a>` : ''}
                 ${i.status === 'draft' && over ? `<p class="mx-5 mt-4 sm-td text-amber-800 bg-amber-50 rounded-lg px-3 py-2.5"><i class="fas fa-triangle-exclamation mr-1.5"></i>ជំពាក់ក្រោយបញ្ជាក់ ${fmtUSD(opsCustomerBalance(i.customerId) + opsInvoiceTotal(i))} លើសដែនកំណត់ ${fmtUSD(c.creditLimit)} · ${canOver ? 'ម្ចាស់ក្រុមហ៊ុនអាចអនុម័ត' : i.creditHold ? 'រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត' : 'ត្រូវឱ្យម្ចាស់ក្រុមហ៊ុនអនុម័ត'}</p>` : ''}
                 <div class="px-5 py-5 grid gap-5 sm:grid-cols-2 border-b border-slate-100">
                     <div><p class="sm-td-sub text-slate-500">ពី</p><p class="sm-value text-slate-800">${escapeText(MERCHANT.nameKh)}</p><p class="sm-td-sub text-slate-500">${escapeText(MERCHANT.name || '')}</p></div>
@@ -138,6 +147,31 @@
             if (!reason) return;
             if (!opsCancelInvoice(ID, reason)) { showToast('លុបចោលមិនបាន · ម្ចាស់ក្រុមហ៊ុនប៉ុណ្ណោះ', 'warning'); return; }
             showToast(`បានលុបចោល ${i.no}`, 'warning'); render();
+        }
+        async function requestCancel() {
+            const i = opsMyInvoices().find(x => x.id === ID);
+            const reason = await showReasonPrompt({ title: `ស្នើលុបចោល ${i.no}`, message: 'ម្ចាស់ក្រុមហ៊ុនសម្រេចក្នុងប្រអប់សំណើ · ទំនិញត្រឡប់ចូលស្តុកពេលអនុម័ត', reasons: ['អតិថិជនបោះបង់', 'ចេញវិក្កយបត្រខុស'], danger: true, confirmText: 'ផ្ញើសំណើ' });
+            if (!reason) return;
+            const res = opsRequestInvoiceCancel(ID, reason);
+            if (res.error) return showToast(res.error, 'warning');
+            showToast('បានផ្ញើសំណើទៅម្ចាស់ក្រុមហ៊ុន'); render();
+        }
+        /* ផ្ញើជាមួយការដឹក៖ ថ្លៃដឹកបន្ថែមជាជួរសេវា · ប្រមូលប្រាក់ពេលដឹក ឬជំពាក់តាមលក្ខខណ្ឌ · អ្នកគ្រប់គ្រងទីតាំងចាត់អ្នកដឹក */
+        async function sendDelivery() {
+            const i = opsMyInvoices().find(x => x.id === ID);
+            const c = opsCustomerById(i.customerId) || {};
+            const collect = await showOptionDialog({ title: `ផ្ញើ ${i.no} ជាមួយការដឹក`, message: 'អ្នកដឹកប្រមូលប្រាក់ ឬទេ?', options: [
+                { value: 'cod', label: 'ប្រមូលប្រាក់ពេលដឹកដល់ (COD)', desc: 'អ្នកដឹកប្រមូលសរុបវិក្កយបត្រ រួមថ្លៃដឹក', icon: 'fa-money-bill-wave' },
+                { value: 'credit', label: 'មិនប្រមូល · ជំពាក់តាមលក្ខខណ្ឌ', desc: 'COD = $0 · អតិថិជនបង់តាមវិក្កយបត្រ', icon: 'fa-file-invoice' }] });
+            if (!collect) return;
+            const v = await showFormDialog({ title: 'អាសយដ្ឋាន និងថ្លៃដឹក', confirmText: 'បង្កើតការដឹក', fields: [
+                { key: 'address', label: 'អាសយដ្ឋានដឹក', value: c.address || '' }, { key: 'phone', label: 'លេខទូរស័ព្ទ', value: c.phone || '' },
+                { key: 'fee', label: 'ថ្លៃដឹក (បន្ថែមលើវិក្កយបត្រ)', type: 'number', prefix: '$', value: DELIVERY_FEE }],
+                validate: x => !String(x.address || '').trim() ? 'សូមបញ្ចូលអាសយដ្ឋាន' : !/^[0-9 +]{8,}$/.test(String(x.phone || '')) ? 'លេខទូរស័ព្ទមិនត្រឹមត្រូវ' : isNaN(Number(x.fee)) || Number(x.fee) < 0 ? 'ថ្លៃដឹកមិនត្រឹមត្រូវ' : '' });
+            if (!v) return;
+            const res = opsCreateInvoiceDelivery(ID, { address: v.address, phone: v.phone, fee: Number(v.fee) || 0, collect: collect === 'cod' });
+            if (res.error) return showToast(res.error, 'error');
+            showToast(`បានបង្កើតការដឹក ${opsOnlineNo(res.order)} · រង់ចាំអ្នកគ្រប់គ្រងចាត់អ្នកដឹក`); render();
         }
         document.addEventListener('DOMContentLoaded', render);
     </script>

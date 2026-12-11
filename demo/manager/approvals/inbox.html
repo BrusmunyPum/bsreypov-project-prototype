@@ -481,6 +481,13 @@
             if (it.source === 'payroll') {
                 return pendingPayrollRequests().some(r => r.id === it.id);
             }
+            if (it.source === 'invoice_cancel') {
+                const inv = opsInvoiceById(it.id);
+                return !!(inv && inv.status === 'confirmed' && inv.cancelRequest && inv.cancelRequest.status === 'pending');
+            }
+            if (it.source === 'supplier_pay') {
+                return opsPendingSupplierPays().some(x => x.req.id === it.id);
+            }
             if (it.source === 'not_counted') {
                 const key = it.storeName === 'count' ? STOCK_KEYS.counts : 'pos_ops_closes';
                 const doc = (posReadAt(key, [], it.branchId) || []).find(x => x.id === it.id);
@@ -561,6 +568,10 @@
                 res = opsDecideCreditInvoice(it.id, approve, note);
             } else if (it.source === 'payroll') {
                 res = decidePayrollRequest(it.id, approve, note);
+            } else if (it.source === 'invoice_cancel') {
+                res = opsDecideInvoiceCancel(it.id, approve, note);
+            } else if (it.source === 'supplier_pay') {
+                res = opsDecideSupplierPay(it.billId, it.id, approve, note);
             } else if (it.source === 'not_counted') {
                 res = ackNotCounted(it.branchId, it.id, it.storeName, approve, ME, note);
             }

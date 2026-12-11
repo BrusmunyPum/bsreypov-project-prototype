@@ -35,11 +35,19 @@
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="ដឹកជញ្ជូន"
-             data-subtitle="អ្នកដឹកកំពុងដឹកអ្វី · ប្រាក់ដែលអ្នកដឹកត្រូវប្រគល់ (COD) · ផ្ទៀងផ្ទាត់រាល់ល្ងាច"></div>
+             data-subtitle="ចាត់អ្នកដឹក · តាមដានការដឹក · ទទួលប្រាក់ពីអ្នកដឹក (COD) រាល់ល្ងាច"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
 
             <div class="w-full space-y-5">
                 <div id="kpis" class="ctl-kpis"></div>
+                <section id="queueCard" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">រង់ចាំចាត់អ្នកដឹក</h3><p class="sm-card-sub text-slate-500">ពីបញ្ជរ ពីតុ និងវិក្កយបត្រលក់ដុំ · អ្នកគ្រប់គ្រងទីតាំងជាអ្នកចាត់</p></div>
+                    <div id="queue" class="divide-y divide-slate-100"></div>
+                </section>
+                <section id="failedCard" class="hidden bg-white rounded-2xl border border-rose-200 shadow-sm">
+                    <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ដឹកមិនដល់</h3><p class="sm-card-sub text-slate-500">ដឹកម្តងទៀត ឬយកទំនិញមកហាងវិញ (ម្ហូបចម្អិនរួច = ខូច)</p></div>
+                    <div id="failed" class="divide-y divide-slate-100"></div>
+                </section>
                 <div id="riders" class="grid gap-5 lg:grid-cols-3"></div>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                     <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ប្រវត្តិទទួលប្រាក់ពីអ្នកដឹក</h3><p class="sm-card-sub text-slate-500">ខុស = ម្ចាស់ក្រុមហ៊ុនទទួលសារ Telegram</p></div>
@@ -68,12 +76,60 @@
             showToast(`${opsOnlineNo(o)} ដឹកដល់`);
             render();
         }
+        function srcLabel(o) { return o.invoiceId ? 'វិក្កយបត្រលក់ដុំ' : o.source === 'table' ? 'ពីតុ' : o.channel === 'counter' ? 'ពីបញ្ជរ' : (ONLINE_CHANNELS[o.channel] || {}).label || ''; }
+        function codText(o) { return o.pay === 'cod' ? `ប្រមូល ${fmtUSD(opsOnlineTotal(o))}` : 'បង់រួច · COD $0'; }
+        function orderRow(o, actions) {
+            return `<div class="px-5 py-3.5 flex flex-wrap items-center gap-3">
+                <a href="../online/view-order.html?id=${o.id}" class="flex-1 min-w-[220px]"><span class="sm-td text-slate-800 block"><span class="sm-figure font-semibold">${opsOnlineNo(o)}</span> ${escapeText(o.customer.name)} ${opsChip(srcLabel(o), '')}</span>
+                    <span class="sm-td-sub text-slate-500 block truncate">${escapeText(o.customer.address || '')}${o.customer.phone ? ` · <span class="sm-figure">${escapeText(o.customer.phone)}</span>` : ''} · ${codText(o)}${o.attempts ? ` · ដឹក ${o.attempts} ដង` : ''}</span></a>
+                <div class="flex items-center gap-2">${actions}</div></div>`;
+        }
+        async function pickRider(title, cur) {
+            return showOptionDialog({ title, message: 'អ្នកដឹកឃើញតែការងារដែលចាត់ឱ្យខ្លួន',
+                options: OPS_RIDERS.map(r => ({ value: r.id, label: r.name + (r.id === cur ? ' (ដដែល)' : ''), desc: `${r.typeLabel} · ${r.phone}`, icon: r.type === 'courier' ? 'fa-truck' : 'fa-motorcycle' })) });
+        }
+        async function assign(id) {
+            const o = opsOnlineById(id);
+            if (!o) return;
+            const rid = await pickRider(`ចាត់អ្នកដឹក · ${opsOnlineNo(o)}`);
+            if (!rid) return;
+            let courierCost = 0;
+            if (opsRider(rid).type === 'courier') {
+                const v = await showFormDialog({ title: 'ថ្លៃក្រុមហ៊ុនដឹកជញ្ជូន', message: 'ចំណាយរបស់ហាង · មិនកាត់ពីការលក់ ឬប្រាក់ COD', confirmText: 'ចាត់',
+                    fields: [{ key: 'cost', label: 'ថ្លៃដែលក្រុមហ៊ុនគិត', type: 'number', prefix: '$', value: '' }] });
+                if (!v) return;
+                courierCost = Number(v.cost) || 0;
+            }
+            if (!opsAssignRider(id, rid, { courierCost })) return showToast('មិនអាចចាត់អ្នកដឹកបានទេ', 'error');
+            showToast(`${opsOnlineNo(o)} → ${opsRider(rid).name}`);
+            render();
+        }
+        async function retry(id) {
+            const o = opsOnlineById(id);
+            if (!o) return;
+            const rid = await pickRider(`ដឹកម្តងទៀត · ${opsOnlineNo(o)}`, o.riderId);
+            if (!rid) return;
+            if (!opsRetryDelivery(id, rid)) return showToast('មិនអាចដឹកម្តងទៀតបានទេ', 'error');
+            showToast(`${opsOnlineNo(o)} ដឹកម្តងទៀត · ${opsRider(rid).name}`);
+            render();
+        }
+        async function giveBack(id) {
+            const o = opsOnlineById(id);
+            if (!o) return;
+            const reason = await showReasonPrompt({ title: `យកមកហាងវិញ · ${opsOnlineNo(o)}`, message: 'ទំនិញចូលស្តុកវិញ (ទំនិញត្រឡប់) · ម្ហូបចម្អិនរួចកត់ជាខូច · ប្រាក់ COD = $0',
+                reasons: ['អតិថិជនមិនលើកទូរស័ព្ទ', 'អតិថិជនបដិសេធមិនយក', 'អាសយដ្ឋានខុស'], confirmText: 'យកមកហាងវិញ', danger: true });
+            if (!reason) return;
+            const res = opsReturnDelivery(id, reason);
+            if (res.error) return showToast(res.error, 'error');
+            showToast(res.wasted ? `ត្រឡប់មកហាង · ម្ហូប ${res.wasted} មុខកត់ជាខូច` : 'ទំនិញចូលស្តុកវិញ');
+            render();
+        }
         function riderCard(r) {
             const me = typeof SESSION !== 'undefined' && SESSION ? personById(SESSION.userId) : null;
             const isMine = !!(me && me.riderId && me.riderId === r.id);
             const canSettle = can('cod.settle');
             const seeCod = canSettle || isMine;
-            const out = opsOnlineOrders().filter(o => o.status === 'out' && o.riderId === r.id);
+            const out = opsOnlineOrders().filter(o => ['assigned', 'out'].includes(o.status) && o.riderId === r.id);
             const cod = opsCodPending(r.id);
             const codAmt = cod.reduce((n, o) => n + opsOnlineTotal(o), 0);
             return `<section class="bg-white rounded-2xl border ${isMine ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-slate-200/80'} shadow-sm flex flex-col">
@@ -82,10 +138,10 @@
                     <div class="min-w-0 flex-1"><p class="sm-value text-slate-800 flex items-center gap-2">${r.name}${isMine ? opsChip('របស់ខ្ញុំ', 'green') : ''}</p><p class="sm-td-sub text-slate-500">${r.typeLabel} · <span class="sm-figure">${r.phone}</span></p></div>
                 </div>
                 <div class="px-5 py-3 flex-1">
-                    <p class="sm-td font-semibold text-slate-700 mb-1">កំពុងដឹក <span class="font-normal text-slate-400">${out.length}</span></p>
+                    <p class="sm-td font-semibold text-slate-700 mb-1">ការងារ <span class="font-normal text-slate-400">${out.length}</span></p>
                     ${out.map(o => `<div class="flex items-center gap-2 py-2 border-b border-slate-100 last:border-0">
-                        <a href="../online/view-order.html?id=${o.id}" class="flex-1 min-w-0"><span class="sm-td text-slate-800 block truncate"><span class="sm-figure font-semibold">${opsOnlineNo(o)}</span> ${escapeText(o.customer.name)}</span><span class="sm-td-sub text-slate-500 block truncate">${escapeText(o.customer.address || '')} · ${opsMinutesSince((o.timeline.slice(-1)[0] || o).at)} នាទី</span></a>
-                        ${mayDeliver(o) ? `<button type="button" onclick="delivered('${o.id}')" class="h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white sm-td-sub font-semibold whitespace-nowrap">ដឹកដល់</button>` : ''}</div>`).join('') || '<p class="sm-td-sub text-slate-400 py-2">ទំនេរ</p>'}
+                        <a href="../online/view-order.html?id=${o.id}" class="flex-1 min-w-0"><span class="sm-td text-slate-800 block truncate"><span class="sm-figure font-semibold">${opsOnlineNo(o)}</span> ${escapeText(o.customer.name)}</span><span class="sm-td-sub text-slate-500 block truncate">${o.status === 'assigned' ? 'មិនទាន់ចេញ · ' : ''}${escapeText(o.customer.address || '')} · ${opsMinutesSince((o.timeline.slice(-1)[0] || o).at)} នាទី</span></a>
+                        ${mayDeliver(o) && o.status === 'out' ? `<button type="button" onclick="delivered('${o.id}')" class="h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white sm-td-sub font-semibold whitespace-nowrap">ដឹកដល់</button>` : ''}</div>`).join('') || '<p class="sm-td-sub text-slate-400 py-2">ទំនេរ</p>'}
                 </div>
                 ${!seeCod ? '' : `<div class="px-5 py-4 border-t border-slate-100 flex items-center justify-between gap-3">
                     <div><p class="sm-td-sub text-slate-500">ប្រាក់ត្រូវប្រគល់</p><p class="sm-value sm-figure ${cod.length ? 'text-amber-700' : 'text-slate-800'}">${fmtUSD(codAmt)} <span class="sm-td-sub text-slate-400 font-normal">${cod.length} ការកម្មង់</span></p></div>
@@ -99,12 +155,22 @@
             const all = opsOnlineOrders();
             const out = all.filter(o => o.status === 'out');
             const allCod = can('cod.settle');
+            const mgr = can('delivery.assign');
+            const queue = mgr ? opsUnassignedDeliveries() : [];
+            const failed = mgr ? opsFailedDeliveries() : [];
+            document.getElementById('queueCard').classList.toggle('hidden', !mgr);
+            document.getElementById('failedCard').classList.toggle('hidden', !failed.length);
+            const btn = (fn, id, label, cls) => `<button type="button" onclick="${fn}('${id}')" class="h-9 px-3 rounded-lg ${cls} sm-td-sub font-semibold whitespace-nowrap">${label}</button>`;
+            document.getElementById('queue').innerHTML = queue.length ? queue.map(o => orderRow(o, btn('assign', o.id, 'ចាត់អ្នកដឹក', 'bg-blue-600 hover:bg-blue-700 text-white'))).join('')
+                : '<p class="sm-td-sub text-slate-400 px-5 py-4">គ្មានការដឹករង់ចាំ</p>';
+            document.getElementById('failed').innerHTML = failed.map(o => orderRow(o, btn('retry', o.id, 'ដឹកម្តងទៀត', 'border border-slate-200 text-slate-700 hover:bg-slate-50')
+                + btn('giveBack', o.id, 'យកមកហាងវិញ', 'border border-rose-200 text-rose-700 hover:bg-rose-50'))).join('');
             const cod = allCod ? opsCodPending() : opsCodPending(myRiderId() || '-');
             const hist = opsCodSettlements().filter(h => allCod || h.riderId === myRiderId());
             const week = hist.filter(h => opsMinutesSince(h.at) <= 7 * 1440);
             const diff = week.reduce((n, h) => n + h.diff, 0);
             document.getElementById('kpis').innerHTML = opsKpi('កំពុងដឹក', out.length, `${OPS_RIDERS.length} អ្នកដឹក`)
-                + opsKpi('រង់ចាំអ្នកដឹក', all.filter(o => o.status === 'ready' && o.fulfil === 'delivery').length, 'រួចរាល់ តែមិនទាន់ចាត់', '', '../online/online-orders.html')
+                + opsKpi('រង់ចាំអ្នកដឹក', opsUnassignedDeliveries().length, 'មិនទាន់ចាត់', opsUnassignedDeliveries().length ? 'text-amber-700' : '')
                 + opsKpi('ប្រាក់ត្រូវប្រគល់', fmtUSD(cod.reduce((n, o) => n + opsOnlineTotal(o), 0)), `${cod.length} ការកម្មង់ · បង់ពេលទទួល`, cod.length ? 'text-amber-700' : '')
                 + opsKpi('ខុស 7 ថ្ងៃ', fmtSigned(diff, fmtUSD), `${week.length} ដងទទួល`, Math.abs(diff) > 0.005 ? 'text-rose-700' : '');
             document.getElementById('riders').innerHTML = riders.map(riderCard).join('');

@@ -35,7 +35,7 @@
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="ដឹកជូនភ្ញៀវ"
-             data-subtitle="ភ្ញៀវទិញនៅបញ្ជរ ឬទូរស័ព្ទមក · បង្កើតការងារដឹក · អ្នកដឹកទទួលការងារ"
+             data-subtitle="ភ្ញៀវទិញនៅបញ្ជរ ឬទូរស័ព្ទមក · បង្កើតការងារដឹក · អ្នកគ្រប់គ្រងចាត់អ្នកដឹក"
              data-back="../../apps/home/home.html"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
 
@@ -48,6 +48,7 @@
                             <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">លេខទូរស័ព្ទ <span class="text-rose-600">*</span></span><input id="phone" class="f-input sm-figure" type="text" inputmode="tel"><span id="ePhone" class="f-err"></span></label>
                         </div>
                         <label id="addrBox" class="block"><span class="sm-td-sub text-slate-500 block mb-1">អាសយដ្ឋានដឹក <span class="text-rose-600">*</span></span><input id="address" class="f-input" type="text"><span id="eAddr" class="f-err"></span></label>
+                        <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ថ្លៃដឹក (ដុល្លារ)</span><input id="fee" oninput="renderLines()" class="f-input sm-figure" type="text" inputmode="decimal"><span class="sm-td-sub text-slate-400 block mt-1">ភ្ញៀវបង់ · កត់ជាជួរសេវាក្នុងការលក់</span><span id="eFee" class="f-err"></span></label>
                         <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">កំណត់ចំណាំសម្រាប់អ្នកដឹក</span><input id="note" class="f-input" type="text" placeholder="ឧ. ផ្ទះជាន់ទី 2 · ទូរស័ព្ទមុនដល់"></label>
                         <div><span class="sm-td-sub text-slate-500 block mb-1.5">ការបង់ប្រាក់</span><div id="pay" class="flex flex-wrap gap-1.5"></div></div>
                         <label id="refBox" class="block hidden"><span class="sm-td-sub text-slate-500 block mb-1">លេខយោងប្រតិបត្តិការ KHQR <span class="text-rose-600">*</span></span><input id="payRef" class="f-input sm-figure" type="text"><span id="eRef" class="f-err"></span></label>
@@ -69,7 +70,7 @@
                             <a href="../../apps/home/home.html" class="mt-2 w-full h-12 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 sm-td font-semibold inline-flex items-center justify-center transition">បោះបង់</a></div>
                     </section>
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm mt-5">
-                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការងារដឹកថ្ងៃនេះ</h3><p class="sm-card-sub text-slate-500">អ្នកដឹកណាទទួលហើយ</p></div>
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការងារដឹកថ្ងៃនេះ</h3><p class="sm-card-sub text-slate-500">ចាត់អ្នកដឹកណាហើយ</p></div>
                         <div id="today" class="divide-y divide-slate-100"></div>
                     </section>
                 </div>
@@ -106,6 +107,7 @@
         }
         function addLine(sku) { const l = state.lines.find(x => x.sku === sku); if (l) l.qty++; else state.lines.push({ sku, qty: 1 }); document.getElementById('eLines').textContent = ''; renderLines(); }
         function setQty(i, d) { state.lines[i].qty += d; if (state.lines[i].qty <= 0) state.lines.splice(i, 1); renderLines(); }
+        function feeValue() { const raw = document.getElementById('fee').value.trim(); return raw === '' || isNaN(Number(raw)) ? 0 : Math.max(0, Number(raw)); }
         function renderLines() {
             document.getElementById('lines').innerHTML = state.lines.length ? state.lines.map((l, i) => {
                 const p = getProduct(l.sku);
@@ -115,7 +117,7 @@
                     <button type="button" onclick="setQty(${i}, 1)" class="w-9 h-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="បន្ថែម"><i class="fas fa-plus text-xs"></i></button></div>`;
             }).join('') : '<p class="sm-td-sub text-slate-400 py-3">ជ្រើសទំនិញពីបញ្ជីខាងឆ្វេង</p>';
             const sub = opsItemsTotal(state.lines.map(l => ({ sku: l.sku, qty: l.qty, price: getProduct(l.sku).price })));
-            const fee = DELIVERY_FEE;
+            const fee = feeValue();
             document.getElementById('totals').innerHTML = `<div class="flex justify-between text-slate-500"><span>ទំនិញ</span><span class="sm-figure">${fmtUSD(sub)}</span></div>
                 ${fee ? `<div class="flex justify-between text-slate-500"><span>ថ្លៃដឹក</span><span class="sm-figure">${fmtUSD(fee)}</span></div>` : ''}
                 <div class="flex justify-between sm-value text-slate-900"><span>សរុប</span><span class="sm-figure">${fmtUSD(sub + fee)}</span></div>`;
@@ -127,23 +129,25 @@
             ok = err('ePhone', 'phone', /^[0-9 +]{8,}$/.test(v('phone')) ? '' : 'លេខទូរស័ព្ទមិនត្រឹមត្រូវ') && ok;
             ok = err('eAddr', 'address', v('address') ? '' : 'សូមបញ្ចូលអាសយដ្ឋានដឹក') && ok;
             ok = err('eRef', 'payRef', state.pay !== 'paid' || v('payRef') ? '' : 'សូមបញ្ចូលលេខយោង ដើម្បីផ្ទៀងផ្ទាត់ជាមួយធនាគារ') && ok;
+            ok = err('eFee', 'fee', v('fee') === '' || (!isNaN(Number(v('fee'))) && Number(v('fee')) >= 0) ? '' : 'ថ្លៃដឹកមិនត្រឹមត្រូវ') && ok;
             ok = err('eLines', null, state.lines.length ? '' : 'សូមបន្ថែមទំនិញយ៉ាងហោចណាស់មួយ') && ok;
             if (!ok) return;
-            const o = opsCreateDeliveryTask({ pay: state.pay, payRef: v('payRef'), note: v('note'),
+            const o = opsCreateDeliveryTask({ fee: feeValue(), pay: state.pay, payRef: v('payRef'), note: v('note'),
                 customer: { name: v('name'), phone: v('phone'), address: v('address') }, items: state.lines.map(l => ({ sku: l.sku, qty: l.qty })) });
-            showToast(`បានបង្កើតការងារដឹក ${opsOnlineNo(o)} · អ្នកដឹកនឹងឃើញភ្លាម`);
+            showToast(`បានបង្កើតការងារដឹក ${opsOnlineNo(o)} · រង់ចាំអ្នកគ្រប់គ្រងចាត់អ្នកដឹក`);
             state.lines = []; state.pay = 'cod';
             ['name', 'phone', 'address', 'note', 'payRef'].forEach(id => { document.getElementById(id).value = ''; });
+            document.getElementById('fee').value = DELIVERY_FEE;
             renderForm(); renderPicker(); renderToday();
         }
         function renderToday() {
             const list = opsOnlineOrders().filter(o => o.fulfil === 'delivery' && o.at.slice(0, 10) === opsToday());
-            const st = o => o.status === 'ready' ? opsChip('រង់ចាំអ្នកដឹក', 'amber') : o.status === 'out' ? opsChip('កំពុងដឹក', 'green') : o.status === 'delivered' ? opsChip('ដឹកដល់', 'green') : o.status === 'failed' ? opsChip('ដឹកមិនដល់', 'rose') : opsChip((ONLINE_STATUS[o.status] || {}).label || o.status);
+            const st = o => o.status === 'ready' ? opsChip('រង់ចាំចាត់អ្នកដឹក', 'amber') : o.status === 'assigned' ? opsChip('បានចាត់អ្នកដឹក', '') : o.status === 'out' ? opsChip('កំពុងដឹក', 'green') : o.status === 'delivered' ? opsChip('ដឹកដល់', 'green') : o.status === 'failed' ? opsChip('ដឹកមិនដល់', 'rose') : opsChip((ONLINE_STATUS[o.status] || {}).label || o.status);
             document.getElementById('today').innerHTML = list.length ? list.map(o => `<div class="px-5 py-3 flex items-center gap-3"><span class="min-w-0 flex-1"><span class="sm-td font-medium text-slate-800 block truncate"><span class="sm-figure">${opsOnlineNo(o)}</span> ${escapeText(o.customer.name)}</span><span class="sm-td-sub text-slate-500 block truncate">${o.riderId ? 'អ្នកដឹក ' + escapeText(opsRider(o.riderId).name) : escapeText(o.customer.address || '')}</span></span>${st(o)}</div>`).join('')
                 : '<p class="px-5 py-4 sm-td-sub text-slate-400">មិនទាន់មានការងារដឹកថ្ងៃនេះ</p>';
         }
         window.onStoreChanged = renderToday;
-        document.addEventListener('DOMContentLoaded', () => { renderForm(); renderPicker(); renderToday(); setInterval(renderToday, 8000); });
+        document.addEventListener('DOMContentLoaded', () => { document.getElementById('fee').value = DELIVERY_FEE; renderForm(); renderPicker(); renderToday(); setInterval(renderToday, 8000); });
     </script>
 </body>
 </html>

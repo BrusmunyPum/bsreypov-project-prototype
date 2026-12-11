@@ -672,7 +672,8 @@ function decidePO(id, approve, note, branchId) {
 function poReceiveBlock(po, personId) {
     if (po && po.status === 'approval') return 'ការបញ្ជាទិញនេះរង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត';
     if (!canFor(personId, 'stock.receive')) return 'គ្មានសិទ្ធិទទួលទំនិញ';
-    if (posSettings().poSegregation !== false && po.createdBy === personId && !isAdminId(personId))
+    // អ្នកបង្កើតការបញ្ជាទិញ មិនដែលទទួលទំនិញខ្លួនឯង · គ្មានការលើកលែងសម្រាប់ម្ចាស់ក្រុមហ៊ុន
+    if (po.createdBy === personId)
         return 'លោកអ្នកជាអ្នកបង្កើតការបញ្ជាទិញនេះ · សូមឱ្យបុគ្គលិកម្នាក់ទៀតរាប់ និងទទួលទំនិញ';
     return '';
 }
@@ -692,7 +693,10 @@ function receivePO(id, qtys, invoice) {
     if (!got.length) return null;
     got.forEach(g => { po.lines.find(l => l.sku === g.sku).received += g.qty; });
     const at = isoLocal(new Date());
-    po.receipts.push({ at, by: currentActorId(), invoice: invoice || '', lines: got });
+    // ខុសចំនួនពីការបញ្ជាទិញ → ដាក់ទង់លើការទទួល (បង្ហាញលើការបញ្ជាទិញ · វិក្កយបត្រត្រូវគិតតាមចំនួនទទួល)
+    const short = po.lines.map(l => { const g = got.find(x => x.sku === l.sku); return { sku: l.sku, missing: Math.max(0, l.qty - l.received), got: !!g }; }).filter(x => x.missing > 0).map(({ sku, missing }) => ({ sku, missing }));
+    po.receipts.push({ at, by: currentActorId(), invoice: invoice || '', lines: got, short });
+    if (short.length) po.qtyFlag = true;
     po.status = po.lines.every(l => l.received >= l.qty) ? 'received' : 'partial';
     savePOs(list);
     saveStockMoves(got.map(g => stockMove({ type: 'stock_in', sku: g.sku, qty: g.qty, at, supplier: sup.name, invoice: invoice || po.id,

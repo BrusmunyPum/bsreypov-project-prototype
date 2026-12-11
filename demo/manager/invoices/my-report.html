@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - របាយការណ៍លក់របស់ខ្ញុំ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    </style>
+</head>
+<body id="managerPortal" data-role-root="../.." data-active="my-report" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="របាយការណ៍លក់របស់ខ្ញុំ"
+             data-subtitle="វិក្កយបត្រលក់ដុំដែលខ្ញុំបង្កើត · លក់ បានប្រមូល និងនៅជំពាក់"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+
+            <div class="w-full space-y-5">
+                <div id="kpis" class="ctl-kpis"></div>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between"><div id="tabs"></div></div>
+                    <div id="list" class="overflow-x-auto"></div></section>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        /* របាយការណ៍លក់របស់ខ្ញុំ៖ តែវិក្កយបត្រដែលខ្ញុំបង្កើត (ទីតាំងរបស់ខ្ញុំ) · មិនបង្ហាញថ្លៃដើម ឬប្រាក់ចំណេញ */
+        let tab = 'month';
+        function setTab(t) { tab = t; render(); }
+        function render() {
+            const me = currentActorId();
+            const mine = opsInvoices().filter(i => i.createdBy === me && branchesOf(personById(me)).includes(i.branchId || 'BR-01'));
+            const month = opsToday().slice(0, 7);
+            const conf = mine.filter(i => i.status === 'confirmed');
+            const inMonth = conf.filter(i => (i.confirmedAt || i.date || '').slice(0, 7) === month);
+            const sum = (list, f) => list.reduce((n, i) => n + f(i), 0);
+            const collectedMonth = mine.flatMap(i => (i.payments || []).filter(p => !p.voided && p.at.slice(0, 7) === month)).reduce((n, p) => n + p.amount, 0);
+            const owed = sum(conf, opsInvoiceBalance);
+            const drafts = mine.filter(i => i.status === 'draft');
+            document.getElementById('kpis').innerHTML = opsKpi('លក់ខែនេះ', fmtUSD(sum(inMonth, opsInvoiceTotal)), `${inMonth.length} វិក្កយបត្រ`)
+                + opsKpi('ប្រមូលខែនេះ', fmtUSD(collectedMonth), 'ការបង់ពីអតិថិជន')
+                + opsKpi('នៅជំពាក់', fmtUSD(owed), `${conf.filter(i => opsInvoiceBalance(i) > 0.005).length} វិក្កយបត្រ`, owed > 0.005 ? 'text-amber-700' : '', 'invoices.html')
+                + opsKpi('សេចក្តីព្រាង', drafts.length, drafts.some(i => i.creditHold) ? 'មានរង់ចាំម្ចាស់ក្រុមហ៊ុន' : 'មិនទាន់បញ្ជាក់', drafts.some(i => i.creditHold) ? 'text-amber-700' : '');
+            document.getElementById('tabs').innerHTML = opsTabsBar([{ id: 'month', label: 'ខែនេះ', count: inMonth.length }, { id: 'customers', label: 'តាមអតិថិជន' }, { id: 'all', label: 'ទាំងអស់', count: mine.length }], tab, 'setTab');
+            let html = '';
+            if (tab === 'customers') {
+                const by = {};
+                conf.forEach(i => { const c = by[i.customerId] = by[i.customerId] || { n: 0, total: 0, owed: 0 }; c.n++; c.total += opsInvoiceTotal(i); c.owed += opsInvoiceBalance(i); });
+                const rows = Object.entries(by).sort((a, b) => b[1].total - a[1].total);
+                html = rows.length ? `<table class="w-full min-w-[560px]"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">អតិថិជន</th><th class="text-right px-3 py-2.5 font-medium">វិក្កយបត្រ</th><th class="text-right px-3 py-2.5 font-medium">លក់សរុប</th><th class="text-right px-5 py-2.5 font-medium">នៅជំពាក់</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">${rows.map(([cid, c]) => `<tr onclick="location.href='../customers/view-customer.html?id=${cid}'" class="sm-td cursor-pointer hover:bg-slate-50/70"><td class="px-5 py-3 font-medium text-slate-800">${escapeText((opsCustomerById(cid) || { name: cid }).name)}</td><td class="px-3 py-3 text-right sm-figure">${c.n}</td><td class="px-3 py-3 text-right sm-figure">${fmtUSD(c.total)}</td><td class="px-5 py-3 text-right sm-figure font-semibold ${c.owed > 0.005 ? 'text-amber-700' : ''}">${c.owed > 0.005 ? fmtUSD(c.owed) : '—'}</td></tr>`).join('')}</tbody></table>`
+                    : opsEmpty('fa-users', 'មិនទាន់មានការលក់', '');
+            } else {
+                const rows = (tab === 'month' ? inMonth : mine).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                html = rows.length ? `<table class="w-full min-w-[640px]"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">វិក្កយបត្រ</th><th class="text-left px-3 py-2.5 font-medium">អតិថិជន</th><th class="text-left px-3 py-2.5 font-medium">ថ្ងៃ</th><th class="text-right px-3 py-2.5 font-medium">សរុប</th><th class="text-right px-3 py-2.5 font-medium">នៅជំពាក់</th><th class="text-left px-5 py-2.5 font-medium">ស្ថានភាព</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">${rows.map(i => { const s = opsInvoiceState(i); return `<tr onclick="location.href='view-invoice.html?id=${i.id}'" class="sm-td cursor-pointer hover:bg-slate-50/70"><td class="px-5 py-3 sm-figure font-semibold">${i.no}</td><td class="px-3 py-3">${escapeText((opsCustomerById(i.customerId) || { name: '—' }).name)}</td><td class="px-3 py-3 text-slate-600">${fmtKhDate(i.date)}</td><td class="px-3 py-3 text-right sm-figure">${fmtUSD(opsInvoiceTotal(i))}</td><td class="px-3 py-3 text-right sm-figure font-semibold">${opsInvoiceBalance(i) > 0.005 ? fmtUSD(opsInvoiceBalance(i)) : '—'}</td><td class="px-5 py-3">${opsChip(s.label, s.tone || (s.key === 'paid' ? 'green' : ''))}</td></tr>`; }).join('')}</tbody></table>`
+                    : opsEmpty('fa-file-invoice', 'មិនទាន់មានវិក្កយបត្រ', 'វិក្កយបត្រដែលលោកអ្នកបង្កើតនឹងបង្ហាញនៅទីនេះ', '<a href="create-invoice.html" class="mt-4 sm-badge h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-plus"></i>បង្កើតវិក្កយបត្រ</a>');
+            }
+            document.getElementById('list').innerHTML = html;
+        }
+        window.onStoreChanged = render;
+        document.addEventListener('DOMContentLoaded', render);
+    </script>
+</body>
+</html>

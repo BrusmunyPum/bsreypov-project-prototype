@@ -35,9 +35,12 @@ The owner sets every limit in **ច្បាប់ និងការកំណ�
 | Stock adjustment / waste | Manager | Manager | Over $20 per entry |
 | Count or daily close difference | Manager | Manager confirms | Over $20, or any item not counted |
 | Transfer variance | Receiving site | Sending site's manager | Over $20 |
-| Purchase order | Manager | Owner | Over $200 (never expires; shows "waiting N days") |
-| Receive goods | Not the PO creator | – | Quantity differs from the PO |
-| Supplier bill | – | Auto when it matches PO and receipt | Any mismatch |
+| Purchase order | Purchaser (or manager) | Owner | Over $200 (never expires; shows "waiting N days") |
+| Receive goods | Storekeeper / warehouse staff / manager, never the PO creator (owner included) | – | Quantity differs from the PO (flagged) |
+| Supplier bill | Finance enters | Auto when it matches PO and receipt | Any mismatch |
+| Pay a supplier | Finance | Finance alone | Over $500 · void = owner only |
+| Wholesale over credit · cancel a confirmed invoice | Sales | Owner | Always |
+| COD cash difference | Manager or Finance settles (blind count) | Review, never the settler; under $1 auto | Over $10 |
 | Expiry markdown | Manager | Owner | Over 30% |
 | Pay salaries (`admin/reports/payroll.html`) | Finance requests; the owner can also pay directly | Owner (PIN) | Always |
 | Pay supplier · change selling price · staff, roles, settings | – | Owner only | Always |
@@ -66,7 +69,9 @@ One page for everything waiting, across the person's scope.
   - purchase orders over the limit;
   - supplier bills that don't match;
   - markdowns;
-  - invoices over the credit limit;
+  - **លក់ដុំ**: invoices over the credit limit and Sales' cancel requests;
+  - **ការទិញ**: POs over $200, bills that don't match, supplier payments over $500;
+  - **ត្រូវពិនិត្យ** also holds COD cash differences from the delivery board;
   - salary payout requests (ប្រាក់ខែ): finance sends «ស្នើបើកប្រាក់ខែ» from the payroll page; the owner approves with a PIN («អនុម័ត និងបើក») and every salary in the request is recorded as paid. A rejection needs a reason and pays nothing. The requester can withdraw it before it is decided. If the owner pays the same staff directly first, the request drops out of the inbox.
 - **ត្រូវពិនិត្យ** (to review; owner only): managers' till actions, with «ពិនិត្យទាំងអស់ថ្ងៃនេះ» to mark a whole day reviewed.
 - **Sorting and filters:**
@@ -121,29 +126,33 @@ Numbers are added up from every branch in scope (see [architecture.md](architect
 
 ## Purchasing and supplier bills
 
-1. **Purchase order** (`manager/purchase/`): over $200 it waits for the owner and never expires.
-2. **Receive** the goods (see above). If the quantity differs from the PO, it is flagged.
-3. **Supplier bill** (`admin/bills/`): recorded by anyone with `bill.create`.
+1. **Purchase order** (`manager/purchase/`): the purchaser sets an agreed unit price (compare in **តម្លៃទិញ**, `manager/purchase/prices.html`). Over $200 it waits for the owner (inbox «ការទិញ») and never expires. Nobody approves their own PO.
+2. **Receive** the goods (see above): never the PO creator, the owner included. If the quantity differs from the PO, the receipt is flagged on the PO.
+3. **Supplier bill** (`admin/bills/`): Finance enters it (`bill.create`).
    - A bill that matches the PO and the receipt is accepted automatically.
    - A price above the PO, or any other mismatch, is flagged for the owner.
-4. **Pay** the bill: owner only (`bill.pay`), with PIN.
+4. **Pay** the bill: Finance records payments alone up to $500 (`supplier.pay`, rule `supplierPayUSD`), never for a bill they entered and approved themselves. Over $500 the payment waits for the owner (inbox «ការទិញ», PIN) and is recorded only on approval. The owner pays without a limit (`bill.pay`). All payments are listed in **ការទូទាត់** (`admin/bills/payments.html`). Voiding a payment is owner only, with a reason.
 
-## Wholesale invoices and customer credit (sites with `invoices` on)
+## Wholesale invoices and customer credit (Sales only, sites with `invoices` on)
 
-1. The site manager adds customers (`manager/customers/`) and creates an invoice (`manager/invoices/create-invoice.html`).
-2. **Confirm:** within the customer's credit limit, the manager confirms it and stock leaves **that site**. Over the limit, it is sent to the owner («រង់ចាំម្ចាស់អនុម័ត»), who approves with a reason.
-3. **Payments:** they are recorded against the invoice. The credit balance is counted company-wide.
-4. **Owner only:** cancel a confirmed invoice, void a payment, approve over credit. Each needs a reason and is audited.
+1. Sales adds customers (`manager/customers/`) and creates an invoice (`manager/invoices/create-invoice.html`) at one of their chosen sites. Managers have no wholesale.
+2. **Confirm:** within the customer's credit limit, Sales confirms it and stock leaves **that site**. Over the limit, it is sent to the owner («រង់ចាំម្ចាស់អនុម័ត», inbox «លក់ដុំ»). No stock moves until the owner approves.
+3. **Payments:** Sales or Finance record part or full payments. The credit balance is counted company-wide.
+4. **Send with delivery:** «ផ្ញើជាមួយការដឹក» adds the fee as a service line; COD = the invoice total (or $0 when not collected). The COD settlement is recorded as an invoice payment.
+5. **Owner only:** approve over credit, cancel a confirmed invoice (Sales sends «ស្នើលុបចោល» with a reason → inbox «លក់ដុំ»), void a payment. Each needs a reason and is audited.
+6. Sales sees their own figures in **របាយការណ៍លក់របស់ខ្ញុំ** (`manager/invoices/my-report.html`).
 
 ## Delivery to the customer (sites with `delivery` on)
 
-1. **Create the task:** a cashier, a salesperson or a manager opens **ដឹកជូនភ្ញៀវ** (`delivery.create`) and enters the customer, address, goods and how it is paid (cash on delivery, or already paid by KHQR with a reference). The order is accepted at once and marked ready (`status: ready`, no rider). At a site with a kitchen it waits for the kitchen first.
-2. **A rider takes it:** every rider of the site sees it in **ការងារថ្មី** and presses **ទទួលការងារ** (`delivery.deliver`). The first rider wins; the others no longer see it. The creator sees who took it in «ការងារដឹកថ្ងៃនេះ».
-3. **Deliver:** in **ការដឹករបស់ខ្ញុំ** the rider presses **ដឹកដល់** (the order becomes a sale and stock is deducted) or **ដឹកមិនដល់** (a reason is required; the goods return to the shop and the owner gets a Telegram message).
-4. **Hand back the cash:** for cash-on-delivery orders the rider owes the money until a manager or finance person (`cod.settle`) presses **ទទួលប្រាក់** on the delivery board. The rider sees what is owed in **ប្រាក់ត្រូវប្រគល់ (COD)**. A difference is flagged to the owner.
-5. **Dispatcher view:** `delivery.assign` (manager, salesperson) opens the delivery board with every rider, what each carries and the cash each owes.
+1. **Create:** a cashier or manager opens **ដឹកជូនភ្ញៀវ** (`delivery.create`) with customer, address, phone, goods, **fee** and payment (cash on delivery, or prepaid by KHQR → COD $0). Table orders and wholesale invoices can be sent too. The fee is a `service` line, so sale total = COD expected = cash settled.
+2. **Assign:** the site manager (`delivery.assign`) picks a rider in «រង់ចាំចាត់អ្នកដឹក» on the delivery board. A courier company's charge is entered as a cost. Sales does not assign.
+3. **Rider:** sees only their own deliveries in **ភារកិច្ចថ្មី**, presses **ចេញដឹក** (goods leave stock, movement «ចេញដឹកជញ្ជូន»), then **ដឹកដល់** (the sale is recorded) or **ដឹកមិនដល់** (reason).
+4. **Failed:** the manager either retries (same or another rider, no second stock movement) or returns it: goods go back to stock («ទំនិញត្រឡប់»); a cooked dish is recorded as waste with the reason. COD = $0.
+5. **Settle COD:** the site manager or Finance (`cod.settle`), never the rider, counts the cash blind (the expected amount shows only after saving). Difference under $1 → auto; up to $10 → «ត្រូវពិនិត្យ»; over $10 → owner. The settler can't review their own difference.
 
-**Real system:** the server must lock the task when a rider takes it (two riders cannot take the same task), and a rider must only see tasks of their own site.
+Statuses: new → assigned → out → delivered | failed → retry | failed → returned.
+
+**Real system:** the server must check the rider on every action (only the assigned rider), and a rider must only see tasks of their own site.
 
 ## Markdowns and discounts
 

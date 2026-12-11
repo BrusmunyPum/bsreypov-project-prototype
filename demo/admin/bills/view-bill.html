@@ -58,10 +58,13 @@
             if (!b) { root.innerHTML = notFoundCard('fa-file-invoice', 'រកមិនឃើញវិក្កយបត្រ', '', 'bills.html', 'ទៅបញ្ជីវិក្កយបត្រ'); return; }
             const s = opsBillState(b);
             const bal = opsBillBalance(b);
+            const pendReq = (b.payRequests || []).filter(r => r.status === 'pending');
+            const canVoid = opsCan('payment.void');
+            const block = opsBillPayBlock(b, bal);
             root.innerHTML = `<section class="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
                 <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
                     <div><h3 class="sm-card-title text-slate-800 flex items-center gap-2">${escapeText(b.supplierName)} ${opsChip(s.label, s.tone || (s.key === 'paid' ? 'green' : ''))}</h3><p class="sm-card-sub text-slate-500">លេខ <span class="sm-figure">${escapeText(b.supplierInvoice)}</span> · ${fmtKhDate(b.date)} · ផុតកំណត់ ${fmtKhDate(b.due)}${b.poId ? ` · ${b.poId}` : ''}</p></div>
-                    <div class="flex items-center gap-2">${bal > 0.005 && !b.check || (b.check && b.check.status === 'approved' && bal > 0.005) ? `<button type="button" onclick="pay()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-money-bill-transfer"></i>កត់ការបង់</button>` : ''}
+                    <div class="flex items-center gap-2">${bal > 0.005 && b.status !== 'cancelled' && !opsBillNeedsApproval(b) && !(b.check && b.check.status === 'rejected') && (opsCan('bill.pay') || opsCan('supplier.pay')) && !pendReq.length ? `<button type="button" onclick="pay()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-money-bill-transfer"></i>កត់ការបង់</button>` : ''}
                     ${b.status !== 'cancelled' && !opsBillPaid(b) ? opsDots('m-b') + opsMenu('m-b', [opsMenuItem('fa-ban', 'លុបចោល (កត់ខុស)', 'cancelBill()', true)]) : ''}</div></div>
                 ${checkCard(b)}
                 <div class="overflow-x-auto"><table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">ទំនិញ</th><th class="text-right px-3 py-2.5 font-medium">ចំនួន</th><th class="text-right px-3 py-2.5 font-medium">ថ្លៃដើម</th><th class="text-right px-3 py-2.5 font-medium">ធៀបថ្លៃដើមមុន</th><th class="text-right px-5 py-2.5 font-medium">សរុប</th></tr></thead>
@@ -69,8 +72,11 @@
                     <td class="px-3 py-3 text-right sm-figure ${d > 5 ? 'text-rose-700 font-semibold' : 'text-slate-400'}">${Math.abs(d) < 0.5 ? '—' : `${d > 0 ? '+' : ''}${d.toFixed(1)}%`}</td><td class="px-5 py-3 text-right sm-figure font-semibold">${fmtUSD(l.qty * l.cost)}</td></tr>`; }).join('')}</tbody></table></div>
                 <div class="px-5 py-4 border-t border-slate-100 space-y-1.5 sm-td max-w-sm ml-auto"><div class="flex justify-between sm-value"><span>សរុប</span><span class="sm-figure">${fmtUSD(opsBillTotal(b))}</span></div><div class="flex justify-between text-slate-500"><span>បានបង់</span><span class="sm-figure">${fmtUSD(opsBillPaid(b))}</span></div><div class="flex justify-between sm-value ${bal > 0.005 ? 'text-amber-700' : ''}"><span>នៅជំពាក់</span><span class="sm-figure">${fmtUSD(bal)}</span></div></div>
             </section>
-            <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0"><div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការបង់</h3><p class="sm-card-sub text-slate-500">ការបង់ធំ ប្រព័ន្ធពិតអាចតម្រូវឱ្យមនុស្សពីរនាក់អនុម័ត</p></div>
-                <div class="divide-y divide-slate-100">${(b.payments || []).slice().reverse().map(p => `<div class="px-5 py-3 flex justify-between gap-3 sm-td"><span><span class="text-slate-800 block">${fmtKhDate(p.at.slice(0, 10))} · ${PAYMENT_METHODS[p.method].label}</span><span class="sm-td-sub text-slate-500">${p.ref ? escapeText(p.ref) + ' · ' : ''}${opsPersonName(p.by)}</span></span><span class="sm-figure font-semibold">${fmtUSD(p.amount)}</span></div>`).join('') || '<p class="px-5 py-4 sm-td-sub text-slate-400">មិនទាន់បង់</p>'}</div></section>`;
+            <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0"><div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការបង់</h3><p class="sm-card-sub text-slate-500">ហិរញ្ញវត្ថុបង់បានដល់ ${fmtUSD(opsSupplierPayLimit())} · លើសនេះ = ម្ចាស់ក្រុមហ៊ុនអនុម័ត · លុបការបង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ</p></div>
+                ${bal > 0.005 && block && !opsBillNeedsApproval(b) ? `<p class="mx-5 mt-3 sm-td-sub text-slate-600 bg-slate-50 rounded-lg px-3 py-2"><i class="fas fa-lock mr-1.5 text-slate-400"></i>${escapeText(block)}</p>` : ''}
+                ${pendReq.map(r => `<div class="mx-5 mt-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 p-3 sm-td"><p class="font-semibold"><i class="fas fa-hourglass-half mr-1.5"></i>ស្នើទូទាត់ ${fmtUSD(r.amount)} · ${PAYMENT_METHODS[r.method] ? PAYMENT_METHODS[r.method].label : r.method}</p><p class="sm-td-sub mt-0.5">${opsPersonName(r.by)} · រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័តក្នុង «សំណើ និងការពិនិត្យ»</p></div>`).join('')}
+                <div class="divide-y divide-slate-100">${(b.payments || []).slice().reverse().map(p => `<div class="px-5 py-3 flex items-center justify-between gap-3 sm-td ${p.voided ? 'opacity-50' : ''}"><span class="min-w-0"><span class="text-slate-800 block">${fmtKhDate(p.at.slice(0, 10))} · ${PAYMENT_METHODS[p.method].label}</span><span class="sm-td-sub text-slate-500">${p.ref ? escapeText(p.ref) + ' · ' : ''}${opsPersonName(p.by)}${p.approvedBy ? ` · អនុម័ត ${opsPersonName(p.approvedBy)}` : ''}${p.voided ? ` · លុប៖ ${escapeText(p.voidReason)}` : ''}</span></span>
+                    <span class="flex items-center gap-1"><span class="sm-figure font-semibold ${p.voided ? 'line-through' : ''}">${fmtUSD(p.amount)}</span>${!p.voided && canVoid ? `<button type="button" onclick="voidPay('${p.id}')" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" aria-label="លុបការបង់"><i class="fas fa-rotate-left"></i></button>` : ''}</span></div>`).join('') || '<p class="px-5 py-4 sm-td-sub text-slate-400">មិនទាន់បង់</p>'}</div></section>`;
         }
         function checkCard(b) {
             if (!b.check) return '';
@@ -107,8 +113,19 @@
             const v = await showFormDialog({ title: `បង់ · ${PAYMENT_METHODS[method].label}`, icon: PAYMENT_METHODS[method].icon, confirmText: 'រក្សាទុក', fields: [{ key: 'amount', label: 'ចំនួន', value: bal.toFixed(2), type: 'number', prefix: '$' }, { key: 'ref', label: 'លេខយោង', value: '' }],
                 validate: x => !(Number(x.amount) > 0) ? 'សូមបញ្ចូលចំនួន' : Number(x.amount) > bal + 0.005 ? `លើសចំនួនជំពាក់ ${fmtUSD(bal)}` : '' });
             if (!v) return;
-            if (!opsPayBill(ID, v.amount, method, v.ref)) return showToast('បង់អ្នកផ្គត់ផ្គង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ · វិក្កយបត្រខុសត្រូវអនុម័តជាមុន', 'error');
+            const block = opsBillPayBlock(b, Number(v.amount));
+            if (block) return showToast(block, 'error');
+            const res = opsPayBill(ID, v.amount, method, v.ref);
+            if (!res) return showToast('មិនអាចកត់ការបង់បានទេ', 'error');
+            if (res.pending) { showToast(`លើសដែន ${fmtUSD(opsSupplierPayLimit())} · បានផ្ញើទៅម្ចាស់ក្រុមហ៊ុនអនុម័ត`, 'warning'); return render(); }
             showToast(`បានកត់ការបង់ ${fmtUSD(Number(v.amount))}`); render();
+        }
+        async function voidPay(pid) {
+            const reason = await showReasonPrompt({ title: 'លុបការបង់', message: 'ការបង់នៅតែបង្ហាញ (គូសឆូត) · កត់ក្នុងសវនកម្ម', reasons: ['កត់ចំនួនខុស', 'កត់វិក្កយបត្រខុស', 'ធនាគារបដិសេធ'], danger: true, confirmText: 'លុប' });
+            if (!reason) return;
+            const res = opsVoidBillPayment(ID, pid, reason);
+            if (res.error) return showToast(res.error, 'warning');
+            showToast('បានលុបការបង់', 'warning'); render();
         }
         async function cancelBill() {
             const reason = await showReasonPrompt({ title: 'លុបចោលវិក្កយបត្រ', reasons: ['កត់ពីរដង', 'កត់ខុសអ្នកផ្គត់ផ្គង់'], danger: true, confirmText: 'លុបចោល' });

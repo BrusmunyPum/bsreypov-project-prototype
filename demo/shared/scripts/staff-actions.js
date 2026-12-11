@@ -18,23 +18,26 @@ function staffRoleOptions(exceptRoleId) {
 }
 
 /* ជ្រើសសាខាច្រើន (វិសាលភាព «សាខាដែលបានចាត់» ឧ. អ្នកគ្រប់គ្រងតំបន់) */
-function pickBranches(title, current) {
+/* feat = មុខងារដែលទីតាំងត្រូវបើក (ឧ. អ្នកលក់ → តែទីតាំងបើក «invoices») */
+function pickBranches(title, current, feat) {
     return new Promise(resolve => {
         const th = getPosDialogTheme({});
         const host = posDialogHost('posBranchesModal');
-        const picked = new Set(current || []);
+        const sites = shopBranches().filter(b => !feat || featureOn(feat, b.id));
+        const picked = new Set((current || []).filter(id => sites.some(b => b.id === id)));
         const render = () => {
             host.innerHTML = `<div role="dialog" aria-modal="true" class="w-full max-w-md rounded-xl shadow-2xl ${th.panel} p-5 sm:p-6" onclick="event.stopPropagation()">
                 <p class="sm-card-title ${th.title}">${posEsc(title)}</p>
                 <p class="sm-td-sub ${th.sub} mt-1">ជ្រើសយ៉ាងហោចណាស់មួយ · បុគ្គលិកប្តូរទីតាំងបានតែក្នុងចំណោមទីតាំងទាំងនេះ</p>
-                <div class="space-y-2 mt-4">${shopBranches().map(b => `<button type="button" data-b="${b.id}" class="w-full text-left px-4 py-3 rounded-lg border transition flex items-center gap-3 ${picked.has(b.id) ? th.chipOn : th.chip}">
+                ${feat ? `<p class="sm-td-sub ${th.sub} mt-1">បង្ហាញតែទីតាំងដែលបើកលក់ដុំ (វិក្កយបត្រ)</p>` : ''}
+                <div class="space-y-2 mt-4">${sites.map(b => `<button type="button" data-b="${b.id}" class="w-full text-left px-4 py-3 rounded-lg border transition flex items-center gap-3 ${picked.has(b.id) ? th.chipOn : th.chip}">
                     <span class="w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${picked.has(b.id) ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300'}">${picked.has(b.id) ? '<i class="fas fa-check text-[11px]"></i>' : ''}</span>
                     <span class="min-w-0"><span class="sm-value block">${posEsc(b.name)}</span>${typeof businessOfBranch === 'function' && businessOfBranch(b.id) ? `<span class="sm-td-sub ${th.sub}">${posEsc(businessOfBranch(b.id).name)}</span>` : ''}</span></button>`).join('')}</div>
                 <div class="grid grid-cols-2 gap-2 mt-4"><button type="button" data-act="cancel" class="sm-value h-12 rounded-lg ${th.ghost} font-semibold">បោះបង់</button>
                 <button type="button" data-act="ok" ${picked.size ? '' : 'disabled'} class="sm-value h-12 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold disabled:opacity-40">រក្សាទុក · ${picked.size}</button></div></div>`;
             host.querySelectorAll('[data-b]').forEach(el => el.onclick = () => { const id = el.dataset.b; picked.has(id) ? picked.delete(id) : picked.add(id); render(); });
             host.querySelector('[data-act="cancel"]').onclick = () => finish(null);
-            host.querySelector('[data-act="ok"]').onclick = () => finish(shopBranches().map(b => b.id).filter(id => picked.has(id)));
+            host.querySelector('[data-act="ok"]').onclick = () => finish(sites.map(b => b.id).filter(id => picked.has(id)));
         };
         const finish = v => { posDialogClose(host); resolve(v); };
         host.onclick = () => finish(null);
@@ -46,12 +49,15 @@ function pickBranches(title, current) {
 async function pickScopeFor(role, p, label) {
     if (role.scope === 'all') return { branchId: undefined, branchIds: undefined };
     if (role.scope === 'some') {
-        const list = await pickBranches(`${label} · ទីតាំងដែលបានចាត់`, (p && p.branchIds) || [(p && p.branchId) || ACTIVE_BRANCH_ID]);
+        const list = await pickBranches(`${label} · ទីតាំងដែលបានចាត់`, (p && p.branchIds) || [(p && p.branchId) || ACTIVE_BRANCH_ID], roleSiteFeature(role));
         return list ? { branchId: list[0], branchIds: list } : null;
     }
     const b = shopBranches().length > 1 ? await pickBranch(`${label} · ធ្វើការនៅទីតាំងណា`, (p && p.branchId) || ACTIVE_BRANCH_ID) : ((p && p.branchId) || ACTIVE_BRANCH_ID);
     return b ? { branchId: b, branchIds: undefined } : null;
 }
+
+/* អ្នកលក់ (លក់ដុំ)៖ ជ្រើសបានតែទីតាំងដែលបើកមុខងារ invoices */
+function roleSiteFeature(role) { return role && (role.perms || []).includes('invoice.create') && role.scope === 'some' ? 'invoices' : ''; }
 
 const DOW_KH = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
 
@@ -383,7 +389,7 @@ async function changeBranch(id) {
     const p = findStaff(id);
     const role = roleOfPerson(p);
     if (role && role.scope === 'some') {
-        const list = await pickBranches(`ទីតាំងរបស់ ${p.name}`, branchesOf(p));
+        const list = await pickBranches(`ទីតាំងរបស់ ${p.name}`, branchesOf(p), roleSiteFeature(role));
         if (!list) return;
         updateStaff(id, { branchId: list[0], branchIds: list }, `ប្តូរទីតាំង ${p.name} → ${list.map(branchName).join(', ')}`);
         staffRefresh();

@@ -36,6 +36,8 @@ const OPS_SEED_VERSION = 'v2';
 /* ចលនាស្តុកថ្មី (វិក្កយបត្រលក់) និងមូលហេតុម្ហូបខូច */
 STOCK_MOVE_TYPE.invoice = { label: 'លក់តាមវិក្កយបត្រ', icon: 'fa-file-invoice', tone: 'slate' };
 STOCK_MOVE_TYPE.invoice_cancel = { label: 'លុបវិក្កយបត្រ', icon: 'fa-file-circle-xmark', tone: 'amber' };
+STOCK_MOVE_TYPE.delivery_out = { label: 'ចេញដឹកជញ្ជូន', icon: 'fa-motorcycle', tone: 'slate' };
+STOCK_MOVE_TYPE.delivery_return = { label: 'ទំនិញត្រឡប់', icon: 'fa-rotate-left', tone: 'amber' };
 STOCK_ADJUST_REASONS.kitchen_waste = { label: 'ធ្វើខូចក្នុងផ្ទះបាយ', sign: -1, shrink: true };
 STOCK_ADJUST_REASONS.dish_cancel = { label: 'ម្ហូបធ្វើរួច តែភ្ញៀវបោះបង់', sign: -1, shrink: true };
 STOCK_ADJUST_REASONS.staff_meal = { label: 'អាហារបុគ្គលិក', sign: -1, shrink: false };
@@ -488,12 +490,14 @@ const ONLINE_STATUS = {
     pending: { label: 'ថ្មី · រង់ចាំទទួល', tone: 'amber' },
     accepted: { label: 'បានទទួល', tone: '' },
     preparing: { label: 'កំពុងរៀបចំ', tone: '' },
-    ready: { label: 'រួចរាល់', tone: '' },
+    ready: { label: 'រង់ចាំចាត់អ្នកដឹក', tone: 'amber' },
+    assigned: { label: 'បានចាត់អ្នកដឹក', tone: '' },
     out: { label: 'កំពុងដឹក', tone: '' },
     delivered: { label: 'ដឹកដល់', tone: '' },
     picked: { label: 'ភ្ញៀវមកយករួច', tone: '' },
     rejected: { label: 'បដិសេធ', tone: 'rose' },
-    failed: { label: 'ដឹកមិនដល់', tone: 'rose' }
+    failed: { label: 'ដឹកមិនដល់', tone: 'rose' },
+    returned: { label: 'ទំនិញត្រឡប់មកហាង', tone: '' }
 };
 const ONLINE_CHANNELS = {
     telegram: { label: 'Telegram', icon: 'fa-paper-plane' },
@@ -509,7 +513,7 @@ function opsOnlineById(id) { return opsOnlineOrders().find(o => o.id === id) || 
 function opsOnlineSubtotal(o) { return opsItemsTotal(o.items); }
 function opsOnlineTotal(o) { return opsOnlineSubtotal(o) + (o.fulfil === 'delivery' ? Number(o.fee) || 0 : 0); }
 function opsOnlinePendingCount() { return opsOnlineOrders().filter(o => o.status === 'pending').length; }
-function opsOnlineActive(o) { return ['pending', 'accepted', 'preparing', 'ready', 'out'].includes(o.status); }
+function opsOnlineActive(o) { return ['pending', 'accepted', 'preparing', 'ready', 'assigned', 'out', 'failed'].includes(o.status); }
 function opsOnlineNo(o) { return `#${String(o.no).padStart(3, '0')}`; }
 
 function opsPatchOnline(id, fn) {
@@ -564,39 +568,89 @@ function opsSyncOnlineFromTickets(orderId) {
     if (o && ['accepted', 'preparing'].includes(o.status) && ts.length && ts.every(t => t.status === 'ready' || t.status === 'done')) opsMarkOnlineReady(orderId);
 }
 
-function opsAssignRider(id, riderId) {
-    const o = opsPatchOnline(id, x => { x.riderId = riderId; opsTimeline(x, 'out', opsRider(riderId).name); });
-    if (o) {
-        opsTicketsDoneFor({ type: 'online', id });
-        opsTg('customer', `🛵 ${o.customer.name}៖ ការកម្មង់ ${opsOnlineNo(o)} កំពុងដឹក · អ្នកដឹក ${opsRider(riderId).name} ${opsRider(riderId).phone}`, 'customer');
-    }
+/* ចាត់អ្នកដឹក = អ្នកគ្រប់គ្រងទីតាំង (delivery.assign) · មិនមែនអ្នកលក់ ឬអ្នកដឹកខ្លួនឯង
+   courierCost = ថ្លៃក្រុមហ៊ុនដឹកជញ្ជូនខាងក្រៅ (ចំណាយ · មិនកាត់ពីការលក់) */
+function opsAssignRider(id, riderId, opts) {
+    const cur = opsOnlineById(id);
+    if (!cur || !can('delivery.assign')) return null;
+    if (!['ready', 'accepted', 'preparing', 'assigned', 'failed'].includes(cur.status)) return null;
+    const courierCost = Math.max(0, Number((opts || {}).courierCost) || 0);
+    const o = opsPatchOnline(id, x => { x.riderId = riderId; x.assignedBy = currentActorId(); if (courierCost) x.courierCost = courierCost; opsTimeline(x, 'assigned', opsRider(riderId).name); });
+    if (o) opsTg('customer', `🛵 ${o.customer.name}៖ ការកម្មង់ ${opsOnlineNo(o)} · អ្នកដឹក ${opsRider(riderId).name} ${opsRider(riderId).phone}`, 'customer');
+    return o;
 }
+
+/* អ្នកដឹកចេញដឹក → ទំនិញចេញពីស្តុក (delivery_out) · ជួរដែលកាត់រួច (ផ្ទះបាយ · វិក្កយបត្រលក់ដុំ) មិនកាត់ម្តងទៀត */
+function opsStartDelivery(id) {
+    const o = opsOnlineById(id);
+    if (!o || !opsMayComplete(o)) return { error: 'ការងារនេះមិនមែនរបស់លោកអ្នកទេ' };
+    if (o.status === 'out') return { order: o };
+    if (o.status !== 'assigned') return { error: 'ការងារនេះមិនទាន់ចាត់អ្នកដឹក ឬបានបញ្ចប់រួចហើយ' };
+    const todo = o.items.filter(l => !l.deducted && !opsIsServiceSku(l.sku));
+    if (todo.length) saveStockMoves(todo.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'delivery_out', sku: x.sku, qty: -x.qty, ref: o.id, note: `${opsOnlineNo(o)} · ${o.customer.name}` }))));
+    const res = opsPatchOnline(id, x => { x.items.forEach(l => { if (!opsIsServiceSku(l.sku) && !l.deducted) { l.deducted = true; l.outMove = true; } }); x.attempts = (x.attempts || 0) + 1; opsTimeline(x, 'out', opsRider(x.riderId).name); });
+    opsTicketsDoneFor({ type: 'online', id });
+    return { order: res };
+}
+function opsIsServiceSku(sku) { const p = getProduct(sku); return sku === DELIVERY_SKU || (p && p.kind === 'service'); }
 
 /* ដឹកដល់ ឬភ្ញៀវមកយក → កត់ត្រាជាការលក់ (ស្តុកកាត់ ហើយរបាយការណ៍ឃើញ) */
 /* អ្នកដឹកបញ្ចប់បានតែការកម្មង់ដែលចាត់ឱ្យខ្លួន · អ្នកមានសិទ្ធិ delivery.assign បញ្ចប់បានទាំងអស់ (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ) */
 function opsMayComplete(o) {
     if (!o) return false;
-    if (can('delivery.assign') || can('online.accept')) return true;
+    if (can('delivery.assign')) return true;
     const me = personById(sessionUserId());
     return !!(me && me.riderId && o.riderId === me.riderId);
 }
 
+/* ដឹកដល់ → កត់ជាការលក់៖ ទំនិញ (កាត់ស្តុករួចពេលចេញដឹក) + ថ្លៃដឹកជាជួរសេវា → សរុបការលក់ = ប្រាក់ COD ត្រូវបាន
+   ការដឹកវិក្កយបត្រលក់ដុំ៖ វិក្កយបត្រជាការលក់រួចហើយ · មិនកត់ការលក់ទីពីរ */
 function opsCompleteOnline(id) {
-    const o = opsOnlineById(id);
-    if (!o || o.saleId) return null;
+    let o = opsOnlineById(id);
+    if (!o || o.saleId || ['delivered', 'picked', 'returned'].includes(o.status)) return null;
     if (!opsMayComplete(o)) { showToast('ការកម្មង់នេះមិនមែនរបស់លោកអ្នកទេ', 'error'); return null; }
-    const total = opsOnlineSubtotal(o);
+    if (o.fulfil === 'delivery' && o.status === 'assigned') { const r = opsStartDelivery(id); if (r.error) return null; o = r.order; }
+    if (o.invoiceId) {
+        opsPatchOnline(id, x => opsTimeline(x, 'delivered'));
+        return { id: o.invoiceId, invoice: true };
+    }
+    const total = opsOnlineTotal(o);
     const bank = (typeof activePayBanks === 'function' && activePayBanks()[0]) ? activePayBanks()[0].id : '';
     const pay = o.pay === 'paid' ? { usdCash: 0, khrCash: 0, khqr: total, bank } : { usdCash: total, khrCash: 0, khqr: 0 };
-    const sale = opsRecordSale(o.items, pay, 'online', o.id);
+    const lines = o.items.slice();
+    if (o.fulfil === 'delivery' && Number(o.fee) > 0) lines.push({ sku: DELIVERY_SKU, qty: 1, price: Number(o.fee), deducted: true });
+    const sale = opsRecordSale(lines, pay, o.channel === 'counter' ? 'delivery' : 'online', o.id);
     opsPatchOnline(id, x => { x.saleId = sale.id; opsTimeline(x, x.fulfil === 'delivery' ? 'delivered' : 'picked'); });
     opsTicketsDoneFor({ type: 'online', id });
     return sale;
 }
 
 function opsFailOnline(id, reason) {
+    const cur = opsOnlineById(id);
+    if (!cur || !opsMayComplete(cur) || !['assigned', 'out'].includes(cur.status)) return null;
     const o = opsPatchOnline(id, x => opsTimeline(x, 'failed', reason));
     if (o) opsTg('owner', `⚠️ ការកម្មង់ ${opsOnlineNo(o)} ដឹកមិនដល់ · ${reason} · ទំនិញត្រូវយកមកហាងវិញ`, 'branch');
+    return o;
+}
+/* ដឹកមិនដល់ → ដឹកម្តងទៀត (អ្នកគ្រប់គ្រង · អ្នកដឹកដដែល ឬប្តូរ) */
+function opsRetryDelivery(id, riderId) {
+    const o = opsOnlineById(id);
+    if (!o || o.status !== 'failed' || !can('delivery.assign')) return null;
+    return opsPatchOnline(id, x => { x.riderId = riderId || x.riderId; opsTimeline(x, 'assigned', `ដឹកម្តងទៀត · ${opsRider(x.riderId).name}`); });
+}
+/* ដឹកមិនដល់ → យកមកហាងវិញ៖ ទំនិញចូលស្តុកវិញ (ទំនិញត្រឡប់) · ម្ហូបចម្អិនរួច = ខូច (មូលហេតុ) · COD = $0 */
+function opsReturnDelivery(id, reason) {
+    const o = opsOnlineById(id);
+    if (!o || o.status !== 'failed' || !can('delivery.assign')) return { error: 'ការងារនេះមិនអាចត្រឡប់បានទេ' };
+    if (!String(reason || '').trim()) return { error: 'សូមបញ្ចូលមូលហេតុ' };
+    const back = o.items.filter(l => l.outMove);
+    const cooked = l => { const p = getProduct(l.sku); return !!p && (isRecipe(p) || !!stationOf(p)); };
+    if (back.length) saveStockMoves(back.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'delivery_return', sku: x.sku, qty: x.qty, ref: o.id, reason, note: `${opsOnlineNo(o)} · ${o.customer.name}` }))));
+    const wasted = back.filter(cooked);
+    wasted.forEach(l => opsRecordWaste(l.sku, l.qty, 'kitchen_waste', `ដឹកមិនដល់ ${opsOnlineNo(o)} · ${reason}`));
+    const res = opsPatchOnline(id, x => { x.returnReason = reason; x.wasted = wasted.map(l => l.sku); opsTimeline(x, 'returned', reason); });
+    opsAudit('delivery', `ការដឹក ${opsOnlineNo(o)} ត្រឡប់មកហាង · ${reason}${wasted.length ? ` · ម្ហូបខូច ${wasted.length} មុខ` : ''}`, { target: o.id });
+    return { order: res, wasted: wasted.length };
 }
 
 /* ===== ការងារដឹកជូនភ្ញៀវ (អ្នកដឹកទទួលការងារដោយខ្លួនឯង) =====
@@ -605,16 +659,20 @@ function opsFailOnline(id, reason) {
    3. ដឹកដល់ (opsCompleteOnline → កត់ជាការលក់ ស្តុកកាត់) ឬដឹកមិនដល់ (opsFailOnline) → COD ដែលទទួលហើយរង់ចាំប្រគល់ក្នុង «ប្រាក់ត្រូវប្រគល់»
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេចាក់សោការទទួល (មនុស្សពីរនាក់ទទួលការងារតែមួយមិនបាន) · អ្នកដឹកឃើញតែការងារនៃសាខាខ្លួន */
 function opsMyRiderId() { const me = personById(sessionUserId()); return (me && me.riderId) || ''; }
-function opsDeliveryTasks() { return opsOnlineOrders().filter(o => o.fulfil === 'delivery' && o.status === 'ready' && !o.riderId); }
+/* អ្នកដឹកឃើញតែការងាររបស់ខ្លួន៖ ភារកិច្ចថ្មី = បានចាត់ឱ្យខ្ញុំ មិនទាន់ចេញ · ការដឹករបស់ខ្ញុំ = កំពុងដឹក */
+function opsDeliveryTasks() { const r = opsMyRiderId(); return r ? opsOnlineOrders().filter(o => o.fulfil === 'delivery' && o.status === 'assigned' && o.riderId === r) : []; }
+function opsUnassignedDeliveries() { return opsOnlineOrders().filter(o => o.fulfil === 'delivery' && ['ready', 'accepted', 'preparing'].includes(o.status) && !o.riderId); }
+function opsFailedDeliveries() { return opsOnlineOrders().filter(o => o.fulfil === 'delivery' && o.status === 'failed'); }
 function opsMyActiveDeliveries() { const r = opsMyRiderId(); return r ? opsOnlineOrders().filter(o => o.status === 'out' && o.riderId === r) : []; }
-function opsMyFinishedDeliveries() { const r = opsMyRiderId(); return r ? opsOnlineOrders().filter(o => ['delivered', 'failed'].includes(o.status) && o.riderId === r) : []; }
+function opsMyFinishedDeliveries() { const r = opsMyRiderId(); return r ? opsOnlineOrders().filter(o => ['delivered', 'failed', 'returned'].includes(o.status) && o.riderId === r) : []; }
 function opsRiderTaskBadge() { return opsDeliveryTasks().length; }
 function opsMyDeliveryBadge() { return opsMyActiveDeliveries().length; }
 function opsMyCodBadge() { const r = opsMyRiderId(); return r ? opsCodPending(r).length : 0; }
 
 /* បង្កើតការងារដឹក (ពីបញ្ជរ ឬអ្នកលក់) · ទទួលភ្លាម · គ្មានផ្ទះបាយ = រួចរាល់ភ្លាម អ្នកដឹកឃើញ */
 function opsCreateDeliveryTask(o) {
-    const order = opsCreateOnlineOrder(Object.assign({}, o, { channel: 'counter', fulfil: 'delivery', fee: DELIVERY_FEE, createdBy: sessionUserId() }));
+    const fee = o.fee != null && !isNaN(Number(o.fee)) ? Math.max(0, Number(o.fee)) : DELIVERY_FEE;
+    const order = opsCreateOnlineOrder(Object.assign({ source: 'pos' }, o, { channel: 'counter', fulfil: 'delivery', fee, createdBy: sessionUserId() }));
     opsAcceptOnline(order.id);
     if ((opsOnlineById(order.id) || {}).status === 'accepted') opsMarkOnlineReady(order.id);
     opsTg('order_new', `🛵 ការងារដឹកថ្មី ${opsOnlineNo(order)} · ${order.customer.address || ''} · ${order.pay === 'cod' ? 'ប្រមូលប្រាក់ ' + fmtUSD(opsOnlineTotal(order)) : 'បង់រួច'}`, 'branch');
@@ -630,8 +688,7 @@ function opsClaimDelivery(id) {
     if (o.riderId && o.riderId !== rid) return { error: `អ្នកដឹក ${opsRider(o.riderId).name} បានទទួលការងារនេះរួចហើយ` };
     if (o.riderId === rid && o.status === 'out') return { order: o };
     if (o.fulfil !== 'delivery' || o.status !== 'ready') return { error: 'ការងារនេះមិនអាចទទួលបានទេ (មិនទាន់រួចរាល់ ឬត្រូវបានលុប)' };
-    opsAssignRider(id, rid);
-    return { order: opsOnlineById(id) };
+    return { error: 'អ្នកគ្រប់គ្រងទីតាំងជាអ្នកចាត់អ្នកដឹក' };
 }
 
 /* ការលក់ដែលមិនឆ្លងកាត់ថតប្រាក់បញ្ជរ (អនឡាញ) · លេខ ONL-MMDD-NNNN */
@@ -640,7 +697,7 @@ function opsRecordSale(items, pay, channel, ref) {
     const prefix = `ONL-${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-`;
     const n = liveSales().filter(s => s.id.startsWith(prefix)).length + 1;
     const sale = { id: prefix + String(n).padStart(4, '0'), time: isoLocal(now), shiftId: '', cashierId: currentActorId(), register: 'ONLINE',
-        fxRate: fxRate(), items: items.map(l => ({ sku: l.sku, qty: l.qty, price: l.price != null ? l.price : getProduct(l.sku).price })),
+        fxRate: fxRate(), items: items.map(l => Object.assign({ sku: l.sku, qty: l.qty, price: l.price != null ? l.price : getProduct(l.sku).price }, l.deducted ? { deducted: true } : {})),
         pay, discountPercent: 0, customerId: '', change: { usd: 0, khr: 0, roundingKHR: 0, mode: 'mixed' }, status: 'completed', channel, ref };
     saveSale(sale);
     return sale;
@@ -661,7 +718,17 @@ function opsCodPending(riderId) {
 }
 function opsCodPendingCount() { return opsCodPending().length; }
 
+/* ទទួលប្រាក់ COD៖ អ្នកគ្រប់គ្រងទីតាំង ឬហិរញ្ញវត្ថុ (cod.settle) · មិនដែលជាអ្នកដឹកដែលកាន់ប្រាក់
+   ខុសក្រោម $1 = ទទួលស្វ័យប្រវត្តិ · ដល់ $10 = «ត្រូវពិនិត្យ» · លើស $10 = ម្ចាស់ក្រុមហ៊ុន · អ្នកទទួលមិនអាចពិនិត្យភាពខុសគ្នារបស់ខ្លួន */
+function opsCodSettleBlock(riderId) {
+    const me = personById(currentActorId());
+    if (!can('cod.settle')) return 'គ្មានសិទ្ធិទទួលប្រាក់ពីអ្នកដឹក';
+    if (me && me.riderId && me.riderId === riderId) return 'អ្នកដឹកមិនអាចទទួលប្រាក់ពីខ្លួនឯងបានទេ · ប្រគល់ជូនអ្នកគ្រប់គ្រង ឬហិរញ្ញវត្ថុ';
+    return '';
+}
 function opsSettleCod(riderId, receivedUSD, note) {
+    const block = opsCodSettleBlock(riderId);
+    if (block) return { error: block };
     const orders = opsCodPending(riderId);
     const expected = orders.reduce((n, o) => n + opsOnlineTotal(o), 0);
     const rec = { id: newId('COD'), riderId, at: opsNow(), by: currentActorId(), orders: orders.map(o => o.id), expected, received: Number(receivedUSD) || 0, note: note || '' };
@@ -672,7 +739,19 @@ function opsSettleCod(riderId, receivedUSD, note) {
     const all = posRead(OPS_KEYS.online, []) || [];
     all.forEach(o => { if (rec.orders.includes(o.id)) { o.codSettled = rec.id; } });
     saveOpsOnline(all);
-    if (Math.abs(rec.diff) > 0.005) opsTg('owner', `⚠️ ប្រាក់ពីអ្នកដឹក ${opsRider(riderId).name} ខុស ${fmtSigned(rec.diff, fmtUSD)} (ត្រូវបាន ${fmtUSD(expected)} · ទទួល ${fmtUSD(rec.received)})`, 'owner');
+    // វិក្កយបត្រលក់ដុំដែលដឹកជាមួយ COD → កត់ការបង់លើវិក្កយបត្រ
+    orders.filter(o => o.invoiceId).forEach(o => opsAddPayment(o.invoiceId, opsOnlineTotal(o), 'cash', `COD ${rec.id}`));
+    const ad = Math.abs(rec.diff);
+    if (ad > 0.005) {
+        const rules = typeof approvalRules === 'function' ? approvalRules() : { cashAutoUSD: 1, cashOwnerUSD: 10 };
+        const auto = ad < Number(rules.cashAutoUSD) - 1e-9;
+        const needsOwner = ad > Number(rules.cashOwnerUSD) + 1e-9;
+        const rv = typeof recordReview === 'function' ? recordReview({ type: 'cod_diff', ref: rec.id, amount: Math.round(ad * 100) / 100,
+            reason: `${opsRider(riderId).name} · ត្រូវបាន ${fmtUSD(expected)} · ទទួល ${fmtUSD(rec.received)} (${fmtSigned(rec.diff, fmtUSD)})${note ? ' · ' + note : ''}`,
+            riderId, reviewStatus: auto ? 'auto' : 'pending', flags: needsOwner ? ['needs_owner'] : [] }) : null;
+        if (rv) { rec.reviewId = rv.id; posWrite(OPS_KEYS.cod, list); }
+        opsTg('owner', `⚠️ ប្រាក់ពីអ្នកដឹក ${opsRider(riderId).name} ខុស ${fmtSigned(rec.diff, fmtUSD)} (ត្រូវបាន ${fmtUSD(expected)} · ទទួល ${fmtUSD(rec.received)})`, 'owner');
+    }
     return rec;
 }
 
@@ -823,8 +902,67 @@ function opsCancelInvoice(id, reason) {
     opsAudit('invoice', `លុបចោលវិក្កយបត្រ ${inv.no} · ${reason}`, { target: inv.id });
     Object.assign(inv, { status: 'cancelled', cancelReason: reason, cancelledAt: opsNow(), cancelledBy: currentActorId() });
     saveOpsInvoices(list);
-    if (!inv.seeded) opsSiteStockMoves(inv.branchId || ACTIVE_BRANCH_ID, inv.items.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice_cancel', sku: x.sku, qty: x.qty, ref: inv.no, reason }))));
+    if (!inv.seeded) opsSiteStockMoves(inv.branchId || ACTIVE_BRANCH_ID, inv.items.filter(l => !opsIsServiceSku(l.sku)).flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice_cancel', sku: x.sku, qty: x.qty, ref: inv.no, reason }))));
     return inv;
+}
+
+/* អ្នកលក់ស្នើលុបចោលវិក្កយបត្របានបញ្ជាក់ (មូលហេតុ) → ប្រអប់សំណើ «លក់ដុំ» · ម្ចាស់ក្រុមហ៊ុនសម្រេច (PIN) */
+function opsRequestInvoiceCancel(id, reason) {
+    const list = posRead(OPS_KEYS.invoices, []) || [];
+    const inv = list.find(x => x.id === id);
+    if (!inv || inv.status !== 'confirmed') return { error: 'វិក្កយបត្រនេះមិនអាចលុបចោលបានទេ' };
+    if (inv.cancelRequest && inv.cancelRequest.status === 'pending') return { error: 'បានស្នើរួចហើយ · រង់ចាំម្ចាស់ក្រុមហ៊ុន' };
+    if (opsInvoicePaid(inv) > 0.005) return { error: 'វិក្កយបត្រមានការបង់ប្រាក់ហើយ · សូមឱ្យម្ចាស់ក្រុមហ៊ុនលុបការបង់ជាមុន' };
+    if (!String(reason || '').trim()) return { error: 'សូមបញ្ចូលមូលហេតុ' };
+    inv.cancelRequest = { status: 'pending', by: currentActorId(), at: opsNow(), reason };
+    saveOpsInvoices(list);
+    opsAudit('invoice', `ស្នើលុបចោលវិក្កយបត្រ ${inv.no} · ${reason}`, { target: inv.id });
+    return { invoice: inv };
+}
+function opsDecideInvoiceCancel(id, approve, note) {
+    const list = posRead(OPS_KEYS.invoices, []) || [];
+    const inv = list.find(x => x.id === id);
+    const req = inv && inv.cancelRequest;
+    if (!req || req.status !== 'pending') return { error: 'បានសម្រេចរួចហើយ' };
+    const me = currentActorId();
+    if (!isOwnerId(me)) return { error: 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' };
+    if (!pinProofFresh(me)) return { error: 'ត្រូវការបញ្ជាក់លេខសម្ងាត់ PIN' };
+    if (!approve && !String(note || '').trim()) return { error: 'សូមបញ្ចូលមូលហេតុបដិសេធ' };
+    const audit = { id: inv.id, type: 'invoice_cancel', ref: inv.no, amount: opsInvoiceTotal(inv), reason: note || req.reason, branchId: inv.branchId || ACTIVE_BRANCH_ID };
+    if (approve) {
+        const res = opsCancelInvoice(id, `${req.reason}${note ? ' · ' + note : ''}`);
+        if (!res) return { error: 'មិនអាចលុបចោលវិក្កយបត្រនេះបានទេ' };
+        const after = posRead(OPS_KEYS.invoices, []) || [];
+        const x = after.find(v => v.id === id);
+        Object.assign(x.cancelRequest, { status: 'approved', decidedBy: me, decidedAt: opsNow(), note: note || '' });
+        saveOpsInvoices(after);
+        approvalAudit(audit, 'អនុម័តការលុបចោលវិក្កយបត្រលក់ដុំ', me);
+        return x;
+    }
+    Object.assign(req, { status: 'rejected', decidedBy: me, decidedAt: opsNow(), note });
+    saveOpsInvoices(list);
+    approvalAudit(audit, 'បដិសេធការលុបចោលវិក្កយបត្រលក់ដុំ', me);
+    return inv;
+}
+/* ផ្ញើវិក្កយបត្រលក់ដុំជាមួយការដឹក៖ ថ្លៃដឹក = ជួរសេវាលើវិក្កយបត្រ · ទំនិញកាត់ស្តុករួចពេលបញ្ជាក់ (deducted)
+   collect = ប្រមូលប្រាក់ពេលដឹក (COD = សរុបវិក្កយបត្រ) · មិនប្រមូល = ជំពាក់តាមលក្ខខណ្ឌ */
+function opsCreateInvoiceDelivery(invId, f) {
+    const list = posRead(OPS_KEYS.invoices, []) || [];
+    const inv = list.find(x => x.id === invId);
+    if (!inv || inv.status !== 'confirmed') return { error: 'ត្រូវបញ្ជាក់វិក្កយបត្រជាមុន' };
+    const site = inv.branchId || ACTIVE_BRANCH_ID;
+    if (!featureOn('delivery', site)) return { error: 'មុខងារដឹកជញ្ជូនមិនបានបើកនៅទីតាំងនេះទេ' };
+    if (!can('delivery.create', { branchId: site })) return { error: 'គ្មានសិទ្ធិបង្កើតការដឹក' };
+    if (opsOnlineOrders().some(o => o.invoiceId === invId && o.status !== 'returned')) return { error: 'វិក្កយបត្រនេះមានការដឹករួចហើយ' };
+    const fee = Math.max(0, Number(f.fee) || 0);
+    if (fee > 0) { inv.items.push({ sku: DELIVERY_SKU, qty: 1, price: fee, name: 'សេវាដឹកជញ្ជូន', unit: 'ដង' }); saveOpsInvoices(list); }
+    const cust = opsCustomerById(inv.customerId) || {};
+    const order = opsCreateOnlineOrder({ channel: 'counter', source: 'invoice', invoiceId: inv.id, fulfil: 'delivery', fee: 0, pay: f.collect ? 'cod' : 'paid', createdBy: sessionUserId(),
+        customer: { name: cust.name || '', phone: f.phone || cust.phone || '', address: f.address || cust.address || '' }, note: f.note || `វិក្កយបត្រ ${inv.no}`,
+        items: inv.items.map(l => ({ sku: l.sku, qty: l.qty })) });
+    // តម្លៃតាមវិក្កយបត្រ · ទំនិញចេញរួច (deducted) · ថ្លៃដឹកនៅក្នុងជួរវិក្កយបត្រ → សរុប = វិក្កយបត្រ
+    opsPatchOnline(order.id, x => { x.items = inv.items.map(l => ({ sku: l.sku, qty: l.qty, price: l.price, deducted: true })); opsTimeline(x, 'ready', `វិក្កយបត្រ ${inv.no}`); });
+    return { order: opsOnlineById(order.id) };
 }
 
 function opsAddPayment(id, amount, method, ref) {
@@ -1222,16 +1360,72 @@ function opsMyRole() { return myRole(); }
 function opsCan(perm, opts) { return can(perm, opts); }
 function opsPermLabel(perm) { return permLabel(perm); }
 
-/* បង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ */
+/* បង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់
+   ម្ចាស់ក្រុមហ៊ុន (bill.pay) = គ្មានដែន · ហិរញ្ញវត្ថុ (supplier.pay) = ដល់ $500 ម្នាក់ឯង · លើសដែន → សំណើទៅម្ចាស់ក្រុមហ៊ុន «ការទិញ»
+   មិនដែលបង់វិក្កយបត្រដែលខ្លួនកត់ ហើយអនុម័តខ្លួនឯង · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យដូចគ្នា */
+function opsSupplierPayLimit() { return Number((typeof approvalRules === 'function' ? approvalRules() : {}).supplierPayUSD) || 500; }
+function opsBillPayBlock(b, amount, personId) {
+    const me = personId || currentActorId();
+    if (!b || b.status === 'cancelled') return 'វិក្កយបត្រនេះបានលុបចោល';
+    if (opsBillNeedsApproval(b)) return 'វិក្កយបត្រខុសពីការបញ្ជាទិញ · ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តជាមុន';
+    if (b.check && b.check.status === 'rejected') return 'វិក្កយបត្រត្រូវបានបដិសេធ · សុំវិក្កយបត្រកែ';
+    if (canFor(me, 'bill.pay')) return '';
+    if (!canFor(me, 'supplier.pay')) return 'គ្មានសិទ្ធិកត់ការទូទាត់អ្នកផ្គត់ផ្គង់';
+    if (b.createdBy === me && b.check && b.check.by === me) return 'លោកអ្នកបានកត់ និងអនុម័តវិក្កយបត្រនេះ · មិនអាចបង់ដោយខ្លួនឯងបានទេ';
+    return '';
+}
 function opsPayBill(id, amount, method, ref) {
     const list = posRead(OPS_KEYS.bills, []) || [];
     const b = list.find(x => x.id === id);
-    if (!b || b.status === 'cancelled') return null;
-    if (opsBillNeedsApproval(b) || (b.check && b.check.status === 'rejected')) return null; // ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេបដិសេធដូចគ្នា
-    if (!can('bill.pay')) return null; // បង់អ្នកផ្គត់ផ្គង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
-    const pay = { id: newId('PAY'), at: opsNow(), amount: Math.round(Number(amount) * 100) / 100, method, ref: ref || '', by: currentActorId() };
+    const amt = Math.round(Number(amount) * 100) / 100;
+    if (!(amt > 0) || opsBillPayBlock(b, amt)) return null;
+    const me = currentActorId();
+    if (!canFor(me, 'bill.pay') && amt > opsSupplierPayLimit() + 1e-9) {
+        // លើសដែន → រង់ចាំម្ចាស់ក្រុមហ៊ុន · មិនទាន់កត់ការបង់
+        const req = { id: newId('SPR'), at: opsNow(), amount: amt, method, ref: ref || '', by: me, status: 'pending' };
+        b.payRequests = (b.payRequests || []).concat(req);
+        posWrite(OPS_KEYS.bills, list);
+        opsAudit('payment', `ស្នើទូទាត់ ${fmtUSD(amt)} ទៅ ${b.supplierName || ''} (លើសដែន ${fmtUSD(opsSupplierPayLimit())})`, { target: b.id });
+        return { pending: true, request: req };
+    }
+    const pay = { id: newId('PAY'), at: opsNow(), amount: amt, method, ref: ref || '', by: me };
     b.payments = (b.payments || []).concat(pay);
     posWrite(OPS_KEYS.bills, list);
+    opsAudit('payment', `ទូទាត់ ${fmtUSD(amt)} ទៅ ${b.supplierName || ''}`, { target: b.id });
     return pay;
+}
+function opsPendingSupplierPays() {
+    return opsBills().flatMap(b => (b.payRequests || []).filter(r => r.status === 'pending').map(r => ({ bill: b, req: r })));
+}
+function opsDecideSupplierPay(billId, reqId, approve, note) {
+    const list = posRead(OPS_KEYS.bills, []) || [];
+    const b = list.find(x => x.id === billId);
+    const r = b && (b.payRequests || []).find(x => x.id === reqId);
+    if (!r || r.status !== 'pending') return { error: 'បានសម្រេចរួចហើយ' };
+    const me = currentActorId();
+    if (!isOwnerId(me)) return { error: 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' };
+    if (!pinProofFresh(me)) return { error: 'ត្រូវការបញ្ជាក់លេខសម្ងាត់ PIN' };
+    if (!approve && !String(note || '').trim()) return { error: 'សូមបញ្ចូលមូលហេតុបដិសេធ' };
+    if (approve && r.amount > opsBillBalance(b) + 0.005) return { error: `លើសចំនួនជំពាក់ ${fmtUSD(opsBillBalance(b))}` };
+    Object.assign(r, { status: approve ? 'approved' : 'rejected', decidedBy: me, decidedAt: opsNow(), note: note || '' });
+    if (approve) b.payments = (b.payments || []).concat({ id: newId('PAY'), at: opsNow(), amount: r.amount, method: r.method, ref: r.ref, by: r.by, approvedBy: me, requestId: r.id });
+    posWrite(OPS_KEYS.bills, list);
+    approvalAudit({ id: r.id, type: 'supplier_pay', ref: `${b.supplierName || ''} ${b.supplierInvoice || ''}`.trim(), amount: r.amount, reason: note || '', branchId: b.branchId || warehouseBranchId() },
+        approve ? 'អនុម័តការទូទាត់អ្នកផ្គត់ផ្គង់' : 'បដិសេធការទូទាត់អ្នកផ្គត់ផ្គង់', me);
+    return b;
+}
+/* លុបការទូទាត់អ្នកផ្គត់ផ្គង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ (payment.void) · មូលហេតុ · សវនកម្ម */
+function opsVoidBillPayment(billId, payId, reason) {
+    const list = posRead(OPS_KEYS.bills, []) || [];
+    const b = list.find(x => x.id === billId);
+    const p = b && (b.payments || []).find(x => x.id === payId);
+    if (!p || p.voided) return { error: 'រកមិនឃើញការទូទាត់' };
+    if (!can('payment.void')) return { error: 'លុបការទូទាត់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ' };
+    if (!String(reason || '').trim()) return { error: 'សូមបញ្ចូលមូលហេតុ' };
+    Object.assign(p, { voided: true, voidReason: reason, voidedBy: currentActorId(), voidedAt: opsNow() });
+    posWrite(OPS_KEYS.bills, list);
+    opsAudit('payment', `លុបការទូទាត់ ${fmtUSD(p.amount)} ទៅ ${b.supplierName || ''} · ${reason}`, { target: b.id });
+    approvalAudit({ id: p.id, type: 'payment_void', ref: `${b.supplierName || ''} ${b.supplierInvoice || ''}`.trim(), amount: p.amount, reason, branchId: b.branchId || warehouseBranchId() }, 'លុបការទូទាត់អ្នកផ្គត់ផ្គង់', currentActorId());
+    return { payment: p };
 }
 function opsQty(p, n) { return `${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${(p && p.unit) || ''}`.trim(); }

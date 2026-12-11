@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - តម្លៃទិញ</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+    <style>
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    </style>
+</head>
+<body id="managerPortal" data-role-root="../.." data-active="prices" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="តម្លៃទិញ"
+             data-subtitle="ប្រៀបធៀបតម្លៃព្រមព្រៀងចុងក្រោយ តាមអ្នកផ្គត់ផ្គង់ · ថោកបំផុតបានគូស"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+
+            <div class="w-full space-y-5">
+                <div id="kpis" class="ctl-kpis"></div>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between"><div id="tabs"></div><label class="relative block w-full sm:w-[260px]"><i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i><input id="q" oninput="render()" type="text" placeholder="ស្វែងរកទំនិញ" class="f-input" style="padding-left:40px;height:36px"></label></div>
+                    <div id="list" class="overflow-x-auto"></div></section>
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/admin-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        /* តម្លៃទិញ៖ តម្លៃឯកតាព្រមព្រៀងចុងក្រោយ (ពីការបញ្ជាទិញគ្រប់ទីតាំង មិនរាប់ការបដិសេធ) តាមទំនិញ × អ្នកផ្គត់ផ្គង់
+           អ្នកបញ្ជាទិញប្រើមុនបង្កើតការបញ្ជាទិញ · មើលបានតែ po.create ឬ cost.view */
+        let tab = '';
+        function setTab(t) { tab = t; render(); }
+        function allPOs() { return shopBranches().flatMap(b => (lsGet(storeKey(PO_KEY, b.id), []) || []).map(po => Object.assign({ branchId: b.id }, po))).filter(po => po.status !== 'rejected'); }
+        function priceTable() {
+            const map = {};   // sku → supplierId → { price, at, po }
+            allPOs().sort((a, b) => a.createdAt.localeCompare(b.createdAt)).forEach(po => (po.lines || []).forEach(l => {
+                if (l.price == null) return;
+                (map[l.sku] = map[l.sku] || {})[po.supplierId] = { price: Number(l.price), at: po.createdAt, po: po.id, prev: ((map[l.sku] || {})[po.supplierId] || {}).price };
+            }));
+            return map;
+        }
+        function render() {
+            const map = priceTable();
+            const q = (document.getElementById('q').value || '').trim().toLowerCase();
+            const skus = Object.keys(map).filter(sku => { const p = getProduct(sku); return p && (!q || p.name.toLowerCase().includes(q) || String(sku).toLowerCase().includes(q)); });
+            const multi = skus.filter(sku => Object.keys(map[sku]).length > 1);
+            if (!tab) tab = multi.length ? 'compare' : 'all';
+            const rises = skus.filter(sku => Object.values(map[sku]).some(x => x.prev != null && x.price > x.prev + 1e-9));
+            document.getElementById('kpis').innerHTML = opsKpi('ទំនិញមានតម្លៃ', skus.length, 'ពីការបញ្ជាទិញ')
+                + opsKpi('មានអ្នកផ្គត់ផ្គង់ច្រើន', multi.length, 'អាចប្រៀបធៀប')
+                + opsKpi('ឡើងថ្លៃ', rises.length, 'ធៀបការបញ្ជាទិញមុន', rises.length ? 'text-amber-700' : '')
+                + opsKpi('អ្នកផ្គត់ផ្គង់', shopSuppliers().length, 'សកម្ម', '', '../suppliers/suppliers.html');
+            document.getElementById('tabs').innerHTML = opsTabsBar([{ id: 'compare', label: 'ប្រៀបធៀប', count: multi.length }, { id: 'all', label: 'ទំនិញទាំងអស់', count: skus.length }, { id: 'rise', label: 'ឡើងថ្លៃ', count: rises.length, warn: true }], tab, 'setTab');
+            const rows = tab === 'compare' ? multi : tab === 'rise' ? rises : skus;
+            document.getElementById('list').innerHTML = rows.length ? `<table class="w-full min-w-[720px]"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">ទំនិញ</th><th class="text-left px-3 py-2.5 font-medium">អ្នកផ្គត់ផ្គង់ និងតម្លៃចុងក្រោយ</th><th class="text-right px-5 py-2.5 font-medium">ថ្លៃដើមបច្ចុប្បន្ន</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">${rows.map(sku => {
+                    const p = getProduct(sku);
+                    const offers = Object.entries(map[sku]).sort((a, b) => a[1].price - b[1].price);
+                    const best = offers[0][1].price;
+                    return `<tr class="sm-td align-top"><td class="px-5 py-3"><span class="flex items-center gap-3">${productThumb(p)}<span><span class="font-medium text-slate-800 block">${escapeText(p.name)}</span><span class="sm-td-sub text-slate-500">${escapeText(p.unit || '')}</span></span></span></td>
+                        <td class="px-3 py-3"><div class="space-y-1">${offers.map(([sid, x]) => `<div class="flex items-center justify-between gap-3 max-w-md"><span class="truncate ${x.price <= best + 1e-9 && offers.length > 1 ? 'font-semibold text-emerald-700' : 'text-slate-700'}">${escapeText((supplierById(sid) || { name: sid }).name)}${x.price <= best + 1e-9 && offers.length > 1 ? ' · ថោកបំផុត' : ''}</span>
+                            <span class="sm-figure whitespace-nowrap">${fmtUSD(x.price)}${x.prev != null && Math.abs(x.price - x.prev) > 1e-9 ? ` <span class="sm-td-sub ${x.price > x.prev ? 'text-rose-700' : 'text-emerald-700'}">(${x.price > x.prev ? '+' : ''}${fmtUSD(x.price - x.prev)})</span>` : ''} <span class="sm-td-sub text-slate-400">${fmtKhDate(x.at.slice(0, 10))}</span></span></div>`).join('')}</div></td>
+                        <td class="px-5 py-3 text-right sm-figure">${typeof costOf === 'function' ? fmtUSD(costOf(sku)) : '—'}</td></tr>`;
+                }).join('')}</tbody></table>`
+                : opsEmpty('fa-scale-balanced', tab === 'compare' ? 'មិនទាន់មានទំនិញពីអ្នកផ្គត់ផ្គង់ច្រើន' : 'មិនទាន់មានតម្លៃ', 'តម្លៃមកពីការបញ្ជាទិញ (តម្លៃឯកតាព្រមព្រៀង)');
+        }
+        window.onStoreChanged = render;
+        document.addEventListener('DOMContentLoaded', render);
+    </script>
+</body>
+</html>

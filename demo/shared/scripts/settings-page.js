@@ -19,7 +19,7 @@ const ALL_SECTIONS = [
     { id: 'till', pos: true, icon: 'fa-cash-register', label: 'ដែនកំណត់បញ្ជរ', keys: ['khqrSeconds', 'holdLimit'], admin: true },
     { id: 'approvals', icon: 'fa-user-shield', label: 'ច្បាប់អនុម័ត', keys: ['approvalRules'], admin: true },
     { id: 'banks', pos: true, icon: 'fa-building-columns', label: 'ធនាគារទទួលប្រាក់', keys: ['payBanks'], admin: true },
-    { id: 'stock', icon: 'fa-boxes-stacked', label: 'ស្តុក', keys: ['allowNegativeStock', 'poSegregation', 'adjustLimitQty', 'adjustLimitUSD', 'countSchedule'], admin: true },
+    { id: 'stock', icon: 'fa-boxes-stacked', label: 'ស្តុក', keys: ['allowNegativeStock', 'adjustLimitQty', 'adjustLimitUSD', 'countSchedule'], admin: true },
     { id: 'display', pos: true, icon: 'fa-desktop', label: 'អេក្រង់អតិថិជន', keys: ['cfdMessages'] },
     { id: 'quick', pos: true, icon: 'fa-bolt', label: 'ទំនិញញឹកញាប់', keys: ['quickKeys'] },
     { id: 'reasons', pos: true, icon: 'fa-list-check', label: 'បញ្ជីមូលហេតុ', keys: ['reasons'] },
@@ -468,6 +468,7 @@ const APPROVAL_RULE_ROWS = [
     ['countUSD', '$', 'ខុសគ្នាពេលរាប់ស្តុក ឬបិទស្តុកប្រចាំថ្ងៃ', 'លើសនេះ ឬមានមុខមិនបានរាប់ = ម្ចាស់ក្រុមហ៊ុនពិនិត្យ'],
     ['transferUSD', '$', 'ខុសគ្នាពេលផ្ទេរស្តុក', 'អ្នកគ្រប់គ្រងទីតាំងផ្ញើបញ្ជាក់ · លើសនេះ = ម្ចាស់ក្រុមហ៊ុន'],
     ['poUSD', '$', 'ការបញ្ជាទិញ', 'លើសនេះ = ម្ចាស់ក្រុមហ៊ុនអនុម័តមុនផ្ញើ'],
+    ['supplierPayUSD', '$', 'ការទូទាត់អ្នកផ្គត់ផ្គង់ដោយហិរញ្ញវត្ថុ', 'ហិរញ្ញវត្ថុបង់ម្នាក់ឯងបាន · លើសនេះ = ម្ចាស់ក្រុមហ៊ុនអនុម័ត'],
     ['markdownPct', '%', 'បញ្ចុះតម្លៃទំនិញជិតផុតកំណត់', 'លើសនេះ = ម្ចាស់ក្រុមហ៊ុនអនុម័ត']
 ];
 function ruleChanged(k, el) {
@@ -597,8 +598,6 @@ function renderStock(s) {
     return sectionHead(s, 'ការលក់ពេលអស់ស្តុក ដែនកំណត់កែតម្រូវស្តុក និងកាលវិភាគរាប់ស្តុក') + `<div class="px-5 sm:px-6">
         ${row('allowNegativeStock', 'លក់ពេលស្តុកក្នុងប្រព័ន្ធអស់', 'បើក៖ អ្នកគិតលុយលក់បាន ទោះប្រព័ន្ធបង្ហាញថាអស់ (ទំនិញមាននៅលើធ្នើ) · បិទ៖ ផ្ទាំងគិតលុយមិនឱ្យលក់ទំនិញដែលអស់',
             switchControl('allowNegativeStock', !!draft.allowNegativeStock, 'អនុញ្ញាតឱ្យលក់', 'មិនឱ្យលក់'))}
-        ${row('poSegregation', 'បែងចែកអ្នកបញ្ជាទិញ និងអ្នកទទួល', 'បើក៖ អ្នកដែលបង្កើតការបញ្ជាទិញ មិនអាចចុចទទួលទំនិញនៃការបញ្ជាទិញនោះបានទេ (ការពារការទទួលក្លែង) · ម្ចាស់ក្រុមហ៊ុនលើកលែង',
-            switchControl('poSegregation', draft.poSegregation !== false, 'បែងចែក', 'មិនបែងចែក'))}
         ${row('adjustLimitQty', 'ដែនកំណត់ចំនួនកែតម្រូវ', 'ចំនួនឯកតាអតិបរមាក្នុងមួយលើក ដោយមិនចាំបាច់ពន្យល់បន្ថែម', numInput('adjustLimitQty', 'ឯកតា'), noteFor('adjustLimitQty'))}
         ${row('adjustLimitUSD', 'ដែនកំណត់ទឹកប្រាក់កែតម្រូវ', 'តម្លៃស្តុកអតិបរមាដែលកែតម្រូវបានក្នុងមួយលើក', numInput('adjustLimitUSD', 'ដុល្លារ', { prefix: '$' }), noteFor('adjustLimitUSD'))}
         ${row('countSchedule', 'រាប់ស្តុកទៀងទាត់', 'ផ្ទាំងគ្រប់គ្រងរំលឹកអ្នកគ្រប់គ្រងពេលដល់ថ្ងៃរាប់',
@@ -686,7 +685,7 @@ function renderRules(s) {
         ${item('ធនាគារទទួលប្រាក់', v.payBanks.filter(b => b.on).map(b => bankName(b.id)).join(' · ') || 'មិនទទួលកូដស្កេន')}
         ${item('បញ្ចុះតម្លៃទំនិញបានដល់', `${managerDiscountLimit()}% · លើសនេះម្ចាស់ក្រុមហ៊ុនអនុម័ត`)}
         ${item('អនុញ្ញាតលក់ពេលស្តុកអវិជ្ជមាន', v.allowNegativeStock ? 'អនុញ្ញាត' : 'មិនអនុញ្ញាត')}`}
-        ${item('អ្នកបញ្ជាទិញមិនអាចទទួលខ្លួនឯង', v.poSegregation !== false ? 'បើក' : 'បិទ')}
+        ${item('អ្នកបញ្ជាទិញមិនអាចទទួលខ្លួនឯង', 'អនុវត្តជានិច្ច')}
         ${item('ដែនកំណត់កែតម្រូវស្តុក', `${v.adjustLimitQty} ឯកតា · ${fmtUSD(v.adjustLimitUSD)}`)}
         ${item('កាលវិភាគរាប់ស្តុក', v.countSchedule === 'weekly' ? 'រៀងរាល់សប្តាហ៍ (7 ថ្ងៃ)' : 'រៀងរាល់ខែ (30 ថ្ងៃ)')}
         <p class="sm-td-sub text-slate-500 py-3.5"><i class="fas fa-lock mr-1.5 text-slate-400"></i>ចង់ប្តូរ? សូមស្នើទៅម្ចាស់ក្រុមហ៊ុន ${ADMINS.map(a => a.name).join(' · ')}</p>

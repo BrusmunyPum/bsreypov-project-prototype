@@ -28,6 +28,8 @@ Menus, app tiles, buttons and the page guard all use these checks, so a page hid
 | Products and prices | `product.manage`, `price.override` |
 | Management | `dashboard.branch`, `dashboard.owner`, `report.sales`, `roster.manage`, `branch.settings`, `staff.manage`, `role.manage`, `settings.manage`, `payroll.view`, `payroll.request`, `payroll.pay`, `audit.view`, `telegram.manage` |
 
+`supplier.pay` lets Finance record supplier payments within the limit **ការទូទាត់អ្នកផ្គត់ផ្គង់ដោយហិរញ្ញវត្ថុ** ($500).
+
 **Owner-only** (`OWNER_ONLY_PERMS`): `invoice.overCredit`, `invoice.cancel`, `payment.void`, `bill.pay`, `payroll.pay`, `product.manage`, `price.override`, `staff.manage`, `role.manage`, `settings.manage`. Ticking one of these on another role has no effect.
 
 **Company-wide** (`COMPANY_WIDE_PERMS`): `stock.request.approve`. The warehouse serves every branch.
@@ -39,15 +41,18 @@ Seeded roles (the owner can edit them and create more under **តួនាទី
 | Role id | Name | Scope | In short | Lands on |
 |---|---|---|---|---|
 | `owner` | ម្ចាស់ក្រុមហ៊ុន | all sites | Every permission and no limits. Company overview and inbox; never uses the POS | `admin/dashboard/` |
-| `branch_manager` | អ្នកគ្រប់គ្រងសាខា | own site | Till approvals within limits, shift review, cash, tables and kitchen, wholesale invoices (if on), stock, purchase orders, roster, branch settings | `manager/dashboard/` |
+| `branch_manager` | អ្នកគ្រប់គ្រងសាខា | own site | Till approvals within limits, shift review, cash, tables and kitchen, delivery (assign riders, settle COD), stock, receive goods, purchase orders, roster, branch settings. **No wholesale** | `manager/dashboard/` |
 | `warehouse_manager` | អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល | own site | Approve, reduce or reject branch stock requests; pick and send; receive from suppliers; counts; purchase orders; sees cost | `manager/dashboard/` |
 | `warehouse_staff` | បុគ្គលិកឃ្លាំងកណ្តាល | own site | Receive, pick, count, send. Cannot approve | stock screens |
 | `cashier` | អ្នកគិតលុយ | own site | Sell, discount within limit, ask for void/refund, tables, take payments | `cashier/terminal/` |
 | `kitchen` | ចុងភៅ | own site | Kitchen screen, waste, daily close count | `cashier/display/kitchen.html` |
 | `area_manager` *(template)* | អ្នកគ្រប់គ្រងតំបន់ | assigned sites | Like a branch manager over several sites, plus reviewing managers' till work. Not in use for this client | `admin/dashboard/` |
-| `sales` *(template)* | អ្នកលក់ | assigned sites | Wholesale invoices and customers. Not in use; site managers do invoices | `manager/invoices/` |
+| `sales` | អ្នកលក់ | sites chosen per person (only sites with `invoices` on) | **The only wholesale role:** invoices, customers, customer payments, stock (read-only), my sales report. Never cancels a confirmed invoice (sends «ស្នើលុបចោល»), voids a payment, goes over credit without the owner, assigns riders or handles online | `manager/invoices/` |
+| `purchaser` | អ្នកបញ្ជាទិញ | all sites | Suppliers, POs with an agreed price (over $200 → owner), price comparison («តម្លៃទិញ»). Never receives, approves own PO or pays | `manager/purchase/` |
+| `finance` | ហិរញ្ញវត្ថុ | all sites | Enters supplier bills, records supplier payments (`supplier.pay`, alone up to $500, over → owner), settles COD, records invoice payments, sees cost/profit, requests payroll. Never approves own bill/payment, voids payments, or changes prices, staff, roles or settings | `admin/bills/` |
+| `rider` | អ្នកដឹកជញ្ជូន | own site | Own assigned deliveries only: start, delivered or failed; hands in COD. Never sees other riders' work or settles own cash | `ops/delivery/tasks.html` |
 
-Other role types (purchaser, finance, waiter, storekeeper, rider…) still have screens in the code (`ROLE_REGISTRY`). The owner creates them only when needed.
+Receiving goods: storekeeper, warehouse staff or a manager, but never the person who created the PO; there is no owner exception. Online (`online.*`) is *later*: no active role has it. Other role types (waiter, storekeeper…) still have screens in the code (`ROLE_REGISTRY`). The owner creates them only when needed.
 
 Each role has **limits** (discount %, refund $, adjustment $). The owner's **approval rules** (ច្បាប់ និងការកំណត់ → ច្បាប់អនុម័ត) cap every role's limit. Above the cap, the request goes to the owner. See [business-flows.md](business-flows.md#approvals).
 
@@ -73,7 +78,7 @@ Each site's business type gives a preset (`FEATURE_PRESETS`). The owner can chan
 
 ### Branch manager
 
-The manager sidebar is filtered by the three checks above. A mart manager therefore sees invoices, customers, markdowns and stock counts, while a restaurant manager sees tables, kitchen, daily close and waste instead.
+The manager sidebar is filtered by the three checks above. A mart manager therefore sees delivery (where on), markdowns and stock counts, while a restaurant manager sees tables, kitchen, daily close and waste instead. Wholesale (invoices, customers) is never in a manager sidebar: it is Sales only; the owner reaches it via **របាយការណ៍ → លក់ដុំ** and the inbox tab «លក់ដុំ».
 
 ### Owner
 
