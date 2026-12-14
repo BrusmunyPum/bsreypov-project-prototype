@@ -287,6 +287,12 @@
                 <span id="receiptCount" class="pos-nav-count">0</span>
             </a>
 
+            <a id="posDeliveryLink" href="../../ops/delivery/new-delivery.html" aria-label="ដឹកជូនភ្ញៀវ"
+               class="hidden pos-nav-btn pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center gap-2 transition">
+                <i class="fas fa-motorcycle text-sm"></i>
+                <span class="sm-badge hidden lg:!inline">ដឹកជូន</span>
+            </a>
+
             <!-- ចាក់សោរពេលសម្រាក — មិនបិទវេន មិនរាប់ប្រាក់ (ផែនការកែលម្អ C22) -->
             <button onclick="lockTerminal()" type="button" aria-label="ចាក់សោរបញ្ជរ"
                 class="pos-nav-btn pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center gap-2 transition">
@@ -295,6 +301,11 @@
             </button>
 
             <span class="pos-nav-sep h-7 mx-2"></span>
+
+            <button id="posDarkBtn" onclick="togglePosDark()" type="button" aria-label="ប្តូរពន្លឺ/ងងឹត" title="ប្តូរពន្លឺ/ងងឹត"
+                class="pos-tap-sm rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center transition">
+                <i class="fas fa-moon text-sm"></i>
+            </button>
 
             <div class="relative">
                 <button onclick="toggleRowActionMenu(event, 'portalNotifMenu')" type="button" aria-label="ការជូនដំណឹង"
@@ -1266,6 +1277,11 @@
         function addToCart(sku) {
             if (!requireOpenShift()) return false;
             const p = getProduct(sku);
+            if (p && p.soldOut) {
+                if (navigator.vibrate) navigator.vibrate(120);
+                showToast(`${p.name} ត្រូវបានផ្ទះបាយ/បារសម្គាល់ថា «អស់» · មិនអាចលក់បានទេ`, 'error');
+                return false;
+            }
             if (stockBlocked(sku)) {
                 if (navigator.vibrate) navigator.vibrate(120);
                 showToast(`${p.name} អស់ស្តុកហើយ មិនអាចបន្ថែមបានទេ`, 'error');
@@ -1665,7 +1681,7 @@
                 by = { approverId: ME_CASHIER, approverName: personName(ME_CASHIER), reason, flag: route.flag };
             } else if (pct > 0 && !mine) {
                 const ok = await showManagerOverride({
-                    title: `អនុម័តបញ្ចុះ ${pct}%`, dark: true, approvers: route.onsite, why: route.why,
+                    title: `អនុម័តបញ្ចុះ ${pct}%`, dark: true, approvers: route.approvers, why: route.why,
                     lines: [['សរុបមុនបញ្ចុះ', fmtUSD(due)], ['បញ្ចុះ', `${pct}% · − ${fmtUSD(amount)}`], ['ដែនកំណត់អ្នកគិតលុយ', limitText(roleLimit(ME_CASHIER, 'discount'), x => x + '%')]],
                     reasons: REASONS,
                     remote: { label: 'ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង', who: route.needOwner ? 'ម្ចាស់ក្រុមហ៊ុនអនុម័តពីទូរស័ព្ទ' : 'អ្នកគ្រប់គ្រងអនុម័តពីទូរស័ព្ទ' }
@@ -2473,6 +2489,24 @@
             }, 120);
             document.addEventListener('focusout', refocusScan);
             document.addEventListener('click', refocusScan);
+            const delLink = document.getElementById('posDeliveryLink');
+            if (delLink && typeof featureOn === 'function' && featureOn('delivery') && typeof can === 'function' && can('delivery.create')) {
+                delLink.classList.remove('hidden');
+            }
+            const syncPosDark = () => {
+                const dark = localStorage.getItem('bms_theme') === 'dark';
+                document.documentElement.classList.toggle('dark', dark);
+                document.body.classList.toggle('dark', dark);
+                const btn = document.getElementById('posDarkBtn');
+                if (btn) btn.innerHTML = `<i class="fas ${dark ? 'fa-sun text-amber-400' : 'fa-moon'} text-sm"></i>`;
+            };
+            window.togglePosDark = () => {
+                const next = localStorage.getItem('bms_theme') !== 'dark';
+                localStorage.setItem('bms_theme', next ? 'dark' : 'light');
+                syncPosDark();
+            };
+            syncPosDark();
+
             // ផ្ទាំងសន្ទនាដែលត្រូវដកចេញពីទំព័រមិនបញ្ចេញព្រឹត្តិការណ៍ focusout ទេ ដូច្នេះពិនិត្យស្រាលៗរៀងរាល់វិនាទី
             setInterval(refocusScan, 1000);
         });

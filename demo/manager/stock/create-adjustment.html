@@ -388,6 +388,9 @@
                 type: 'adjust', sku: p.sku, qty: totalDiff, at: isoLocal(new Date()),
                 by: ME_MANAGER, reason: selectedReason, ref: '', note
             })]);
+            if (typeof isOwnerId === 'function' && isOwnerId(ME_MANAGER) && typeof recordReview === 'function') {
+                recordReview({ type: 'stock_adjust', ref: p.name, amount: value, lines: [{ sku: p.sku, qty: totalDiff, reason: selectedReason, note }], reason: note, flags: ['by_owner'] });
+            }
             if (typeof markRecordViewed === 'function') markRecordViewed(p.sku);
             showToast(`បានកែតម្រូវស្តុក ${p.name} ${totalDiff > 0 ? '+' : '−'}${Math.abs(totalDiff)}`, 'success');
             setTimeout(() => { location.href = 'stock.html'; }, 600);

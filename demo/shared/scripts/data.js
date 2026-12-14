@@ -460,7 +460,7 @@ const STAFF_SEED = [
     // v9៖ អ្នកបញ្ជាទិញ ហិរញ្ញវត្ថុ អ្នកដឹកជញ្ជូន (អ្នកលក់ SLS-01 ខាងលើ) · អ្នកដឹកជញ្ជូនប្រើបានពេលម្ចាស់បើកមុខងារ «delivery» (ឥឡូវ «ពេលក្រោយ»)
     { id: 'PUR-01', name: 'គង់ ប៊ុនធឿន', initials: 'គប', pin: '111111', phone: '017 620 334', email: 'purchaser@digitechkh.com', password: '111111', roleId: 'purchaser' },
     { id: 'FIN-01', name: 'សុខ សុវណ្ណា', initials: 'សស', pin: '111111', phone: '011 830 445', email: 'finance@digitechkh.com', password: '111111', roleId: 'finance' },
-    { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '111111', phone: '012 640 118', email: 'vibol@digitechkh.com', password: '111111', roleId: 'rider', branchId: 'BR-01', riderId: 'RD-01' },
+    { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '111111', phone: '012 640 118', email: 'vibol@digitechkh.com', password: '111111', roleId: 'rider', branchId: 'BR-01', branches: ['BR-01', 'BR-04'], riderId: 'RD-01' },
     { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '111111', phone: '096 771 205', email: 'samnang@digitechkh.com', password: '111111', roleId: 'rider', branchId: 'BR-01', riderId: 'RD-02' },
     // អ្នកគ្រប់គ្រងតំបន់គំរូ (ម៉ាត 2 សាខា៖ កណ្តាល + ទួលគោក)
     { id: 'MGR-06', name: 'សុខ សុវណ្ណ', initials: 'សស', pin: '111111', phone: '012 810 442', email: 'area.manager@digitechkh.com', password: '111111', roleId: 'area_manager', branchIds: ['BR-01', 'BR-02'] },
@@ -622,7 +622,7 @@ const ALL_PERMS = PERMISSIONS.flatMap(g => g.items.map(i => i[0]));
 /* សិទ្ធិសម្រាប់តែម្ចាស់ក្រុមហ៊ុន៖ តួនាទីផ្សេងមិនអាចមានបានទេ ទោះបីម្ចាស់ធីកក្នុងតួនាទីក៏ដោយ
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ role = owner រាល់សំណើ (អនុម័តលើសដែនជំពាក់ · លុបចោលវិក្កយបត្របានបញ្ជាក់ · លុបការបង់) */
 // ច្បាប់អនុម័តតឹងរ៉ឹង៖ បង់អ្នកផ្គត់ផ្គង់ ប្តូរតម្លៃលក់ បុគ្គលិក តួនាទី និងការកំណត់ក្រុមហ៊ុន = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
-const OWNER_ONLY_PERMS = ['invoice.overCredit', 'invoice.cancel', 'payment.void', 'bill.pay', 'payroll.pay', 'product.manage', 'price.override', 'staff.manage', 'role.manage', 'settings.manage'];
+const OWNER_ONLY_PERMS = ['invoice.overCredit', 'invoice.cancel', 'payment.void', 'bill.pay', 'payroll.pay', 'product.manage', 'staff.manage', 'role.manage', 'settings.manage'];
 const ROLE_SCOPES = { all: 'គ្រប់ទីតាំង', some: 'ទីតាំងដែលបានចាត់', own: 'តែទីតាំងរបស់ខ្លួន' };
 const ROLES_KEY = 'pos_ops_roles';
 const SCHEMA_KEY = 'pos_schema_version';
@@ -663,7 +663,7 @@ function roleSeed() {
         // ឃ្លាំងកណ្តាល៖ អនុម័តសំណើស្តុក បញ្ជាទិញសម្រាប់ឃ្លាំង បញ្ជាក់ភាពខុសគ្នាពេលផ្ទេរ · បុគ្គលិកឃ្លាំង៖ ទទួល រៀបចំ វេចខ្ចប់ រាប់
         R('warehouse_manager', 'អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល', 'manager', 'own', P('stock.view stock.receive stock.adjust stock.count stock.transfer stock.request.approve po.create cost.view dashboard.branch roster.manage branch.settings'), { discount: 0, refund: 0, adjust: 200 }),
         R('warehouse_staff', 'បុគ្គលិកឃ្លាំងកណ្តាល', 'storekeeper', 'own', P('stock.view stock.receive stock.count stock.transfer'), { discount: 0, refund: 0, adjust: 20 }, { multiApp: false }),
-        R('cashier', 'អ្នកគិតលុយ', 'cashier', 'own', P('sale.sell sale.discount sale.request table.serve kitchen.view payment.receive'), { discount: 5, refund: 0, adjust: 0 }),
+        R('cashier', 'អ្នកគិតលុយ', 'cashier', 'own', P('sale.sell sale.discount sale.request table.serve kitchen.view payment.receive'), { discount: 0, refund: 0, adjust: 0 }),
         R('kitchen', 'ចុងភៅ', 'kitchen', 'own', P('kitchen.view kitchen.waste stock.view stock.count'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
         // អ្នកគ្រប់គ្រងតំបន់ (គំរូ)៖ សិទ្ធិដូចអ្នកគ្រប់គ្រងសាខា · ទីតាំងជ្រើសតាមបុគ្គលិក (branchIds) · ពិនិត្យការងារអ្នកគ្រប់គ្រងនៅបញ្ជរ
         R('area_manager', 'អ្នកគ្រប់គ្រងតំបន់', 'manager', 'some', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review review.mark cash.manage table.serve table.cancel kitchen.view kitchen.waste delivery.assign cod.settle stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }, { template: true }),
@@ -900,6 +900,8 @@ SCHEMA_MIGRATIONS[10] = function migrateV10() {
     const cfg = lsGet(key, {}) || {};
     cfg['BR-01'] = Object.assign({}, cfg['BR-01'] || {});
     if (cfg['BR-01'].delivery === undefined) cfg['BR-01'].delivery = true;
+    cfg['BR-04'] = Object.assign({}, cfg['BR-04'] || {});
+    if (cfg['BR-04'].delivery === undefined) cfg['BR-04'].delivery = true;
     lsSet(key, cfg);
 };
 /* v11៖ សិទ្ធិថ្មី delivery.create + ការចែកសិទ្ធិដឹកជូនទៅតួនាទីដែលបានរក្សាទុក · អ្នកដឹកលែងមាន online.view */
@@ -3256,12 +3258,14 @@ function approvalRoute(perm, kind, amount, opts) {
     return { mode: 'gate', approvers, onsite, needOwner: !onsite.length, why: kind ? approvalWhy(kind, amount) : 'ត្រូវការអ្នកគ្រប់គ្រងអនុម័ត (PIN)' };
 }
 /* កំណត់ហេតុសវនកម្ម (pos_admin_log · កែ ឬលុបមិនបាន · សូម្បីម្ចាស់ក្រុមហ៊ុន)៖ អ្នកណា ពេលណា សាខា ចំនួន មូលហេតុ */
+const APPROVAL_FLAG_KH = { by_owner: 'ម្ចាស់ក្រុមហ៊ុនធ្វើ', owner_approved: 'ម្ចាស់ក្រុមហ៊ុនអនុម័ត', manager_on_till: 'អ្នកគ្រប់គ្រងនៅបញ្ជរ', needs_owner: 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' };
 function approvalAudit(rec, action, by) {
     const list = posRead('pos_admin_log', []) || [];
     const t = (APPROVAL_TYPE[rec.type] || {}).label || rec.type;
     const amt = rec.type === 'discount' && rec.pct ? `${rec.pct}% · ${fmtUSD(rec.amount || 0)}` : fmtUSD(rec.amount || 0);
     const reason = rec.decisionNote || rec.reason || '';
-    list.unshift({ id: newId('AL'), type: 'approval', action, note: `${action} · ${t} · ${approvalRef(rec)} · ${amt}${reason ? ` · ${reason}` : ''}${(rec.flags || []).length ? ` · ${rec.flags.join(', ')}` : ''}`,
+    const flagText = (rec.flags || []).map(f => APPROVAL_FLAG_KH[f] || f).join(', ');
+    list.unshift({ id: newId('AL'), type: 'approval', action, note: `${action} · ${t} · ${approvalRef(rec)} · ${amt}${reason ? ` · ${reason}` : ''}${flagText ? ` · ${flagText}` : ''}`,
         at: isoLocal(new Date()), by: by || currentActorId(), branchId: rec.branchId || ACTIVE_BRANCH_ID, amount: rec.amount || 0, reason, target: rec.id, flags: rec.flags || [] });
     posWrite('pos_admin_log', list);
 }
@@ -3300,8 +3304,10 @@ function reviewBlock(rec, reviewerId) {
 }
 function reviewItems(branchIds) {
     const ids = branchIds || shopBranches().map(b => b.id);
-    return ids.flatMap(bid => (lsGet(storeKey(POS_KEYS.approvals, bid), []) || []).filter(a => a.approvalMode === 'review').map(a => Object.assign({ branchId: bid }, a)))
-        .sort((a, b) => b.raisedAt.localeCompare(a.raisedAt));
+    return ids.flatMap(bid => (lsGet(storeKey(POS_KEYS.approvals, bid), []) || [])
+        .filter(a => a.approvalMode === 'review' || a.status === 'expired')
+        .map(a => Object.assign({ branchId: bid }, a, a.status === 'expired' ? { reviewStatus: 'expired' } : {})))
+        .sort((a, b) => (b.raisedAt || '').localeCompare(a.raisedAt || ''));
 }
 function reviewPendingFor(reviewerId) { return reviewItems().filter(a => !reviewBlock(a, reviewerId)); }
 /* verdict៖ 'reviewed' (បានពិនិត្យ) · 'ask' (សួរមូលហេតុ · ត្រូវមានសំណួរ) */
@@ -4076,6 +4082,8 @@ function ensureDemoOps() {
     const po = (id, sup, daysAgo, expectIn, lines, extra) => Object.assign({ id, supplierId: sup, expectedOn: isoDate(new Date(Date.now() + expectIn * 86400000)), note: '',
         lines: lines.map(([sku, qty, received]) => ({ sku, qty, received: received || 0 })), status: 'ordered', createdBy: 'MGR-09', createdAt: at(daysAgo, 10, 15), receipts: [] }, extra || {});
     const pos = [
+        po(`PO-${ymd(3)}-88`, 'SUP-01', 3, 2, [['8850005', 480], ['8850009', 240]], { status: 'approval', createdBy: 'PUR-01', note: 'បញ្ជាទិញភេសជ្ជៈសម្រាប់ឃ្លាំងកណ្តាល',
+            lines: [{ sku: '8850005', qty: 480, received: 0, price: 0.42 }, { sku: '8850009', qty: 240, received: 0, price: 0.45 }] }),
         po(`PO-${ymd(1)}-81`, 'SUP-02', 1, 0, [['8850001', 2400], ['8850008', 480]]),
         po(`PO-${ymd(5)}-81`, 'SUP-07', 5, -2, [['2001', 20000]]),
         po(`PO-${ymd(3)}-81`, 'SUP-01', 3, 1, [['8850005', 480, 240], ['8850009', 240, 240]], { status: 'partial',
@@ -5313,7 +5321,8 @@ const INBOX_REVIEW_FILTERS = [
     { id: 'asked', status: 'asked', label: 'បានសួរមូលហេតុ' },
     { id: 'done', status: 'reviewed', label: 'បានពិនិត្យ' },
     { id: 'auto', status: 'auto', label: 'ទទួលដោយស្វ័យប្រវត្តិ' },
-    { id: 'owner', status: 'none', label: 'ម្ចាស់ក្រុមហ៊ុនធ្វើ' }
+    { id: 'owner', status: 'none', label: 'ម្ចាស់ក្រុមហ៊ុនធ្វើ' },
+    { id: 'expired', status: 'expired', label: 'ផុតកំណត់' }
 ];
 
 function approvalCategoryOf(type) {
@@ -5331,7 +5340,7 @@ function approvalCategoryOf(type) {
 function canSeeReviewTab(personId) {
     const me = personId || sessionUserId();
     if (!me) return false;
-    return isOwnerId(me) || isAreaManagerId(me);
+    return isOwnerId(me) || isAreaManagerId(me) || canFor(me, 'shift.review');
 }
 
 /* សាខាដែលប្រអប់សំណើត្រូវបង្ហាញសម្រាប់អ្នកប្រើបច្ចុប្បន្ន */
@@ -5663,8 +5672,12 @@ function inboxReviewItems(branchIds, personId) {
     const owner = isOwnerId(me);
     let list = reviewItems(ids);
     if (!owner) {
-        // អ្នកគ្រប់គ្រងតំបន់៖ មិនដែលឃើញការងាររបស់ខ្លួនឯងក្នុង «ត្រូវពិនិត្យ»
-        list = list.filter(a => ![a.cashierId, a.decidedBy].includes(me) && !(a.flags || []).includes('needs_owner'));
+        // អ្នកគ្រប់គ្រងសាខា / តំបន់៖ មិនដែលឃើញការងាររបស់ខ្លួនឯង ឬធាតុដែលត្រូវការម្ចាស់ក្រុមហ៊ុនក្នុង «ត្រូវពិនិត្យ»
+        const area = isAreaManagerId(me);
+        list = list.filter(a => ![a.cashierId, a.decidedBy].includes(me)
+            && !(a.flags || []).includes('needs_owner')
+            && !(a.flags || []).includes('by_owner')
+            && (area || !(a.flags || []).includes('manager_on_till')));
     }
     return list.sort((a, b) => ((Number(b.amount) || 0) - (Number(a.amount) || 0)) || (a.raisedAt || '').localeCompare(b.raisedAt || ''));
 }

@@ -491,16 +491,17 @@ function auditTrail() {
     mgrAllShifts().forEach(s => { shiftById[s.id] = s; });
     const shiftText = id => { const s = shiftById[id]; return s ? `${s.templateName || 'វេន'} · ${s.register} · ${fmtDate(s.date)}` : (id || ''); };
     adminLogList().forEach(x => out.push({
-        at: x.at, by: x.by, kind: x.type === 'pin' || x.type === 'device' || x.type === 'support' ? 'security' : x.type === 'cost' || x.type === 'stock_cost' ? 'stock' : x.type,
+        at: x.at, by: x.by, branchId: x.branchId || ACTIVE_BRANCH_ID, flags: x.flags || [],
+        kind: x.type === 'pin' || x.type === 'device' || x.type === 'support' ? 'security' : x.type === 'cost' || x.type === 'stock_cost' ? 'stock' : x.type,
         title: x.note, detail: x.extra && x.extra.invoice ? `វិក្កយបត្រ: ${x.extra.invoice}` : ''
     }));
     settingsHistory().forEach(h => h.changes.forEach(c => out.push(c.key === 'pin'
-        ? { at: h.at, by: h.by, kind: 'security', title: `កំណត់លេខសម្ងាត់ថ្មីឱ្យ ${personName(c.who)}`, detail: '' }
-        : { at: h.at, by: h.by, kind: 'settings', title: SETTING_LABELS[c.key] || c.key, detail: typeof c.to === 'object' ? 'បានកែ' : `${c.from} → ${c.to}` })));
+        ? { at: h.at, by: h.by, branchId: ACTIVE_BRANCH_ID, kind: 'security', title: `កំណត់លេខសម្ងាត់ថ្មីឱ្យ ${personName(c.who)}`, detail: '' }
+        : { at: h.at, by: h.by, branchId: ACTIVE_BRANCH_ID, kind: 'settings', title: SETTING_LABELS[c.key] || c.key, detail: typeof c.to === 'object' ? 'បានកែ' : `${c.from} → ${c.to}` })));
     mgrAllApprovals().filter(a => a.decidedBy).forEach(a => out.push({
-        at: a.decidedAt, by: a.decidedBy, kind: 'approval',
-        title: `${a.status === 'approved' ? 'អនុម័ត' : 'បដិសេធ'}${APPROVAL_TYPE[a.type].label} ${a.saleId}`,
-        detail: `${fmtUSD(a.amount)} · ${personName(a.cashierId)} · ${a.reason}`, tone: a.status === 'approved' ? '' : 'rose'
+        at: a.decidedAt, by: a.decidedBy, branchId: a.branchId || ACTIVE_BRANCH_ID, flags: a.flags || [], kind: 'approval',
+        title: `${a.status === 'approved' ? 'អនុម័ត' : 'បដិសេធ'}${(APPROVAL_TYPE[a.type] || { label: a.type }).label} ${a.saleId || approvalRef(a) || ''}`.trim(),
+        detail: `${fmtUSD(a.amount)} · ${personName(a.cashierId)}${a.reason ? ` · ${a.reason}` : ''}`, tone: a.status === 'approved' ? '' : 'rose'
     }));
     mgrAllEvents().forEach(e => {
         if (e.type === 'override_denied') out.push({ at: e.at, by: e.approverId || e.actorId, kind: 'security', title: 'លេខសម្ងាត់អ្នកគ្រប់គ្រងខុស', detail: `${e.register || ''} · ${personName(e.cashierId)}` });
@@ -1297,7 +1298,7 @@ function branchTodayFor(branchId) {
 
 function loadBranchSummaries(root, onUpdate) {
     window.addEventListener('message', e => {
-        if (e.origin !== location.origin || !e.data || e.data.type !== 'branchSummary') return;
+        if (e.origin !== location.origin || !e.data || !e.data.branchId || !e.data.stock) return;
         BRANCH_SUMMARIES[e.data.branchId] = e.data;
         onUpdate();
     });

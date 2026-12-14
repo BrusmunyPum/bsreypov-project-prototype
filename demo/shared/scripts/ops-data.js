@@ -1239,8 +1239,8 @@ function seedOpsBranch() {
         tk({ type: 'table', id: tabs[0].id, label: 'តុ 2' }, 'bar', tabs[0].rounds[0].at, [it('1001', 2)], 'done');
         tk({ type: 'table', id: tabs[1].id, label: 'តុ 5' }, 'kitchen', tabs[1].rounds[0].at, [it('1403', 2)], 'done');
         tk({ type: 'table', id: tabs[1].id, label: 'តុ 5' }, 'bar', tabs[1].rounds[0].at, [it('1102', 2)], 'done');
-        tk({ type: 'online', id: orders[1].id, label: 'អនឡាញ #006' }, 'kitchen', orders[1].at, [it('1401', 2), it('1403', 1, 'មិនហឹរ')], 'cooking');
-        tk({ type: 'online', id: orders[1].id, label: 'អនឡាញ #006' }, 'bar', orders[1].at, [it('1001', 3)], 'ready');
+        tk({ type: 'online', id: orders[1].id, label: 'ដឹកជូន #006' }, 'kitchen', orders[1].at, [it('1401', 2), it('1403', 1, 'មិនហឹរ')], 'cooking');
+        tk({ type: 'online', id: orders[1].id, label: 'ដឹកជូន #006' }, 'bar', orders[1].at, [it('1001', 3)], 'ready');
         tk({ type: 'table', id: tabs[2].id, label: 'បន្ទប់ 1' }, 'kitchen', tabs[2].rounds[0].at, [it('1406', 2), it('1402', 3), it('1405', 2)], 'cooking');
         tk({ type: 'table', id: tabs[0].id, label: 'តុ 2' }, 'kitchen', tabs[0].rounds[1].at, [it('1404', 1)], 'new');
         tk({ type: 'table', id: tabs[3].id, label: 'តុ 9' }, 'bar', tabs[3].rounds[0].at, [it('1004', 2, 'ទឹកកកតិច'), it('1103', 1)], 'new');
@@ -1429,3 +1429,65 @@ function opsVoidBillPayment(billId, payId, reason) {
     return { payment: p };
 }
 function opsQty(p, n) { return `${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${(p && p.unit) || ''}`.trim(); }
+
+/* អ្នកដឹកជញ្ជូនដែលអាចចាត់បាននៅសាខាជាក់លាក់ (តែអ្នកដឹកដែលស្ថិតក្នុងសាខានោះ ឬក្រុមហ៊ុនដឹកជញ្ជូនខាងក្រៅ) */
+function opsRidersForBranch(branchId) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    return OPS_RIDERS.filter(r => {
+        if (r.type === 'courier') return true;
+        const staff = (typeof SHOP_STAFF !== 'undefined' ? SHOP_STAFF : []).find(p => p.active !== false && p.riderId === r.id);
+        if (!staff) return false;
+        const bs = typeof branchesOf === 'function' ? branchesOf(staff) : [staff.branchId];
+        return bs.includes(bid);
+    });
+}
+
+/* បិទ/បើកមុខម្ហូប «អស់» (Sold Out) ពីអេក្រង់ផ្ទះបាយ ឬបារ · បិទការលក់នៅ POS និងតុ រហូតដល់បើកវិញ */
+function opsOpenSoldOutModal(stationFilter, onChange) {
+    const existing = document.getElementById('opsSoldOutModal');
+    if (existing) existing.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'opsSoldOutModal';
+    wrap.className = 'fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4';
+    wrap.onclick = e => { if (e.target === wrap) wrap.remove(); };
+    const st = stationFilter || '';
+    const renderList = () => {
+        const q = (wrap.querySelector('#soSearch') ? wrap.querySelector('#soSearch').value : '').trim().toLowerCase();
+        const items = sellableProducts().filter(p => (!st || (p.station || 'kitchen') === st) && (!q || p.name.toLowerCase().includes(q) || String(p.sku).includes(q)));
+        const outCount = items.filter(p => p.soldOut).length;
+        const countEl = wrap.querySelector('#soCount');
+        if (countEl) countEl.textContent = outCount ? `កំពុងបិទ «អស់» ${outCount} មុខ` : 'មុខម្ហូបទាំងអស់កំពុងមាន';
+        const listEl = wrap.querySelector('#soList');
+        if (!listEl) return;
+        listEl.innerHTML = items.map(p => `<div class="px-4 py-3 flex items-center justify-between gap-3 border-b border-slate-100 last:border-0">
+            <div class="min-w-0 flex items-center gap-3">${productThumb(p, 'w-9 h-9')}<div class="min-w-0"><p class="sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</p><p class="sm-td-sub text-slate-500">${p.station === 'bar' ? 'បារភេសជ្ជៈ' : 'ផ្ទះបាយ'} · ${fmtUSD(p.price)}</p></div></div>
+            <button type="button" data-so-sku="${escapeText(p.sku)}" class="sm-badge h-9 px-3.5 rounded-xl border font-semibold whitespace-nowrap transition ${p.soldOut ? 'bg-rose-600 border-rose-600 text-white hover:bg-rose-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}">
+                <i class="fas ${p.soldOut ? 'fa-ban' : 'fa-check'} mr-1.5 text-xs"></i>${p.soldOut ? 'អស់ · បើកវិញ' : 'មាន · បិទអស់'}
+            </button>
+        </div>`).join('') || '<p class="p-6 text-center sm-td-sub text-slate-400">រកមិនឃើញមុខម្ហូប</p>';
+        listEl.querySelectorAll('[data-so-sku]').forEach(btn => {
+            btn.onclick = () => {
+                const sku = btn.getAttribute('data-so-sku');
+                const cur = getProduct(sku);
+                if (!cur) return;
+                const next = !cur.soldOut;
+                updateBranchItem(ACTIVE_BRANCH_ID, sku, { soldOut: next ? true : null });
+                showToast(next ? `បានសម្គាល់ «${cur.name}» ថាអស់ · បិទនៅផ្ទាំងគិតលុយ` : `បានបើក «${cur.name}» លក់វិញ`, next ? 'warning' : 'success');
+                renderList();
+                if (typeof onChange === 'function') onChange();
+            };
+        });
+    };
+    wrap.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div><h3 class="sm-card-title text-slate-900">គ្រប់គ្រងមុខម្ហូបអស់</h3><p id="soCount" class="sm-card-sub text-slate-500"></p></div>
+            <button type="button" id="soClose" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 flex items-center justify-center" aria-label="បិទ"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="px-4 py-3 border-b border-slate-100"><input id="soSearch" type="search" placeholder="ស្វែងរកមុខម្ហូប ឬភេសជ្ជៈ…" class="f-input w-full h-11 px-3.5 rounded-xl border border-slate-200 text-[15px]"></div>
+        <div id="soList" class="flex-1 overflow-y-auto"></div>
+    </div>`;
+    document.body.appendChild(wrap);
+    wrap.querySelector('#soClose').onclick = () => wrap.remove();
+    wrap.querySelector('#soSearch').oninput = renderList;
+    renderList();
+}

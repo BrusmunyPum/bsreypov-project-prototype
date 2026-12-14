@@ -146,6 +146,10 @@
             const sales = salesInRange(range, {});
             const all = lines(sales);
             const tot = profitOf(sales);
+            const shrink = typeof shrinkageStats === 'function' ? shrinkageStats(range) : { totalValue: 0, netValue: 0 };
+            const waste = Math.max(0, Number(shrink && shrink.totalValue) || 0);
+            const netProfit = tot.net - tot.cost - waste;
+            const netMargin = tot.net > 0 ? (netProfit / tot.net) * 100 : 0;
             const meta = VIEWS.find(v => v.id === view);
             const days = new Set(sales.map(saleBizDate)).size || 1;
 
@@ -153,9 +157,9 @@
                 ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${v.label}</button>`).join('');
             document.getElementById('kpiRow').innerHTML =
                 kpiCard('ចំណូលមិនរួមអាករ', fmtUSD(tot.net), `${tot.tx} វិក្កយបត្រ · មធ្យម ${fmtUSD(tot.net / days)}/ថ្ងៃ`) +
-                kpiCard('ថ្លៃដើមទំនិញលក់', fmtUSD(tot.cost), `${tot.qty} ឯកតា`) +
-                kpiCard('ប្រាក់ចំណេញដុល', fmtUSD(tot.profit), `មធ្យម ${fmtUSD(tot.profit / days)}/ថ្ងៃ`, 'text-emerald-700') +
-                kpiCard('អត្រាចំណេញ', tot.margin.toFixed(1) + '%', `ក្នុង $100 ដែលលក់ ចំណេញ ${fmtUSD(tot.margin)}`);
+                kpiCard('ថ្លៃដើម និងខូចខាត', fmtUSD(tot.cost + waste), `ថ្លៃដើម ${fmtUSD(tot.cost)} (${tot.qty} ឯកតា) · ខូច/បាត់ ${fmtUSD(waste)}`, waste > 0 ? 'text-amber-700' : '') +
+                kpiCard('ប្រាក់ចំណេញ (ដកខូចខាត)', fmtUSD(netProfit), `ចំណូល − ថ្លៃដើម − ខូចខាត · មធ្យម ${fmtUSD(netProfit / days)}/ថ្ងៃ`) +
+                kpiCard('អត្រាចំណេញ', netMargin.toFixed(1) + '%', `ក្នុង $100 ដែលលក់ ចំណេញ ${fmtUSD(netMargin)}`);
 
             let rows;
             if (view === 'day') rows = group(all, x => saleBizDate(x.sale), 'sales').sort((a, b) => b.key.localeCompare(a.key)).map(r => Object.assign(r, { label: fmtDate(r.key + 'T12:00') }));

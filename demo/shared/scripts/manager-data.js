@@ -2073,12 +2073,17 @@ function loadScopeSummaries(range, id, onUpdate, branchList) {
     SCOPE_KEY = key;
     SCOPE_DATA = {};
     SCOPE_DATA[ACTIVE_BRANCH_ID] = branchSummaryHere(range);
+    const acceptScopeSummary = data => {
+        if (!data || !data.branchId || !data.stock) return;
+        SCOPE_DATA[data.branchId] = data;
+        Object.values(SCOPE_RENDERERS).forEach(fn => { try { fn(); } catch (e) {} });
+    };
+    window.__receiveBranchSummary = acceptScopeSummary;
     if (!window.__scopeListener) {
         window.__scopeListener = true;
         window.addEventListener('message', e => {
-            if (e.origin !== location.origin || !e.data || e.data.type !== 'branchSummary' || !e.data.range) return;
-            SCOPE_DATA[e.data.branchId] = e.data;
-            Object.values(SCOPE_RENDERERS).forEach(fn => fn());
+            if (e.origin !== location.origin || !e.data || (!e.data.branchId || !e.data.stock)) return;
+            acceptScopeSummary(e.data);
         });
     }
     const root = (document.body && document.body.dataset.roleRoot) || '../..';
@@ -2089,7 +2094,13 @@ function loadScopeSummaries(range, id, onUpdate, branchList) {
         f.setAttribute('aria-hidden', 'true');
         f.tabIndex = -1;
         f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
-        f.onload = () => setTimeout(() => f.remove(), 1200);
+        f.onload = () => {
+            try {
+                const p = f.contentWindow && f.contentWindow.__BRANCH_SUMMARY_PAYLOAD;
+                if (p) acceptScopeSummary(p);
+            } catch (e) {}
+            setTimeout(() => { try { f.remove(); } catch (e) {} }, 3000);
+        };
         document.body.appendChild(f);
     });
 }
@@ -2120,7 +2131,7 @@ function renderScopeCard(hostId, kind, range) {
     const val = d => {
         if (!d) return null;
         if (kind === 'sales') return [d.range.gross, d.range.count];
-        if (kind === 'profit') return [d.range.net, d.range.net - d.range.cost];
+        if (kind === 'profit') return [d.range.net, d.range.net - d.range.cost - (d.shrink ? Math.max(0, d.shrink.value || 0) : 0)];
         if (kind === 'stock') return [showCost ? d.stock.value : d.stock.retail, d.stock.units];
         return [d.shrink ? d.shrink.value : 0, d.shrink ? d.shrink.net : 0];
     };
