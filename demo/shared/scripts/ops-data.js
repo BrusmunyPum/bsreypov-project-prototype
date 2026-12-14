@@ -214,7 +214,8 @@ function opsSendRound(tabId, items) {
     saveOpsTabs(list);
     const table = opsTable(tab.tableId);
     opsKitchenMoves(round.items, 'kitchen', tab.id, table ? table.name : tab.tableId, round.at);
-    opsCreateTickets(round.items, { type: 'table', id: tab.id, label: table ? table.name : tab.tableId });
+    // អេក្រង់ផ្ទះបាយបិទ (ផ្ទះបាយប្រើសំបុត្រក្រដាស) → មិនបង្កើតសំបុត្រលើអេក្រង់ · សំបុត្របោះពុម្ពពីទំព័រតុ
+    if (opsBranchCfg().kitchen) opsCreateTickets(round.items, { type: 'table', id: tab.id, label: table ? table.name : tab.tableId });
     return tab;
 }
 
@@ -240,6 +241,28 @@ function opsKitchenTicketHtml(tab, items, o) {
 function opsPrintKitchenTicket(tab, items, o) {
     const body = opsKitchenTicketHtml(tab, items, o || {});
     if (!body) return false;
+    return opsPrintSlip('សំបុត្រផ្ទះបាយ', body);
+}
+
+/* វិក្កយបត្រតុ (80mm)៖ ដាក់លើតុឱ្យភ្ញៀវពិនិត្យមុនបង់ · មិនមែនបង្កាន់ដៃបង់ប្រាក់ទេ */
+function opsBillHtml(tab) {
+    const table = opsTable(tab.tableId) || { name: tab.tableId };
+    const total = opsTabTotal(tab);
+    const lines = opsTabCartItems(tab).map(l => { const p = getProduct(l.sku);
+        return `<div class="ln"><span class="q">${l.qty}×</span><span class="nm">${escapeText(p.name)}</span><span class="pr">${fmtUSD(p.price * l.qty)}</span></div>`; }).join('');
+    return `<section class="tk">
+        <div class="st">វិក្កយបត្រ</div>
+        <div class="tb">${escapeText(table.name)}</div>
+        <div class="mt">${tab.guests} នាក់ · ${String(opsNow()).slice(11, 16)}</div>
+        <hr>${lines}<hr>
+        <div class="ln tt"><span class="nm">សរុប</span><span class="pr">${fmtUSD(total)}</span></div>
+        <div class="mt">${fmtKHR(toKHR(total, fxRate()))}</div>
+        <hr><div class="mt">មិនមែនបង្កាន់ដៃបង់ប្រាក់ទេ · សូមបង់នៅបញ្ជរ</div></section>`;
+}
+function opsPrintBill(tab) { return opsPrintSlip('វិក្កយបត្រ', opsBillHtml(tab)); }
+
+/* បោះពុម្ពសន្លឹក 80mm តាម iframe លាក់ (ដូច printStickers) */
+function opsPrintSlip(title, body) {
     let frame = document.getElementById('kitchenTicketFrame');
     if (frame) frame.remove();
     frame = document.createElement('iframe');
@@ -248,13 +271,13 @@ function opsPrintKitchenTicket(tab, items, o) {
     document.body.appendChild(frame);
     const doc = frame.contentWindow.document;
     doc.open();
-    doc.write(`<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>សំបុត្រផ្ទះបាយ</title>
+    doc.write(`<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>${title}</title>
         <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
         <style>@page { size: 80mm auto; margin: 0; } html, body { margin: 0; width: 80mm; font-family: 'Kantumruy Pro', sans-serif; color: #000; background: #fff; }
         .tk { width: 72mm; margin: 0 auto; padding: 3mm 0; page-break-after: always; } .tk:last-child { page-break-after: auto; }
         .st { font-size: 15pt; font-weight: 700; text-align: center; } .tb { font-size: 22pt; font-weight: 700; text-align: center; line-height: 1.2; }
         .mt { font-size: 10pt; text-align: center; } hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
-        .ln { display: flex; gap: 3mm; font-size: 14pt; padding: 1mm 0; } .q { font-weight: 700; min-width: 11mm; } .nm { flex: 1; } .nt { font-size: 10pt; }
+        .ln { display: flex; gap: 3mm; font-size: 14pt; padding: 1mm 0; } .q { font-weight: 700; min-width: 11mm; } .nm { flex: 1; } .nt { font-size: 10pt; } .pr { white-space: nowrap; } .tt { font-weight: 700; font-size: 16pt; }
         .cx { font-size: 15pt; font-weight: 700; text-align: center; border: 2px solid #000; padding: 1mm; margin-bottom: 2mm; } .dead .nm { text-decoration: line-through; }</style></head>
         <body>${body}</body></html>`);
     doc.close();

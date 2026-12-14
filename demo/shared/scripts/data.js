@@ -1187,7 +1187,7 @@ const LATER_FEATURES = [];
 const FEATURE_PRESETS = {
     mart: { till: true, tables: false, kitchen: false, recipe: false, markdown: true, invoices: true, cycleCount: true, stockRequest: true, warehouse: false, online: true, delivery: true },
     clinic: { till: true, tables: false, kitchen: false, recipe: false, markdown: true, invoices: true, cycleCount: true, stockRequest: true, warehouse: false, online: true, delivery: true },
-    restaurant: { till: true, tables: true, kitchen: true, recipe: true, markdown: false, invoices: false, cycleCount: false, stockRequest: true, warehouse: false, online: false, delivery: true },
+    restaurant: { till: true, tables: true, kitchen: false, recipe: true, markdown: false, invoices: false, cycleCount: false, stockRequest: true, warehouse: false, online: false, delivery: true },
     warehouse: { till: false, tables: false, kitchen: false, recipe: false, markdown: false, invoices: false, cycleCount: true, stockRequest: false, warehouse: true, online: false, delivery: false },
     online: { till: false, tables: false, kitchen: false, recipe: false, markdown: true, invoices: false, cycleCount: true, stockRequest: true, warehouse: false, online: true, delivery: true }
 };

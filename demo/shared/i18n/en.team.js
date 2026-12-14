@@ -792,5 +792,17 @@ Object.assign(window.I18N_EN, {
     'បោះពុម្ពសំបុត្រ': 'Print ticket',
     'ជុំនេះគ្មានម្ហូបទេ': 'This round has no dishes',
     'សំបុត្រផ្ទះបាយ': 'Kitchen ticket',
-    'លុបចោល / CANCELLED': 'CANCELLED'
+    'លុបចោល / CANCELLED': 'CANCELLED',
+    'សំបុត្របោះពុម្ពទៅផ្ទះបាយរួច · ⋮ ដើម្បីលុបម្ហូប': 'Tickets printed for the kitchen · ⋮ to cancel a dish',
+    'បានបោះពុម្ពវិក្កយបត្រ · ដាក់លើតុឱ្យភ្ញៀវពិនិត្យ': 'Bill printed · put it on the table for the guest to check',
+    'ស្មើៗគ្នា {0} នាក់': 'Equally, {0} people',
+    'តាមមុខម្ហូប': 'By items',
+    'ទៅតុវិញ': 'Back to table',
+    'ម្ហូបបានផ្ញើទៅផ្ទះបាយរួច · កែ ឬលុបម្ហូបនៅទំព័រតុ': 'Dishes already sent to the kitchen · change or cancel them on the table page',
+    'ទៅតុវិញក្នុង {0} វិនាទី': 'Back to the table in {0}s',
+    'វិក្កយបត្រតុ {0}': 'Table {0} bill',
+    'វិក្កយបត្របន្ទប់ {0}': 'Room {0} bill',
+    'ផ្នែកទី {0}': 'Part {0}',
+    'កែ ឬលុបម្ហូបនៅទំព័រតុ': 'change or cancel dishes on the table page'
 });
+
