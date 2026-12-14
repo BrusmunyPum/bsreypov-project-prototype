@@ -38,7 +38,7 @@
             <form id="form" onsubmit="return submitForm(event)" novalidate class="w-full grid gap-5 xl:grid-cols-3">
                 <div class="xl:col-span-2 space-y-5 min-w-0">
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
-                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ទំនិញ</h3><p class="sm-card-sub text-slate-500">ទំនិញដែលត្រូវបញ្ចុះតម្លៃ</p></div>
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ទំនិញ</h3><p id="productSub" class="sm-card-sub text-slate-500">ទំនិញដែលត្រូវបញ្ចុះតម្លៃ</p></div>
                         <div id="productBox" class="px-5 py-4"></div>
                     </section>
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
@@ -207,6 +207,7 @@
             const row = (k, v) => `<div class="flex justify-between gap-3"><span class="sm-td text-slate-500">${k}</span><span class="sm-td text-slate-800 text-right">${v}</span></div>`;
             const needOwner = p && Number(f.value) > 0 && markdownNeedsOwner(md, ME_MANAGER);
             document.getElementById('summary').innerHTML = p ? [
+                row('សាខា', escapeText(branchName(ACTIVE_BRANCH_ID))),
                 row('ទំនិញ', escapeText(p.name)),
                 row('ប្រភេទ', MARKDOWN_KIND[f.kind || 'date'] + (f.kind === 'sticker' && Number(f.qty) ? ` · <span class="sm-figure">${f.qty}</span> ស្លាក` : '')),
                 Number(f.value) > 0 ? row('តម្លៃ', `<span class="sm-figure">${fmtUSD(markdownPrice(md, p.price))}</span>`) : '',
@@ -252,6 +253,13 @@
             if (f.kind === 'sticker') data.qty = Number(f.qty);
             const rec = createMarkdown(data, ME_MANAGER);
             markRecordViewed(rec.id);
+            // ម្ចាស់ក្រុមហ៊ុន៖ ត្រឡប់ទៅទំព័រ «ការបញ្ចុះតម្លៃ» គ្រប់សាខា
+            if (isAdminId(ME_MANAGER)) {
+                if (rec.kind === 'sticker' && rec.from === TODAY) { location.href = `view-discount.html?id=${rec.id}&branch=${ACTIVE_BRANCH_ID}&back=${encodeURIComponent('../../admin/discounts/discounts.html')}#print`; return false; }
+                flashToast(`បានកំណត់ការបញ្ចុះតម្លៃ ${p.name} · ${branchName(ACTIVE_BRANCH_ID)} · ${fmtUSD(markdownPrice(rec, p.price))}`);
+                location.href = '../../admin/discounts/discounts.html?tab=live';
+                return false;
+            }
             if (rec.status === 'pending') {
                 flashToast(`បានស្នើម្ចាស់ក្រុមហ៊ុនអនុម័ត ${rec.code} · ${p.name} បញ្ចុះ ${markdownPct(rec, p.price)}% · រង់ចាំម្ចាស់អនុម័ត`);
                 location.href = 'discounts.html?tab=pending';
@@ -267,6 +275,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             if (f.sku && isRecipe(product())) f.kind = 'date';
             if (!f.sku) f.picking = true;
+            document.getElementById('productSub').textContent = `ទំនិញដែលត្រូវបញ្ចុះតម្លៃ · តែនៅ ${branchName(ACTIVE_BRANCH_ID)} · សាខាផ្សេងលក់តម្លៃធម្មតា`;
             if (f.kind) f.to = defaultTo();
             if (EXPIRY && /ផុតកំណត់/.test((posSettings().reasons.discount || [])[0] || '')) f.reason = posSettings().reasons.discount[0];
             renderAll();

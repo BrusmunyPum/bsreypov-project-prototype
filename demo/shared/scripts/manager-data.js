@@ -1874,8 +1874,15 @@ function createDiscountHref(root, x) {
     return `${root}/manager/discounts/create-discount.html?sku=${encodeURIComponent(x.sku)}&kind=sticker&qty=${x.qty}&to=${x.expiry}`;
 }
 
+/* ការបញ្ចុះតម្លៃដាច់តាមសាខា · ម្ចាស់ក្រុមហ៊ុនឃើញគ្រប់សាខាក្នុងវិសាលភាព · អ្នកគ្រប់គ្រងឃើញតែសាខាខ្លួន */
+function markdownsInScope() {
+    const me = typeof sessionUserId === 'function' ? sessionUserId() : '';
+    if (!me || !isOwnerId(me)) return loadMarkdowns().map(md => Object.assign({ branchId: ACTIVE_BRANCH_ID }, md));
+    return scopeBranchIds().filter(bid => featureOn('markdown', bid))
+        .flatMap(bid => (posReadAt(MARKDOWN_KEY, [], bid) || []).map(md => Object.assign({ branchId: bid }, md)));
+}
 function pendingMarkdownCount() {
-    return loadMarkdowns().filter(m => m.status === 'pending').length;
+    return markdownsInScope().filter(m => m.status === 'pending').length;
 }
 
 /* ស្លាក (ជិតផុតកំណត់ ឬខូច) ដែលរង់ចាំម្ចាស់ក្រុមហ៊ុន = បន្ទាន់ · យឺត = ទំនិញផុតកំណត់ ខាតទាំងអស់ */
@@ -1889,7 +1896,7 @@ function markdownRuleText() {
         : 'គ្រប់ការបញ្ចុះតម្លៃរបស់អ្នកគ្រប់គ្រង ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបញ្ជរប្រើ';
 }
 function urgentMarkdownCount() {
-    return loadMarkdowns().filter(markdownUrgent).length;
+    return markdownsInScope().filter(markdownUrgent).length;
 }
 
 /* ===== ស្លាកបញ្ចុះតម្លៃ (ក្រដាសវិក្កយបត្រ 80mm · កាត់តាមបន្ទាត់ចំណុច) =====

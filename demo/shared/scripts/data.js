@@ -160,6 +160,8 @@ const ACTIVE_BRANCH_ID = (() => {
         const tb = new URLSearchParams(location.search).get('branch');
         if (tb && /\/telegram\/order\/order\.html$/.test(location.pathname)) return tb;
         const s = JSON.parse(localStorage.getItem('pos_session') || 'null');
+        // ម្ចាស់ក្រុមហ៊ុន (មានទិដ្ឋភាពច្រើនសាខា)៖ មើល អនុម័ត ឬបង្កើតការបញ្ចុះតម្លៃនៅសាខាណាមួយ (?branch=BR-02) ដោយមិនប្តូរវិសាលភាព
+        if (tb && s && s.viewScope && /\/manager\/discounts\/(view|create)-discount\.html$/.test(location.pathname)) return tb;
         if (s && s.branchId && String(s.branchId).toUpperCase() !== 'ALL') {
             const path = location.pathname;
             const search = new URLSearchParams(location.search);
@@ -645,14 +647,14 @@ const PERMISSIONS = [
     // វិក្កយបត្រលក់ដុំ៖ អ្នកលក់ធ្វើ (ទីតាំងដែលបានចាត់ · មុខងារ invoices) · អ្នកគ្រប់គ្រងលែងធ្វើលក់ដុំ (v13) · អនុម័តលើសដែន លុបចោលវិក្កយបត្របានបញ្ជាក់ និងលុបការបង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
     { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់ដុំ'], ['invoice.confirm', 'បញ្ជាក់វិក្កយបត្រ (ក្នុងដែនកំណត់ជំពាក់)'], ['customer.manage', 'បន្ថែម និងកែអតិថិជន'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['invoice.overCredit', 'អនុម័តវិក្កយបត្រលើសដែនកំណត់ជំពាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['invoice.cancel', 'លុបចោលវិក្កយបត្រដែលបានបញ្ជាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស (ម្ចាស់ក្រុមហ៊ុន)'], ['bill.create', 'កត់វិក្កយបត្រអ្នកផ្គត់ផ្គង់'], ['supplier.pay', 'កត់ការទូទាត់អ្នកផ្គត់ផ្គង់ (ក្នុងដែនកំណត់ · លើសដែន = ម្ចាស់ក្រុមហ៊ុន)'], ['bill.pay', 'អនុម័ត និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ (ម្ចាស់ក្រុមហ៊ុន)']] },
     { group: 'ស្តុក និងការទិញ', items: [['stock.view', 'មើលចំនួនស្តុក'], ['stock.receive', 'ទទួលទំនិញ'], ['stock.adjust', 'កែតម្រូវស្តុក'], ['stock.count', 'រាប់ស្តុក និងបិទស្តុកប្រចាំថ្ងៃ'], ['stock.transfer', 'ផ្ទេរស្តុករវាងទីតាំង'], ['stock.request', 'ស្នើសុំស្តុកពីឃ្លាំងកណ្តាល'], ['stock.request.approve', 'អនុម័ត រៀបចំ និងផ្ញើសំណើស្តុក (ឃ្លាំងកណ្តាល)'], ['po.create', 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់'], ['cost.view', 'មើលថ្លៃដើម និងប្រាក់ចំណេញ']] },
-    { group: 'ទំនិញ និងតម្លៃ', items: [['product.manage', 'កែទំនិញ កាតាឡុក និងតម្លៃ'], ['price.override', 'ប្តូរតម្លៃនៅសាខា (±10%)']] },
+    { group: 'ទំនិញ និងតម្លៃ', items: [['product.manage', 'កែទំនិញ កាតាឡុក និងតម្លៃ'], ['price.override', 'ប្តូរតម្លៃនៅសាខា (ម្ចាស់ក្រុមហ៊ុន)']] },
     { group: 'គ្រប់គ្រងប្រព័ន្ធ', items: [['dashboard.branch', 'ផ្ទាំងគ្រប់គ្រងសាខា'], ['dashboard.owner', 'ទិដ្ឋភាពរួមអាជីវកម្ម'], ['report.sales', 'របាយការណ៍លក់'], ['roster.manage', 'កាលវិភាគវេន'], ['branch.settings', 'ការកំណត់សាខា (អត្រាប្តូរប្រាក់ ដែនសាច់ប្រាក់)'], ['staff.manage', 'បន្ថែម និងកែបុគ្គលិក'], ['role.manage', 'កំណត់តួនាទី និងសិទ្ធិ'], ['settings.manage', 'ការកំណត់ក្រុមហ៊ុន និងសាខា'], ['payroll.view', 'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍'], ['payroll.request', 'ស្នើបើកប្រាក់ខែ (ហិរញ្ញវត្ថុ · ម្ចាស់ក្រុមហ៊ុនអនុម័ត)'], ['payroll.pay', 'បើកប្រាក់ខែ និងអនុម័តសំណើបើកប្រាក់ខែ (ម្ចាស់ក្រុមហ៊ុន)'], ['audit.view', 'កំណត់ហេតុសវនកម្ម'], ['telegram.manage', 'ការកំណត់ Telegram']] }
 ];
 const ALL_PERMS = PERMISSIONS.flatMap(g => g.items.map(i => i[0]));
 /* សិទ្ធិសម្រាប់តែម្ចាស់ក្រុមហ៊ុន៖ តួនាទីផ្សេងមិនអាចមានបានទេ ទោះបីម្ចាស់ធីកក្នុងតួនាទីក៏ដោយ
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ role = owner រាល់សំណើ (អនុម័តលើសដែនជំពាក់ · លុបចោលវិក្កយបត្របានបញ្ជាក់ · លុបការបង់) */
 // ច្បាប់អនុម័តតឹងរ៉ឹង៖ បង់អ្នកផ្គត់ផ្គង់ ប្តូរតម្លៃលក់ បុគ្គលិក តួនាទី និងការកំណត់ក្រុមហ៊ុន = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
-const OWNER_ONLY_PERMS = ['invoice.overCredit', 'invoice.cancel', 'payment.void', 'bill.pay', 'payroll.pay', 'product.manage', 'staff.manage', 'role.manage', 'settings.manage'];
+const OWNER_ONLY_PERMS = ['invoice.overCredit', 'invoice.cancel', 'payment.void', 'bill.pay', 'payroll.pay', 'product.manage', 'price.override', 'staff.manage', 'role.manage', 'settings.manage'];
 const ROLE_SCOPES = { all: 'គ្រប់ទីតាំង', some: 'ទីតាំងដែលបានចាត់', own: 'តែទីតាំងរបស់ខ្លួន' };
 const ROLES_KEY = 'pos_ops_roles';
 const SCHEMA_KEY = 'pos_schema_version';
@@ -689,7 +691,7 @@ function roleSeed() {
     const R = (id, name, base, scope, perms, limits, extra) => Object.assign({ id, name, nameEn: ROLE_NAME_EN[id], base, scope, perms, limits, home: ROLE_REGISTRY[base].home, multiApp: true }, extra || {});
     const list = [
         R('owner', 'ម្ចាស់ក្រុមហ៊ុន', 'admin', 'all', ALL_PERMS.slice(), { discount: null, refund: null, adjust: null }, { system: true }),
-        R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste delivery.assign cod.settle stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),
+        R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste delivery.assign cod.settle stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),
         // ឃ្លាំងកណ្តាល៖ អនុម័តសំណើស្តុក បញ្ជាទិញសម្រាប់ឃ្លាំង បញ្ជាក់ភាពខុសគ្នាពេលផ្ទេរ · បុគ្គលិកឃ្លាំង៖ ទទួល រៀបចំ វេចខ្ចប់ រាប់
         R('warehouse_manager', 'អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល', 'manager', 'own', P('stock.view stock.receive stock.adjust stock.count stock.transfer stock.request.approve po.create cost.view dashboard.branch roster.manage branch.settings'), { discount: 0, refund: 0, adjust: 200 }),
         R('warehouse_staff', 'បុគ្គលិកឃ្លាំងកណ្តាល', 'storekeeper', 'own', P('stock.view stock.receive stock.count stock.transfer'), { discount: 0, refund: 0, adjust: 20 }, { multiApp: false }),
@@ -1030,6 +1032,13 @@ SCHEMA_MIGRATIONS[18] = function migrateV18() {
                 lsSet(k, st);
             }
         } else if (/^pos_markdowns($|@|#)/.test(k)) localStorage.removeItem(k);
+    });
+};
+/* v19៖ តម្លៃសាខា = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ (សម្រេច 2026-12-14) · ដក price.override ពីតួនាទីផ្សេងទាំងអស់ដែលបានកែ */
+SCHEMA_MIGRATIONS[19] = function migrateV19() {
+    Object.keys(localStorage).filter(k => /^pos_ops_roles($|@)/.test(k)).forEach(k => {
+        const list = lsGet(k, null);
+        if (Array.isArray(list)) lsSet(k, list.map(r => r.id === 'owner' ? r : Object.assign(r, { perms: (r.perms || []).filter(x => x !== 'price.override') })));
     });
 };
 function runSchemaMigrations() {
@@ -6404,7 +6413,7 @@ function inboxApprovalItems(branchIds, personId) {
         });
     });
 
-    // 7. ការបញ្ចុះតម្លៃទំនិញលើស 30% (pos_markdowns status=pending)
+    // 7. ការបញ្ចុះតម្លៃទំនិញដែលអ្នកគ្រប់គ្រងស្នើ (pos_markdowns status=pending)
     ids.forEach(bid => {
         (posReadAt(MARKDOWN_KEY, [], bid) || []).filter(md => md.status === 'pending').forEach(md => {
             const p = getProduct(md.sku) || { name: md.sku, price: md.listPrice || 0 };
@@ -6416,16 +6425,16 @@ function inboxApprovalItems(branchIds, personId) {
             const overLimit = !owner;
             out.push({
                 uid: `md:${bid}:${md.id}`, source: 'markdown', id: md.id, branchId: bid,
-                category: 'price', type: 'markdown', typeLabel: 'បញ្ចុះតម្លៃទំនិញលើស 30%', icon: 'fa-tag',
+                category: 'price', type: 'markdown', typeLabel: 'បញ្ចុះតម្លៃទំនិញ', icon: 'fa-tag',
                 title: `${p.name} · បញ្ចុះ ${pct}% (${fmtUSD(listP)} → ${fmtUSD(newP)})`,
                 requesterId: md.by || '', requesterName: personName(md.by),
                 amount: Math.round(diff * 100) / 100, amountLabel: `−${pct}% · ${fmtUSD(newP)}`,
-                reason: md.reason || 'បញ្ចុះតម្លៃលើសដែនកំណត់',
+                reason: md.reason || 'អ្នកគ្រប់គ្រងស្នើបញ្ចុះតម្លៃ',
                 at: md.at || '',
                 selfBlocked, overLimit,
                 blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : (overLimit ? 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' : ''),
                 canDecide: owner,
-                detailHref: `manager/discounts/view-discount.html?id=${encodeURIComponent(md.id)}`,
+                detailHref: `manager/discounts/view-discount.html?id=${encodeURIComponent(md.id)}&branch=${encodeURIComponent(bid)}`,
                 raw: md
             });
         });
