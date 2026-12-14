@@ -82,7 +82,7 @@ function staffOnPayroll(p) {
 }
 
 function staffAvatar(p, cls) {
-    return `<span class="${cls || 'w-9 h-9'} rounded-full overflow-hidden inline-flex items-center justify-center flex-shrink-0 bg-slate-200 text-slate-600 font-semibold text-[11px] relative ${p.active ? '' : 'grayscale opacity-60'}">${p.initials}<img src="${avatarSrc(p.id)}" alt="" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()"></span>`;
+    return `<span class="${cls || 'w-9 h-9'} rounded-full overflow-hidden inline-flex items-center justify-center flex-shrink-0 bg-slate-200 text-slate-600 font-semibold text-[11px] relative ${p.active ? '' : 'grayscale opacity-60'}">${p.initials}<img src="${avatarSrc(p.id)}" alt="${escapeText(p.name || '')}" class="absolute inset-0 w-full h-full object-cover" onerror="this.src='${defaultAvatarDataUri(p)}'"></span>`;
 }
 
 function staffShiftText(p) {

@@ -90,13 +90,14 @@
             const rows = list.map(s => ({ s, low: lowStockForSupplier(s).length, open: open.filter(p => p.supplierId === s.id).length }));
             const contact = s => [s.phone ? `<span class="sm-figure">${escapeText(s.phone)}</span>` : '', s.telegram ? escapeText(s.telegram) : ''].filter(Boolean).join(' · ') || '—';
             document.getElementById('rows').innerHTML = rows.map(({ s, low, open }) => `<tr data-row-id="${s.id}" class="hover:bg-slate-50 transition">
-                <td class="py-2.5 px-5"><p class="sm-td-strong text-slate-800">${escapeText(s.name)}</p><p class="sm-td-sub text-slate-400">${contact(s)}</p></td>
+                <td class="py-2.5 px-5"><span class="flex items-center gap-3">${partyAvatarHtml(s, 'supplier', 'w-9 h-9')}<span class="min-w-0"><p class="sm-td-strong text-slate-800 truncate">${escapeText(s.name)}</p><p class="sm-td-sub text-slate-400">${contact(s)}</p></span></span></td>
                 <td class="py-2.5 px-3 sm-td sm-figure text-right text-slate-700">${(s.skus || []).length} មុខ</td>
                 <td class="py-2.5 px-3 sm-td sm-figure text-right text-slate-700">${s.leadDays || 1} ថ្ងៃ</td>
                 <td class="py-2.5 px-3 sm-td sm-figure text-right ${low ? 'text-amber-700 font-semibold' : 'text-slate-400'}">${low ? `${low} មុខ` : '—'}</td>
                 <td class="py-2.5 px-3 sm-td sm-figure text-right text-slate-700">${open || '—'}</td>
                 <td class="py-2.5 px-5 text-right">${dots('m-' + s.id)}${menu(s, 'm-' + s.id)}</td></tr>`).join('');
             document.getElementById('cards').innerHTML = rows.map(({ s, low }) => `<div data-row-id="${s.id}" class="p-4 flex items-start gap-3">
+                ${partyAvatarHtml(s, 'supplier', 'w-10 h-10')}
                 <div class="min-w-0 flex-1"><p class="sm-value text-slate-800">${escapeText(s.name)}</p><p class="sm-td-sub text-slate-500">${contact(s)} · ${(s.skus || []).length} មុខ · ${s.leadDays || 1} ថ្ងៃ</p>
                     ${low ? `<p class="sm-td-sub text-amber-700 font-semibold">ត្រូវទិញ ${low} មុខ</p>` : ''}</div>${dots('c-' + s.id)}${menu(s, 'c-' + s.id)}</div>`).join('');
         }

@@ -167,14 +167,18 @@
             document.getElementById('viewTitle').textContent = `ប្រាក់ចំណេញ${meta.label}`;
             document.getElementById('viewSub').textContent = range.start ? `${fmtDate(range.start)} – ${fmtDate(range.end || range.start)} · ${rows.length} ជួរ` : 'គ្រប់កាលបរិច្ឆេទ';
             document.getElementById('labelHead').textContent = meta.head;
-            document.getElementById('rows').innerHTML = rows.length ? rows.map(r => `<tr class="hover:bg-slate-50/70">
-                <td class="py-2.5 px-5"><p class="sm-td-strong text-slate-800">${r.label}</p>${r.sub ? `<p class="sm-td-sub text-slate-400">${r.sub}</p>` : ''}</td>
+            document.getElementById('rows').innerHTML = rows.length ? rows.map(r => {
+                const lead = view === 'product' ? productThumb(getProduct(r.key)) : view === 'cashier' ? avatarHtml(r.key, 'w-9 h-9') : '';
+                const text = `<span class="min-w-0"><p class="sm-td-strong text-slate-800 truncate">${r.label}</p>${r.sub ? `<p class="sm-td-sub text-slate-400">${r.sub}</p>` : ''}</span>`;
+                return `<tr class="hover:bg-slate-50/70">
+                <td class="py-2.5 px-5">${lead ? `<span class="flex items-center gap-3">${lead}${text}</span>` : text}</td>
                 <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${r.count} <span class="text-slate-400">${meta.unit}</span></td>
                 <td class="py-2.5 px-3 text-right sm-td sm-figure">${fmtUSD(r.net)}</td>
                 <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-500">${fmtUSD(r.cost)}</td>
                 <td class="py-2.5 px-3 text-right sm-td-strong sm-figure text-emerald-700">${fmtUSD(r.profit)}</td>
                 <td class="py-2.5 px-5">${marginBar(r.margin)}</td>
-            </tr>`).join('') : `<tr><td colspan="6">${emptyState('fa-chart-column', 'គ្មានការលក់ក្នុងជួរនេះ', 'សូមប្តូរជួរកាលបរិច្ឆេទ')}</td></tr>`;
+            </tr>`;
+            }).join('') : `<tr><td colspan="6">${emptyState('fa-chart-column', 'គ្មានការលក់ក្នុងជួរនេះ', 'សូមប្តូរជួរកាលបរិច្ឆេទ')}</td></tr>`;
             renderChart(view === 'day' ? rows.slice().reverse() : rows.slice(0, 12));
             document.getElementById('foot').innerHTML = rows.length ? `<tr class="border-t-2 border-slate-200 bg-slate-50/60">
                 <td class="py-2.5 px-5 sm-td-strong text-slate-800">សរុប</td>

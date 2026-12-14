@@ -62,7 +62,7 @@
             const pays = invs.flatMap(i => (i.payments || []).filter(p => !p.voided).map(p => Object.assign({ no: i.no }, p))).sort((a, b) => b.at.localeCompare(a.at));
             root.innerHTML = `<div class="space-y-5 min-w-0">
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-2">
-                    <h3 class="sm-card-title text-slate-800">${escapeText(c.name)}</h3>
+                    <div class="flex items-center gap-3 pb-1">${partyAvatarHtml(c, 'customer', 'w-11 h-11')}<div class="min-w-0"><h3 class="sm-card-title text-slate-800 truncate">${escapeText(c.name)}</h3><p class="sm-td-sub text-slate-500">${c.type === 'person' ? 'បុគ្គល' : 'ក្រុមហ៊ុន'}</p></div></div>
                     <p class="sm-td text-slate-600"><i class="fas fa-phone w-5 text-slate-400"></i><span class="sm-figure">${escapeText(c.phone || '—')}</span></p>
                     ${c.telegram ? `<p class="sm-td text-slate-600"><i class="fab fa-telegram w-5 text-slate-400"></i>${escapeText(c.telegram)}</p>` : ''}
                     <p class="sm-td text-slate-600"><i class="fas fa-location-dot w-5 text-slate-400"></i>${escapeText(c.address || '—')}</p>

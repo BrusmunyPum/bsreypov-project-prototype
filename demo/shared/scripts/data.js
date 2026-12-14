@@ -1413,18 +1413,75 @@ function isMemberOf(personId, shopId) {
     return membershipsOf(personId).some(m => m.shopId === shopId);
 }
 
-/* រូបប្រវត្តិរូប — shared/assets/avatars/<លេខសម្គាល់>.svg (ឬ .jpg ពេលមានរូបថតពិត)
-   បើឯកសារមិនមាន បង្ហាញអក្សរកាត់ឈ្មោះជំនួស ដូច្នេះមិនដែលឃើញរូបខូច */
-function avatarSrc(id) {
-    const root = (document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
-    return `${root}/shared/assets/avatars/${id}.svg`;
+/* រូបប្រវត្តិរូប — shared/assets/avatars/<លេខសម្គាល់>.svg (ឬ data URI បង្កើតស្វ័យប្រវត្តិសម្រាប់បុគ្គលិកបន្ថែមថ្មី · គ្មាន 404) */
+const SEEDED_AVATAR_IDS = new Set([
+    'ADM-01', 'ADM-02',
+    'MGR-01', 'MGR-02', 'MGR-03', 'MGR-04', 'MGR-05', 'MGR-06', 'MGR-07', 'MGR-08', 'MGR-09',
+    'CAS-01', 'CAS-02', 'CAS-03', 'CAS-04', 'CAS-05', 'CAS-06', 'CAS-07', 'CAS-08', 'CAS-09', 'CAS-10',
+    'CAS-11', 'CAS-12', 'CAS-13', 'CAS-14', 'CAS-15', 'CAS-16', 'CAS-17', 'CAS-18', 'CAS-19',
+    'DEL-01', 'DEL-02', 'DEL-03', 'FIN-01', 'KIT-01', 'KIT-02', 'PUR-01', 'SLS-01', 'STK-01'
+]);
+
+function defaultAvatarDataUri(idOrPerson) {
+    const p = typeof idOrPerson === 'object' && idOrPerson ? idOrPerson : personById(idOrPerson);
+    const key = String((p && p.id) || idOrPerson || 'STAFF');
+    const h = Math.abs(hashStr(key));
+    const palettes = [
+        ['#ECFDF5', '#047857'], ['#E0F2FE', '#0369A1'], ['#FEF3C7', '#D97706'],
+        ['#FCE7F3', '#BE185D'], ['#EDE9FE', '#6D28D9'], ['#FFEDD5', '#C2410C'], ['#E2E8F0', '#334155']
+    ];
+    const roleMap = { admin: ['#ECFDF5', '#047857'], manager: ['#E0E7FF', '#4338CA'], cashier: ['#CFFAFE', '#0891B2'], kitchen: ['#ECFDF5', '#047857'], sales: ['#FCE7F3', '#BE185D'], finance: ['#FEF3C7', '#B45309'], purchaser: ['#E0F2FE', '#0369A1'], rider: ['#FFEDD5', '#EA580C'] };
+    const [bg, coat] = (p && roleMap[p.role]) || palettes[h % palettes.length];
+    const skins = ['#E8B48C', '#E3A97C', '#D89B6C', '#CF9164'];
+    const skin = skins[h % skins.length];
+    const longHair = (h >> 2) % 2 === 1;
+    const hair = longHair
+        ? '<path d="M58 150V96c0-28 19-46 42-46s42 18 42 46v54h-15V101c-8-12-20-18-27-18s-19 6-27 18v49z" fill="#1E293B"/><path d="M64 90c6-20 20-32 36-32 18 0 31 12 36 32-11-9-23-13-36-13s-25 4-36 13z" fill="#1E293B"/>'
+        : '<path d="M62 92c0-26 18-42 38-42s38 16 38 42c-8-10-20-16-38-16s-30 6-38 16z" fill="#0F172A"/>';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><rect width="200" height="200" fill="${bg}"/>${longHair ? hair.split('</path>')[0] + '</path>' : ''}<path d="M30 200c4-38 34-58 70-58s66 20 70 58z" fill="${coat}"/><path d="M86 128h28v22c0 8-28 8-28 0z" fill="${skin}" opacity=".88"/><ellipse cx="100" cy="98" rx="36" ry="40" fill="${skin}"/>${longHair ? hair.split('</path>')[1] + '</path>' : hair}<circle cx="87" cy="100" r="3.6" fill="#1f2937"/><circle cx="113" cy="100" r="3.6" fill="#1f2937"/><path d="M89 117c6 5 16 5 22 0" stroke="#7c3f2a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M70 168c10 8 50 8 60 0" stroke="#ffffff" stroke-opacity=".35" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
+
+function avatarSrc(id) {
+    if (pHasCustomAvatar(id)) return pCustomAvatar(id);
+    if (SEEDED_AVATAR_IDS.has(String(id || ''))) {
+        const root = (typeof document !== 'undefined' && document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
+        return `${root}/shared/assets/avatars/${id}.svg`;
+    }
+    return defaultAvatarDataUri(id);
+}
+function pCustomAvatar(id) { const p = personById(id); return (p && p.avatar) || ''; }
+function pHasCustomAvatar(id) { return !!pCustomAvatar(id); }
 
 function avatarHtml(id, cls) {
     const p = personById(id);
     if (!p) return '';
     const c = cls || 'w-8 h-8';
-    return `<span class="${c} rounded-full overflow-hidden inline-flex items-center justify-center flex-shrink-0 bg-slate-200 text-slate-600 font-semibold text-[11px] relative">${p.initials}<img src="${avatarSrc(id)}" alt="${p.name}" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()"></span>`;
+    return `<span class="${c} rounded-full overflow-hidden inline-flex items-center justify-center flex-shrink-0 bg-slate-200 text-slate-600 font-semibold text-[11px] relative">${p.initials || '?'}<img src="${avatarSrc(id)}" alt="${escapeText(p.name || '')}" class="absolute inset-0 w-full h-full object-cover" onerror="this.src='${defaultAvatarDataUri(p)}'"></span>`;
+}
+
+/* រូបតំណាងលំនាំដើមសម្រាប់អតិថិជន (ក្រុមហ៊ុន/បុគ្គល) និងអ្នកផ្គត់ផ្គង់ (SVG ស្អាតច្បាស់) */
+function partyAvatarSvgUri(party, kind) {
+    const obj = party || {};
+    const isSupplier = kind === 'supplier';
+    const isPerson = !isSupplier && obj.type === 'person';
+    const bg = isSupplier ? '#FFF7ED' : isPerson ? '#EFF6FF' : '#ECFDF5';
+    const fg = isSupplier ? '#C2410C' : isPerson ? '#1D4ED8' : '#047857';
+    const ac = isSupplier ? '#FDBA74' : isPerson ? '#93C5FD' : '#6EE7B7';
+    let art = '';
+    if (isSupplier) {
+        art = `<rect x="20" y="44" width="46" height="34" rx="5" fill="${fg}"/><path d="M66 54h18l12 13v11H66z" fill="${ac}"/><rect x="70" y="58" width="12" height="9" rx="2" fill="#fff" opacity=".85"/><circle cx="35" cy="80" r="8" fill="#1E293B"/><circle cx="35" cy="80" r="3.5" fill="#fff"/><circle cx="80" cy="80" r="8" fill="#1E293B"/><circle cx="80" cy="80" r="3.5" fill="#fff"/>`;
+    } else if (isPerson) {
+        art = `<circle cx="58" cy="44" r="16" fill="${fg}"/><path d="M30 88c3-18 15-26 28-26s25 8 28 26z" fill="${fg}"/>`;
+    } else {
+        art = `<rect x="28" y="28" width="40" height="60" rx="5" fill="${fg}"/><rect x="68" y="46" width="22" height="42" rx="4" fill="${ac}"/><rect x="36" y="37" width="8" height="8" rx="1.5" fill="#fff" opacity=".9"/><rect x="52" y="37" width="8" height="8" rx="1.5" fill="#fff" opacity=".9"/><rect x="36" y="51" width="8" height="8" rx="1.5" fill="#fff" opacity=".9"/><rect x="52" y="51" width="8" height="8" rx="1.5" fill="#fff" opacity=".9"/><rect x="43" y="70" width="10" height="18" rx="2" fill="#fff" opacity=".9"/>`;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 116"><rect width="116" height="116" rx="24" fill="${bg}"/>${art}</svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function partyAvatarHtml(party, kind, sizeCls) {
+    const sz = sizeCls || 'w-10 h-10';
+    return `<span class="${sz} rounded-xl overflow-hidden border border-slate-200/80 flex-shrink-0 inline-flex items-center justify-center bg-slate-50"><img src="${partyAvatarSvgUri(party, kind)}" alt="" class="w-full h-full object-cover"></span>`;
 }
 
 /* លេខសម្ងាត់ដែលអ្នកគ្រប់គ្រងកំណត់ឡើងវិញ (ទំព័រការកំណត់) ឈ្នះលើតម្លៃលំនាំដើម */
@@ -1531,14 +1588,14 @@ function currentActorId() {
 const PAY_BANKS = {
     aba: { name: 'ABA Bank', short: 'ABA', logo: 'shared/assets/ABA.png' },
     acleda: { name: 'ACLEDA Bank', short: 'AC', logo: 'shared/assets/AC.png' },
-    canadia: { name: 'Canadia Bank', short: 'CB' },
-    wing: { name: 'Wing', short: 'W' },
-    truemoney: { name: 'TrueMoney', short: 'TM' },
-    emoney: { name: 'eMoney', short: 'eM' },
-    rhb: { name: 'RHB Bank', short: 'RHB' },
-    prince: { name: 'Prince', short: 'PB' },
-    sathapana: { name: 'Sathapana', short: 'SB' },
-    chipmong: { name: 'Chip Mong', short: 'CM' }
+    canadia: { name: 'Canadia Bank', short: 'CB', logo: 'shared/assets/banks/canadia.svg' },
+    wing: { name: 'Wing', short: 'W', logo: 'shared/assets/banks/wing.svg' },
+    truemoney: { name: 'TrueMoney', short: 'TM', logo: 'shared/assets/banks/truemoney.svg' },
+    emoney: { name: 'eMoney', short: 'eM', logo: 'shared/assets/banks/emoney.svg' },
+    rhb: { name: 'RHB Bank', short: 'RHB', logo: 'shared/assets/banks/rhb.svg' },
+    prince: { name: 'Prince', short: 'PB', logo: 'shared/assets/banks/prince.svg' },
+    sathapana: { name: 'Sathapana', short: 'SB', logo: 'shared/assets/banks/sathapana.svg' },
+    chipmong: { name: 'Chip Mong', short: 'CM', logo: 'shared/assets/banks/chipmong.svg' }
 };
 
 const POS_SETTINGS_DEFAULTS = {
@@ -2678,42 +2735,152 @@ const PRODUCT_SHORT = {
     'SPG-032': 'Performance Gel', 'SPG-035': 'Hydra Vital Gel', 'SPG-079': 'Origin 15', 'SPG-061': 'ខ្សែដៃលុយ',
     'SPG-060': 'ខ្សែដៃស្នេហ៍', 'SPG-066': 'ចក្រាទាំង 7', 'SPG-065': 'ខ្សែដៃសន្តិភាព', 'SPG-064': 'ខ្សែដៃញាណ'
 };
-const CATEGORY_TILE = { fenna: '#2f7a5f', lumiglow: '#9a5a6e', nutraglow: '#9a7a3a', thura: '#b0622f', vetra: '#4f7a3a', accessory: '#6a5a90',
-    coffee: '#6b4f3a', tea: '#4f7a68', bakery: '#9a6a3a', bottle: '#3f6f8f' };
+const CATEGORY_TILE = {
+    fenna: '#2f7a5f', lumiglow: '#9a5a6e', nutraglow: '#9a7a3a', thura: '#b0622f', vetra: '#4f7a3a', accessory: '#6a5a90',
+    coffee: '#6b4f3a', tea: '#4f7a68', bakery: '#9a6a3a', bottle: '#3f6f8f', food: '#c2410c', ingredient: '#475569', service: '#047857', fashion: '#5a6690'
+};
 RESTO_SEED.products.forEach(x => { PRODUCT_SHORT[x[0]] = x[7]; });
-CATEGORY_TILE.fashion = '#5a6690';
+
+/* កំណត់ទម្រង់រូបភាព SVG លំនាំដើមដោយស្វ័យប្រវត្តិតាមប្រភេទ ឯកតា និងឈ្មោះទំនិញ (17 ទម្រង់វេចខ្ចប់) */
+function productArchetypeOf(p) {
+    if (!p) return 'box';
+    const nm = `${p.name || ''} ${p.itemName || ''}`;
+    const unit = String(p.unit || '').trim();
+    const cat = String(p.category || '').toLowerCase();
+    if (p.kind === 'service' || p.sku === DELIVERY_SKU || cat === 'service') return 'service';
+    if (p.kind === 'ingredient' || p.ingredient || cat === 'ingredient') return 'ingredient';
+    if (p.isGiftSku || /ថង់ក្រដាស|កាដូ|\bgift\b/i.test(nm) || (Number(p.price) === 0 && /ថែម|កំប៉ុងទឹក/i.test(nm))) return 'gift';
+    if (cat === 'coffee') return 'coffee';
+    if (cat === 'tea') return 'tea';
+    if (cat === 'bakery') return 'bakery';
+    if (cat === 'bottle') return 'bottle';
+    if (cat === 'food' || p.kind === 'recipe') return 'food';
+    if (cat === 'fashion' || /អាវ|ខោ|\bshirt\b/i.test(nm)) return 'fashion';
+    if (cat === 'accessory' || unit === 'ខ្សែ' || /ខ្សែដៃ|ចក្រា|bracelet/i.test(nm)) return 'bracelet';
+    if (/តេស្ត|\btest\b/i.test(nm)) return 'testkit';
+    if (/សេរ៉ូម|serum|essence|\boil\b|ប្រេងរិត|luby/i.test(nm)) return 'serum';
+    if (/គ្រីម|cream|balm|ប្រេងកូឡា|foundation|ម្សៅផាត់|powder|ផៅដ័រ/i.test(nm)) return 'jar';
+    if (/ម៉ាស|mask|តែធូរស្រាល|herbal tea|ស្ពុង|aroma|detox heat|woman care|សំឡី|\bpad\b|blend|ម្សៅរមៀត/i.test(nm) || unit === 'កញ្ចប់' || unit === 'សន្លឹក') return 'pouch';
+    if (/wash|ទឹកអនាម័យ|shampoo|សាប៊ូ|cleansing|ហ្វូម|\bgel\b|ជែល|ជេល|hair spa|ស្ពាសក់|conditioner/i.test(nm) || unit === 'ដប') return 'pump';
+    if (/វីតាមីន|vitamin|hormonal|fertility|fertile|kalara|oysterra|evaran|maxicare|alpha max|origin/i.test(nm) || unit === 'បន្ទះ' || unit === 'គ្រាប់') return 'supplement';
+    return 'box';
+}
+
+function productPaletteOf(p) {
+    const bid = (p && p.brandId) || '';
+    const cat = String((p && p.category) || '').toLowerCase();
+    const map = {
+        fenna:      { bg: '#ECFDF5', bg2: '#D1FAE5', main: '#059669', dark: '#065F46', light: '#6EE7B7', badge: 'FENNA' },
+        sp_clinic:  { bg: '#F0FDFA', bg2: '#CCFBF1', main: '#0D9488', dark: '#115E59', light: '#5EEAD4', badge: 'SP CLINIC' },
+        lumiglow:   { bg: '#FDF2F8', bg2: '#FCE7F3', main: '#DB2777', dark: '#9D174D', light: '#F9A8D4', badge: 'LUMIGLOW' },
+        nutraglow:  { bg: '#FFFBEB', bg2: '#FEF3C7', main: '#D97706', dark: '#92400E', light: '#FCD34D', badge: 'NUTRAGLOW' },
+        thura:      { bg: '#FFF7ED', bg2: '#FFEDD5', main: '#EA580C', dark: '#9A3412', light: '#FDBA74', badge: 'THURA' },
+        vetra:      { bg: '#F7FEE7', bg2: '#ECFCCB', main: '#65A30D', dark: '#3F6212', light: '#BEF264', badge: 'VETRA' },
+        spg:        { bg: '#F5F3FF', bg2: '#EDE9FE', main: '#7C3AED', dark: '#5B21B6', light: '#C4B5FD', badge: 'SPG' },
+        accessory:  { bg: '#F5F3FF', bg2: '#EDE9FE', main: '#7C3AED', dark: '#5B21B6', light: '#C4B5FD', badge: 'SPG' },
+        h4_shop:    { bg: '#FEF2F2', bg2: '#FEE2E2', main: '#DC2626', dark: '#991B1B', light: '#FCA5A5', badge: 'H4 SHOP' },
+        h4_rest:    { bg: '#FFF7ED', bg2: '#FFEDD5', main: '#EA580C', dark: '#9A3412', light: '#FDBA74', badge: 'H4' },
+        coffee:     { bg: '#FEF3C7', bg2: '#FDE68A', main: '#92400E', dark: '#78350F', light: '#FBBF24', badge: 'H4 CAFÉ' },
+        tea:        { bg: '#F0FDF4', bg2: '#DCFCE7', main: '#16A34A', dark: '#166534', light: '#86EFAC', badge: 'H4 TEA' },
+        food:       { bg: '#FFF7ED', bg2: '#FFEDD5', main: '#EA580C', dark: '#9A3412', light: '#FDBA74', badge: 'H4 FOOD' },
+        bakery:     { bg: '#FEFCE8', bg2: '#FEF08A', main: '#CA8A04', dark: '#854D0E', light: '#FDE047', badge: 'BAKERY' },
+        bottle:     { bg: '#F0F9FF', bg2: '#E0F2FE', main: '#0284C7', dark: '#075985', light: '#7DD3FC', badge: 'DRINK' },
+        ingredient: { bg: '#F8FAFC', bg2: '#E2E8F0', main: '#475569', dark: '#1E293B', light: '#CBD5E1', badge: 'STOCK' },
+        fashion:    { bg: '#EEF2FF', bg2: '#E0E7FF', main: '#4F46E5', dark: '#3730A3', light: '#A5B4FC', badge: 'SPG' },
+        service:    { bg: '#ECFDF5', bg2: '#D1FAE5', main: '#047857', dark: '#064E3B', light: '#6EE7B7', badge: 'DELIVERY' }
+    };
+    if (p && (p.kind === 'ingredient' || p.ingredient)) return map.ingredient;
+    if (p && p.kind === 'service') return map.service;
+    return map[bid] || map[cat] || { bg: '#ECFDF5', bg2: '#D1FAE5', main: '#047857', dark: '#065F46', light: '#6EE7B7', badge: 'SPG' };
+}
+
+function productDefaultSvgMarkup(p, standalone) {
+    const pal = productPaletteOf(p);
+    const arch = productArchetypeOf(p);
+    const m = pal.main, dk = pal.dark, lt = pal.light;
+    let art = '';
+    if (arch === 'serum') {
+        art = `<rect x="52" y="16" width="16" height="11" rx="5" fill="${dk}"/><rect x="48" y="26" width="24" height="7" rx="2.5" fill="#CBD5E1"/><rect x="55" y="33" width="10" height="7" fill="${lt}"/><rect x="38" y="39" width="44" height="54" rx="12" fill="${m}"/><rect x="42" y="54" width="36" height="26" rx="5" fill="#fff" opacity=".92"/><rect x="48" y="61" width="24" height="3.5" rx="1.7" fill="${dk}"/><rect x="51" y="68" width="18" height="2.8" rx="1.4" fill="${m}" opacity=".7"/><path d="M44 45v40" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".32"/>`;
+    } else if (arch === 'pump') {
+        art = `<path d="M55 21h18c4 0 6 2 7 5l-4 2c-1-1.5-2.5-2-5-2H55z" fill="${dk}"/><rect x="56" y="21" width="8" height="12" rx="2" fill="${dk}"/><rect x="50" y="32" width="20" height="7" rx="2.5" fill="#E2E8F0"/><path d="M39 48c0-6 5-10 11-10h20c6 0 11 4 11 10v41c0 3.5-2.8 6-6.2 6H45.2C41.8 95 39 92.5 39 89z" fill="${m}"/><rect x="43" y="54" width="34" height="28" rx="6" fill="#fff" opacity=".93"/><circle cx="60" cy="64" r="5" fill="${lt}"/><rect x="49" y="73" width="22" height="3" rx="1.5" fill="${dk}" opacity=".8"/><path d="M44 48v39" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".28"/>`;
+    } else if (arch === 'jar') {
+        art = `<rect x="33" y="34" width="54" height="13" rx="5" fill="${dk}"/><rect x="36" y="37" width="48" height="3" rx="1.5" fill="#fff" opacity=".28"/><path d="M30 49h60v30c0 9-7 15-16 15H46c-9 0-16-6-16-15z" fill="${m}"/><rect x="38" y="58" width="44" height="22" rx="7" fill="#fff" opacity=".93"/><rect x="46" y="65" width="28" height="3.5" rx="1.7" fill="${dk}"/><rect x="50" y="72" width="20" height="2.8" rx="1.4" fill="${m}" opacity=".7"/>`;
+    } else if (arch === 'supplement') {
+        art = `<rect x="31" y="24" width="50" height="68" rx="7" fill="${m}"/><path d="M31 35h50" stroke="#fff" stroke-width="2" opacity=".35"/><rect x="37" y="42" width="38" height="36" rx="6" fill="#fff" opacity=".93"/><path d="M56 49v14M49 56h14" stroke="${dk}" stroke-width="4" stroke-linecap="round"/><rect x="44" y="68" width="24" height="3" rx="1.5" fill="${m}" opacity=".75"/><g transform="translate(76,72) rotate(-28)"><rect x="-14" y="-7" width="14" height="14" rx="7" fill="${dk}"/><rect x="0" y="-7" width="14" height="14" rx="7" fill="#fff" stroke="${dk}" stroke-width="2"/></g>`;
+    } else if (arch === 'pouch') {
+        art = `<path d="M34 23h52l-3 70H37z" fill="${m}"/><rect x="33" y="21" width="54" height="8" rx="3" fill="${dk}"/><circle cx="35" cy="31" r="2.2" fill="${pal.bg}"/><circle cx="85" cy="31" r="2.2" fill="${pal.bg}"/><rect x="41" y="40" width="38" height="38" rx="8" fill="#fff" opacity=".93"/><path d="M60 48c7 5 9 13 3 19-6 6-14 3-14-5 0-6 5-11 11-14z" fill="${m}"/><path d="M55 64c3-4 6-7 10-10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
+    } else if (arch === 'testkit') {
+        art = `<rect x="24" y="43" width="72" height="30" rx="10" fill="#fff" stroke="${m}" stroke-width="3.5"/><circle cx="40" cy="58" r="6.5" fill="${pal.bg2}" stroke="${dk}" stroke-width="2"/><rect x="55" y="50" width="28" height="16" rx="4" fill="${pal.bg}" stroke="${m}" stroke-width="1.8"/><line x1="64" y1="53" x2="64" y2="63" stroke="${dk}" stroke-width="3" stroke-linecap="round"/><line x1="73" y1="53" x2="73" y2="63" stroke="${m}" stroke-width="3" stroke-linecap="round" opacity=".65"/>`;
+    } else if (arch === 'bracelet') {
+        const pts = [[60,30],[76,34],[86,47],[86,64],[76,77],[60,81],[44,77],[34,64],[34,47],[44,34]];
+        art = `<circle cx="60" cy="55.5" r="25.5" fill="none" stroke="${dk}" stroke-width="2" opacity=".35"/>`
+            + pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="6.8" fill="${i % 2 ? dk : m}"/><circle cx="${x - 2}" cy="${y - 2}" r="1.8" fill="#fff" opacity=".65"/>`).join('')
+            + `<circle cx="60" cy="91" r="5" fill="#F59E0B" stroke="${dk}" stroke-width="1.8"/>`;
+    } else if (arch === 'gift') {
+        art = `<rect x="30" y="46" width="60" height="46" rx="6" fill="${m}"/><rect x="27" y="37" width="66" height="12" rx="4" fill="${dk}"/><rect x="55" y="37" width="10" height="55" fill="#FBBF24"/><path d="M60 37c-7-13-22-11-20-2 1 6 12 5 20 2zm0 0c7-13 22-11 20-2-1 6-12 5-20 2z" fill="#F59E0B"/>`;
+    } else if (arch === 'coffee') {
+        art = `<path d="M49 21c0-4 4-5 4-9M61 21c0-4 4-5 4-9" stroke="${dk}" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".55"/><rect x="35" y="26" width="50" height="8" rx="3.5" fill="${dk}"/><path d="M38 34h44l-5 58H43z" fill="#fff" stroke="${dk}" stroke-width="2.5"/><path d="M39.8 51h40.4l-2 23H41.8z" fill="${m}"/><circle cx="60" cy="62.5" r="5.5" fill="#fff" opacity=".9"/>`;
+    } else if (arch === 'tea') {
+        art = `<line x1="68" y1="15" x2="58" y2="84" stroke="${dk}" stroke-width="4" stroke-linecap="round"/><path d="M38 36c0-11 10-16 22-16s22 5 22 16z" fill="#fff" stroke="${m}" stroke-width="2.5"/><path d="M38 36h44l-5 56H43z" fill="${lt}" opacity=".55"/><path d="M38 36h44l-5 56H43z" fill="none" stroke="${m}" stroke-width="2.8"/><circle cx="49" cy="83" r="3.3" fill="${dk}"/><circle cx="58" cy="85" r="3.3" fill="${dk}"/><circle cx="67" cy="83" r="3.3" fill="${dk}"/><circle cx="54" cy="77" r="3" fill="${dk}"/>`;
+    } else if (arch === 'bakery') {
+        art = `<path d="M24 68c2-20 18-32 36-32s34 12 36 32c-10 8-22 4-36 4s-26 4-36-4z" fill="${m}"/><path d="M38 42c6 10 8 20 6 30M60 36v36M82 42c-6 10-8 20-6 30" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>`;
+    } else if (arch === 'bottle') {
+        art = `<rect x="52" y="17" width="16" height="8" rx="2.5" fill="${dk}"/><path d="M51 25h18l6 14v50c0 3.3-2.7 6-6 6H51c-3.3 0-6-2.7-6-6V39z" fill="${m}"/><rect x="45" y="51" width="30" height="20" fill="#fff" opacity=".9"/><rect x="50" y="59" width="20" height="3.5" rx="1.7" fill="${dk}"/>`;
+    } else if (arch === 'food') {
+        art = `<path d="M47 26c0-4 3-5 3-9M60 24c0-4 3-5 3-9M73 26c0-4 3-5 3-9" stroke="${dk}" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".55"/><path d="M31 54c4-13 16-20 29-20s25 7 29 20z" fill="${lt}"/><circle cx="50" cy="46" r="4" fill="${dk}"/><circle cx="65" cy="44" r="4.5" fill="#16A34A"/><path d="M25 54h70c-2 22-16 34-35 34S27 76 25 54z" fill="${m}"/><rect x="45" y="88" width="30" height="5" rx="2.5" fill="${dk}"/>`;
+    } else if (arch === 'ingredient') {
+        art = `<rect x="38" y="25" width="44" height="9" rx="3.5" fill="${dk}"/><rect x="34" y="34" width="52" height="58" rx="9" fill="${m}"/><rect x="41" y="48" width="38" height="28" rx="5" fill="#fff" opacity=".92"/><path d="M60 54c5 4 6 10 2 14s-10 2-10-4c0-4 4-8 8-10z" fill="${dk}"/>`;
+    } else if (arch === 'fashion') {
+        art = `<path d="M43 27l17 7 17-7 17 12-8 15-10-5v43H44V49l-10 5-8-15z" fill="${m}"/><path d="M51 28c3 5 15 5 18 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    } else if (arch === 'service') {
+        art = `<rect x="34" y="33" width="52" height="46" rx="7" fill="${m}"/><path d="M34 48h52M60 33v15" stroke="#fff" stroke-width="3" opacity=".55"/><path d="M22 62h16M18 70h20" stroke="${dk}" stroke-width="3.5" stroke-linecap="round"/>`;
+    } else {
+        art = `<path d="M32 38l28-13 28 13v44L60 95 32 82z" fill="${m}"/><path d="M32 38l28 13 28-13" stroke="#fff" stroke-width="2.5" fill="none" opacity=".55"/><path d="M60 51v44" stroke="${dk}" stroke-width="2.5" opacity=".45"/><rect x="40" y="56" width="14" height="16" rx="2.5" fill="#fff" opacity=".85"/>`;
+    }
+    const badgeText = String((PRODUCT_SHORT[p && p.sku] || pal.badge || 'SPG')).slice(0, 12).replace(/[<&>"]/g, '');
+    const attr = standalone ? ' xmlns="http://www.w3.org/2000/svg"' : '';
+    return `<svg${attr} viewBox="0 0 120 120" class="w-full h-full block select-none" aria-hidden="true"><rect width="120" height="120" fill="${pal.bg}"/><circle cx="60" cy="54" r="42" fill="${pal.bg2}" opacity=".75"/>${art}<rect x="16" y="98" width="88" height="15" rx="7.5" fill="${dk}" opacity=".12"/><text x="60" y="108.5" text-anchor="middle" font-family="'Kantumruy Pro',Arial,sans-serif" font-size="9.5" font-weight="700" fill="${dk}">${badgeText}</text></svg>`;
+}
+
+function productDefaultSvgDataUri(p) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(productDefaultSvgMarkup(p || {}, true));
+}
 
 function productImageSrc(p) {
-    const root = (document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
-    return `${root}/shared/assets/products/${p.sku}.png`;
+    if (p && p.photo) return p.photo;
+    if (p && PRODUCT_PHOTOS.includes(p.sku)) {
+        const root = (typeof document !== 'undefined' && document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
+        return `${root}/shared/assets/products/${p.sku}.png`;
+    }
+    return productDefaultSvgDataUri(p);
 }
 
 function productTileHtml(p) {
-    const label = PRODUCT_SHORT[p.sku] || p.name.split(' ')[0];
-    return `<span class="w-full h-full flex items-center justify-center" style="container-type:size">
-            <span class="w-[78%] h-[78%] rounded-md flex items-center justify-center text-white font-semibold text-center leading-tight px-[6%]"
-                  style="color:#fff !important;background:${CATEGORY_TILE[p.category] || '#737373'};font-size:clamp(9px,17cqmin,22px)">${label}</span>
-        </span>`;
+    return productDefaultSvgMarkup(p || {}, false);
 }
 
-/* រូបខូច (404) → ប្តូរទៅប្លុកពណ៌ជំនួស ជំនួសឱ្យរូបខូច និង alt text */
+/* រូបខូច (404) → ប្តូរទៅរូបភាព SVG លំនាំដើមរបស់ទំនិញ ជំនួសឱ្យរូបខូច */
 function productImgFallback(img) {
-    const p = getProduct(img.dataset.sku);
+    const p = getProduct(img && img.dataset ? img.dataset.sku : '');
     if (p) img.outerHTML = productTileHtml(p);
-    else img.style.visibility = 'hidden';
+    else if (img) img.outerHTML = productTileHtml({});
 }
 
 function productImgHtml(p) {
+    if (!p) return productTileHtml({});
+    if (p.photo) {
+        return `<img src="${escapeText(p.photo)}" alt="${escapeText(p.name || '')}" data-sku="${escapeText(p.sku || '')}" loading="lazy" onerror="productImgFallback(this)" class="w-full h-full object-contain">`;
+    }
     if (PRODUCT_PHOTOS.includes(p.sku)) {
-        return `<img src="${productImageSrc(p)}" alt="${p.name}" data-sku="${p.sku}" loading="lazy" onerror="productImgFallback(this)" class="w-full h-full object-contain">`;
+        return `<img src="${productImageSrc(p)}" alt="${escapeText(p.name || '')}" data-sku="${escapeText(p.sku || '')}" loading="lazy" onerror="productImgFallback(this)" class="w-full h-full object-contain">`;
     }
     return productTileHtml(p);
 }
 
-/* រូបតូចទំនិញក្នុងបញ្ជី/តារាង (ប្រើគ្រប់កន្លែងដែលបង្ហាញទំនិញ) · size = ថ្នាក់ទំហំ Tailwind · p ទទេ → មិនបង្ហាញអ្វី */
+/* រូបតូចទំនិញក្នុងបញ្ជី/តារាង (ប្រើគ្រប់កន្លែងដែលបង្ហាញទំនិញ) · size = ថ្នាក់ទំហំ Tailwind · p ទទេ → ប្រអប់ទំនិញលំនាំដើម */
 function productThumb(p, size) {
-    if (!p || !p.sku) return '';
-    return `<span class="${size || 'w-10 h-10'} rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0 inline-block align-middle">${productImgHtml(p)}</span>`;
+    const item = p && (p.sku || p.name) ? p : { name: 'ទំនិញ' };
+    return `<span class="${size || 'w-10 h-10'} rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0 inline-block align-middle">${productImgHtml(item)}</span>`;
 }
 
 function findByBarcode(code) {
@@ -3087,11 +3254,11 @@ function bankName(id) {
 function bankMark(id, size, tile) {
     const b = PAY_BANKS[id];
     const sz = size || 'w-9 h-9';
+    const root = (typeof document !== 'undefined' && document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
     if (b && b.logo) {
-        const root = (document.body && document.body.dataset.roleRoot) || '.';
         return `<img src="${root}/${b.logo}" alt="${b.name}" class="${sz} rounded-lg object-cover flex-shrink-0">`;
     }
-    return `<span class="${sz} rounded-lg border ${tile || 'border-slate-200 bg-slate-50 text-slate-600'} text-[12px] font-bold flex items-center justify-center flex-shrink-0">${b ? b.short : 'KH'}</span>`;
+    return `<img src="${root}/shared/assets/banks/khqr.svg" alt="${b ? b.name : 'KHQR'}" class="${sz} rounded-lg object-cover flex-shrink-0">`;
 }
 
 /* គណនីដែលបើក និងមានលេខសម្គាល់ — បញ្ជីទទេ = ហាងមិនទទួលកូដស្កេន */

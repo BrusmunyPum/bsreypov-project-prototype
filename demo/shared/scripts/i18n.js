@@ -110,6 +110,11 @@
         'អស់ស្តុក': 'Out of Stock',
         'មានស្តុក': 'In Stock',
         'បំបែកប្រអប់ទៅរាយ': 'Unpack Box to Units',
+        'រូបភាពទំនិញ': 'Product Image',
+        'ជ្រើសរូបភាព': 'Choose Image',
+        'ប្រើរូបភាពលំនាំដើម': 'Use Default Image',
+        'ប្តូររូបភាពទំនិញ': 'Change Product Image',
+        'ប្តូរ ឬលុបរូបភាព': 'Change / Reset Image',
 
         // Purchasing, Bills & Wholesale OWS
         'បញ្ជាទិញ': 'Purchase Orders',

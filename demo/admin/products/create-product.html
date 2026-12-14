@@ -53,6 +53,18 @@
                                 <input id="unit" type="text"  placeholder="ឧ. ដប កញ្ចប់ ពែង" class="f-input mt-1.5"><span id="unitErr" class="f-err"></span></label>
                             <label id="barcodeBox" class="block "><span class="sm-td font-semibold text-slate-700">លេខកូដ</span>
                                 <input id="barcode" type="text" placeholder="ឧ. SPG-090 ឬបាកូដ" class="f-input mt-1.5"><span id="barcodeErr" class="f-err"></span><span class="block sm-td-sub text-slate-500 -mt-1 mb-2">ស្កេនបាកូដលើទំនិញ ឬប្រើលេខដែលបានស្នើ</span></label>
+                            <div class="md:col-span-2 mt-2 pt-4 border-t border-slate-100 flex items-center gap-4">
+                                <div id="photoPreview" class="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200 overflow-hidden flex-shrink-0"></div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="sm-td font-semibold text-slate-700">រូបភាពទំនិញ</p>
+                                    <p id="photoNote" class="sm-td-sub text-slate-500 mt-0.5">ប្រើរូបភាព SVG លំនាំដើមដោយស្វ័យប្រវត្តិតាមប្រភេទ និងឈ្មោះទំនិញ ឬផ្ទុករូបថតផ្ទាល់ខ្លួន</p>
+                                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                                        <input id="photoFile" type="file" accept="image/*" class="hidden" onchange="pickPhotoFile(this)">
+                                        <button type="button" onclick="document.getElementById('photoFile').click()" class="sm-badge h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-1.5"><i class="fas fa-upload text-slate-400"></i> ជ្រើសរូបភាព</button>
+                                        <button id="clearPhotoBtn" type="button" onclick="clearCustomPhoto()" class="hidden sm-badge h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium inline-flex items-center gap-1.5"><i class="fas fa-rotate-left text-slate-400"></i> ប្រើរូបភាពលំនាំដើម</button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </section>
                     <section id="priceCard" class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
@@ -137,8 +149,46 @@
         let cat = CATEGORIES.some(c => c.id === 'fenna') ? 'fenna' : (CATEGORIES[1] || {}).id || 'fenna';
         let brandId = 'fenna';
         let useRecipe = false;
+        let customPhoto = '';
         let variants = null;   // null = ទំនិញមួយ · [{ label, price, barcode, qty }] = មានប្រភេទរង   // ទំនិញលក់ដែលធ្វើពីគ្រឿងផ្សំ → បន្ទាប់ពីរក្សាទុក ទៅកំណត់រូបមន្ត
         const isIng = () => cat === 'ingredient';
+
+        function renderPhotoPreview() {
+            const box = document.getElementById('photoPreview');
+            if (!box) return;
+            const draft = {
+                sku: val('barcode') || 'NEW',
+                name: val('name') || (CATEGORIES.find(c => c.id === cat) || {}).label || 'ទំនិញថ្មី',
+                unit: val('unit'),
+                brandId: isIng() ? '' : brandId,
+                category: cat,
+                kind: isIng() ? 'ingredient' : (useRecipe ? 'recipe' : 'goods'),
+                ingredient: isIng(),
+                price: isIng() ? 0 : (money(val('price')) || 10),
+                photo: customPhoto
+            };
+            box.innerHTML = productImgHtml(draft);
+            const clearBtn = document.getElementById('clearPhotoBtn');
+            if (clearBtn) clearBtn.classList.toggle('hidden', !customPhoto);
+        }
+
+        async function pickPhotoFile(inp) {
+            const f = inp && inp.files && inp.files[0];
+            if (!f) return;
+            try {
+                customPhoto = await readLogoFile(f);
+                renderPhotoPreview();
+                showToast('បានជ្រើសរូបភាពទំនិញផ្ទាល់ខ្លួន', 'success');
+            } catch (err) {
+                showToast(String(err || 'អានរូបភាពមិនបាន'), 'error');
+            }
+            inp.value = '';
+        }
+
+        function clearCustomPhoto() {
+            customPhoto = '';
+            renderPhotoPreview();
+        }
 
         function money(v) {
             const n = Number(String(v).replace(/[$,\s]/g, ''));
@@ -157,7 +207,7 @@
         function renderBrands() {
             const host = document.getElementById('brandPick');
             if (!host || typeof SPG_BRANDS === 'undefined') return;
-            host.innerHTML = SPG_BRANDS.map(b => `<button type="button" onclick="brandId='${b.id}'; renderBrands()"
+            host.innerHTML = SPG_BRANDS.map(b => `<button type="button" onclick="brandId='${b.id}'; renderBrands(); renderPhotoPreview()"
                 class="sm-badge h-9 px-3 rounded-xl border transition inline-flex items-center gap-1.5 ${brandId === b.id ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${escapeText(b.name)}</button>`).join('');
         }
 
@@ -201,6 +251,7 @@
             document.getElementById('stockCard').classList.toggle('hidden', useRecipe && !isIng());
             document.getElementById('submitLabel').textContent = isIng() ? 'បន្ថែមគ្រឿងផ្សំ' : useRecipe ? 'បន្ទាប់៖ កំណត់រូបមន្ត' : 'បន្ថែមទំនិញ';
             renderMargin();
+            renderPhotoPreview();
         }
 
         function nextBarcodes(n) {
@@ -307,10 +358,11 @@
             const product = { sku: code, barcode: code, name, brandId, category: cat, price, wholesalePrice: isFinite(wsVal) && wsVal >= 0 ? wsVal : Math.round(price * 0.75 * 100) / 100, unit, opening: 0,
                 icon: (CATEGORIES.find(c => c.id === cat) || {}).icon || 'fa-box', tone: 'slate', addedAt: isoLocal(new Date()) };
             if (expVal) product.expiryDate = expVal;
+            if (customPhoto) product.photo = customPhoto;
             if (unSku && unQty > 1) product.unpackTo = { sku: unSku, qty: unQty };
             if (packQty > 1 && !(useRecipe && !isIng())) Object.assign(product, { packUnit, packQty });
             if (isIng()) Object.assign(product, { ingredient: true, icon: 'fa-flask' });
-            addCompanyItems([product], TARGET_BIZ());  // ទំនិញក្រុមហ៊ុន + កាតាឡុកអាជីវកម្ម (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេ)
+            addCompanyItems([product], TARGET_BIZ(), customPhoto ? { [code]: { photo: customPhoto } } : undefined);  // ទំនិញក្រុមហ៊ុន + កាតាឡុកអាជីវកម្ម (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេ)
             if (isIng()) setCost(code, cost, `បន្ថែមគ្រឿងផ្សំ ${name} · ថ្លៃដើម $${cost} ក្នុងមួយ${unit}`);
             else if (!useRecipe) setCost(code, cost, `បន្ថែមទំនិញ ${name} · ${fmtUSD(price)} · ថ្លៃដើម ${fmtUSD(cost)}`);
             else adminLog('catalog', `បន្ថែមទំនិញ ${name} · ${fmtUSD(price)} · ធ្វើពីគ្រឿងផ្សំ`, { target: code });
@@ -326,10 +378,11 @@
         function saveVariants(name, unit, price, cost, packUnit, packQty) {
             const at = isoLocal(new Date());
             const group = `G-${variants[0].barcode.trim()}`;
-            const list = variants.map(v => Object.assign({ sku: v.barcode.trim(), barcode: v.barcode.trim(), name: `${name} ${v.label.trim()}`, category: cat,
+            const list = variants.map(v => Object.assign({ sku: v.barcode.trim(), barcode: v.barcode.trim(), name: `${name} ${v.label.trim()}`, brandId, category: cat,
                 price: v.price === '' ? price : money(v.price), unit, opening: 0, icon: (CATEGORIES.find(c => c.id === cat) || {}).icon || 'fa-box', tone: 'slate', addedAt: at,
-                group, groupName: name, variant: v.label.trim() }, packQty > 1 ? { packUnit, packQty } : {}));
-            addCompanyItems(list, TARGET_BIZ());  // ទំនិញក្រុមហ៊ុន + កាតាឡុកអាជីវកម្ម (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេ)
+                group, groupName: name, variant: v.label.trim() }, packQty > 1 ? { packUnit, packQty } : {}, customPhoto ? { photo: customPhoto } : {}));
+            const entries = customPhoto ? Object.fromEntries(list.map(x => [x.sku, { photo: customPhoto }])) : undefined;
+            addCompanyItems(list, TARGET_BIZ(), entries);  // ទំនិញក្រុមហ៊ុន + កាតាឡុកអាជីវកម្ម (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេ)
             list.forEach(p => setCost(p.sku, cost, `បន្ថែមទំនិញ ${p.name} · ${fmtUSD(p.price)} · ថ្លៃដើម ${fmtUSD(cost)}`));
             saveStockMoves(variants.map((v, i) => ({ v, p: list[i] })).filter(x => Number(x.v.qty) > 0)
                 .map(x => stockMove({ type: 'count', sku: x.p.sku, qty: Number(x.v.qty), note: 'ស្តុកដំបូងពេលបន្ថែមទំនិញ' })));
@@ -354,7 +407,7 @@
             document.getElementById('qty').value = '0';
             document.getElementById('branchNote').textContent = shopBranches().length > 1
                 ? `ស្តុកនេះសម្រាប់ ${MERCHANT.branch} · ទីតាំងផ្សេងចាប់ផ្តើមពី 0` : '';
-            wireInputs(renderMargin);
+            wireInputs(() => { renderMargin(); renderPhotoPreview(); });
             document.getElementById('name').focus();
         });
     </script>

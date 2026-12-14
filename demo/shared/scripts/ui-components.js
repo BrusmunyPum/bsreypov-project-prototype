@@ -1636,16 +1636,24 @@ function partyPicker(hostId, opts) {
     PARTY_PICKERS[hostId] = Object.assign({ open: null, q: '', shown: [], icon: 'fa-user', cols: 'sm:grid-cols-2', canChange: () => true }, opts);
     partyPickerRender(hostId);
 }
+function partyPickerTileHtml(item, fallbackIcon) {
+    const ic = (item && item.icon) || fallbackIcon || 'fa-user';
+    if (typeof partyAvatarHtml === 'function' && item && item.id) {
+        if (ic === 'fa-truck' || /^SUP-/.test(item.id)) return partyAvatarHtml(item, 'supplier', 'w-11 h-11');
+        if (ic === 'fa-building' || ic === 'fa-user' || /^CUS-/.test(item.id)) return partyAvatarHtml({ type: ic === 'fa-building' ? 'company' : 'person' }, 'customer', 'w-11 h-11');
+        if (typeof personById === 'function' && personById(item.id)) return avatarHtml(item.id, 'w-11 h-11');
+    }
+    return `<span class="w-11 h-11 rounded-lg bg-slate-50 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas ${ic}"></i></span>`;
+}
 function partyPickerRender(hostId, focus) {
     const c = PARTY_PICKERS[hostId], host = document.getElementById(hostId);
     if (!c || !host) return;
     const sel = c.items().find(x => x.id === c.value());
     const open = c.open == null ? !sel : c.open;
-    const tile = ic => `<span class="w-11 h-11 rounded-lg bg-slate-50 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas ${ic}"></i></span>`;
     const btn = (act, label) => `<button type="button" onclick="partyPickerAct('${hostId}', '${act}')" class="h-9 px-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 sm-td-sub font-semibold flex-shrink-0">${label}</button>`;
     if (sel && !open) {
         host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">${posEsc(c.title)}</h3></div>
-            <div class="px-5 py-4 flex items-center gap-3">${tile(sel.icon || c.icon)}
+            <div class="px-5 py-4 flex items-center gap-3">${partyPickerTileHtml(sel, c.icon)}
                 <span class="flex-1 min-w-0"><span class="sm-value text-slate-800 block">${posEsc(sel.name)}</span><span class="sm-td-sub text-slate-500">${posEsc(sel.selDesc || sel.desc || '')}</span></span>${c.canChange() ? btn('open', 'ប្តូរ') : ''}</div>`;
         return;
     }
@@ -1662,7 +1670,7 @@ function partyPickerList(hostId) {
     const q = c.q.trim().toLowerCase(), cur = c.value();
     c.shown = c.items().filter(x => !q || `${x.name} ${x.search || ''}`.toLowerCase().includes(q));
     list.innerHTML = (c.shown.length ? '' : '<p class="col-span-full sm-td-sub text-slate-400 py-3 text-center">រកមិនឃើញ</p>') + c.shown.map((x, i) => `<button type="button" onclick="partyPickerAct('${hostId}', 'pick', ${i})" class="text-left rounded-xl border ${x.id === cur ? 'border-blue-600 ring-1 ring-blue-600' : 'border-slate-200 hover:border-blue-500'} transition p-2.5 flex items-center gap-3">
-            <span class="w-11 h-11 rounded-lg bg-slate-50 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas ${x.icon || c.icon}"></i></span>
+            ${partyPickerTileHtml(x, c.icon)}
             <span class="min-w-0 flex-1"><span class="sm-td font-medium text-slate-800 block truncate">${posEsc(x.name)}</span><span class="sm-td-sub text-slate-500 block">${posEsc(x.desc || '')}</span></span>
             <i class="fas ${x.id === cur ? 'fa-check text-blue-600' : 'fa-chevron-right text-slate-400'} text-sm"></i></button>`).join('')
         + (c.extra ? `<button type="button" onclick="partyPickerAct('${hostId}', 'extra')" class="text-left rounded-xl border border-dashed border-slate-300 hover:border-blue-500 transition p-2.5 flex items-center gap-3">

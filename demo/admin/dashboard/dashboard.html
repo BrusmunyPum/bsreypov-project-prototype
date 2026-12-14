@@ -707,10 +707,13 @@
                     <h3 class="sm-card-title text-slate-900">សំណើស្តុក · ${esc(sr.id)}</h3>
                     <p class="sm-td-sub text-slate-500 mt-0.5">ពី ${esc(branchName(sr.from))} → ${esc(branchName(sr.to))}</p>
                     <div class="mt-4 rounded-xl bg-slate-50 border border-slate-200/80 divide-y divide-slate-200/70 max-h-48 overflow-y-auto">
-                        ${lines.map(l => `<div class="px-3.5 py-2 flex items-center justify-between text-[14px]">
-                            <span class="text-slate-800 truncate">${esc((companyItem(l.sku) || getProduct(l.sku) || {}).name || l.sku)}</span>
-                            <span class="font-semibold sm-figure text-slate-900 ml-2">${l.qty}</span>
-                        </div>`).join('')}
+                        ${lines.map(l => {
+                            const prod = companyItem(l.sku) || getProduct(l.sku) || { sku: l.sku, name: l.sku };
+                            return `<div class="px-3.5 py-2 flex items-center justify-between gap-3 text-[14px]">
+                            <span class="flex items-center gap-2.5 min-w-0">${productThumb(prod, 'w-8 h-8')}<span class="text-slate-800 truncate">${esc(prod.name || l.sku)}</span></span>
+                            <span class="font-semibold sm-figure text-slate-900 ml-2 flex-shrink-0">${l.qty}</span>
+                        </div>`;
+                        }).join('')}
                     </div>
                     ${sr.note ? `<p class="mt-2.5 text-[13.5px] text-slate-600">កំណត់ចំណាំ៖ ${esc(sr.note)}</p>` : ''}
                     <div class="grid grid-cols-2 gap-2.5 mt-5">
@@ -1059,9 +1062,9 @@
                         <a href="../../manager/stock/stock.html" class="text-[13.5px] font-semibold text-blue-700 hover:underline">ស្តុកទាំងអស់</a>
                     </div>
                     <div class="divide-y divide-slate-100">
-                        ${items.length ? items.map(x => `<div class="px-5 py-2.5 flex items-center justify-between gap-2">
-                            <span class="text-[14px] text-slate-800 truncate">${esc(x.name)}</span>
-                            <span class="text-[13.5px] font-semibold sm-figure ${x.qty <= 0 ? 'text-rose-600' : 'text-amber-700'} whitespace-nowrap">${x.qty} / ${x.min} ${esc(x.unit || '')}</span>
+                        ${items.length ? items.map(x => `<div class="px-5 py-2.5 flex items-center justify-between gap-3">
+                            <span class="flex items-center gap-3 min-w-0">${productThumb(getProduct(x.sku) || companyItem(x.sku) || x, 'w-9 h-9')}<span class="text-[14px] text-slate-800 truncate">${esc(x.name)}</span></span>
+                            <span class="text-[13.5px] font-semibold sm-figure ${x.qty <= 0 ? 'text-rose-600' : 'text-amber-700'} whitespace-nowrap flex-shrink-0">${x.qty} / ${x.min} ${esc(x.unit || '')}</span>
                         </div>`).join('') : '<p class="py-8 text-center text-[14px] text-slate-400">ស្តុកទំនិញទាំងអស់នៅគ្រប់គ្រាន់</p>'}
                     </div>
                 </section>`;
@@ -1082,7 +1085,7 @@
             host.classList.remove('hidden');
             const showCost = SHOW_COST();
             const staffRows = (s.staffWeek || []).map(st => `<tr>
-                <td class="py-2.5 px-5 sm-td font-medium text-slate-800">${esc(st.name)}</td>
+                <td class="py-2.5 px-5 sm-td font-medium text-slate-800"><span class="flex items-center gap-2.5">${avatarHtml(st.id, 'w-8 h-8')}<span class="truncate">${esc(st.name)}</span></span></td>
                 <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${st.shifts}</td>
                 <td class="py-2.5 px-3 text-right sm-td sm-figure font-semibold text-slate-900">${fmtUSD(st.sales)}</td>
                 <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${st.voids}</td>
@@ -1090,9 +1093,12 @@
             </tr>`).join('') || '<tr><td colspan="5" class="py-6 text-center text-slate-400 text-sm">មិនទាន់មានទិន្នន័យវេន</td></tr>';
 
             const prodRows = (s.topProducts || []).map(p => `<div class="px-5 py-2.5 flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                    <p class="sm-td font-medium text-slate-800 truncate">${esc(p.name)}</p>
-                    <p class="text-[12.5px] text-slate-500 sm-figure">លក់ ${p.qty} · ចំណូល ${fmtUSD(p.gross)}</p>
+                <div class="flex items-center gap-3 min-w-0">
+                    ${productThumb(getProduct(p.sku) || companyItem(p.sku) || p, 'w-9 h-9')}
+                    <div class="min-w-0">
+                        <p class="sm-td font-medium text-slate-800 truncate">${esc(p.name)}</p>
+                        <p class="text-[12.5px] text-slate-500 sm-figure">លក់ ${p.qty} · ចំណូល ${fmtUSD(p.gross)}</p>
+                    </div>
                 </div>
                 <div class="text-right flex-shrink-0">
                     <p class="sm-td font-semibold sm-figure ${showCost ? 'text-emerald-700' : 'text-slate-900'}">${fmtUSD(showCost ? p.profit : p.gross)}</p>
