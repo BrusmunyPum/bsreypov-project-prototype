@@ -22,6 +22,14 @@ if (!document.querySelector('script[src*="iconify"]')) {
     document.head.appendChild(iconifyScript);
 }
 
+// ផ្ទុក i18n.js (ប៊ូតុងប្តូរភាសា KH | EN) ពីថតតែមួយជាមួយ portal.js
+if (!window.BMSI18n && !document.querySelector('script[src*="i18n.js"]')) {
+    const i18nScript = document.createElement('script');
+    const self = document.currentScript && document.currentScript.src;
+    i18nScript.src = self ? self.replace(/portal\.js(\?.*)?$/, 'i18n.js') : '../../shared/scripts/i18n.js';
+    document.head.appendChild(i18nScript);
+}
+
 function getIconHtml(icon, extraClass = '') {
     if (!icon) return '';
     if (icon.startsWith('mdi:') || icon.startsWith('mdi-')) {

@@ -6,3 +6,5 @@ BMS - Progress Update.pdf
 .claude/skills/progress-deck/SKILL.md
 sp-doc/
 node_modules/
+__pycache__/
+*.pyc

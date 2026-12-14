@@ -61,6 +61,13 @@ function roleSiteFeature(role) { return role && (role.perms || []).includes('inv
 
 const DOW_KH = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
 
+/* guarded translation helper: works when i18n.js is not loaded */
+function staffT(km, en) { return typeof t === 'function' ? t(km, en) : km; }
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('bms:langchange', () => { if (typeof window.renderAll === 'function') window.renderAll(); });
+}
+
 function staffRefresh() {
     if (typeof window.renderAll === 'function') window.renderAll();
 }

@@ -660,6 +660,25 @@ html.dark .sm-step { background: rgba(4, 120, 87, .18); color: #6ee7b7; border-c
     .hd-wide-only { display: none; }
     .hd-phone-only { display: block; }
 }
+/* ===== KH | EN language toggle (i18n.js) ===== */
+.bms-lang-toggle {
+    display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0;
+    height: 32px; padding: 0 4px; border-radius: 10px;
+    background: #f1f5f9; border: 1px solid #e2e8f0; color: #94a3b8;
+    font-size: 12px; font-weight: 600; line-height: 1;
+}
+.bms-lang-toggle button {
+    padding: 4px 7px; border-radius: 7px; color: #64748b; background: transparent;
+    font: inherit; cursor: pointer; transition: background .15s, color .15s;
+}
+.bms-lang-toggle button:hover { color: #0f172a; }
+.bms-lang-toggle button.is-active { background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.bms-lang-toggle--fixed { position: fixed; top: 10px; right: 10px; z-index: 60; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+html.dark .bms-lang-toggle { background: #262626; border-color: rgba(255,255,255,.1); color: #737373; }
+html.dark .bms-lang-toggle button { color: #a3a3a3; }
+html.dark .bms-lang-toggle button:hover { color: #fff; }
+html.dark .bms-lang-toggle button.is-active { background: #404040; color: #fff; box-shadow: none; }
+
 header > #bmsMobileMenuBtn + div { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 359px) {
     #hdScopeChip { padding-left: 10px !important; padding-right: 10px !important; }

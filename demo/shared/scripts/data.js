@@ -648,9 +648,15 @@ const LEGACY_ROLE_IDS = { admin: 'owner', owner: 'owner', manager: 'branch_manag
 /* តួនាទីគំរូ · limits៖ null = គ្មានដែនកំណត់ · 0 = មិនអនុញ្ញាត · ចំនួន = អតិបរមា
    discount = % បញ្ចុះលើវិក្កយបត្រ · refund = $ ប្រគល់ប្រាក់ដែលអាចអនុម័ត · adjust = $ តម្លៃកែស្តុកក្នុងមួយដង */
 const DELIVERY_ROLE_PERMS = { branch_manager: 'delivery.create delivery.assign cod.settle', area_manager: 'delivery.create delivery.assign cod.settle', cashier: 'delivery.create', sales: 'delivery.create', finance: 'cod.settle' };
+/* English role names for the KH | EN toggle (i18n.js). Khmer stays in `name`. */
+const ROLE_NAME_EN = {
+    owner: 'Owner', branch_manager: 'Branch manager', warehouse_manager: 'Central warehouse manager',
+    warehouse_staff: 'Central warehouse staff', cashier: 'Cashier', kitchen: 'Cook', area_manager: 'Area manager',
+    sales: 'Sales', purchaser: 'Purchaser', finance: 'Finance', rider: 'Rider',
+};
 function roleSeed() {
     const P = s => s.split(' ');
-    const R = (id, name, base, scope, perms, limits, extra) => Object.assign({ id, name, base, scope, perms, limits, home: ROLE_REGISTRY[base].home, multiApp: true }, extra || {});
+    const R = (id, name, base, scope, perms, limits, extra) => Object.assign({ id, name, nameEn: ROLE_NAME_EN[id], base, scope, perms, limits, home: ROLE_REGISTRY[base].home, multiApp: true }, extra || {});
     const list = [
         R('owner', 'ម្ចាស់ក្រុមហ៊ុន', 'admin', 'all', ALL_PERMS.slice(), { discount: null, refund: null, adjust: null }, { system: true }),
         R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste delivery.assign cod.settle stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),

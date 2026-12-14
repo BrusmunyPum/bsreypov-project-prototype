@@ -119,6 +119,13 @@ function posChart(el, option, ready) {
 }
 
 // ធ្វើបច្ចុប្បន្នភាពមូលដ្ឋានគ្រឹះក្រាហ្វពេលប្តូរស្បែក
+/* re-render page content (charts, tooltips, labels) when the language changes */
+if (typeof window !== 'undefined') {
+    window.addEventListener('bms:langchange', () => {
+        if (typeof window.renderAll === 'function') { try { window.renderAll(); } catch (e) {} }
+    });
+}
+
 if (typeof window !== 'undefined') {
     window.addEventListener('bms-theme-change', () => {
         if (window.echarts) {
