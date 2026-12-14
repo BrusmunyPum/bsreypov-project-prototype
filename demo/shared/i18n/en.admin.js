@@ -1484,6 +1484,8 @@ Object.assign(window.I18N_EN, {
   'ឧ. ទទួលប្រាក់ = អ្នកគិតលុយ អ្នកលក់ ហិរញ្ញវត្ថុ': 'e.g. receive money = cashier, sales, finance',
   'លុបការបង់ = តែហិរញ្ញវត្ថុ និងម្ចាស់': 'delete payment = finance and owner only',
   'ការបញ្ចុះតម្លៃ {0} រង់ចាំអនុម័ត': '{0} discount awaiting approval',
+  'ការបញ្ចុះតម្លៃ {0} រង់ចាំអនុម័ត · {1} បន្ទាន់': '{0} discounts awaiting approval · {1} urgent',
+  '{0} បន្ទាន់ · ស្លាកទំនិញជិតផុតកំណត់': '{0} urgent · near-expiry stickers',
   'ទំនិញ {0} មុខជិតផុតកំណត់': '{0} items near expiry',
   'កាលវិភាគប្រចាំសប្តាហ៍': 'Weekly schedule',
   'មើលទាំងអស់ ({0})': 'View all ({0})',
