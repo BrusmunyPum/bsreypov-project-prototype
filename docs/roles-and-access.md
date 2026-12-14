@@ -46,7 +46,6 @@ Seeded roles (the owner can edit them and create more under **តួនាទី
 | `warehouse_staff` | បុគ្គលិកឃ្លាំងកណ្តាល | own site | Receive, pick, count, send. Cannot approve | stock screens |
 | `cashier` | អ្នកគិតលុយ | own site | Sell (no discounts: prices come from owner-approved item discounts), ask for void/refund, tables, take payments | `cashier/terminal/` |
 | `kitchen` | ចុងភៅ | own site | Kitchen screen, waste, daily close count | `cashier/display/kitchen.html` |
-| `area_manager` *(template)* | អ្នកគ្រប់គ្រងតំបន់ | assigned sites | Like a branch manager over several sites, plus reviewing managers' till work. Not in use for this client | `admin/dashboard/` |
 | `sales` | អ្នកលក់ | sites chosen per person (only sites with `invoices` on) | **The only wholesale role:** invoices, customers, customer payments, stock (read-only), my sales report. Never cancels a confirmed invoice (sends «ស្នើលុបចោល»), voids a payment, goes over credit without the owner, assigns riders or handles online | `manager/invoices/` |
 | `purchaser` | អ្នកបញ្ជាទិញ | all sites | Suppliers, POs with an agreed price (over $200 → owner), price comparison («តម្លៃទិញ»). Never receives, approves own PO or pays | `manager/purchase/` |
 | `finance` | ហិរញ្ញវត្ថុ | all sites | Enters supplier bills, records supplier payments (`supplier.pay`, alone up to $500, over → owner), settles COD, records invoice payments, sees cost/profit, requests payroll. Never approves own bill/payment, voids payments, or changes prices, staff, roles or settings | `admin/bills/` |

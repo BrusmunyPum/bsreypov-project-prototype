@@ -110,7 +110,7 @@ Numbers are added up from every branch in scope (see [architecture.md](architect
 **Product layers:**
 1. Company items (`admin/products/`).
 2. Each business's catalog and prices (`ops/catalog/`). Example: Coca-Cola is $0.60 at the mart and $1.00 at the restaurant.
-3. Branch settings (`admin/products/assortment.html`): turn an item on or off, sold out, max stock, buy-direct, and price within ±10%. Changing the price is owner-only.
+3. Branch settings (`admin/products/assortment.html`): turn an item on or off, sold out, max stock, buy-direct, and a branch price. **Branch prices are owner-only** (`price.override` is in `OWNER_ONLY_PERMS`). A manager who wants a lower price at their branch requests a discount instead.
 
 **Flows:**
 - **Stock request to the warehouse** (`manager/stock-request/`): the suggested quantity is max − on hand, rounded up to the pack; buy-direct items are not listed.
@@ -138,7 +138,13 @@ Numbers are added up from every branch in scope (see [architecture.md](architect
 ## Wholesale invoices and customer credit (Sales only, sites with `invoices` on)
 
 1. Sales adds customers (`manager/customers/`) and creates an invoice (`manager/invoices/create-invoice.html`) at one of their chosen sites. Managers have no wholesale.
-2. **Confirm:** within the customer's credit limit, Sales confirms it and stock leaves **that site**. Over the limit, it is sent to the owner («រង់ចាំម្ចាស់អនុម័ត», inbox «លក់ដុំ»). No stock moves until the owner approves.
+   - **Price tier per customer:** OWS 75% (default), distributor 70% or retail 100%. The **owner** sets it on the customer page (PIN, audited). Sales can't change it on the invoice.
+2. **Confirm:** Sales confirms it and stock leaves **that site**, unless the owner must approve first («រង់ចាំម្ចាស់អនុម័ត», inbox «លក់ដុំ»). The invoice and the inbox list every reason:
+   - over the customer's credit limit;
+   - a line priced below the customer's tier price;
+   - a normal item marked as a gift ($0 gift products stay free);
+   - an extra discount ($) on the invoice.
+   No stock moves until the owner approves.
 3. **Payments:** Sales or Finance record part or full payments. The credit balance is counted company-wide.
 4. **Send with delivery:** «ផ្ញើជាមួយការដឹក» adds the fee as a service line; COD = the invoice total (or $0 when not collected). The COD settlement is recorded as an invoice payment.
 5. **Owner only:** approve over credit, cancel a confirmed invoice (Sales sends «ស្នើលុបចោល» with a reason → inbox «លក់ដុំ»), void a payment. Each needs a reason and is audited.
@@ -158,15 +164,17 @@ Statuses: new → assigned → out → delivered | failed → retry | failed →
 
 ## Markdowns and discounts
 
-Discount policy (decided 2026-12-14):
+Discount and price policy (decided 2026-12-14): **only the owner can lower a price.**
 
 | Who | Create a discount | Needs approval |
 |---|---|---|
 | Cashier | No. There is no bill discount at the till | – |
 | Manager | Requests only, with a required reason | Owner, every time |
-| Owner | Yes, directly | No (logged in the audit log) |
+| Owner | Yes, directly, at any branch | No (logged in the audit log) |
+| Sales (wholesale) | No. Lower price, gift on a normal item or extra discount waits for the owner | Owner, every time |
 
 - **Item discounts** (`manager/discounts/`, owner: `admin/discounts/`): price promotions per item, by date (all units) or by sticker (single units, near-expiry or damaged).
+- **Per branch:** a discount applies only at the branch it was created for; other branches keep the normal price. The owner's discounts page lists every branch with a branch filter, and asks which branch when creating.
 - **Owner approval:** a manager's request stays **pending** and the till sells at the normal price until the owner approves with a PIN. Rejecting needs a reason, which the manager sees. The owner sees the price before and after, % off, period, reason and a warning when the price is below cost.
 - **Urgent:** pending sticker requests (near-expiry) are marked «បន្ទាន់», listed first and shown red in the owner's notifications, so stock does not expire while waiting.
 - **Setting:** ច្បាប់អនុម័ត → «អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញដោយមិនចាំបាច់អនុម័ត» (`markdownPct`), default **0%**. The owner can raise it later (e.g. 10%) without code changes.
