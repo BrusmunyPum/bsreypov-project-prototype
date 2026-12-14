@@ -31,7 +31,7 @@ const OPS_KEYS = {
     tgLog: 'pos_ops_tg_log',
     checkout: 'pos_ops_checkout'     // sessionStorage៖ តុ ឬការកម្មង់ដែលកំពុងទូទាត់នៅបញ្ជរ
 };
-const OPS_SEED_VERSION = 'v2';
+const OPS_SEED_VERSION = 'v3';
 
 /* ចលនាស្តុកថ្មី (វិក្កយបត្រលក់) និងមូលហេតុម្ហូបខូច */
 STOCK_MOVE_TYPE.invoice = { label: 'លក់តាមវិក្កយបត្រ', icon: 'fa-file-invoice', tone: 'slate' };
@@ -62,6 +62,7 @@ function opsChip(label, tone) {
    ប្រព័ន្ធមួយបម្រើម៉ាត ភោជនីយដ្ឋាន និងការលក់អនឡាញ ដោយមិនបាច់មានប្រព័ន្ធពីរ */
 const BUSINESS_TYPES = {
     mart: { label: 'ម៉ាត ឬហាងលក់រាយ', icon: 'fa-store' },
+    clinic: { label: 'គ្លីនិក និងឱសថស្ថាន', icon: 'fa-hospital' },
     restaurant: { label: 'ភោជនីយដ្ឋាន ឬកាហ្វេ', icon: 'fa-utensils' },
     online: { label: 'លក់អនឡាញ', icon: 'fa-paper-plane' },
     warehouse: { label: 'ឃ្លាំងកណ្តាល', icon: 'fa-warehouse' }
@@ -500,18 +501,35 @@ const ONLINE_STATUS = {
     returned: { label: 'ទំនិញត្រឡប់មកហាង', tone: '' }
 };
 const ONLINE_CHANNELS = {
-    telegram: { label: 'Telegram', icon: 'fa-paper-plane' },
-    phone: { label: 'ទូរស័ព្ទ', icon: 'fa-phone' },
+    ocm: { label: 'OCM (ប្រឹក្សាភ្ញៀវ)', icon: 'fa-headset' },
+    obm: { label: 'OBM (ម៉ាកផលិតផល)', icon: 'fa-tags' },
+    osm: { label: 'OSM (ទីផ្សារអនឡាញ)', icon: 'fa-bullhorn' },
     facebook: { label: 'ផេក Facebook', icon: 'fa-comment-dots' },
+    tiktok: { label: 'TikTok', icon: 'fa-video' },
+    telegram: { label: 'Telegram (010 660 108)', icon: 'fa-paper-plane' },
+    phone: { label: 'ទូរស័ព្ទ', icon: 'fa-phone' },
     counter: { label: 'បញ្ជរ/អ្នកលក់', icon: 'fa-store' }
 };
-const DELIVERY_FEE = 1;
+const DELIVERY_FEE = 2;
 
 function opsOnlineOrders() { return (posRead(OPS_KEYS.online, []) || []).slice().sort((a, b) => b.at.localeCompare(a.at)); }
 function saveOpsOnline(list) { posWrite(OPS_KEYS.online, list); }
 function opsOnlineById(id) { return opsOnlineOrders().find(o => o.id === id) || null; }
 function opsOnlineSubtotal(o) { return opsItemsTotal(o.items); }
-function opsOnlineTotal(o) { return opsOnlineSubtotal(o) + (o.fulfil === 'delivery' ? Number(o.fee) || 0 : 0); }
+function opsOnlineFee(o) { return o && o.fulfil === 'delivery' && !o.freeDelivery ? (Number(o.fee) || 0) : 0; }
+function opsOnlineTotal(o) { return Math.round((opsOnlineSubtotal(o) + opsOnlineFee(o)) * 100) / 100; }
+function opsOnlineDeposit(o) {
+    if (!o) return 0;
+    const tot = opsOnlineTotal(o);
+    if (o.pay === 'paid') return tot;
+    if (o.pay === 'gift') return 0;
+    if (o.pay === 'deposit') return Math.min(tot, Math.max(0, Number(o.deposit) || 0));
+    return Math.min(tot, Math.max(0, Number(o.deposit) || 0));
+}
+function opsOnlineBalance(o) {
+    if (!o || o.pay === 'gift') return 0;
+    return Math.max(0, Math.round((opsOnlineTotal(o) - opsOnlineDeposit(o)) * 100) / 100);
+}
 function opsOnlinePendingCount() { return opsOnlineOrders().filter(o => o.status === 'pending').length; }
 function opsOnlineActive(o) { return ['pending', 'accepted', 'preparing', 'ready', 'assigned', 'out', 'failed'].includes(o.status); }
 function opsOnlineNo(o) { return `#${String(o.no).padStart(3, '0')}`; }
@@ -535,14 +553,154 @@ function opsTimeline(o, status, note) {
 function opsCreateOnlineOrder(o) {
     const list = posRead(OPS_KEYS.online, []) || [];
     const today = opsToday();
-    const order = Object.assign({ id: newId('ORD'), no: Math.max(0, ...list.filter(x => x.at.slice(0, 10) === today).map(x => x.no || 0)) + 1, at: opsNow(), channel: 'telegram',
-        fulfil: 'delivery', fee: DELIVERY_FEE, pay: 'cod', status: 'pending', timeline: [] }, o);
-    order.items = order.items.map(l => ({ sku: l.sku, qty: l.qty, note: l.note || '', price: getProduct(l.sku).price }));
-    order.timeline.push({ at: order.at, status: 'pending', by: '', note: ONLINE_CHANNELS[order.channel].label });
+    const order = Object.assign({
+        id: newId('ORD'),
+        no: Math.max(0, ...list.filter(x => x.at.slice(0, 10) === today).map(x => x.no || 0)) + 1,
+        at: opsNow(),
+        channel: 'ocm',
+        brandId: 'fenna',
+        advisor: 'ណាវី (OCM)',
+        fulfil: 'delivery',
+        carrierId: 'vet',
+        carrierBranch: '',
+        trackingNo: '',
+        freeDelivery: false,
+        handlingNote: typeof SPG_DISCREET_GOODS_NOTE !== 'undefined' ? SPG_DISCREET_GOODS_NOTE : 'ប្រយ័ត្ន បែក & សើម',
+        packingNote: '',
+        fee: DELIVERY_FEE,
+        pay: 'paid',
+        payMethod: 'aba',
+        deposit: 0,
+        status: 'pending',
+        timeline: []
+    }, o);
+    if (order.freeDelivery) order.fee = 0;
+    order.items = order.items.map(l => {
+        const p = getProduct(l.sku) || { price: 0 };
+        const gift = !!l.isGift || !!p.isGiftSku;
+        const unitPrice = gift ? 0 : (l.price != null && l.price !== '' ? Math.max(0, Number(l.price)) : Number(p.price) || 0);
+        return { sku: l.sku, qty: Number(l.qty) || 1, note: l.note || '', listPrice: Number(p.price) || 0, price: unitPrice, isGift: gift };
+    });
+    const chLabel = (ONLINE_CHANNELS[order.channel] || ONLINE_CHANNELS.ocm).label;
+    order.timeline.push({ at: order.at, status: 'pending', by: typeof sessionUserId === 'function' ? sessionUserId() : '', note: `${chLabel}${order.advisor ? ' · ' + order.advisor : ''}` });
     list.push(order);
     saveOpsOnline(list);
-    opsTg('order_new', `🛎 ការកម្មង់ថ្មី ${opsOnlineNo(order)} · ${order.customer.name} · ${fmtUSD(opsOnlineTotal(order))} · ${order.pay === 'paid' ? 'បង់តាម KHQR រួច' : 'បង់ពេលដឹកដល់'}`, 'branch', order.id);
+    const paySummary = order.pay === 'gift' ? 'កាដូ/ថែមជូន ($0)' : order.pay === 'paid' ? `បង់រួច (${(PAYMENT_METHODS[order.payMethod] || { label: 'ABA' }).label})` : order.pay === 'deposit' ? `កក់មុន ${fmtUSD(opsOnlineDeposit(order))} · នៅខ្វះ ${fmtUSD(opsOnlineBalance(order))}` : 'បង់ពេលដឹកដល់ (COD)';
+    opsTg('order_new', `🛎 ការកម្មង់ថ្មី ${opsOnlineNo(order)} · ${order.customer.name} · ${fmtUSD(opsOnlineTotal(order))} · ${paySummary}`, 'branch', order.id);
     return order;
+}
+
+/* បញ្ជូនតាមក្រុមហ៊ុនដឹកជញ្ជូនខាងក្រៅ (VET · J&T · កាពីតូល · តាក់ស៊ី) ដោយមិនបាច់ចាត់អ្នកដឹកក្នុងហាង */
+function opsDispatchCourier(id, opts) {
+    const cur = opsOnlineById(id);
+    if (!cur || (!can('delivery.assign') && !can('online.accept') && !can('delivery.create'))) return null;
+    const info = opts || {};
+    const cid = info.carrierId || cur.carrierId || 'vet';
+    const carrier = typeof spgCarrierById === 'function' ? spgCarrierById(cid) : { id: cid, name: cid, thirdParty: true };
+    const todo = cur.items.filter(l => !l.deducted && !opsIsServiceSku(l.sku));
+    if (todo.length) saveStockMoves(todo.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'delivery_out', sku: x.sku, qty: -x.qty, ref: cur.id, note: `${opsOnlineNo(cur)} · ${cur.customer.name} · ${carrier.name}` }))));
+    const o = opsPatchOnline(id, x => {
+        x.carrierId = cid;
+        if (info.trackingNo !== undefined) x.trackingNo = String(info.trackingNo || '').trim();
+        if (info.carrierBranch !== undefined) x.carrierBranch = String(info.carrierBranch || '').trim();
+        if (info.courierCost !== undefined) x.courierCost = Math.max(0, Number(info.courierCost) || 0);
+        if (info.handlingNote) x.handlingNote = info.handlingNote;
+        x.items.forEach(l => { if (!opsIsServiceSku(l.sku) && !l.deducted) { l.deducted = true; l.outMove = true; } });
+        x.attempts = (x.attempts || 0) + 1;
+        opsTimeline(x, 'out', `${carrier.name}${x.trackingNo ? ' · #' + x.trackingNo : ''}`);
+    });
+    opsTicketsDoneFor({ type: 'online', id });
+    return o;
+}
+
+/* បោះពុម្ពវិក្កយបត្រលក់ A5 ផ្លូវការរបស់ SP Group (6/9 ម៉ាក · ប្រអប់ធីកក្រុមហ៊ុនដឹក & ការបង់ប្រាក់ · សរុប/កក់មុន/នៅខ្វះ · គោលការណ៍មិនប្តូរយកប្រាក់វិញ) */
+function spgPrintSalesInvoiceA5(orderOrSale) {
+    const o = orderOrSale || {};
+    const isSale = !!o.pay && typeof o.pay === 'object' && !o.customer;
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const firstSku = ((o.items || [])[0] || {}).sku;
+    const brand = spgBrandById(o.brandId || (firstSku ? spgBrandOfProduct(firstSku).id : 'fenna'));
+    const spg = spgBrandById('spg');
+    const custObj = isSale ? (o.customerId && typeof opsCustomerById === 'function' ? opsCustomerById(o.customerId) : null) : o.customer;
+    const custName = custObj ? custObj.name : 'អតិថិជនទូទៅ';
+    const custPhone = custObj ? (custObj.phone || '') : '';
+    const custAddr = custObj ? ([custObj.address, o.carrierBranch].filter(Boolean).join(' · ')) : '';
+    const docNo = o.no ? String(o.no).padStart(6, '0') : (o.id || '');
+    const docDate = fmtDate((o.at || o.time || opsNow()).slice(0, 10));
+    const cid = String(o.carrierId || (isSale ? 'own' : 'vet')).toLowerCase();
+    const pm = isSale ? (o.pay.khqr > 0 ? (o.pay.bank || 'aba') : 'cash') : String(o.pay === 'cod' ? 'cash' : (o.payMethod || 'aba')).toLowerCase();
+    const ck = (on, label) => `<span class="chk"><span class="box">${on ? '✓' : ''}</span>${esc(label)}</span>`;
+
+    const lines = (o.items || []).slice();
+    if (!isSale && o.fulfil === 'delivery' && !o.freeDelivery && Number(o.fee) > 0) {
+        lines.push({ sku: 'SPG-058', name: 'Service Delivery សេវាដឹកជញ្ជូន', qty: 1, price: Number(o.fee), unit: 'ដង' });
+    }
+    const minRows = Math.max(8, lines.length);
+    let rowsHtml = '';
+    for (let i = 0; i < minRows; i++) {
+        const l = lines[i];
+        if (l) {
+            const p = getProduct(l.sku) || { name: l.name || l.sku, unit: l.unit || '' };
+            const pr = Number(l.price != null ? l.price : p.price) || 0;
+            const gift = !!l.isGift || pr === 0;
+            rowsHtml += `<tr><td class="num" style="width:32px">${i + 1}</td>
+                <td>${esc(l.name || p.name)}${gift ? ' <strong style="color:#047857">(ថែមជូន / Gift)</strong>' : ''}${l.note ? ` <span style="color:#525252">· ${esc(l.note)}</span>` : ''}</td>
+                <td style="width:58px;text-align:center">${esc(l.unit || p.unit || '')}</td>
+                <td class="num" style="width:52px">${l.qty}</td>
+                <td class="num" style="width:74px">${gift ? 'Gift ($0)' : fmtUSD(pr)}</td>
+                <td class="num" style="width:82px;font-weight:600">${fmtUSD(pr * l.qty)}</td></tr>`;
+        } else {
+            rowsHtml += `<tr><td class="num" style="color:#a3a3a3">${i + 1}</td><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>`;
+        }
+    }
+    const total = isSale ? saleTotals(o.items, o.discountPercent).gross : opsOnlineTotal(o);
+    const deposit = isSale ? total : opsOnlineDeposit(o);
+    const balance = isSale ? 0 : opsOnlineBalance(o);
+    const seller = o.advisor || (isSale ? personName(o.cashierId) : (o.createdBy ? personName(o.createdBy) : 'ណាវី (OCM)'));
+
+    const html = `
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #047857;padding-bottom:8px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px"><img src="${spgAssetUrl(spg.logo)}" style="height:44px;width:auto" alt="SPG">
+            <div><div style="font-weight:700;font-size:14px">SP GROUP BUSINESS</div><div style="font-size:10px;color:#525252">វិក្កយបត្រលក់ / SALES INVOICE</div></div></div>
+        <div style="display:flex;align-items:center;gap:8px;text-align:right">
+            <div><div style="font-weight:700;font-size:13px;color:#065f46">${esc(brand.name)}</div><div style="font-size:10px;color:#525252">${esc(brand.tagline)}</div></div>
+            <img src="${spgAssetUrl(brand.logo)}" style="height:42px;width:auto" alt="${esc(brand.name)}">
+        </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:8px;font-size:11.5px;margin-bottom:8px">
+        <div>
+            <div><strong>អតិថិជន / Customer:</strong> ${esc(custName)}</div>
+            <div><strong>ទូរស័ព្ទ / Tel:</strong> ${esc(custPhone || '—')}</div>
+            <div><strong>ទីតាំង / Address:</strong> ${esc(custAddr || 'នៅហាងផ្ទាល់')}</div>
+        </div>
+        <div style="text-align:right">
+            <div><strong>លេខវិក្កយបត្រ / No.:</strong> <span style="color:#b91c1c;font-weight:700">${esc(docNo)}</span></div>
+            <div><strong>កាលបរិច្ឆេទ / Date:</strong> ${esc(docDate)}</div>
+            <div><strong>អ្នកផ្តល់ប្រឹក្សា / Advisor:</strong> ${esc(seller)}</div>
+        </div>
+    </div>
+    <div style="padding:5px 8px;border:1px solid #d4d4d4;border-radius:6px;background:#fafafa;margin-bottom:5px;font-size:11px">
+        <div><strong>ដឹកជញ្ជូន / Delivery:</strong> &nbsp;${ck(cid === 'vet', 'វីរៈប៊ុនថាំ')}${ck(cid === 'jnt', 'J&T Express')}${ck(cid === 'capitol', 'កាពីតូល')}${ck(cid === 'taxi', 'តាក់ស៊ី')}${ck(cid === 'own', 'ដឹកផ្ទាល់')}${ck(cid === 'other', 'Other')}${o.freeDelivery ? ' <strong style="color:#047857">· ហ្វ្រីដឹក</strong>' : ''}${o.trackingNo ? ` · #${esc(o.trackingNo)}` : ''}</div>
+        <div style="margin-top:3px"><strong>ទូទាត់ / Payment:</strong> &nbsp;${ck(pm === 'aba', 'ABA')}${ck(pm === 'acleda', 'ACLEDA')}${ck(pm === 'cash', 'Cash')}${ck(pm === 'wing', 'Wing')}${ck(pm === 'emoney', 'eMoney')}${ck(pm === 'truemoney', 'TrueMoney')}${ck(!['aba','acleda','cash','wing','emoney','truemoney'].includes(pm), 'Other')}${o.payRef ? ` · Ref: <strong>${esc(o.payRef)}</strong>` : ''}</div>
+    </div>
+    <table class="doc-tbl">
+        <thead><tr><th class="num" style="width:32px">ល.រ</th><th>បរិយាយមុខទំនិញ / Description</th><th style="text-align:center">ឯកតា</th><th class="num">ចំនួន</th><th class="num">តម្លៃរាយ</th><th class="num">សរុប</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+        <tfoot>
+            <tr><td colspan="4" rowspan="3" style="vertical-align:top;font-size:10.5px;color:#404040">
+                ${o.packingNote ? `<div><strong>ចំណាំវេចខ្ចប់:</strong> ${esc(o.packingNote)}</div>` : ''}
+                <div style="margin-top:4px;color:#b91c1c;font-weight:700">ចំណាំ៖ រាល់ការទិញផលិតផលហើយមិនអាចប្តូរយកលុយបានទេ។</div>
+                <div style="margin-top:2px">ផ្លូវបេតុង ផ្ទះលេខ C42-C43 សង្កាត់ស្រះចក ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ (070 567 719 / 086 882 920 / 089 551 467)</div>
+            </td><td class="num"><strong>សរុប / Total</strong></td><td class="num"><strong>${fmtUSD(total)}</strong></td></tr>
+            <tr><td class="num">កក់មុន / Deposit</td><td class="num">${fmtUSD(deposit)}</td></tr>
+            <tr><td class="num"><strong>នៅខ្វះ / Balance</strong></td><td class="num"><strong style="color:${balance > 0.005 ? '#b91c1c' : '#047857'}">${fmtUSD(balance)}</strong></td></tr>
+        </tfoot>
+    </table>
+    <div class="sig-grid" style="grid-template-columns:1fr 1fr">
+        <div><div class="sig-line">ហត្ថលេខាអ្នកលក់ / Seller (${esc(seller)})</div></div>
+        <div><div class="sig-line">ហត្ថលេខាអតិថិជន / Customer</div></div>
+    </div>`;
+    spgOpenPrintSheet(`វិក្កយបត្រ ${docNo} · ${custName}`, html, { size: 'A5 portrait', maxWidth: '620px', pad: '16px 18px', margin: '8mm' });
 }
 
 function opsAcceptOnline(id) {
@@ -598,7 +756,7 @@ function opsIsServiceSku(sku) { const p = getProduct(sku); return sku === DELIVE
 /* អ្នកដឹកបញ្ចប់បានតែការកម្មង់ដែលចាត់ឱ្យខ្លួន · អ្នកមានសិទ្ធិ delivery.assign បញ្ចប់បានទាំងអស់ (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ) */
 function opsMayComplete(o) {
     if (!o) return false;
-    if (can('delivery.assign')) return true;
+    if (can('delivery.assign') || (can('online.accept') && !o.riderId)) return true;
     const me = personById(sessionUserId());
     return !!(me && me.riderId && o.riderId === me.riderId);
 }
@@ -609,17 +767,22 @@ function opsCompleteOnline(id) {
     let o = opsOnlineById(id);
     if (!o || o.saleId || ['delivered', 'picked', 'returned'].includes(o.status)) return null;
     if (!opsMayComplete(o)) { showToast('ការកម្មង់នេះមិនមែនរបស់លោកអ្នកទេ', 'error'); return null; }
-    if (o.fulfil === 'delivery' && o.status === 'assigned') { const r = opsStartDelivery(id); if (r.error) return null; o = r.order; }
+    if (o.fulfil === 'delivery' && o.status === 'assigned' && o.riderId) { const r = opsStartDelivery(id); if (r.error) return null; o = r.order; }
     if (o.invoiceId) {
         opsPatchOnline(id, x => opsTimeline(x, 'delivered'));
         return { id: o.invoiceId, invoice: true };
     }
     const total = opsOnlineTotal(o);
-    const bank = (typeof activePayBanks === 'function' && activePayBanks()[0]) ? activePayBanks()[0].id : '';
-    const pay = o.pay === 'paid' ? { usdCash: 0, khrCash: 0, khqr: total, bank } : { usdCash: total, khrCash: 0, khqr: 0 };
+    const dep = opsOnlineDeposit(o);
+    const bal = opsOnlineBalance(o);
+    const bank = o.payMethod && PAY_BANKS[o.payMethod] ? o.payMethod : ((typeof activePayBanks === 'function' && activePayBanks()[0]) ? activePayBanks()[0].id : 'aba');
+    const pay = o.pay === 'gift' ? { usdCash: 0, khrCash: 0, khqr: 0, bank }
+        : o.pay === 'paid' ? { usdCash: 0, khrCash: 0, khqr: total, bank }
+        : o.pay === 'deposit' ? { usdCash: bal, khrCash: 0, khqr: dep, bank }
+        : { usdCash: total, khrCash: 0, khqr: 0 };
     const lines = o.items.slice();
-    if (o.fulfil === 'delivery' && Number(o.fee) > 0) lines.push({ sku: DELIVERY_SKU, qty: 1, price: Number(o.fee), deducted: true });
-    const sale = opsRecordSale(lines, pay, o.channel === 'counter' ? 'delivery' : 'online', o.id);
+    if (o.fulfil === 'delivery' && !o.freeDelivery && Number(o.fee) > 0) lines.push({ sku: DELIVERY_SKU, qty: 1, price: Number(o.fee), deducted: true });
+    const sale = opsRecordSale(lines, pay, o.channel === 'counter' ? 'delivery' : 'online', o.id, o.advisor);
     opsPatchOnline(id, x => { x.saleId = sale.id; opsTimeline(x, x.fulfil === 'delivery' ? 'delivered' : 'picked'); });
     opsTicketsDoneFor({ type: 'online', id });
     return sale;
@@ -651,6 +814,144 @@ function opsReturnDelivery(id, reason) {
     const res = opsPatchOnline(id, x => { x.returnReason = reason; x.wasted = wasted.map(l => l.sku); opsTimeline(x, 'returned', reason); });
     opsAudit('delivery', `ការដឹក ${opsOnlineNo(o)} ត្រឡប់មកហាង · ${reason}${wasted.length ? ` · ម្ហូបខូច ${wasted.length} មុខ` : ''}`, { target: o.id });
     return { order: res, wasted: wasted.length };
+}
+
+
+/* បញ្ចប់ការដឹកដោយកត់ចំនួនទទួលពិតប្រាកដ (Complete = ទទួលគ្រប់ · Partial = ទទួលខ្លះ · Refused = បដិសេធ) · ចំនួនបដិសេធចូលស្តុកវិញ */
+function opsCompleteDeliveryWithLines(id, receivedBySku, remark) {
+    let o = opsOnlineById(id);
+    if (!o || ['delivered', 'picked', 'returned'].includes(o.status)) return null;
+    if (o.status === 'assigned' && o.riderId) {
+        const r = opsStartDelivery(id);
+        if (r && r.order) o = r.order;
+    } else if (['ready', 'accepted', 'preparing'].includes(o.status)) {
+        opsDispatchCourier(id, { carrierId: o.carrierId || 'vet' });
+        o = opsOnlineById(id);
+    }
+    const recMap = receivedBySku || {};
+    let totalSent = 0, totalRecv = 0;
+    const returns = [];
+    o.items.forEach(l => {
+        const sent = Number(l.qty) || 0;
+        const got = recMap[l.sku] !== undefined ? Math.max(0, Math.min(sent, Math.floor(Number(recMap[l.sku]) || 0))) : sent;
+        totalSent += sent;
+        totalRecv += got;
+        if (sent - got > 0 && !opsIsServiceSku(l.sku)) {
+            returns.push({ sku: l.sku, qty: sent - got });
+        }
+    });
+    if (totalRecv === 0) {
+        opsFailOnline(id, remark || 'អតិថិជនបដិសេធមិនទទួលទំនិញ');
+        return opsReturnDelivery(id, remark || 'អតិថិជនបដិសេធមិនទទួលទំនិញ');
+    }
+    if (returns.length) {
+        saveStockMoves(returns.flatMap(r => expandLine(r.sku, r.qty).map(x => stockMove({
+            type: 'delivery_return', sku: x.sku, qty: x.qty, ref: o.id,
+            reason: remark || 'ភ្ញៀវទទួលខ្លះ / បដិសេធខ្លះ', note: `${opsOnlineNo(o)} · ${o.customer.name}`
+        }))));
+    }
+    const delStatus = totalRecv >= totalSent ? 'complete' : 'partial';
+    opsPatchOnline(id, x => {
+        x.deliveryStatus = delStatus;
+        x.deliveryRemark = String(remark || '').trim();
+        x.items.forEach(l => {
+            l.qtySent = l.qty;
+            const got = recMap[l.sku] !== undefined ? Math.max(0, Math.min(l.qty, Math.floor(Number(recMap[l.sku]) || 0))) : l.qty;
+            l.qtyReceived = got;
+            l.qty = got;
+        });
+        x.items = x.items.filter(l => l.qty > 0 || l.qtySent > 0);
+    });
+    const updated = opsOnlineById(id);
+    if (updated.invoiceId) {
+        opsPatchOnline(id, x => opsTimeline(x, 'delivered', delStatus === 'partial' ? `ទទួលខ្លះ (${totalRecv}/${totalSent})` : 'ទទួលគ្រប់'));
+        return { id: updated.invoiceId, invoice: true };
+    }
+    const activeLines = updated.items.filter(l => l.qty > 0);
+    const total = activeLines.reduce((n, l) => n + (Number(l.price) || 0) * l.qty, 0) + opsOnlineFee(updated);
+    const dep = Math.min(total, opsOnlineDeposit(updated));
+    const bal = Math.max(0, Math.round((total - dep) * 100) / 100);
+    const bank = updated.payMethod && PAY_BANKS[updated.payMethod] ? updated.payMethod : 'aba';
+    const pay = updated.pay === 'gift' ? { usdCash: 0, khrCash: 0, khqr: 0, bank }
+        : updated.pay === 'paid' ? { usdCash: 0, khrCash: 0, khqr: total, bank }
+        : updated.pay === 'deposit' ? { usdCash: bal, khrCash: 0, khqr: dep, bank }
+        : { usdCash: total, khrCash: 0, khqr: 0 };
+    const saleLines = activeLines.slice();
+    if (updated.fulfil === 'delivery' && !updated.freeDelivery && Number(updated.fee) > 0) {
+        saleLines.push({ sku: DELIVERY_SKU, qty: 1, price: Number(updated.fee), deducted: true });
+    }
+    const sale = opsRecordSale(saleLines, pay, updated.channel === 'counter' ? 'delivery' : 'online', updated.id, updated.advisor);
+    opsPatchOnline(id, x => {
+        x.saleId = sale.id;
+        opsTimeline(x, 'delivered', delStatus === 'partial' ? `ដឹកដល់ (ទទួលខ្លះ ${totalRecv}/${totalSent})` : 'ដឹកដល់គ្រប់ចំនួន');
+    });
+    opsTicketsDoneFor({ type: 'online', id });
+    return sale;
+}
+
+/* បោះពុម្ពប័ណ្ណដឹកជញ្ជូនផ្លូវការ 9 ម៉ាក (SPGB_Delivery_Notes (1).docx) */
+function spgPrintDeliveryNote(order) {
+    const o = order || {};
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const firstSku = ((o.items || [])[0] || {}).sku;
+    const brandId = o.brandId || (firstSku ? spgBrandOfProduct(firstSku).id : 'spg');
+    const dnNo = `DN-${String(o.no || 1).padStart(5, '0')}`;
+    const dnDate = fmtDate((o.at || opsNow()).slice(0, 10));
+    const carrier = o.riderId ? opsRider(o.riderId).name : spgCarrierById(o.carrierId || 'vet').name;
+    const pm = String(o.pay === 'cod' ? 'cash' : (o.payMethod || 'aba')).toLowerCase();
+    const ck = (on, label) => `<span class="chk"><span class="box">${on ? '✓' : ''}</span>${esc(label)}</span>`;
+    const stKey = o.status === 'returned' ? 'refused' : (o.deliveryStatus || (o.status === 'delivered' ? 'complete' : ''));
+
+    const lines = o.items || [];
+    const minRows = Math.max(8, lines.length);
+    let rowsHtml = '';
+    for (let i = 0; i < minRows; i++) {
+        const l = lines[i];
+        if (l) {
+            const p = getProduct(l.sku) || { name: l.sku, unit: '', expiryDate: '' };
+            const sent = l.qtySent != null ? l.qtySent : l.qty;
+            const recv = l.qtyReceived != null ? l.qtyReceived : (o.status === 'delivered' ? l.qty : (o.status === 'returned' ? 0 : ''));
+            const lotExp = [l.lotNo || '', l.expiryDate || p.expiryDate || ''].filter(Boolean).join(' / ') || '—';
+            rowsHtml += `<tr><td class="num" style="width:34px">${i + 1}</td>
+                <td>${esc(p.name)}${l.isGift ? ' <strong>(ថែមជូន)</strong>' : ''}</td>
+                <td style="width:120px;text-align:center">${esc(lotExp)}</td>
+                <td style="width:60px;text-align:center">${esc(p.unit || '')}</td>
+                <td class="num" style="width:74px">${sent}</td>
+                <td class="num" style="width:74px">${recv === '' ? '&nbsp;' : recv}</td></tr>`;
+        } else {
+            rowsHtml += `<tr><td class="num" style="color:#a3a3a3">${i + 1}</td><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>`;
+        }
+    }
+
+    const html = spgFormHeaderHtml(brandId, 'ប័ណ្ណដឹកជញ្ជូន', 'DELIVERY NOTE', dnNo, dnDate) + `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #d4d4d4;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px">
+        <div>
+            <div><strong>អ្នកទទួល / Recipient:</strong> ${esc((o.customer || {}).name || '—')}</div>
+            <div><strong>ទូរស័ព្ទ / Phone:</strong> ${esc((o.customer || {}).phone || '—')}</div>
+            <div><strong>អាសយដ្ឋានដឹក / Address:</strong> ${esc((o.customer || {}).address || o.carrierBranch || '—')}</div>
+            <div><strong>អ្នកផ្តល់ប្រឹក្សា / Advisor:</strong> ${esc(o.advisor || '—')}</div>
+        </div>
+        <div>
+            <div><strong>យោងវិក្កយបត្រ / Order Ref.:</strong> ${esc(opsOnlineNo(o))}${o.invoiceId ? ` (${esc(o.invoiceId)})` : ''}</div>
+            <div><strong>អ្នកដឹក / ក្រុមហ៊ុនដឹក:</strong> ${esc(carrier)}</div>
+            <div><strong>លេខតាមដាន / Tracking No.:</strong> ${esc(o.trackingNo || '—')}</div>
+            <div><strong>សម្គាល់កេស:</strong> ${esc(o.handlingNote || SPG_DISCREET_GOODS_NOTE)}</div>
+        </div>
+    </div>
+    <table class="doc-tbl">
+        <thead><tr><th class="num" style="width:34px">ល.រ</th><th>បរិយាយទំនិញ / Item Description</th><th style="text-align:center">Lot / ផុតកំណត់</th><th style="text-align:center">ឯកតា</th><th class="num">ចំនួនផ្ញើ</th><th class="num">ចំនួនទទួល</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+    </table>
+    <div style="margin-top:10px;padding:8px 10px;border:1px solid #d4d4d4;border-radius:8px;background:#fafafa;font-size:11.5px;space-y:4px">
+        <div><strong>ស្ថានភាពដឹកជញ្ជូន / Delivery Status:</strong> &nbsp;${ck(stKey === 'complete', 'ទទួលគ្រប់ (Complete)')}${ck(stKey === 'partial', 'ទទួលខ្លះ (Partial)')}${ck(stKey === 'refused', 'បដិសេធ (Refused)')}</div>
+        <div style="margin-top:5px"><strong>វិធីទូទាត់ / Payment Method:</strong> &nbsp;${ck(pm === 'aba', 'ABA')}${ck(pm === 'acleda', 'ACLEDA')}${ck(pm === 'canadia', 'CANADIA BANK')}${ck(pm === 'cash', 'CASH')} &nbsp;·&nbsp; ប្រមូល COD: <strong>${fmtUSD(opsOnlineBalance(o))}</strong></div>
+        <div style="margin-top:5px"><strong>កំណត់សម្គាល់ (ខ្វះ ខូច ឬត្រឡប់) / Remarks:</strong> ${esc(o.deliveryRemark || o.returnReason || o.packingNote || '—')}</div>
+    </div>
+    <div class="sig-grid" style="grid-template-columns:1fr 1fr">
+        <div><div class="sig-line">អ្នកដឹកជញ្ជូន / Delivered By (${esc(carrier)})</div></div>
+        <div><div class="sig-line">អ្នកទទួលទំនិញ / Received By</div></div>
+    </div>`;
+    spgOpenPrintSheet(`${dnNo} · ${(o.customer || {}).name || ''}`, html, { size: 'A4 portrait' });
 }
 
 /* ===== ការងារដឹកជូនភ្ញៀវ (អ្នកដឹកទទួលការងារដោយខ្លួនឯង) =====
@@ -692,13 +993,13 @@ function opsClaimDelivery(id) {
 }
 
 /* ការលក់ដែលមិនឆ្លងកាត់ថតប្រាក់បញ្ជរ (អនឡាញ) · លេខ ONL-MMDD-NNNN */
-function opsRecordSale(items, pay, channel, ref) {
+function opsRecordSale(items, pay, channel, ref, advisor) {
     const now = new Date();
     const prefix = `ONL-${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-`;
     const n = liveSales().filter(s => s.id.startsWith(prefix)).length + 1;
     const sale = { id: prefix + String(n).padStart(4, '0'), time: isoLocal(now), shiftId: '', cashierId: currentActorId(), register: 'ONLINE',
         fxRate: fxRate(), items: items.map(l => Object.assign({ sku: l.sku, qty: l.qty, price: l.price != null ? l.price : getProduct(l.sku).price }, l.deducted ? { deducted: true } : {})),
-        pay, discountPercent: 0, customerId: '', change: { usd: 0, khr: 0, roundingKHR: 0, mode: 'mixed' }, status: 'completed', channel, ref };
+        pay, advisor: advisor || '', discountPercent: 0, customerId: '', change: { usd: 0, khr: 0, roundingKHR: 0, mode: 'mixed' }, status: 'completed', channel, ref };
     saveSale(sale);
     return sale;
 }
@@ -714,7 +1015,7 @@ function opsRider(id) { return OPS_RIDERS.find(r => r.id === id) || { id, name: 
 
 function opsCodSettlements() { return (posRead(OPS_KEYS.cod, []) || []).slice().sort((a, b) => b.at.localeCompare(a.at)); }
 function opsCodPending(riderId) {
-    return opsOnlineOrders().filter(o => o.pay === 'cod' && o.status === 'delivered' && !o.codSettled && (!riderId || o.riderId === riderId));
+    return opsOnlineOrders().filter(o => (o.pay === 'cod' || (o.pay === 'deposit' && opsOnlineBalance(o) > 0.005)) && o.riderId && o.status === 'delivered' && !o.codSettled && (!riderId || o.riderId === riderId));
 }
 function opsCodPendingCount() { return opsCodPending().length; }
 
@@ -730,7 +1031,7 @@ function opsSettleCod(riderId, receivedUSD, note) {
     const block = opsCodSettleBlock(riderId);
     if (block) return { error: block };
     const orders = opsCodPending(riderId);
-    const expected = orders.reduce((n, o) => n + opsOnlineTotal(o), 0);
+    const expected = orders.reduce((n, o) => n + opsOnlineBalance(o), 0);
     const rec = { id: newId('COD'), riderId, at: opsNow(), by: currentActorId(), orders: orders.map(o => o.id), expected, received: Number(receivedUSD) || 0, note: note || '' };
     rec.diff = rec.received - expected;
     const list = posRead(OPS_KEYS.cod, []) || [];
@@ -757,19 +1058,25 @@ function opsSettleCod(riderId, receivedUSD, note) {
 
 /* ===== អតិថិជន វិក្កយបត្រលក់ និងការទូទាត់ (រួមទូទាំងហាង) ===== */
 const PAYMENT_METHODS = {
+    aba: { label: 'ABA Bank', icon: 'fa-building-columns' },
+    acleda: { label: 'ACLEDA Bank', icon: 'fa-building-columns' },
+    canadia: { label: 'Canadia Bank', icon: 'fa-building-columns' },
+    wing: { label: 'Wing', icon: 'fa-mobile-screen-button' },
+    truemoney: { label: 'TrueMoney', icon: 'fa-mobile-screen-button' },
+    emoney: { label: 'eMoney', icon: 'fa-wallet' },
+    khqr: { label: 'KHQR', icon: 'fa-qrcode' },
     cash: { label: 'សាច់ប្រាក់', icon: 'fa-money-bill-wave' },
-    bank: { label: 'ផ្ទេរតាមធនាគារ', icon: 'fa-building-columns' },
-    khqr: { label: 'KHQR', icon: 'fa-qrcode' }
+    bank: { label: 'ផ្ទេរតាមធនាគារ', icon: 'fa-building-columns' }
 };
 
 function opsCustomerSeed() {
     if (!IS_DEMO_SHOP) return [];
     return [
-        { id: 'CUS-01', name: 'ភោជនីយដ្ឋាន អង្គរថ្មី', type: 'company', phone: '017 332 908', vattin: 'K002-100045678', address: 'ផ្លូវ 271 សង្កាត់ទួលទំពូង ខណ្ឌចំការមន ភ្នំពេញ', terms: 15, creditLimit: 1200, telegram: '@angkorthmey' },
-        { id: 'CUS-02', name: 'សាលារៀន ចំណេះដឹងថ្មី', type: 'company', phone: '078 554 110', vattin: '', address: 'សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ ភ្នំពេញ', terms: 30, creditLimit: 800, telegram: '' },
-        { id: 'CUS-03', name: 'ហាង សុខសប្បាយ', type: 'company', phone: '012 884 221', vattin: '', address: 'ផ្សារដើមថ្កូវ ភ្នំពេញ', terms: 7, creditLimit: 500, telegram: '@soksabay_shop' },
-        { id: 'CUS-04', name: 'ក្រុមហ៊ុន សំណង់ មហានគរ', type: 'company', phone: '023 456 789', vattin: 'K003-200056789', address: 'មហាវិថីសហព័ន្ធរុស្ស៊ី ភ្នំពេញ', terms: 30, creditLimit: 2000, telegram: '' },
-        { id: 'CUS-05', name: 'លោក ហុង វិសាល', type: 'person', phone: '015 220 341', vattin: '', address: 'បឹងកេងកង ភ្នំពេញ', terms: 7, creditLimit: 200, telegram: '@hong_visal' }
+        { id: 'CUS-01', name: 'ឱសថស្ថាន សុខភាពល្អ', type: 'company', phone: '017 332 908', vattin: 'K002-100045678', address: 'ផ្លូវ 271 សង្កាត់ទួលទំពូង ខណ្ឌចំការមន ភ្នំពេញ', terms: 15, creditLimit: 3000, telegram: '@sokhapheap_pharmacy' },
+        { id: 'CUS-02', name: 'ហាងគ្រឿងសម្អាង ស្រីស្អាត', type: 'company', phone: '078 554 110', vattin: '', address: 'សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ ភ្នំពេញ', terms: 30, creditLimit: 2000, telegram: '' },
+        { id: 'CUS-03', name: 'ហាង សុខសប្បាយ', type: 'company', phone: '012 884 221', vattin: '', address: 'ផ្សារដើមថ្កូវ ភ្នំពេញ', terms: 7, creditLimit: 1000, telegram: '@soksabay_shop' },
+        { id: 'CUS-04', name: 'ក្លីនិក មាតា និងទារក', type: 'company', phone: '023 456 789', vattin: 'K003-200056789', address: 'មហាវិថីសហព័ន្ធរុស្ស៊ី ភ្នំពេញ', terms: 30, creditLimit: 5000, telegram: '' },
+        { id: 'CUS-05', name: 'លោក ហុង វិសាល', type: 'person', phone: '015 220 341', vattin: '', address: 'បឹងកេងកង ភ្នំពេញ', terms: 7, creditLimit: 500, telegram: '@hong_visal' }
     ];
 }
 function opsCustomers() { return opsCustomerSeed().concat(posRead(OPS_KEYS.customers, []) || []); }
@@ -793,7 +1100,19 @@ function opsMyInvoices() {
     const r = myRole();
     return opsInvoices().filter(i => (r && r.scope === 'all') || (i.branchId || 'BR-01') === ACTIVE_BRANCH_ID);
 }
-function opsInvoiceTotal(inv) { return opsItemsTotal(inv.items); }
+function opsInvoiceSubtotal(inv) {
+    return (inv.items || []).reduce((n, l) => {
+        if (l.isGift) return n;
+        const unitP = l.price != null && !isNaN(Number(l.price)) ? Number(l.price) : ((getProduct(l.sku) || {}).price || 0);
+        return n + unitP * (Number(l.qty) || 0);
+    }, 0);
+}
+function opsInvoiceTotal(inv) {
+    const hasDelivLine = (inv.items || []).some(l => typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku));
+    const fee = hasDelivLine ? 0 : Math.max(0, Number(inv && inv.deliveryFee) || 0);
+    const disc = Math.max(0, Number(inv && inv.discountUSD) || 0);
+    return Math.max(0, Math.round((opsInvoiceSubtotal(inv) + fee - disc) * 100) / 100);
+}
 function opsInvoicePaid(inv) { return (inv.payments || []).filter(p => !p.voided).reduce((n, p) => n + p.amount, 0); }
 function opsInvoiceBalance(inv) { return inv.status === 'confirmed' ? Math.max(0, opsInvoiceTotal(inv) - opsInvoicePaid(inv)) : 0; }
 
@@ -965,11 +1284,23 @@ function opsCreateInvoiceDelivery(invId, f) {
     return { order: opsOnlineById(order.id) };
 }
 
-function opsAddPayment(id, amount, method, ref) {
+function opsAddPayment(id, amount, method, ref, extra) {
     const list = posRead(OPS_KEYS.invoices, []) || [];
     const inv = list.find(x => x.id === id);
     if (!inv || inv.status !== 'confirmed') return null;
-    const pay = { id: newId('PAY'), at: opsNow(), amount: Math.round(Number(amount) * 100) / 100, method, ref: ref || '', by: currentActorId() };
+    const ex = extra || {};
+    const seq = String((inv.payments || []).length + 1).padStart(2, '0');
+    const receiptNo = ex.receiptNo || `OR-${opsToday().replace(/-/g, '').slice(2)}-${String(inv.no || '').slice(-3)}-${seq}`;
+    const pay = {
+        id: newId('PAY'),
+        receiptNo,
+        at: opsNow(),
+        amount: Math.round(Number(amount) * 100) / 100,
+        method,
+        ref: ref || '',
+        accountName: ex.accountName || '',
+        by: currentActorId()
+    };
     inv.payments = (inv.payments || []).concat(pay);
     saveOpsInvoices(list);
     return pay;
@@ -991,7 +1322,245 @@ function opsVoidPayment(id, payId, reason) {
    { id, supplierId, supplierName, poId, supplierInvoice, date, due, lines: [{ sku, qty, cost }], payments, status: open|cancelled } */
 function opsBills() { return (posRead(OPS_KEYS.bills, []) || []).slice().sort((a, b) => b.date.localeCompare(a.date)); }
 function opsBillById(id) { return opsBills().find(b => b.id === id) || null; }
-function opsBillTotal(b) { return b.lines.reduce((n, l) => n + l.qty * l.cost, 0); }
+function opsBillSubtotal(b) { return (b.lines || []).reduce((n, l) => n + (Number(l.qty) || 0) * (Number(l.cost) || 0), 0); }
+function opsBillTotal(b) { return Math.max(0, Math.round((opsBillSubtotal(b) + Math.max(0, Number(b && b.taxUSD) || 0) - Math.max(0, Number(b && b.discountUSD) || 0)) * 100) / 100); }
+
+/* បោះពុម្ពវិក្កយបត្រអ្នកផ្គត់ផ្គង់ផ្លូវការ 9 ប្រេន (SPGB_Supplier_Invoice.docx) */
+function spgPrintSupplierBill(b) {
+    if (!b || typeof spgOpenPrintSheet !== 'function') return;
+    const sup = (typeof supplierById === 'function' && supplierById(b.supplierId)) || { name: b.supplierName || '—', phone: '' };
+    const esc = s => opsEsc(s == null ? '' : String(s));
+    const sub = opsBillSubtotal(b);
+    const tax = Math.max(0, Number(b.taxUSD) || 0);
+    const grand = opsBillTotal(b);
+    const paid = opsBillPaid(b);
+    const bal = opsBillBalance(b);
+    const st = opsBillState(b);
+    const rows = (b.lines || []).map((l, idx) => {
+        const p = getProduct(l.sku) || { name: l.sku, unit: '' };
+        return `<tr>
+            <td class="num">${idx + 1}</td>
+            <td>${esc(l.sku)}</td>
+            <td><strong>${esc(p.name)}</strong></td>
+            <td style="text-align:center">${esc(p.unit || '')}</td>
+            <td class="num">${l.qty}</td>
+            <td class="num">${fmtUSD(l.cost)}</td>
+            <td class="num"><strong>${fmtUSD(l.qty * l.cost)}</strong></td>
+        </tr>`;
+    }).join('');
+    const payRows = (b.payments || []).filter(p => !p.voided).map(p =>
+        `<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0"><span>${esc(p.at.slice(0, 10))} · ${esc((PAYMENT_METHODS[p.method] || {}).label || p.method)}${p.ref ? ' (' + esc(p.ref) + ')' : ''}</span><strong>${fmtUSD(p.amount)}</strong></div>`
+    ).join('');
+    const html = `
+        ${spgFormHeaderHtml(b.brandId || 'sp_group', 'ប័ណ្ណវិក្កយបត្រអ្នកផ្គត់ផ្គង់', 'SUPPLIER INVOICE VOUCHER', b.supplierInvoice || b.id, fmtDate(b.date))}
+        <div class="meta-grid">
+            <div class="meta-box">
+                <div><span class="lbl">អ្នកផ្គត់ផ្គង់ / Supplier:</span> <strong>${esc(b.supplierName || sup.name)}</strong></div>
+                <div><span class="lbl">លេខអត្តសញ្ញាណកម្មពន្ធ / TIN:</span> ${esc(b.supplierTin || sup.vattin || '—')}</div>
+                <div><span class="lbl">ទូរស័ព្ទ / Phone:</span> ${esc(sup.phone || '—')}</div>
+                <div><span class="lbl">លេខវិក្កយបត្រអ្នកផ្គត់ផ្គង់:</span> <strong>${esc(b.supplierInvoice)}</strong></div>
+            </div>
+            <div class="meta-box">
+                <div><span class="lbl">លេខប័ណ្ណក្នុងប្រព័ន្ធ / Ref:</span> ${esc(b.id)}</div>
+                <div><span class="lbl">យោង PO / GRR:</span> ${esc([b.poId, b.grrRef].filter(Boolean).join(' · ') || '—')}</div>
+                <div><span class="lbl">ថ្ងៃផុតកំណត់បង់ / Due Date:</span> <strong>${esc(fmtDate(b.due))}</strong></div>
+                <div><span class="lbl">ស្ថានភាព / Status:</span> ${esc(st.label)}</div>
+            </div>
+        </div>
+        <table>
+            <thead><tr>
+                <th style="width:34px;text-align:right">#</th>
+                <th style="width:88px">កូដ / SKU</th>
+                <th>បរិយាយទំនិញ / Description</th>
+                <th style="width:72px;text-align:center">ខ្នាត</th>
+                <th style="width:74px;text-align:right">ចំនួន</th>
+                <th style="width:94px;text-align:right">ថ្លៃដើម/ឯកតា</th>
+                <th style="width:104px;text-align:right">សរុប / Amount</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+        <div style="display:flex;justify-content:space-between;gap:16px;margin-top:10px;align-items:flex-start">
+            <div style="flex:1;font-size:11.5px">
+                ${payRows ? `<div style="border:1px solid #ddd;border-radius:8px;padding:8px 10px"><div style="font-weight:700;margin-bottom:4px">ប្រវត្តិទូទាត់ / Payment History</div>${payRows}</div>` : '<div style="color:#666">មិនទាន់មានការទូទាត់នៅឡើយ</div>'}
+            </div>
+            <div style="min-width:240px;border:1px solid #222;border-radius:8px;padding:8px 12px;font-size:12px">
+                <div style="display:flex;justify-content:space-between;padding:2px 0"><span>សរុបរង / Subtotal</span><strong>${fmtUSD(sub)}</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:2px 0"><span>ពន្ធ / Tax</span><strong>${fmtUSD(tax)}</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #ccc;font-size:13px"><span><strong>សរុបត្រូវបង់ / Total</strong></span><strong>${fmtUSD(grand)}</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:2px 0;color:#047857"><span>បានបង់ / Paid</span><strong>${fmtUSD(paid)}</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:4px 0 0;border-top:1px dashed #ccc;font-size:13px"><span><strong>នៅជំពាក់ / Balance</strong></span><strong>${fmtUSD(bal)}</strong></div>
+            </div>
+        </div>
+        <div class="sig-grid" style="grid-template-columns:1fr 1fr 1fr">
+            <div><div class="sig-line">កត់ត្រាដោយ / Recorded By<br><span style="font-weight:400">${esc(opsPersonName(b.createdBy))}</span></div></div>
+            <div><div class="sig-line">ពិនិត្យដោយគណនេយ្យ / Finance</div></div>
+            <div><div class="sig-line">អនុម័តទូទាត់ដោយ / Approved By CEO</div></div>
+        </div>`;
+    spgOpenPrintSheet(`${b.supplierInvoice || b.id} · ${b.supplierName || ''}`, html, { size: 'A4 portrait' });
+}
+
+/* បោះពុម្ពវិក្កយបត្រលក់ដុំ / តំណាងចែកចាយ ច្រើនប្រេន (OWS · Thai horn Sreyleap(AR)02.pdf & SPGB_Distributor_Invoice.docx) */
+function spgPrintWholesaleInvoice(inv) {
+    if (!inv || typeof spgOpenPrintSheet !== 'function') return;
+    const c = opsCustomerById(inv.customerId) || { name: '—', phone: '', address: '', vattin: '' };
+    const esc = s => opsEsc(s == null ? '' : String(s));
+    const itemLines = (inv.items || []).filter(l => !(typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku)));
+    const delivLine = (inv.items || []).find(l => typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku));
+    const fee = delivLine ? (Number(delivLine.price) || 0) * (Number(delivLine.qty) || 1) : Math.max(0, Number(inv.deliveryFee) || 0);
+    const disc = Math.max(0, Number(inv.discountUSD) || 0);
+    const sub = itemLines.reduce((n, l) => n + (l.isGift ? 0 : (Number(l.price) || 0)) * (Number(l.qty) || 0), 0);
+    const grand = opsInvoiceTotal(inv);
+    const paid = opsInvoicePaid(inv);
+    const bal = opsInvoiceBalance(inv);
+    const brandsUsed = [];
+    itemLines.forEach(l => {
+        const b = typeof spgBrandOfProduct === 'function' ? spgBrandOfProduct(getProduct(l.sku)) : null;
+        if (b && !brandsUsed.some(x => x.id === b.id)) brandsUsed.push(b);
+    });
+    const headerBrand = inv.brandId || (brandsUsed.length === 1 ? brandsUsed[0].id : 'sp_group');
+    const brandStrip = brandsUsed.length > 1 ? `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 10px;border:1px solid #e5e5e5;border-radius:8px;margin-bottom:10px;background:#fafafa">
+        <span style="font-size:11px;color:#555;font-weight:700">ប្រេនក្នុងវិក្កយបត្រនេះ (Multi-Brand OWS):</span>
+        ${brandsUsed.map(b => `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid #ddd;background:#fff"><img src="${spgAssetUrl(b.logo)}" alt="" style="height:16px;width:auto;object-fit:contain">${esc(b.name)}</span>`).join('')}
+    </div>` : '';
+    const tierLabel = { wholesale75: 'លក់ដុំ OWS (75%)', distributor70: 'តំណាងចែកចាយ (70%)', retail100: 'តម្លៃរាយ (100%)' }[inv.pricingTier || 'wholesale75'] || 'លក់ដុំ OWS';
+    const rows = itemLines.map((l, idx) => {
+        const p = getProduct(l.sku) || { name: l.name || l.sku, unit: l.unit || '', price: l.price || 0 };
+        const b = typeof spgBrandOfProduct === 'function' ? spgBrandOfProduct(p) : { name: 'SP Group' };
+        const retail = Number(l.listPrice != null ? l.listPrice : p.price) || 0;
+        const unitP = l.isGift ? 0 : (Number(l.price) || 0);
+        return `<tr>
+            <td class="num">${idx + 1}</td>
+            <td><strong>${esc(b ? b.name : 'SP Group')}</strong></td>
+            <td>${esc(l.sku)}</td>
+            <td><strong>${esc(l.name || p.name)}</strong>${l.isGift ? ` <span style="font-size:10.5px;padding:1px 6px;border:1px solid #047857;border-radius:999px;color:#047857;font-weight:700">ថែមជូន / FREE GIFT</span>` : ''}</td>
+            <td style="text-align:center">${esc(l.unit || p.unit || '')}</td>
+            <td class="num">${l.qty}</td>
+            <td class="num" style="color:#666">${fmtUSD(retail)}</td>
+            <td class="num">${l.isGift ? 'FREE ($0.00)' : fmtUSD(unitP)}</td>
+            <td class="num"><strong>${fmtUSD(unitP * l.qty)}</strong></td>
+        </tr>`;
+    }).join('');
+    const html = `
+        ${spgFormHeaderHtml(headerBrand, 'វិក្កយបត្រលក់ដុំ និងតំណាងចែកចាយ', 'WHOLESALE & DISTRIBUTOR INVOICE (OWS)', inv.no, fmtDate(inv.date))}
+        ${brandStrip}
+        <div class="meta-grid">
+            <div class="meta-box">
+                <div><span class="lbl">អតិថិជន / Customer:</span> <strong>${esc(c.name)}</strong></div>
+                <div><span class="lbl">ទូរស័ព្ទ / Phone:</span> ${esc(c.phone || '—')}</div>
+                <div><span class="lbl">អាសយដ្ឋានដឹក / Ship To:</span> ${esc(inv.shipTo || c.address || '—')}</div>
+                ${c.vattin ? `<div><span class="lbl">លេខអត្តសញ្ញាណកម្មពន្ធ / VATTIN:</span> ${esc(c.vattin)}</div>` : ''}
+            </div>
+            <div class="meta-box">
+                <div><span class="lbl">លក្ខខណ្ឌតម្លៃ / Tier:</span> <strong>${esc(tierLabel)}</strong></div>
+                <div><span class="lbl">ថ្ងៃផុតកំណត់បង់ / Due Date:</span> <strong>${esc(fmtDate(inv.due))}</strong></div>
+                <div><span class="lbl">លេខយោងបញ្ជាទិញ / Order Ref:</span> ${esc(inv.orderRef || '—')}</div>
+                <div><span class="lbl">អ្នកលក់ / Advisor:</span> ${esc(inv.advisor || opsPersonName(inv.createdBy))}</div>
+            </div>
+        </div>
+        <table>
+            <thead><tr>
+                <th style="width:28px;text-align:right">#</th>
+                <th style="width:94px">ប្រេន / Brand</th>
+                <th style="width:76px">កូដ</th>
+                <th>ឈ្មោះទំនិញ / Description</th>
+                <th style="width:56px;text-align:center">ខ្នាត</th>
+                <th style="width:56px;text-align:right">ចំនួន</th>
+                <th style="width:78px;text-align:right">តម្លៃរាយ</th>
+                <th style="width:82px;text-align:right">តម្លៃដុំ</th>
+                <th style="width:92px;text-align:right">សរុប</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+        <div style="display:flex;justify-content:space-between;gap:16px;margin-top:10px;align-items:flex-start">
+            <div style="flex:1;font-size:11.5px;color:#333">
+                ${inv.note ? `<div style="margin-bottom:4px"><strong>កំណត់ចំណាំ / Note:</strong> ${esc(inv.note)}</div>` : ''}
+                <div style="padding:6px 10px;border:1px dashed #aaa;border-radius:6px;background:#fafafa">
+                    <div><strong>គោលការណ៍ក្រុមហ៊ុន៖</strong> ${esc(typeof SPG_NO_REFUND_NOTE !== 'undefined' ? SPG_NO_REFUND_NOTE : 'រាល់ការទិញផលិតផលហើយមិនអាចប្តូរយកលុយបានទេ')}</div>
+                    <div style="margin-top:2px;color:#555">ការទូទាត់អាចធ្វើតាម ABA Bank · ACLEDA Bank · Canadia Bank · Wing ឬសាច់ប្រាក់។</div>
+                </div>
+            </div>
+            <div style="min-width:250px;border:1px solid #222;border-radius:8px;padding:8px 12px;font-size:12px">
+                <div style="display:flex;justify-content:space-between;padding:2px 0"><span>សរុបរង / Subtotal</span><strong>${fmtUSD(sub)}</strong></div>
+                ${disc > 0 ? `<div style="display:flex;justify-content:space-between;padding:2px 0;color:#b45309"><span>បញ្ចុះតម្លៃ / Discount</span><strong>-${fmtUSD(disc)}</strong></div>` : ''}
+                <div style="display:flex;justify-content:space-between;padding:2px 0"><span>ថ្លៃដឹកជញ្ជូន / Delivery</span><strong>${fmtUSD(fee)}</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid #ccc;font-size:13.5px"><span><strong>សរុបរួម / Grand Total</strong></span><strong>${fmtUSD(grand)}</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:2px 0;color:#047857"><span>បានបង់រួច / Paid</span><strong>${fmtUSD(paid)}</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:4px 0 0;border-top:1px dashed #ccc;font-size:13.5px"><span><strong>នៅជំពាក់ / Balance Due</strong></span><strong>${fmtUSD(bal)}</strong></div>
+            </div>
+        </div>
+        <div class="sig-grid" style="grid-template-columns:1fr 1fr 1fr">
+            <div><div class="sig-line">អ្នកលក់ / Seller<br><span style="font-weight:400">${esc(inv.advisor || opsPersonName(inv.createdBy))}</span></div></div>
+            <div><div class="sig-line">អតិថិជន / Customer<br><span style="font-weight:400">${esc(c.name)}</span></div></div>
+            <div><div class="sig-line">អនុម័តដោយ / Approved By<br><span style="font-weight:400">${esc(inv.confirmedBy ? opsPersonName(inv.confirmedBy) : 'ប្រធានផ្នែកលក់ / CEO')}</span></div></div>
+        </div>`;
+    spgOpenPrintSheet(`${inv.no} · ${c.name}`, html, { size: 'A4 portrait' });
+}
+
+/* បោះពុម្ពបង្កាន់ដៃទទួលប្រាក់ផ្លូវការ (Official Payment Receipt — មានជួរឈរទឹកប្រាក់ពិតប្រាកដ) */
+function spgPrintPaymentReceipt(inv, payId) {
+    if (!inv || typeof spgOpenPrintSheet !== 'function') return;
+    const c = opsCustomerById(inv.customerId) || { name: '—', phone: '', address: '' };
+    const esc = s => opsEsc(s == null ? '' : String(s));
+    const activePays = (inv.payments || []).filter(p => !p.voided);
+    const target = (payId ? activePays.find(p => p.id === payId) : activePays[activePays.length - 1]) || null;
+    const grand = opsInvoiceTotal(inv);
+    let paidBefore = 0;
+    if (target) {
+        for (const p of activePays) {
+            if (p.id === target.id) break;
+            paidBefore += Number(p.amount) || 0;
+        }
+    }
+    const thisPaid = target ? (Number(target.amount) || 0) : opsInvoicePaid(inv);
+    const prevBal = Math.max(0, Math.round((grand - paidBefore) * 100) / 100);
+    const remBal = Math.max(0, Math.round((prevBal - thisPaid) * 100) / 100);
+    const recNo = (target && target.receiptNo) || `OR-${inv.no}`;
+    const recDate = target ? fmtDate(target.at.slice(0, 10)) : fmtDate(inv.date);
+    const methodLbl = target ? ((PAYMENT_METHODS[target.method] || {}).label || target.method) : 'មិនទាន់ទូទាត់';
+    const html = `
+        ${spgFormHeaderHtml(inv.brandId || 'sp_group', 'បង្កាន់ដៃទទួលប្រាក់', 'OFFICIAL PAYMENT RECEIPT', recNo, recDate)}
+        <div class="meta-grid">
+            <div class="meta-box">
+                <div><span class="lbl">ទទួលប្រាក់ពី / Received From:</span> <strong>${esc(c.name)}</strong></div>
+                <div><span class="lbl">ទូរស័ព្ទ / Phone:</span> ${esc(c.phone || '—')}</div>
+                <div><span class="lbl">អាសយដ្ឋាន / Address:</span> ${esc(c.address || '—')}</div>
+                ${target && target.accountName ? `<div><span class="lbl">ឈ្មោះគណនីបង់ / Account Name:</span> ${esc(target.accountName)}</div>` : ''}
+            </div>
+            <div class="meta-box">
+                <div><span class="lbl">យោងវិក្កយបត្រ / Invoice Ref:</span> <strong>${esc(inv.no)}</strong></div>
+                <div><span class="lbl">វិធីទូទាត់ / Payment Method:</span> <strong>${esc(methodLbl)}</strong></div>
+                <div><span class="lbl">លេខយោងធនាគារ / Bank Ref:</span> ${esc((target && target.ref) || '—')}</div>
+                <div><span class="lbl">អ្នកទទួលប្រាក់ / Received By:</span> ${esc(opsPersonName(target ? target.by : inv.createdBy))}</div>
+            </div>
+        </div>
+        <table>
+            <thead><tr>
+                <th>បរិយាយការទូទាត់ / Payment Description</th>
+                <th style="width:120px;text-align:right">សរុបវិក្កយបត្រ</th>
+                <th style="width:120px;text-align:right">ជំពាក់មុនបង់</th>
+                <th style="width:125px;text-align:right">ទទួលប្រាក់លើកនេះ</th>
+                <th style="width:120px;text-align:right">សមតុល្យនៅសល់</th>
+            </tr></thead>
+            <tbody>
+                <tr>
+                    <td><strong>ទូទាត់ថ្លៃទំនិញតាមវិក្កយបត្រលេខ ${esc(inv.no)}</strong><div style="font-size:11px;color:#555">ចេញថ្ងៃទី ${esc(fmtDate(inv.date))} · ${inv.items.length} មុខទំនិញ</div></td>
+                    <td class="num">${fmtUSD(grand)}</td>
+                    <td class="num">${fmtUSD(prevBal)}</td>
+                    <td class="num"><strong style="font-size:13.5px">${fmtUSD(thisPaid)}</strong></td>
+                    <td class="num"><strong>${fmtUSD(remBal)}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+        <div style="margin-top:10px;padding:8px 12px;border:1px solid #ddd;border-radius:8px;background:#fafafa;font-size:11.5px;display:flex;justify-content:space-between;align-items:center">
+            <span>ស្ថានភាពបន្ទាប់ពីបង់ប្រាក់៖ <strong>${remBal < 0.005 ? 'បានទូទាត់គ្រប់ចំនួន (PAID IN FULL)' : `នៅជំពាក់សមតុល្យ ${fmtUSD(remBal)}`}</strong></span>
+            <span>រូបិយប័ណ្ណ៖ <strong>USD ($)</strong></span>
+        </div>
+        <div class="sig-grid" style="grid-template-columns:1fr 1fr">
+            <div><div class="sig-line">អ្នកប្រគល់ប្រាក់ / Payer<br><span style="font-weight:400">${esc(c.name)}</span></div></div>
+            <div><div class="sig-line">អ្នកទទួលប្រាក់ / Cashier · Finance<br><span style="font-weight:400">${esc(opsPersonName(target ? target.by : inv.createdBy))}</span></div></div>
+        </div>`;
+    spgOpenPrintSheet(`${recNo} · ${c.name}`, html, { size: 'A4 portrait' });
+}
 function opsBillPaid(b) { return (b.payments || []).filter(p => !p.voided).reduce((n, p) => n + p.amount, 0); }
 function opsBillBalance(b) { return b.status === 'cancelled' ? 0 : Math.max(0, opsBillTotal(b) - opsBillPaid(b)); }
 /* ===== ពិនិត្យវិក្កយបត្រធៀបការបញ្ជាទិញ (Phase 4 C) =====
@@ -1187,10 +1756,10 @@ function seedOpsBranch() {
     let orders = [];
     if (type === 'online' && here) {
         orders = [
-            mk(5, 'pending', { no: 12, customer: { name: 'សុខ ស្រីល័ក្ខ', phone: '093 221 845', address: 'ផ្លូវ 155 ទួលទំពូង', pin: '11.5402, 104.9180' }, items: [it('8900102', 2), it('8890002', 1)] }),
-            mk(18, 'accepted', { no: 11, pay: 'paid', payRef: 'ABA 9901223', customer: { name: 'ម៉េង ហួរ', phone: '017 554 302', address: 'បុរីប៉េងហួត ផ្ទះ C7', pin: '' }, items: [it('8890007', 1)] }),
+            mk(5, 'pending', { no: 12, customer: { name: 'សុខ ស្រីល័ក្ខ', phone: '093 221 845', address: 'ផ្លូវ 155 ទួលទំពូង', pin: '11.5402, 104.9180' }, items: [it('8900102', 2), it('SPG-032', 1)] }),
+            mk(18, 'accepted', { no: 11, pay: 'paid', payRef: 'ABA 9901223', customer: { name: 'ម៉េង ហួរ', phone: '017 554 302', address: 'បុរីប៉េងហួត ផ្ទះ C7', pin: '' }, items: [it('SPG-066', 1)] }),
             mk(45, 'out', { no: 10, customer: { name: 'ចាន់ ដាវី', phone: '012 660 913', address: 'ផ្សារទួលគោក', pin: '' }, items: [it('8900101', 1), it('8900103', 1)], riderId: 'RD-04' }),
-            mk(160, 'delivered', { no: 8, customer: { name: 'វិច្ឆិកា', phone: '096 880 417', address: 'ផ្លូវ 2004', pin: '' }, items: [it('8890005', 1), it('8890009', 2)], riderId: 'RD-04', seeded: true })
+            mk(160, 'delivered', { no: 8, customer: { name: 'វិច្ឆិកា', phone: '096 880 417', address: 'ផ្លូវ 2004', pin: '' }, items: [it('SPG-061', 1), it('SPG-064', 2)], riderId: 'RD-04', seeded: true })
         ];
     } else if (resto && here) {
         orders = [
@@ -1200,14 +1769,16 @@ function seedOpsBranch() {
             mk(95, 'delivered', { no: 3, customer: { name: 'ម៉ារី', phone: '096 223 450', address: 'ផ្លូវ 294', pin: '' }, items: [it('1401', 1), it('1101', 1)], riderId: 'RD-01', seeded: true }),
             mk(130, 'picked', { no: 2, fulfil: 'pickup', fee: 0, pay: 'paid', payRef: 'ACLEDA 220934', customer: { name: 'សុភ័ក្រ', phone: '070 118 554', address: '', pin: '' }, items: [it('1004', 4)], seeded: true })
         ];
-    } else if (type === 'mart' && ACTIVE_BRANCH_ID === 'BR-01') {
+    } else if ((type === 'mart' || type === 'clinic') && (ACTIVE_BRANCH_ID === 'BR-01' || ACTIVE_BRANCH_ID === 'BR-07')) {
+        const giftIt = (sku, qty, note) => ({ sku, qty, note: note || '', listPrice: (getProduct(sku) || {}).price || 0, price: 0, isGift: true });
+        const prIt = (sku, qty, price, note) => ({ sku, qty, note: note || '', listPrice: (getProduct(sku) || {}).price || 0, price });
         orders = [
-            mk(6, 'pending', { no: 9, customer: { name: 'ចាន់ ស្រីនាង', phone: '092 446 810', address: 'បុរីពិភពថ្មី ផ្ទះ B12 សែនសុខ', pin: '11.5880, 104.8800' }, items: [it('8850001', 24), it('8850005', 12)] }),
-            mk(14, 'pending', { no: 8, channel: 'facebook', fulfil: 'pickup', fee: 0, pay: 'paid', payRef: 'ABA 7731025', customer: { name: 'ហេង ពិសី', phone: '011 873 220', address: '', pin: '' }, items: [it('8850004', 2), it('8860001', 3)] }),
-            mk(40, 'accepted', { no: 7, channel: 'phone', customer: { name: 'ហាងកាហ្វេ ដើមឈើ', phone: '085 664 902', address: 'ផ្លូវ 155 ទួលទំពូង', pin: '' }, items: [it('8850002', 24), it('8850003', 6)] }),
-            mk(70, 'out', { no: 6, customer: { name: 'សុខ ម៉េង', phone: '016 772 093', address: 'ខេត្តកំពង់ចាម · ដឹកតាមក្រុមហ៊ុន', pin: '' }, items: [it('8890004', 1), it('8880003', 2)], riderId: 'RD-03', fee: 2 }),
-            mk(150, 'delivered', { no: 4, customer: { name: 'លី ម៉ូនីកា', phone: '097 400 118', address: 'ផ្លូវ 2004 ទឹកថ្លា', pin: '' }, items: [it('8850001', 12), it('8870002', 2)], riderId: 'RD-02', seeded: true }),
-            mk(190, 'delivered', { no: 3, customer: { name: 'ពៅ ដាវីត', phone: '012 908 337', address: 'ផ្សារទួលគោក', pin: '' }, items: [it('8850006', 24)], riderId: 'RD-02', seeded: true })
+            mk(6, 'pending', { no: 132, channel: 'ocm', brandId: 'fenna', advisor: 'សម្ផស្ស (OCM)', carrierId: 'vet', carrierBranch: 'សាខាផ្សារសាមគ្គី សៀមរាប', freeDelivery: true, fee: 0, pay: 'paid', payMethod: 'aba', payRef: 'ABA 9044128', packingNote: 'ថែមយកកំប៉ុងបិទ Sticker · ហ្វ្រីដឹក', handlingNote: 'ប្រយ័ត្ន បែក & សើម', customer: { name: 'ចាន់ ស្រីនាង', phone: '092 446 810', address: 'ក្រុងសៀមរាប (VET ផ្សារសាមគ្គី)', pin: '' }, items: [prIt('SPG-038', 1, 85), giftIt('SPG-085', 1, 'ថែមជូន 50 គ្រាប់')] }),
+            mk(14, 'pending', { no: 131, channel: 'facebook', brandId: 'lumiglow', advisor: 'ពិសី (OCM)', carrierId: 'jnt', carrierBranch: 'បន្ទាយមានជ័យ', pay: 'deposit', payMethod: 'aba', deposit: 20, payRef: 'ABA 7731025', handlingNote: 'ប្រយ័ត្ន បែក & សើម', customer: { name: 'ហេង ពិសី', phone: '011 873 220', address: 'ក្រុងសិរីសោភ័ណ បន្ទាយមានជ័យ', pin: '' }, items: [prIt('SPG-001', 1, 39), prIt('SPG-006', 1, 28, 'ប្រូម៉ូសិនឈុត'), giftIt('SPG-084', 1, 'ម៉ាសថែមជូន')] }),
+            mk(35, 'accepted', { no: 130, channel: 'osm', brandId: 'sp_clinic', advisor: 'វណ្ណោ (OSM)', carrierId: 'jnt', carrierBranch: 'ជ្រោយចង្វា · សៀមរាប', freeDelivery: true, fee: 0, pay: 'gift', payMethod: 'aba', packingNote: 'កាដូប្រូម៉ូសិនជូនអតិថិជនចាស់', handlingNote: 'ប្រយ័ត្ន បែក & សើម', customer: { name: 'ម៉ក់ សុខឡេង', phone: '078 900 112', address: 'សៀមរាប (J&T Express)', pin: '' }, items: [giftIt('SPG-073', 1, 'Gift 100%')] }),
+            mk(70, 'out', { no: 129, channel: 'obm', brandId: 'fenna', advisor: 'ឈុននី (OBM)', carrierId: 'vet', carrierBranch: 'ចំការលើ កំពង់ចាម', trackingNo: 'VET-882910', pay: 'paid', payMethod: 'aba', payRef: 'ABA 6651092', handlingNote: 'ប្រយ័ត្ន បែក & សើម', customer: { name: 'សុខ ម៉េង', phone: '016 772 093', address: 'ស្រុកចំការលើ កំពង់ចាម (VET)', pin: '' }, items: [it('SPG-078', 1), it('SPG-088', 1)], fee: 2 }),
+            mk(150, 'delivered', { no: 128, channel: 'ocm', brandId: 'nutraglow', advisor: 'ណាវី (OCM)', carrierId: 'own', pay: 'paid', payMethod: 'aba', payRef: 'ABA 5509184', customer: { name: 'លី ម៉ូនីកា', phone: '097 400 118', address: 'ផ្លូវ 2004 ទឹកថ្លា ភ្នំពេញ', pin: '' }, items: [it('SPG-078', 1), it('SPG-089', 1)], riderId: 'RD-02', seeded: true }),
+            mk(190, 'delivered', { no: 127, channel: 'phone', brandId: 'thura', advisor: 'មុន្នី (OCM)', carrierId: 'capitol', carrierBranch: 'បាត់ដំបង', trackingNo: 'CAP-33104', pay: 'paid', payMethod: 'acleda', payRef: 'AC 441908', customer: { name: 'ពៅ ដាវីត', phone: '012 908 337', address: 'ទីរួមខេត្តបាត់ដំបង (កាពីតូល)', pin: '' }, items: [it('SPG-025', 6)], seeded: true })
         ];
     }
     orders.forEach(o => {
@@ -1267,37 +1838,49 @@ function seedOpsBranch() {
     const log = [];
     const push = (min, kind, to, text, ref) => log.push({ id: newId('TG'), at: opsMinutesAgo(min), kind, to, text, branchId: ACTIVE_BRANCH_ID, ref: ref || '' });
     orders.forEach(o => push(Math.max(1, opsMinutesSince(o.at)), 'order_new', 'branch', `🛎 ការកម្មង់ថ្មី ${opsOnlineNo(o)} · ${o.customer.name} · ${fmtUSD(opsOnlineTotal(o))} · ${o.pay === 'paid' ? 'បង់តាម KHQR រួច' : 'បង់ពេលដឹកដល់'}`, o.id));
-    push(60 * 12, 'daily', 'owner', `📊 សង្ខេបម្សិលមិញ៖ លក់ ${resto ? '$412.50 · 138 វិក្កយបត្រ' : '$1,286.40 · 402 វិក្កយបត្រ'} · ប្រាក់ខុសក្នុងថត $0.00 · ការកម្មង់អនឡាញ ${resto ? 9 : 14}`);
-    push(60 * 9, 'low_stock', 'manager', resto ? '📦 គ្រឿងផ្សំជិតអស់៖ សាច់គោ · ទឹកដោះគោស្រស់ · គុជ · ចុចដើម្បីបញ្ជាទិញ' : '📦 ទំនិញជិតអស់ 3 មុខ៖ ទឹកដោះគោ ដាច់ឡាក់ · នំសាំងវិច · កាសស្តាប់ · ចុចដើម្បីបញ្ជាទិញ');
+    push(60 * 12, 'daily', 'owner', `📊 សង្ខេបម្សិលមិញ៖ លក់ ${resto ? '$412.50 · 138 វិក្កយបត្រ' : '$1,886.55 · 33 វិក្កយបត្រ'} · ប្រាក់ខុសក្នុងថត $0.00 · ការកម្មង់អនឡាញ ${resto ? 9 : 14}`);
+    push(60 * 9, 'low_stock', 'manager', resto ? '📦 គ្រឿងផ្សំជិតអស់៖ សាច់គោ · ទឹកដោះគោស្រស់ · គុជ · ចុចដើម្បីបញ្ជាទិញ' : '📦 ទំនិញជិតអស់ 3 មុខ៖ THURA Woman Care · THURA Detox Heat · ម៉ាសសូត្រមាស · ចុចដើម្បីបញ្ជាទិញ');
     if (resto) push(60 * 13, 'close', 'owner', '🌙 បិទស្តុកម្សិលមិញ៖ រាប់ 23 មុខ · ខ្វះ 4 មុខ (សាច់គោ −120 ក្រាម) · មើលក្នុងរបាយការណ៍');
     posWrite(OPS_KEYS.tgLog, log);
 }
 
 function seedOpsShop() {
     if (!IS_DEMO_SHOP) return;
-    const it = (sku, qty) => ({ sku, qty, price: getProduct(sku).price, name: getProduct(sku).name, unit: getProduct(sku).unit });
-    const inv = (n, cust, daysAgo, terms, items, payments, status) => ({
-        id: newId('INV'), no: `INV-${String(new Date().getFullYear()).slice(2)}${pad2(new Date().getMonth() + 1)}-${String(n).padStart(4, '0')}`, customerId: cust,
-        branchId: 'BR-01', date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms), items, note: '', status: status || 'confirmed',
+    // តម្លៃលក់ដុំគំរូ = 75% នៃតម្លៃរាយ (វិក្កយបត្រពិត OWS Multi-Brand៖ FENNA Advance Wash $24.75 ធៀប $33)
+    const it = (sku, qty) => {
+        const p = getProduct(sku) || { price: 0, name: sku, unit: '' };
+        const wp = typeof wholesalePriceOf === 'function' ? wholesalePriceOf(sku) : Math.round(p.price * 75) / 100;
+        return { sku, qty, listPrice: p.price, price: wp, name: p.name, unit: p.unit };
+    };
+    const gift = (sku, qty) => {
+        const p = getProduct(sku) || { price: 0, name: sku, unit: '' };
+        return { sku, qty, listPrice: p.price, price: 0, isGift: true, name: p.name, unit: p.unit };
+    };
+    const inv = (n, cust, daysAgo, terms, items, payments, status, extra) => Object.assign({
+        id: newId('INV'), no: `OWS-${String(new Date().getFullYear()).slice(2)}${pad2(new Date().getMonth() + 1)}-${String(n).padStart(4, '0')}`, customerId: cust,
+        branchId: 'BR-01', pricingTier: 'wholesale75', advisor: 'សម្ផស្ស (OCM)', orderRef: `ORD-WS-0${n}`,
+        shipTo: (opsCustomerById(cust) || {}).address || '',
+        date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms), items, note: '', status: status || 'confirmed',
         payments: payments || [], createdBy: 'MGR-01', confirmedBy: status === 'draft' ? '' : 'MGR-01', confirmedAt: opsDaysAgo(daysAgo, '09:30'), seeded: true
-    });
-    const pay = (daysAgo, amount, method, ref) => ({ id: newId('PAY'), at: opsDaysAgo(daysAgo, '15:10'), amount, method, ref: ref || '', by: 'MGR-01' });
+    }, extra || {});
+    const pay = (n, daysAgo, amount, method, ref, accountName) => ({ id: newId('PAY'), receiptNo: `OR-2612-00${n}`, at: opsDaysAgo(daysAgo, '15:10'), amount, method, ref: ref || '', accountName: accountName || '', by: 'MGR-01' });
     saveOpsInvoices([
-        inv(1, 'CUS-01', 24, 15, [it('8850001', 96), it('8850005', 48), it('8850007', 24)], [pay(10, 50, 'bank', 'ABA 1180442')]),
-        inv(2, 'CUS-02', 12, 30, [it('8880001', 40), it('8880002', 20), it('8850001', 48)], [pay(5, 40, 'cash')]),
-        inv(3, 'CUS-03', 6, 7, [it('8850002', 48), it('8850006', 48)], [pay(1, 103.2, 'khqr', 'KHQR 55210')]),
-        inv(4, 'CUS-04', 3, 30, [it('8850001', 240), it('8850010', 48)]),
-        inv(5, 'CUS-01', 0, 15, [it('8850003', 12), it('8850009', 48)], [], 'draft')
+        inv(1, 'CUS-01', 24, 15, [it('SPG-078', 30), it('SPG-088', 20), gift('SPG-084', 5)], [pay(1, 10, 500, 'aba', 'ABA 1180442', 'ឱសថស្ថាន សុខភាពល្អ')]),
+        inv(2, 'CUS-02', 12, 30, [it('SPG-076', 10), it('SPG-077', 10), it('SPG-078', 20)], [pay(2, 5, 300, 'cash', 'បង់ផ្ទាល់នៅការិយាល័យ')]),
+        inv(3, 'CUS-03', 6, 7, [it('SPG-038', 6), it('SPG-025', 48)], [pay(3, 1, 598.5, 'acleda', 'AC 552109', 'ហាង សុខសប្បាយ')]),
+        inv(4, 'CUS-04', 3, 30, [it('SPG-078', 60), it('SPG-030', 24), it('SPG-073', 12)], [], 'confirmed', { advisor: 'វណ្ណោ (OSM)' }),
+        inv(5, 'CUS-01', 0, 15, [it('SPG-088', 12), it('SPG-023', 24)], [], 'draft')
     ]);
     {
-        const SUP_NAMES = { 'SUP-01': 'ក្រុមហ៊ុន ភេសជ្ជៈកម្ពុជា', 'SUP-02': 'ក្រុមហ៊ុន ទឹកសុទ្ធ វីតាល់', 'SUP-03': 'ក្រុមហ៊ុន ចែកចាយអាហារសម្រន់ ភ្នំពេញ' };
+        const SUP_NAMES = { 'SUP-01': 'រោងចក្រផលិត THURA និង VETRA', 'SUP-02': 'រោងចក្រផលិត FENNA', 'SUP-03': 'រោងចក្រផលិត LUMIGLOW' };
+        const SUP_BRANDS = { 'SUP-01': 'thura', 'SUP-02': 'fenna', 'SUP-03': 'lumiglow' };
         const sup = id => SUP_NAMES[id] || '';
-        const costs = { '8850001': 0.28, '8850005': 0.42, '8850002': 0.8, '8860001': 0.9, '8870002': 1.6 };
-        const bl = (id, sid, inv, daysAgo, terms, lines, payments) => ({ id, supplierId: sid, supplierName: sup(sid), poId: '', supplierInvoice: inv, date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms), lines, payments: payments || [], status: 'open', seeded: true });
+        const costs = { 'SPG-078': 8.5, 'SPG-026': 1.2, 'SPG-023': 6.5, 'SPG-006': 11, 'SPG-089': 6 };
+        const bl = (id, sid, inv, daysAgo, terms, lines, payments, grrRef) => ({ id, supplierId: sid, supplierName: sup(sid), brandId: SUP_BRANDS[sid] || 'sp_group', supplierTin: 'K004-90112034', grrRef: grrRef || '', poId: '', supplierInvoice: inv, date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms), lines, payments: payments || [], status: 'open', seeded: true });
         posWrite(OPS_KEYS.bills, [
-            bl('BILL-01', 'SUP-02', 'VT-55120', 20, 14, [{ sku: '8850001', qty: 480, cost: costs['8850001'] }], [{ id: newId('PAY'), at: opsDaysAgo(9, '10:00'), amount: 134.4, method: 'bank', ref: 'ABA 9921', by: 'ADM-01' }]),
-            bl('BILL-02', 'SUP-01', 'KB-20871', 9, 7, [{ sku: '8850005', qty: 240, cost: costs['8850005'] }, { sku: '8850002', qty: 96, cost: costs['8850002'] }], [{ id: newId('PAY'), at: opsDaysAgo(4, '10:00'), amount: 100, method: 'bank', ref: 'ABA 9988', by: 'ADM-01' }]),
-            bl('BILL-03', 'SUP-03', 'SN-3307', 2, 15, [{ sku: '8860001', qty: 60, cost: costs['8860001'] }])
+            bl('BILL-01', 'SUP-02', 'FN-55120', 20, 14, [{ sku: 'SPG-078', qty: 240, cost: costs['SPG-078'] }], [{ id: newId('PAY'), at: opsDaysAgo(9, '10:00'), amount: 2040, method: 'aba', ref: 'ABA 992104', by: 'ADM-01' }], 'GRR-2611-01'),
+            bl('BILL-02', 'SUP-01', 'TH-20871', 9, 7, [{ sku: 'SPG-026', qty: 240, cost: costs['SPG-026'] }, { sku: 'SPG-023', qty: 96, cost: costs['SPG-023'] }], [{ id: newId('PAY'), at: opsDaysAgo(4, '10:00'), amount: 400, method: 'acleda', ref: 'AC 998812', by: 'ADM-01' }], 'GRR-2612-01'),
+            bl('BILL-03', 'SUP-03', 'LG-3307', 2, 15, [{ sku: 'SPG-006', qty: 60, cost: costs['SPG-006'] }], [], 'GRR-2612-02')
         ]);
     }
 }

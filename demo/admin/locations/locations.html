@@ -92,7 +92,7 @@
             if (!v) return;
             const patch = { [key]: v };
             if (key === 'type' && v === 'restaurant') Object.assign(patch, { service: 'payLast', stock: 'recipeDaily', tables: true, kitchen: true });
-            if (key === 'type' && v === 'mart') Object.assign(patch, { service: 'payFirst', stock: 'perpetual', tables: false, kitchen: false });
+            if (key === 'type' && (v === 'mart' || v === 'clinic')) Object.assign(patch, { service: 'payFirst', stock: 'perpetual', tables: false, kitchen: false });
             save(bid, patch);
         }
         function toggle(bid, k) {

@@ -37,11 +37,67 @@
         if (saved === 'en' || saved === 'km') lang = saved;
     } catch (e) {}
 
+    var PHRASE_EN = {
+        'ទិដ្ឋភាពរួម': 'Overview',
+        'សំណើ និងការពិនិត្យ': 'Approvals & Review',
+        'របាយការណ៍ប្រតិបត្តិ OBM': 'OBM Executive Report',
+        'របាយការណ៍ OBM & ចំណាយ': 'OBM Report & Expenses',
+        'ប្រតិបត្តិការ OBM': 'OBM Operations',
+        'ការកម្មង់ OBM/OCM': 'OBM/OCM Orders',
+        'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក': 'Delivery & COD',
+        'ចាត់អ្នកដឹក និងប្រាក់ COD': 'Dispatch & COD',
+        'ដឹកជូនភ្ញៀវ': 'Customer Delivery',
+        'វិក្កយបត្រអ្នកផ្គត់ផ្គង់': 'Supplier Invoices',
+        'វិក្កយបត្រលក់ដុំ': 'Wholesale Invoices (OWS)',
+        'បញ្ជាទិញ': 'Purchase Orders',
+        'ការបញ្ជាទិញ': 'Purchase Orders',
+        'ស្តុកទំនិញ': 'Stock & Inventory',
+        'ជិតផុតកំណត់': 'Near Expiry',
+        'បំបែកប្រអប់ទៅរាយ': 'Unpack Box to Retail',
+        'កាលវិភាគវេន': 'Monthly Roster & Shifts',
+        'តារាងវត្តមានប្រចាំខែ និងកាលវិភាគវេន': 'Monthly Attendance & Shifts',
+        'តារាងវត្តមានប្រចាំខែ (1–31 ថ្ងៃ)': 'Monthly Attendance (1–31)',
+        'កាលវិភាគវេនបញ្ជរប្រចាំសប្តាហ៍': 'Weekly Register Shifts',
+        'ដាក់ពាក្យសុំច្បាប់': 'Request Leave',
+        'បោះពុម្ពពាក្យសុំច្បាប់': 'Print Leave Form',
+        'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍': 'Attendance & Payroll',
+        'ប្រាក់ខែបុគ្គលិក': 'Staff Payroll',
+        'ប្រាក់បៀវត្សរ៍': 'Payroll',
+        'តារាងសង្ខេប (4 ហត្ថលេខា)': 'Summary Sheet (4 Signatures)',
+        'លិខិតធនាគារ RHB': 'RHB Bank Letter',
+        'CSV ធនាគារ': 'Bank CSV',
+        'គ្រប់ក្រុមហ៊ុនទាំងអស់': 'All Companies',
+        'គ្រប់ធនាគារ': 'All Banks',
+        'សាច់ប្រាក់': 'Cash',
+        'របាយការណ៍ប្រតិបត្តិ CEO & OBM': 'CEO & OBM Executive Report',
+        'របាយការណ៍ OBM & CEO': 'CEO & OBM Report',
+        'សំណើចំណាយ (05_Cash_Out)': 'Cash-Out Expenses',
+        'ផែនការទីផ្សារ (06_Marketing_Plan)': 'Marketing Plan',
+        'បោះពុម្ពរបាយការណ៍ CEO': 'Print CEO Report',
+        'បោះពុម្ព PO': 'Print PO',
+        'បោះពុម្ព GRR': 'Print GRR',
+        'វិក្កយបត្រ OWS': 'OWS Invoice',
+        'បង្កាន់ដៃប្រាក់': 'Payment Receipt',
+        'ស្ទីគ័រកេស': 'Box Sticker',
+        'ប័ណ្ណដឹក': 'Delivery Note',
+        'ចំណូល និងប្រាក់ចំណេញ': 'Revenue & Profit',
+        'បុគ្គលិក និងតួនាទី': 'Staff & Roles',
+        'ទំនិញ និងតម្លៃ': 'Products & Pricing',
+        'កំណត់ហេតុសវនកម្ម': 'Audit Log'
+    };
+
     function getLang() { return lang; }
-    function t(km, en) { return lang === 'en' && en != null && en !== '' ? en : km; }
+    function t(km, en) { return lang === 'en' && (en || PHRASE_EN[km]) ? (en || PHRASE_EN[km]) : km; }
 
     function applyEl(el) {
         if (el.nodeType !== 1) return;
+        if (!el.hasAttribute('data-en') && el.children.length === 0) {
+            var raw = (el.textContent || '').trim();
+            if (raw && PHRASE_EN[raw]) {
+                el.setAttribute('data-km', el.textContent);
+                el.setAttribute('data-en', PHRASE_EN[raw]);
+            }
+        }
         if (el.hasAttribute('data-en')) {
             if (!el.hasAttribute('data-km')) el.setAttribute('data-km', el.textContent);
             var txt = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-km');

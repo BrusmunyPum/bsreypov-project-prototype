@@ -1193,7 +1193,16 @@
         }
 
         function lineKey(l) {
-            return isStickerLine(l) ? `${l.sku}~${l.mdId}` : l.sku;
+            return l.isGift ? `${l.sku}~GIFT` : isStickerLine(l) ? `${l.sku}~${l.mdId}` : l.sku;
+        }
+        function toggleCartGift(key) {
+            const l = findLine(key);
+            if (!l || isStickerLine(l)) return;
+            const p = getProduct(l.sku);
+            l.isGift = !l.isGift;
+            if (l.isGift) { l.listPrice = p.price; l.price = 0; }
+            else { delete l.price; delete l.listPrice; priceLine(l); }
+            renderCart();
         }
 
         function findLine(key) {
@@ -1203,7 +1212,7 @@
         /* តម្លៃក្នុងកន្ត្រកតាមការបញ្ចុះតម្លៃបច្ចុប្បន្ន (អ្នកគ្រប់គ្រងអាចបញ្ចប់ ឬអនុម័តពេលកំពុងលក់) */
         function repriceCart() {
             const mds = loadMarkdowns();
-            cart.forEach(l => priceLine(l, null, mds));
+            cart.forEach(l => { if (l.isGift || (getProduct(l.sku) || {}).isGiftSku) { l.isGift = true; l.listPrice = (getProduct(l.sku) || {}).price || 0; l.price = 0; } else priceLine(l, null, mds); });
         }
 
         /* ស្លាកដែលនៅក្នុងកន្ត្រក ឬការលក់ព្យួរ ក៏ចាត់ទុកថាបានប្រើ (កុំឱ្យស្កេនស្លាកតែមួយពីរដង) */
@@ -1544,6 +1553,7 @@
                                 <div class="flex items-center justify-between gap-2 mt-1">
                                     <p class="sm-td-sub text-slate-400 sm-figure truncate">${priceText}</p>
                                     <div class="flex items-center gap-1 flex-shrink-0">
+                                        ${sticker ? '' : `<button onclick="toggleCartGift('${key}')" type="button" title="ថែមជូនហ្វ្រី ($0)" class="pos-tap-sm px-2 rounded-lg border ${l.isGift ? 'bg-emerald-600 border-emerald-500 text-white font-semibold' : 'border-white/15 text-slate-300 hover:bg-white/10'} text-[11px]"><i class="fas fa-gift"></i></button>`}
                                         <button onclick="changeQty('${key}', -1)" type="button" aria-label="${last ? 'ដកចេញពីកន្ត្រក' : 'បន្ថយចំនួន'}"
                                             class="pos-tap-sm rounded-lg border border-white/15 inline-flex items-center justify-center transition ${last
                                                 ? 'text-slate-400 hover:text-rose-300 hover:bg-white/10'

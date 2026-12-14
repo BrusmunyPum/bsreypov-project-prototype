@@ -7,7 +7,7 @@ Every table of the BMS database: columns, data types, validation rules, relation
 
 | Tables | Columns | Foreign keys | Extra indexes | Triggers | Views |
 |---:|---:|---:|---:|---:|---:|
-| 94 | 849 | 270 | 93 | 96 | 8 |
+| 100 | 972 | 296 | 98 | 100 | 8 |
 
 Database: PostgreSQL 15 or newer (tested on 18). One database = one company.
 
@@ -72,14 +72,14 @@ From the head of `schema.sql` and the design decisions:
 
 | PostgreSQL type | Used for | TypeScript in the API | Note |
 |---|---|---|---|
-| `bigint` (347 columns) | ids and links to other tables | `string` | TypeORM returns bigint as text |
-| `int` (19 columns) | counters, sort order, line numbers | `number` |  |
-| `smallint` (2 columns) | small codes (day of week, +1/-1) | `number` |  |
-| `numeric` (116 columns) | money, quantities, rates | `string` | exact decimal, returned as text; never parseFloat for money |
-| `text` (216 columns) | names, codes, statuses, notes | `string` |  |
-| `boolean` (32 columns) | yes/no switches | `boolean` |  |
-| `timestamptz` (80 columns) | moments in time | `Date` |  |
-| `date` (19 columns) | business days, due dates | `string` | YYYY-MM-DD |
+| `bigint` (378 columns) | ids and links to other tables | `string` | TypeORM returns bigint as text |
+| `int` (21 columns) | counters, sort order, line numbers | `number` |  |
+| `smallint` (3 columns) | small codes (day of week, +1/-1) | `number` |  |
+| `numeric` (133 columns) | money, quantities, rates | `string` | exact decimal, returned as text; never parseFloat for money |
+| `text` (268 columns) | names, codes, statuses, notes | `string` |  |
+| `boolean` (38 columns) | yes/no switches | `boolean` |  |
+| `timestamptz` (84 columns) | moments in time | `Date` |  |
+| `date` (29 columns) | business days, due dates | `string` | YYYY-MM-DD |
 | `time` (4 columns) | shift start and end | `string` | HH:MM:SS |
 | `jsonb` (10 columns) | flexible data (cart, payload, before/after) | `object` |  |
 | `bytea` (2 columns) | scrambled secrets (PIN, 2FA) | `Buffer` |  |
@@ -119,6 +119,7 @@ Numeric sizes used: `numeric(12,2)` USD amounts and prices, `numeric(14,0)` KHR 
 | System | [idempotency_key](#idempotency_key) | The browser sends one key per tap. The same key twice returns the first answer, so a double tap never sells or pays twice. |
 | System | [number_sequence](#number_sequence) | The next receipt, invoice and PO number. Locked while in use, so there are no gaps and no doubles. |
 | Products | [item_category](#item_category) | Drink, snack, coffee... Each business has its own list. |
+| Products | [brand](#brand) | SP Group portfolio brands (SP Group, FENNA, SP Clinic, NUTRAGLOW, LUMIGLOW, VETRA, THURA, H4 Shop, H4 Restaurant) printed on official headers. |
 | Products | [item](#item) | Layer 1. Everything the company buys or sells, one time only, for all sites. |
 | Products | [item_pack](#item_pack) | Case sizes: 1 case = 24 cans. Stock is always counted in the small unit. |
 | Products | [item_barcode](#item_barcode) | Every barcode in one place, for single items and for packs. One code finds exactly one thing, so a scan can never match two products. |
@@ -129,10 +130,10 @@ Numeric sizes used: `numeric(12,2)` USD amounts and prices, `numeric(14,0)` KHR 
 | Products | [markdown_sticker](#markdown_sticker) | One printed sticker. It works once: sale_line_id is filled when it is sold. |
 | Buying | [supplier](#supplier) | Who the company buys from. One list for all sites. |
 | Buying | [supplier_item](#supplier_item) | Which items a supplier sells. |
-| Buying | [purchase_order](#purchase_order) | An order to a supplier (PO). Over $200 it waits for the owner. |
+| Buying | [purchase_order](#purchase_order) | An order to a supplier (PO). Above po_usd ($1,000 for SP Group) it waits for the owner. |
 | Buying | [purchase_order_line](#purchase_order_line) | What was ordered and the agreed price. How much arrived is added up from the receipts. |
-| Buying | [goods_receipt](#goods_receipt) | Goods arrived. One PO can arrive in several deliveries. Without a PO = a direct purchase. |
-| Buying | [goods_receipt_line](#goods_receipt_line) | What arrived, how many, and when it expires. |
+| Buying | [goods_receipt](#goods_receipt) | Goods Received Receipt (GRR). One PO can arrive in several deliveries. Without a PO = a direct purchase. |
+| Buying | [goods_receipt_line](#goods_receipt_line) | What arrived, QC accepted (qty) vs rejected (qty_rejected), lot/batch number, and expiry date. |
 | Buying | [supplier_bill](#supplier_bill) | What the supplier asks us to pay. It is compared with the PO and the goods that arrived. |
 | Buying | [supplier_bill_line](#supplier_bill_line) | Each item on the bill of the supplier. |
 | Buying | [supplier_bill_flag](#supplier_bill_flag) | What is wrong with the bill: too many, too expensive, not ordered. |
@@ -178,11 +179,16 @@ Numeric sizes used: `numeric(12,2)` USD amounts and prices, `numeric(14,0)` KHR 
 | Approvals and audit | [approval_decision](#approval_decision) | Yes or no, by whom, with the reason. Written only after the PIN is checked. It can never be changed or deleted. |
 | Approvals and audit | [audit_log](#audit_log) | Who did what, when, with the value before and after. It can never be changed or deleted. |
 | Approvals and audit | [pos_event](#pos_event) | Risky things at the till: wrong PIN, item removed, cart cleared, reprint. The exceptions page reads this. |
+| Approvals and audit | [marketing_campaign](#marketing_campaign) | OBM marketing campaign budget plan (06_Marketing_Plan) compared against CEO-approved marketing cash-out spend. |
+| Approvals and audit | [cash_out_expense](#cash_out_expense) | Operational expense vouchers (05_Cash_Out). Only CEO-approved vouchers reduce Net Cash in the OBM executive report. |
 | Staff | [shift_template](#shift_template) | Morning, afternoon, night. Ends before it starts = ends the next day. |
 | Staff | [branch_shift_template](#branch_shift_template) | Which shifts a site uses. A site that closes at night has no night shift. |
 | Staff | [staff_schedule](#staff_schedule) | The usual shift and day off of a person. The weekly roster starts from this. |
 | Staff | [roster](#roster) | Who works which shift on which day. |
-| Staff | [staff_pay](#staff_pay) | The salary of a person from a date. A raise is a new row, so old months do not change. (Only if payroll is in scope.) |
+| Staff | [staff_leave](#staff_leave) | 4-step staff leave requests (Employee -> Line Manager -> HR -> CEO) with handover person, 18-day AL quota, and 50% maternity (ML) rule. |
+| Staff | [monthly_attendance](#monthly_attendance) | 1-31 monthly attendance grid cells for all staff across HQ, clinic, warehouse, and branches. |
+| Staff | [staff_pay](#staff_pay) | Salary and HR terms of a person (SP-HQ/SP-VS/SP-PVT entity, 26 vs 22 workday divisor, $1.25/day lunch, RHB/ABA/Cash payout channel). |
+| Staff | [payroll_advance](#payroll_advance) | Salary advances deducted from net pay in the matching payroll period. |
 | Staff | [payroll_request](#payroll_request) | Finance asks the owner to pay salaries. (Only if payroll is in scope.) |
 | Staff | [payroll_request_line](#payroll_request_line) | The salary of each person in the request. (Only if payroll is in scope.) |
 | Staff | [payroll_payment](#payroll_payment) | A salary that was paid. The same person cannot be paid twice for the same period. (Only if payroll is in scope.) |
@@ -234,7 +240,7 @@ Points to:
 
 - `logo_file_id` → [file](#file): many-to-one, optional
 
-Used by: [business](#business).`company_id`, [bank_account](#bank_account).`company_id`, [role](#role).`company_id`, [person](#person).`company_id`, [file](#file).`company_id`, [approval_rule](#approval_rule).`company_id`, [setting](#setting).`company_id`, [exchange_rate](#exchange_rate).`company_id`, [reason](#reason).`company_id`, [telegram_chat](#telegram_chat).`company_id`, [telegram_rule](#telegram_rule).`company_id`, [shift_template](#shift_template).`company_id`, [item](#item).`company_id`, [item_barcode](#item_barcode).`company_id`, [supplier](#supplier).`company_id`, [customer](#customer).`company_id`, [payroll_request](#payroll_request).`company_id`
+Used by: [business](#business).`company_id`, [bank_account](#bank_account).`company_id`, [role](#role).`company_id`, [person](#person).`company_id`, [file](#file).`company_id`, [approval_rule](#approval_rule).`company_id`, [setting](#setting).`company_id`, [exchange_rate](#exchange_rate).`company_id`, [reason](#reason).`company_id`, [telegram_chat](#telegram_chat).`company_id`, [telegram_rule](#telegram_rule).`company_id`, [shift_template](#shift_template).`company_id`, [brand](#brand).`company_id`, [item](#item).`company_id`, [item_barcode](#item_barcode).`company_id`, [supplier](#supplier).`company_id`, [customer](#customer).`company_id`, [staff_leave](#staff_leave).`company_id`, [payroll_advance](#payroll_advance).`company_id`, [payroll_request](#payroll_request).`company_id`, [marketing_campaign](#marketing_campaign).`company_id`, [cash_out_expense](#cash_out_expense).`company_id`
 
 ### business
 
@@ -248,7 +254,7 @@ Primary key: `id` · [schema.sql line 34](schema.sql#L34)
 | `company_id` | `bigint` | string | ✓ |  | FK → [company](#company) |  |  |
 | `code` | `text` | string | ✓ |  |  |  |  |
 | `name` | `text` | string | ✓ |  |  |  |  |
-| `type` | `text` | string | ✓ |  |  | `type in ('mart','restaurant','warehouse')` |  |
+| `type` | `text` | string | ✓ |  |  | `type in ('mart','restaurant','warehouse','clinic')` |  |
 | `is_active` | `boolean` | boolean | ✓ | `true` |  |  |  |
 
 **Unique rules**
@@ -286,7 +292,7 @@ Points to:
 
 - `business_id` → [business](#business): many-to-one, required
 
-Used by: [branch_feature](#branch_feature).`branch_id`, [place](#place).`branch_id`, [till](#till).`branch_id`, [person_branch](#person_branch).`branch_id`, [session](#session).`branch_id`, [setting](#setting).`branch_id`, [telegram_chat](#telegram_chat).`branch_id`, [branch_shift_template](#branch_shift_template).`branch_id`, [approval_request](#approval_request).`branch_id`, [audit_log](#audit_log).`branch_id`, [branch_item](#branch_item).`branch_id`, [markdown](#markdown).`branch_id`, [purchase_order](#purchase_order).`branch_id`, [goods_receipt](#goods_receipt).`branch_id`, [supplier_bill](#supplier_bill).`branch_id`, [supplier_payment](#supplier_payment).`branch_id`, [sales_invoice](#sales_invoice).`branch_id`, [shift](#shift).`branch_id`, [cash_movement](#cash_movement).`branch_id`, [sale](#sale).`branch_id`, [khqr_payment](#khqr_payment).`branch_id`, [pos_event](#pos_event).`branch_id`, [dining_table](#dining_table).`branch_id`, [table_order](#table_order).`branch_id`, [kitchen_ticket](#kitchen_ticket).`branch_id`, [rider](#rider).`branch_id`, [cod_handover](#cod_handover).`branch_id`, [delivery_order](#delivery_order).`branch_id`, [stock_balance](#stock_balance).`branch_id`, [stock_adjustment](#stock_adjustment).`branch_id`, [stock_count](#stock_count).`branch_id`, [stock_request](#stock_request).`branch_id`, [stock_request](#stock_request).`to_branch_id`, [stock_transfer](#stock_transfer).`branch_id`, [stock_transfer](#stock_transfer).`to_branch_id`, [stock_movement](#stock_movement).`branch_id`, [roster](#roster).`branch_id`
+Used by: [branch_feature](#branch_feature).`branch_id`, [place](#place).`branch_id`, [till](#till).`branch_id`, [person_branch](#person_branch).`branch_id`, [session](#session).`branch_id`, [setting](#setting).`branch_id`, [telegram_chat](#telegram_chat).`branch_id`, [branch_shift_template](#branch_shift_template).`branch_id`, [approval_request](#approval_request).`branch_id`, [audit_log](#audit_log).`branch_id`, [branch_item](#branch_item).`branch_id`, [markdown](#markdown).`branch_id`, [purchase_order](#purchase_order).`branch_id`, [goods_receipt](#goods_receipt).`branch_id`, [supplier_bill](#supplier_bill).`branch_id`, [supplier_payment](#supplier_payment).`branch_id`, [sales_invoice](#sales_invoice).`branch_id`, [shift](#shift).`branch_id`, [cash_movement](#cash_movement).`branch_id`, [sale](#sale).`branch_id`, [khqr_payment](#khqr_payment).`branch_id`, [pos_event](#pos_event).`branch_id`, [dining_table](#dining_table).`branch_id`, [table_order](#table_order).`branch_id`, [kitchen_ticket](#kitchen_ticket).`branch_id`, [rider](#rider).`branch_id`, [cod_handover](#cod_handover).`branch_id`, [delivery_order](#delivery_order).`branch_id`, [stock_balance](#stock_balance).`branch_id`, [stock_adjustment](#stock_adjustment).`branch_id`, [stock_count](#stock_count).`branch_id`, [stock_request](#stock_request).`branch_id`, [stock_request](#stock_request).`to_branch_id`, [stock_transfer](#stock_transfer).`branch_id`, [stock_transfer](#stock_transfer).`to_branch_id`, [stock_movement](#stock_movement).`branch_id`, [roster](#roster).`branch_id`, [cash_out_expense](#cash_out_expense).`branch_id`
 
 ### branch_feature
 
@@ -498,7 +504,7 @@ Primary key: `company_id, code` · [schema.sql line 266](schema.sql#L266)
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
 | `company_id` | `bigint` | string | ✓ |  | **PK** FK → [company](#company) |  |  |
-| `code` | `text` | string | ✓ |  | **PK** | `code in ('discount_pct','void_usd','refund_usd','dish_cancel_usd','cash_auto_usd','cash_owner_usd','payout_usd','adjust_usd','count_usd','transfer_usd','po_usd','markdown_pct')` |  |
+| `code` | `text` | string | ✓ |  | **PK** | `code in ('discount_pct','void_usd','refund_usd','dish_cancel_usd','cash_auto_usd','cash_owner_usd','payout_usd','adjust_usd','count_usd','transfer_usd','po_usd','supplier_pay_usd','cash_out_usd','markdown_pct')` |  |
 | `threshold` | `numeric(12,2)` | string | ✓ |  |  | `threshold >= 0` |  |
 
 **Relationships**
@@ -726,7 +732,7 @@ Points to:
 - `role_id` → [role](#role): many-to-one, required
 - `photo_file_id` → [file](#file): many-to-one, optional
 
-Used by: [person_branch](#person_branch).`person_id`, [till_device](#till_device).`registered_by`, [session](#session).`person_id`, [file](#file).`uploaded_by`, [idempotency_key](#idempotency_key).`person_id`, [setting](#setting).`updated_by`, [exchange_rate](#exchange_rate).`set_by`, [telegram_chat](#telegram_chat).`person_id`, [approval_request](#approval_request).`requested_by`, [approval_request](#approval_request).`reviewed_by`, [approval_involved](#approval_involved).`person_id`, [approval_decision](#approval_decision).`decided_by`, [audit_log](#audit_log).`person_id`, [markdown](#markdown).`created_by`, [markdown](#markdown).`ended_by`, [purchase_order](#purchase_order).`created_by`, [purchase_order](#purchase_order).`closed_by`, [goods_receipt](#goods_receipt).`received_by`, [goods_receipt](#goods_receipt).`cost_confirmed_by`, [supplier_bill](#supplier_bill).`created_by`, [supplier_payment](#supplier_payment).`paid_by`, [supplier_payment](#supplier_payment).`voided_by`, [sales_invoice](#sales_invoice).`created_by`, [sales_invoice](#sales_invoice).`confirmed_by`, [sales_invoice](#sales_invoice).`cancelled_by`, [shift](#shift).`person_id`, [shift](#shift).`float_approved_by`, [shift](#shift).`reviewed_by`, [cash_count](#cash_count).`counted_by`, [cash_movement](#cash_movement).`created_by`, [cash_movement](#cash_movement).`confirmed_by`, [sale](#sale).`cashier_id`, [khqr_payment](#khqr_payment).`confirmed_by`, [khqr_payment](#khqr_payment).`created_by`, [sale_return](#sale_return).`created_by`, [payment](#payment).`received_by`, [payment](#payment).`voided_by`, [pos_event](#pos_event).`person_id`, [pos_event](#pos_event).`approver_id`, [table_order](#table_order).`opened_by`, [order_round](#order_round).`sent_by`, [order_line](#order_line).`cancelled_by`, [rider](#rider).`person_id`, [cod_handover](#cod_handover).`received_by`, [delivery_order](#delivery_order).`created_by`, [delivery_event](#delivery_event).`by_person_id`, [stock_adjustment](#stock_adjustment).`created_by`, [stock_count](#stock_count).`created_by`, [stock_request](#stock_request).`created_by`, [stock_request](#stock_request).`decided_by`, [stock_request](#stock_request).`picked_by`, [stock_transfer](#stock_transfer).`sent_by`, [stock_transfer](#stock_transfer).`received_by`, [stock_movement](#stock_movement).`created_by`, [staff_schedule](#staff_schedule).`person_id`, [roster](#roster).`person_id`, [roster](#roster).`created_by`, [staff_pay](#staff_pay).`person_id`, [payroll_request](#payroll_request).`created_by`, [payroll_request_line](#payroll_request_line).`person_id`, [payroll_payment](#payroll_payment).`person_id`, [payroll_payment](#payroll_payment).`paid_by`
+Used by: [person_branch](#person_branch).`person_id`, [till_device](#till_device).`registered_by`, [session](#session).`person_id`, [file](#file).`uploaded_by`, [idempotency_key](#idempotency_key).`person_id`, [setting](#setting).`updated_by`, [exchange_rate](#exchange_rate).`set_by`, [telegram_chat](#telegram_chat).`person_id`, [approval_request](#approval_request).`requested_by`, [approval_request](#approval_request).`reviewed_by`, [approval_involved](#approval_involved).`person_id`, [approval_decision](#approval_decision).`decided_by`, [audit_log](#audit_log).`person_id`, [markdown](#markdown).`created_by`, [markdown](#markdown).`ended_by`, [purchase_order](#purchase_order).`created_by`, [purchase_order](#purchase_order).`closed_by`, [goods_receipt](#goods_receipt).`received_by`, [goods_receipt](#goods_receipt).`cost_confirmed_by`, [supplier_bill](#supplier_bill).`created_by`, [supplier_payment](#supplier_payment).`paid_by`, [supplier_payment](#supplier_payment).`voided_by`, [sales_invoice](#sales_invoice).`created_by`, [sales_invoice](#sales_invoice).`confirmed_by`, [sales_invoice](#sales_invoice).`cancelled_by`, [shift](#shift).`person_id`, [shift](#shift).`float_approved_by`, [shift](#shift).`reviewed_by`, [cash_count](#cash_count).`counted_by`, [cash_movement](#cash_movement).`created_by`, [cash_movement](#cash_movement).`confirmed_by`, [sale](#sale).`cashier_id`, [khqr_payment](#khqr_payment).`confirmed_by`, [khqr_payment](#khqr_payment).`created_by`, [sale_return](#sale_return).`created_by`, [payment](#payment).`received_by`, [payment](#payment).`voided_by`, [pos_event](#pos_event).`person_id`, [pos_event](#pos_event).`approver_id`, [table_order](#table_order).`opened_by`, [order_round](#order_round).`sent_by`, [order_line](#order_line).`cancelled_by`, [rider](#rider).`person_id`, [cod_handover](#cod_handover).`received_by`, [delivery_order](#delivery_order).`created_by`, [delivery_event](#delivery_event).`by_person_id`, [stock_adjustment](#stock_adjustment).`created_by`, [stock_count](#stock_count).`created_by`, [stock_request](#stock_request).`created_by`, [stock_request](#stock_request).`decided_by`, [stock_request](#stock_request).`picked_by`, [stock_transfer](#stock_transfer).`sent_by`, [stock_transfer](#stock_transfer).`received_by`, [stock_movement](#stock_movement).`created_by`, [staff_schedule](#staff_schedule).`person_id`, [roster](#roster).`person_id`, [roster](#roster).`created_by`, [staff_leave](#staff_leave).`person_id`, [staff_leave](#staff_leave).`handover_person_id`, [staff_leave](#staff_leave).`created_by`, [monthly_attendance](#monthly_attendance).`person_id`, [monthly_attendance](#monthly_attendance).`updated_by`, [staff_pay](#staff_pay).`person_id`, [payroll_advance](#payroll_advance).`person_id`, [payroll_advance](#payroll_advance).`created_by`, [payroll_request](#payroll_request).`created_by`, [payroll_request_line](#payroll_request_line).`person_id`, [payroll_payment](#payroll_payment).`person_id`, [payroll_payment](#payroll_payment).`paid_by`, [cash_out_expense](#cash_out_expense).`created_by`
 
 **Protection**
 
@@ -848,7 +854,7 @@ Points to:
 - `company_id` → [company](#company): many-to-one, required
 - `uploaded_by` → [person](#person): many-to-one, required
 
-Used by: [company](#company).`logo_file_id`, [person](#person).`photo_file_id`, [item](#item).`photo_file_id`, [supplier_bill](#supplier_bill).`scan_file_id`, [delivery_order](#delivery_order).`proof_file_id`
+Used by: [company](#company).`logo_file_id`, [person](#person).`photo_file_id`, [brand](#brand).`logo_file_id`, [item](#item).`photo_file_id`, [supplier_bill](#supplier_bill).`scan_file_id`, [delivery_order](#delivery_order).`proof_file_id`
 
 ### idempotency_key
 
@@ -897,11 +903,13 @@ Primary key: `name, period` · [schema.sql line 248](schema.sql#L248)
 
 ## Products
 
-What is sold, for how much, and what a dish is made of. Tables: [item_category](#item_category), [item](#item), [item_pack](#item_pack), [item_barcode](#item_barcode), [business_item](#business_item), [branch_item](#branch_item), [recipe_line](#recipe_line), [markdown](#markdown), [markdown_sticker](#markdown_sticker).
+What is sold, for how much, and what a dish is made of. Tables: [item_category](#item_category), [brand](#brand), [item](#item), [item_pack](#item_pack), [item_barcode](#item_barcode), [business_item](#business_item), [branch_item](#branch_item), [recipe_line](#recipe_line), [markdown](#markdown), [markdown_sticker](#markdown_sticker).
 
 ```mermaid
 erDiagram
     business ||--o{ item_category : "business_id"
+    brand |o--o{ item : "brand_id"
+    item |o--o{ item : "unpack_to_item_id"
     item ||--o{ item_pack : "item_id"
     item ||--o{ item_barcode : "item_id"
     item_pack |o--o{ item_barcode : "pack_id, item_id"
@@ -947,9 +955,9 @@ Points to:
 
 Used by: [business_item](#business_item).`category_id`, [stock_count](#stock_count).`category_id`
 
-### item
+### brand
 
-Layer 1. Everything the company buys or sells, one time only, for all sites.
+SP Group portfolio brands (SP Group, FENNA, SP Clinic, NUTRAGLOW, LUMIGLOW, VETRA, THURA, H4 Shop, H4 Restaurant) printed on official headers.
 
 Primary key: `id` · [schema.sql line 458](schema.sql#L458)
 
@@ -957,10 +965,46 @@ Primary key: `id` · [schema.sql line 458](schema.sql#L458)
 |---|---|---|:-:|---|---|---|---|
 | `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
 | `company_id` | `bigint` | string | ✓ |  | FK → [company](#company) |  |  |
+| `code` | `text` | string | ✓ |  |  |  |  |
+| `name` | `text` | string | ✓ |  |  |  |  |
+| `tagline` | `text` | string | ✓ | `''` |  |  |  |
+| `logo_file_id` | `bigint` | string |  |  | FK → [file](#file) |  |  |
+| `is_active` | `boolean` | boolean | ✓ | `true` |  |  |  |
+
+**Unique rules**
+
+- `(company_id, code)`
+
+**Relationships**
+
+Points to:
+
+- `company_id` → [company](#company): many-to-one, required
+- `logo_file_id` → [file](#file): many-to-one, optional
+
+Used by: [item](#item).`brand_id`, [purchase_order](#purchase_order).`brand_id`, [supplier_bill](#supplier_bill).`brand_id`, [sales_invoice](#sales_invoice).`brand_id`, [delivery_order](#delivery_order).`brand_id`, [marketing_campaign](#marketing_campaign).`brand_id`, [cash_out_expense](#cash_out_expense).`brand_id`
+
+### item
+
+Layer 1. Everything the company buys or sells, one time only, for all sites.
+
+Primary key: `id` · [schema.sql line 470](schema.sql#L470)
+
+| Column | Type | TS | Required | Default | Key | Rule | Note |
+|---|---|---|:-:|---|---|---|---|
+| `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
+| `company_id` | `bigint` | string | ✓ |  | FK → [company](#company) |  |  |
+| `brand_id` | `bigint` | string |  |  | FK → [brand](#brand) |  |  |
 | `sku` | `text` | string | ✓ |  |  |  |  |
 | `name` | `text` | string | ✓ |  |  |  |  |
 | `kind` | `text` | string | ✓ |  |  | `kind in ('goods','ingredient','recipe','service')` | goods and ingredient have stock. recipe (a dish) uses ingredients. service (delivery fee) has no stock. |
 | `unit` | `text` | string | ✓ |  |  |  |  |
+| `wholesale_price` | `numeric(12,2)` | string |  |  |  | `wholesale_price >= 0` |  |
+| `expiry_date` | `date` | string |  |  |  |  |  |
+| `expire_alert_days` | `int` | number | ✓ | `60` |  | `expire_alert_days >= 0` |  |
+| `unpack_to_item_id` | `bigint` | string |  |  | FK → [item](#item) |  |  |
+| `unpack_qty` | `numeric(14,4)` | string |  |  |  | `unpack_qty > 0` |  |
+| `is_gift_sku` | `boolean` | boolean | ✓ | `false` |  |  |  |
 | `photo_file_id` | `bigint` | string |  |  | FK → [file](#file) |  |  |
 | `is_active` | `boolean` | boolean | ✓ | `true` |  |  |  |
 | `created_at` | `timestamptz` | Date | ✓ | `now()` |  |  |  |
@@ -974,15 +1018,21 @@ Primary key: `id` · [schema.sql line 458](schema.sql#L458)
 Points to:
 
 - `company_id` → [company](#company): many-to-one, required
+- `brand_id` → [brand](#brand): many-to-one, optional
+- `unpack_to_item_id` → [item](#item): many-to-one, optional
 - `photo_file_id` → [file](#file): many-to-one, optional
 
-Used by: [item_pack](#item_pack).`item_id`, [item_barcode](#item_barcode).`item_id`, [business_item](#business_item).`item_id`, [branch_item](#branch_item).`item_id`, [recipe_line](#recipe_line).`item_id`, [recipe_line](#recipe_line).`ingredient_id`, [markdown](#markdown).`item_id`, [supplier_item](#supplier_item).`item_id`, [purchase_order_line](#purchase_order_line).`item_id`, [goods_receipt_line](#goods_receipt_line).`item_id`, [supplier_bill_line](#supplier_bill_line).`item_id`, [sales_invoice_line](#sales_invoice_line).`item_id`, [sale_line](#sale_line).`item_id`, [pos_event](#pos_event).`item_id`, [order_line](#order_line).`item_id`, [kitchen_ticket_line](#kitchen_ticket_line).`item_id`, [delivery_order_line](#delivery_order_line).`item_id`, [stock_balance](#stock_balance).`item_id`, [stock_adjustment_line](#stock_adjustment_line).`item_id`, [stock_count_line](#stock_count_line).`item_id`, [stock_request_line](#stock_request_line).`item_id`, [stock_transfer_line](#stock_transfer_line).`item_id`, [stock_movement](#stock_movement).`item_id`
+Used by: [item](#item).`unpack_to_item_id`, [item_pack](#item_pack).`item_id`, [item_barcode](#item_barcode).`item_id`, [business_item](#business_item).`item_id`, [branch_item](#branch_item).`item_id`, [recipe_line](#recipe_line).`item_id`, [recipe_line](#recipe_line).`ingredient_id`, [markdown](#markdown).`item_id`, [supplier_item](#supplier_item).`item_id`, [purchase_order_line](#purchase_order_line).`item_id`, [goods_receipt_line](#goods_receipt_line).`item_id`, [supplier_bill_line](#supplier_bill_line).`item_id`, [sales_invoice_line](#sales_invoice_line).`item_id`, [sale_line](#sale_line).`item_id`, [pos_event](#pos_event).`item_id`, [order_line](#order_line).`item_id`, [kitchen_ticket_line](#kitchen_ticket_line).`item_id`, [delivery_order_line](#delivery_order_line).`item_id`, [stock_balance](#stock_balance).`item_id`, [stock_adjustment_line](#stock_adjustment_line).`item_id`, [stock_count_line](#stock_count_line).`item_id`, [stock_request_line](#stock_request_line).`item_id`, [stock_transfer_line](#stock_transfer_line).`item_id`, [stock_movement](#stock_movement).`item_id`
+
+**Indexes**
+
+- `(brand_id)` where `brand_id is not null`
 
 ### item_pack
 
 Case sizes: 1 case = 24 cans. Stock is always counted in the small unit.
 
-Primary key: `id` · [schema.sql line 473](schema.sql#L473)
+Primary key: `id` · [schema.sql line 492](schema.sql#L492)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1008,7 +1058,7 @@ Used by: [item_barcode](#item_barcode).`pack_id, item_id`
 
 Every barcode in one place, for single items and for packs. One code finds exactly one thing, so a scan can never match two products.
 
-Primary key: `company_id, code` · [schema.sql line 483](schema.sql#L483)
+Primary key: `company_id, code` · [schema.sql line 502](schema.sql#L502)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1034,7 +1084,7 @@ Points to:
 
 Layer 2. The menu of one business with its price: a can of cola is $0.60 in the mart and $1.00 in the restaurant.
 
-Primary key: `business_id, item_id` · [schema.sql line 496](schema.sql#L496)
+Primary key: `business_id, item_id` · [schema.sql line 515](schema.sql#L515)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1068,7 +1118,7 @@ Points to:
 
 Layer 3. What one site changes: on or off, sold out, its own price, stock limits. Empty = follow the business.
 
-Primary key: `branch_id, item_id` · [schema.sql line 514](schema.sql#L514)
+Primary key: `branch_id, item_id` · [schema.sql line 533](schema.sql#L533)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1099,7 +1149,7 @@ Points to:
 
 What one dish uses: 1 latte = 18 g coffee + 200 ml milk.
 
-Primary key: `item_id, ingredient_id` · [schema.sql line 530](schema.sql#L530)
+Primary key: `item_id, ingredient_id` · [schema.sql line 549](schema.sql#L549)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1126,7 +1176,7 @@ Points to:
 
 An item sold cheaper for some days, or only the pieces that have a sticker.
 
-Primary key: `id` · [schema.sql line 539](schema.sql#L539)
+Primary key: `id` · [schema.sql line 558](schema.sql#L558)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1176,7 +1226,7 @@ Used by: [markdown_sticker](#markdown_sticker).`markdown_id`, [sale_line](#sale_
 
 One printed sticker. It works once: sale_line_id is filled when it is sold.
 
-Primary key: `id` · [schema.sql line 562](schema.sql#L562)
+Primary key: `id` · [schema.sql line 581](schema.sql#L581)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1205,12 +1255,14 @@ Order, receive, check the bill, pay the supplier. Tables: [supplier](#supplier),
 ```mermaid
 erDiagram
     supplier ||--o{ supplier_item : "supplier_id"
+    brand |o--o{ purchase_order : "brand_id"
     supplier ||--o{ purchase_order : "supplier_id"
     purchase_order ||--o{ purchase_order_line : "po_id"
     supplier |o--o{ goods_receipt : "supplier_id"
     purchase_order |o--o{ goods_receipt : "po_id"
     goods_receipt ||--o{ goods_receipt_line : "goods_receipt_id"
     purchase_order_line |o--o{ goods_receipt_line : "po_line_id"
+    brand |o--o{ supplier_bill : "brand_id"
     supplier ||--o{ supplier_bill : "supplier_id"
     purchase_order |o--o{ supplier_bill : "po_id"
     supplier_bill ||--o{ supplier_bill_line : "bill_id"
@@ -1226,7 +1278,7 @@ erDiagram
 
 Who the company buys from. One list for all sites.
 
-Primary key: `id` · [schema.sql line 575](schema.sql#L575)
+Primary key: `id` · [schema.sql line 594](schema.sql#L594)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1257,7 +1309,7 @@ Used by: [supplier_item](#supplier_item).`supplier_id`, [purchase_order](#purcha
 
 Which items a supplier sells.
 
-Primary key: `supplier_id, item_id` · [schema.sql line 590](schema.sql#L590)
+Primary key: `supplier_id, item_id` · [schema.sql line 609](schema.sql#L609)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1277,18 +1329,23 @@ Points to:
 
 ### purchase_order
 
-An order to a supplier (PO). Over $200 it waits for the owner.
+An order to a supplier (PO). Above po_usd ($1,000 for SP Group) it waits for the owner.
 
-Primary key: `id` · [schema.sql line 597](schema.sql#L597)
+Primary key: `id` · [schema.sql line 616](schema.sql#L616)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
 | `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
 | `branch_id` | `bigint` | string | ✓ |  | FK → [branch](#branch) |  |  |
+| `brand_id` | `bigint` | string |  |  | FK → [brand](#brand) |  |  |
 | `no` | `text` | string | ✓ |  | UQ |  |  |
 | `supplier_id` | `bigint` | string | ✓ |  | FK → [supplier](#supplier) |  |  |
 | `status` | `text` | string | ✓ |  |  | `status in ('approval','ordered','partial','received','closed','rejected')` |  |
 | `expected_on` | `date` | string |  |  |  |  |  |
+| `payment_terms` | `text` | string | ✓ | `''` |  |  |  |
+| `quote_ref` | `text` | string | ✓ | `''` |  |  |  |
+| `ship_to` | `text` | string | ✓ | `''` |  |  |  |
+| `tax_usd` | `numeric(12,2)` | string | ✓ | `0` |  | `tax_usd >= 0` |  |
 | `total_usd` | `numeric(12,2)` | string | ✓ | `0` |  |  |  |
 | `note` | `text` | string | ✓ | `''` |  |  |  |
 | `approval_request_id` | `bigint` | string |  |  | FK → [approval_request](#approval_request) |  |  |
@@ -1303,6 +1360,7 @@ Primary key: `id` · [schema.sql line 597](schema.sql#L597)
 Points to:
 
 - `branch_id` → [branch](#branch): many-to-one, required
+- `brand_id` → [brand](#brand): many-to-one, optional
 - `supplier_id` → [supplier](#supplier): many-to-one, required
 - `approval_request_id` → [approval_request](#approval_request): many-to-one, optional
 - `created_by` → [person](#person): many-to-one, required
@@ -1325,7 +1383,7 @@ Used by: [purchase_order_line](#purchase_order_line).`po_id`, [goods_receipt](#g
 
 What was ordered and the agreed price. How much arrived is added up from the receipts.
 
-Primary key: `id` · [schema.sql line 615](schema.sql#L615)
+Primary key: `id` · [schema.sql line 639](schema.sql#L639)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1355,9 +1413,9 @@ Used by: [goods_receipt_line](#goods_receipt_line).`po_line_id`, [supplier_bill_
 
 ### goods_receipt
 
-Goods arrived. One PO can arrive in several deliveries. Without a PO = a direct purchase.
+Goods Received Receipt (GRR). One PO can arrive in several deliveries. Without a PO = a direct purchase.
 
-Primary key: `id` · [schema.sql line 626](schema.sql#L626)
+Primary key: `id` · [schema.sql line 650](schema.sql#L650)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1367,6 +1425,10 @@ Primary key: `id` · [schema.sql line 626](schema.sql#L626)
 | `supplier_id` | `bigint` | string |  |  | FK → [supplier](#supplier) |  |  |
 | `po_id` | `bigint` | string |  |  | FK → [purchase_order](#purchase_order) |  |  |
 | `supplier_invoice_no` | `text` | string | ✓ | `''` |  |  |  |
+| `delivery_note_no` | `text` | string | ✓ | `''` |  |  |  |
+| `courier_name` | `text` | string | ✓ | `''` |  |  |  |
+| `receiving_location` | `text` | string | ✓ | `''` |  |  |  |
+| `checked_by` | `text` | string | ✓ | `''` |  |  |  |
 | `note` | `text` | string | ✓ | `''` |  |  |  |
 | `received_by` | `bigint` | string | ✓ |  | FK → [person](#person) |  | Must not be the person who made the PO (the server checks). |
 | `received_at` | `timestamptz` | Date | ✓ | `now()` |  |  |  |
@@ -1400,9 +1462,9 @@ Used by: [goods_receipt_line](#goods_receipt_line).`goods_receipt_id`
 
 ### goods_receipt_line
 
-What arrived, how many, and when it expires.
+What arrived, QC accepted (qty) vs rejected (qty_rejected), lot/batch number, and expiry date.
 
-Primary key: `id` · [schema.sql line 644](schema.sql#L644)
+Primary key: `id` · [schema.sql line 672](schema.sql#L672)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1411,6 +1473,10 @@ Primary key: `id` · [schema.sql line 644](schema.sql#L644)
 | `po_line_id` | `bigint` | string |  |  | FK → [purchase_order_line](#purchase_order_line) |  |  |
 | `item_id` | `bigint` | string | ✓ |  | FK → [item](#item) |  |  |
 | `qty` | `numeric(14,4)` | string | ✓ |  |  | `qty > 0` |  |
+| `qty_received` | `numeric(14,4)` | string |  |  |  | `qty_received >= 0` |  |
+| `qty_rejected` | `numeric(14,4)` | string | ✓ | `0` |  | `qty_rejected >= 0` |  |
+| `inspection_status` | `text` | string | ✓ | `'accepted'` |  | `inspection_status in ('accepted','partial','rejected')` |  |
+| `lot_no` | `text` | string | ✓ | `''` |  |  |  |
 | `unit_cost` | `numeric(14,6)` | string |  |  |  | `unit_cost >= 0` | The price of the PO, until the owner confirms the real cost. |
 | `expiry_date` | `date` | string |  |  |  |  |  |
 
@@ -1440,17 +1506,21 @@ Used by: [stock_movement](#stock_movement).`goods_receipt_line_id`
 
 What the supplier asks us to pay. It is compared with the PO and the goods that arrived.
 
-Primary key: `id` · [schema.sql line 656](schema.sql#L656)
+Primary key: `id` · [schema.sql line 688](schema.sql#L688)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
 | `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
 | `branch_id` | `bigint` | string | ✓ |  | FK → [branch](#branch) |  |  |
+| `brand_id` | `bigint` | string |  |  | FK → [brand](#brand) |  |  |
 | `supplier_id` | `bigint` | string | ✓ |  | FK → [supplier](#supplier) |  |  |
 | `po_id` | `bigint` | string |  |  | FK → [purchase_order](#purchase_order) |  |  |
 | `supplier_invoice_no` | `text` | string | ✓ |  |  |  |  |
+| `supplier_tin` | `text` | string | ✓ | `''` |  |  |  |
+| `grr_ref` | `text` | string | ✓ | `''` |  |  |  |
 | `bill_date` | `date` | string | ✓ |  |  |  |  |
 | `due_date` | `date` | string | ✓ |  |  |  |  |
+| `tax_usd` | `numeric(12,2)` | string | ✓ | `0` |  | `tax_usd >= 0` |  |
 | `total_usd` | `numeric(12,2)` | string | ✓ |  |  | `total_usd >= 0` |  |
 | `status` | `text` | string | ✓ | `'open'` |  | `status in ('open','cancelled')` |  |
 | `match_status` | `text` | string | ✓ | `'none'` |  | `match_status in ('none','auto','pending','approved','rejected')` | auto = same as the PO. pending = different, cannot be paid until the owner approves. none = no PO to compare with. |
@@ -1473,6 +1543,7 @@ Primary key: `id` · [schema.sql line 656](schema.sql#L656)
 Points to:
 
 - `branch_id` → [branch](#branch): many-to-one, required
+- `brand_id` → [brand](#brand): many-to-one, optional
 - `supplier_id` → [supplier](#supplier): many-to-one, required
 - `po_id` → [purchase_order](#purchase_order): many-to-one, optional
 - `scan_file_id` → [file](#file): many-to-one, optional
@@ -1496,7 +1567,7 @@ Used by: [supplier_bill_line](#supplier_bill_line).`bill_id`, [supplier_payment]
 
 Each item on the bill of the supplier.
 
-Primary key: `id` · [schema.sql line 678](schema.sql#L678)
+Primary key: `id` · [schema.sql line 714](schema.sql#L714)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1531,7 +1602,7 @@ Used by: [supplier_bill_flag](#supplier_bill_flag).`bill_line_id`
 
 What is wrong with the bill: too many, too expensive, not ordered.
 
-Primary key: `id` · [schema.sql line 688](schema.sql#L688)
+Primary key: `id` · [schema.sql line 724](schema.sql#L724)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1560,7 +1631,7 @@ Points to:
 
 Money paid to a supplier. Owner only. A bill can be paid in parts.
 
-Primary key: `id` · [schema.sql line 697](schema.sql#L697)
+Primary key: `id` · [schema.sql line 733](schema.sql#L733)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1634,7 +1705,7 @@ erDiagram
 
 How many are there now, and the average cost. Nobody can edit it: the database updates it from stock_movement.
 
-Primary key: `branch_id, item_id` · [schema.sql line 1216](schema.sql#L1216)
+Primary key: `branch_id, item_id` · [schema.sql line 1278](schema.sql#L1278)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1664,7 +1735,7 @@ Points to:
 
 Stock changed by hand: damaged, expired, lost, found, or kitchen waste.
 
-Primary key: `id` · [schema.sql line 1227](schema.sql#L1227)
+Primary key: `id` · [schema.sql line 1289](schema.sql#L1289)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1704,7 +1775,7 @@ Used by: [stock_adjustment_line](#stock_adjustment_line).`adjustment_id`
 
 Which item, how many (minus = less stock) and why.
 
-Primary key: `id` · [schema.sql line 1242](schema.sql#L1242)
+Primary key: `id` · [schema.sql line 1304](schema.sql#L1304)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1738,7 +1809,7 @@ Used by: [stock_movement](#stock_movement).`adjustment_line_id`
 
 Counting the real stock. The nightly close of the restaurant is one kind of count, and so is the opening stock on day one.
 
-Primary key: `id` · [schema.sql line 1252](schema.sql#L1252)
+Primary key: `id` · [schema.sql line 1314](schema.sql#L1314)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1783,7 +1854,7 @@ Used by: [stock_count_line](#stock_count_line).`count_id`
 
 What the system expects and what the person counted.
 
-Primary key: `id` · [schema.sql line 1268](schema.sql#L1268)
+Primary key: `id` · [schema.sql line 1330](schema.sql#L1330)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1823,7 +1894,7 @@ Used by: [stock_movement](#stock_movement).`count_line_id`
 
 A site asks the central warehouse for goods.
 
-Primary key: `id` · [schema.sql line 1288](schema.sql#L1288)
+Primary key: `id` · [schema.sql line 1350](schema.sql#L1350)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1873,7 +1944,7 @@ Used by: [stock_request_line](#stock_request_line).`request_id`, [stock_transfer
 
 How many were asked, approved and picked.
 
-Primary key: `id` · [schema.sql line 1307](schema.sql#L1307)
+Primary key: `id` · [schema.sql line 1369](schema.sql#L1369)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1904,7 +1975,7 @@ Points to:
 
 Goods sent from one site to another. While status = sent, they are on the road.
 
-Primary key: `id` · [schema.sql line 1319](schema.sql#L1319)
+Primary key: `id` · [schema.sql line 1381](schema.sql#L1381)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1956,7 +2027,7 @@ Used by: [stock_transfer_line](#stock_transfer_line).`transfer_id`
 
 How many were sent and how many arrived. Different = a reason is required.
 
-Primary key: `id` · [schema.sql line 1341](schema.sql#L1341)
+Primary key: `id` · [schema.sql line 1403](schema.sql#L1403)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1997,14 +2068,14 @@ Used by: [stock_movement](#stock_movement).`transfer_line_id`
 
 The stock ledger. Every piece that comes in or goes out is one row, with the document that caused it. It can never be changed or deleted.
 
-Primary key: `id` · [schema.sql line 1357](schema.sql#L1357)
+Primary key: `id` · [schema.sql line 1419](schema.sql#L1419)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
 | `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
 | `branch_id` | `bigint` | string | ✓ |  | FK → [branch](#branch) |  |  |
 | `item_id` | `bigint` | string | ✓ |  | FK → [item](#item) |  |  |
-| `type` | `text` | string | ✓ |  |  | `type in ('opening','goods_in','sale','sale_void','sale_return','kitchen','kitchen_return','delivery_out','delivery_return', 'invoice','invoice_cancel','transfer_out','transfer_in','transfer_fix','transit_loss','count','adjust','waste','cost_adjust')` | cost_adjust = only the cost changes: the owner confirms or corrects it. |
+| `type` | `text` | string | ✓ |  |  | `type in ('opening','goods_in','sale','sale_void','sale_return','kitchen','kitchen_return','delivery_out','delivery_return', 'invoice','invoice_cancel','transfer_out','transfer_in','transfer_fix','transit_loss','count','adjust','unpack','waste','cost_adjust')` | cost_adjust = only the cost changes: the owner confirms or corrects it. |
 | `qty` | `numeric(14,4)` | string | ✓ |  |  |  | Plus = in, minus = out. Always in the small unit. |
 | `unit_cost` | `numeric(14,6)` | string |  |  |  |  |  |
 | `on_hand_after` | `numeric(14,4)` | string |  |  |  |  |  |
@@ -2109,7 +2180,7 @@ erDiagram
 
 One cashier, one drawer, from opening to closing. All cash is checked per shift.
 
-Primary key: `id` · [schema.sql line 778](schema.sql#L778)
+Primary key: `id` · [schema.sql line 823](schema.sql#L823)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2178,7 +2249,7 @@ Used by: [approval_request](#approval_request).`shift_id`, [cash_count](#cash_co
 
 Each time the drawer was counted, with how many of each banknote. The first count is kept after a recount.
 
-Primary key: `id` · [schema.sql line 815](schema.sql#L815)
+Primary key: `id` · [schema.sql line 860](schema.sql#L860)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2211,7 +2282,7 @@ Points to:
 
 Cash that moves but is not a sale: float, drop to the safe, pay-out, pay-in, bank deposit.
 
-Primary key: `id` · [schema.sql line 828](schema.sql#L828)
+Primary key: `id` · [schema.sql line 873](schema.sql#L873)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2264,7 +2335,7 @@ Points to:
 
 A receipt. Saved only when it is paid. A wrong receipt is voided, never deleted.
 
-Primary key: `id` · [schema.sql line 852](schema.sql#L852)
+Primary key: `id` · [schema.sql line 897](schema.sql#L897)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2277,6 +2348,7 @@ Primary key: `id` · [schema.sql line 852](schema.sql#L852)
 | `till_id` | `bigint` | string |  |  | FK → [till](#till) |  |  |
 | `cashier_id` | `bigint` | string | ✓ |  | FK → [person](#person) |  |  |
 | `customer_id` | `bigint` | string |  |  | FK → [customer](#customer) |  |  |
+| `advisor_name` | `text` | string | ✓ | `''` |  |  |  |
 | `table_order_id` | `bigint` | string |  |  | FK → [table_order](#table_order) |  |  |
 | `business_date` | `date` | string | ✓ |  |  |  |  |
 | `sold_at` | `timestamptz` | Date | ✓ | `now()` |  |  |  |
@@ -2330,7 +2402,7 @@ Used by: [sale_line](#sale_line).`sale_id`, [khqr_payment](#khqr_payment).`sale_
 
 Each item on the receipt, with a copy of its name, price and cost at that moment.
 
-Primary key: `id` · [schema.sql line 883](schema.sql#L883)
+Primary key: `id` · [schema.sql line 929](schema.sql#L929)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2343,6 +2415,7 @@ Primary key: `id` · [schema.sql line 883](schema.sql#L883)
 | `qty` | `numeric(14,4)` | string | ✓ |  |  | `qty > 0` |  |
 | `list_price` | `numeric(12,2)` | string | ✓ |  |  | `list_price >= 0` |  |
 | `unit_price` | `numeric(12,2)` | string | ✓ |  |  | `unit_price >= 0` |  |
+| `is_gift` | `boolean` | boolean | ✓ | `false` |  |  |  |
 | `unit_cost` | `numeric(14,6)` | string |  |  |  |  | Cost at the moment of the sale, so old profit never changes. Sent only to people with cost.view. |
 | `markdown_id` | `bigint` | string |  |  | FK → [markdown](#markdown) |  |  |
 | `order_line_id` | `bigint` | string |  |  | FK → [order_line](#order_line) |  | The dish on the table that this line pays for. Its ingredients already left stock when it was sent to the kitchen. |
@@ -2381,7 +2454,7 @@ Used by: [markdown_sticker](#markdown_sticker).`sale_line_id`, [sale_return_line
 
 A QR code shown to a customer, waiting for the bank. The sale is made only after the bank says paid.
 
-Primary key: `id` · [schema.sql line 905](schema.sql#L905)
+Primary key: `id` · [schema.sql line 952](schema.sql#L952)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2430,7 +2503,7 @@ Used by: [payment](#payment).`khqr_payment_id`
 
 A voided receipt or returned goods. It must always have an approval.
 
-Primary key: `id` · [schema.sql line 927](schema.sql#L927)
+Primary key: `id` · [schema.sql line 974](schema.sql#L974)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2470,7 +2543,7 @@ Used by: [sale_return_line](#sale_return_line).`return_id`, [payment](#payment).
 
 What came back, and where it goes.
 
-Primary key: `id` · [schema.sql line 941](schema.sql#L941)
+Primary key: `id` · [schema.sql line 988](schema.sql#L988)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2507,7 +2580,7 @@ Used by: [stock_movement](#stock_movement).`return_line_id`
 
 All customer money, in one table: till, wholesale invoice and refund. One receipt can have several rows (some USD, some KHR, some KHQR).
 
-Primary key: `id` · [schema.sql line 952](schema.sql#L952)
+Primary key: `id` · [schema.sql line 999](schema.sql#L999)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2522,6 +2595,8 @@ Primary key: `id` · [schema.sql line 952](schema.sql#L952)
 | `fx_rate` | `numeric(10,2)` | string | ✓ |  |  | `fx_rate > 0` |  |
 | `amount_usd` | `numeric(12,2)` | string | ✓ |  |  | `amount_usd > 0` |  |
 | `shift_id` | `bigint` | string |  |  | FK → [shift](#shift) |  | The drawer the cash is in. Empty for cash that goes straight to the safe (wholesale). |
+| `receipt_no` | `text` | string |  |  |  |  |  |
+| `account_name` | `text` | string | ✓ | `''` |  |  |  |
 | `bank_account_id` | `bigint` | string |  |  | FK → [bank_account](#bank_account) |  |  |
 | `bank_ref` | `text` | string |  |  |  |  |  |
 | `khqr_payment_id` | `bigint` | string |  |  | FK → [khqr_payment](#khqr_payment) |  |  |
@@ -2573,7 +2648,7 @@ Points to:
 
 A cart put aside: the customer went to get something, or it waits for the manager to approve a discount.
 
-Primary key: `id` · [schema.sql line 981](schema.sql#L981)
+Primary key: `id` · [schema.sql line 1030](schema.sql#L1030)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2633,7 +2708,7 @@ erDiagram
 
 Tables and private rooms.
 
-Primary key: `id` · [schema.sql line 1019](schema.sql#L1019)
+Primary key: `id` · [schema.sql line 1068](schema.sql#L1068)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2661,7 +2736,7 @@ Used by: [table_order](#table_order).`table_id`
 
 The open bill of one table, from sitting down to paying.
 
-Primary key: `id` · [schema.sql line 1031](schema.sql#L1031)
+Primary key: `id` · [schema.sql line 1080](schema.sql#L1080)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2705,7 +2780,7 @@ Used by: [sale](#sale).`table_order_id`, [order_round](#order_round).`table_orde
 
 One time dishes were sent to the kitchen. A table can have many rounds. Stock leaves here.
 
-Primary key: `id` · [schema.sql line 1048](schema.sql#L1048)
+Primary key: `id` · [schema.sql line 1097](schema.sql#L1097)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2738,7 +2813,7 @@ Used by: [order_line](#order_line).`round_id`, [kitchen_ticket](#kitchen_ticket)
 
 One dish on the table.
 
-Primary key: `id` · [schema.sql line 1058](schema.sql#L1058)
+Primary key: `id` · [schema.sql line 1107](schema.sql#L1107)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2784,7 +2859,7 @@ Used by: [sale_line](#sale_line).`order_line_id`, [bill_part_line](#bill_part_li
 
 One share of a split bill. Each share is its own receipt. The table closes when all shares are paid.
 
-Primary key: `id` · [schema.sql line 1077](schema.sql#L1077)
+Primary key: `id` · [schema.sql line 1126](schema.sql#L1126)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2815,7 +2890,7 @@ Used by: [bill_part_line](#bill_part_line).`bill_part_id`
 
 Which dishes a share pays for. Split equally by 3 = one third of every dish.
 
-Primary key: `bill_part_id, order_line_id` · [schema.sql line 1086](schema.sql#L1086)
+Primary key: `bill_part_id, order_line_id` · [schema.sql line 1135](schema.sql#L1135)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2839,7 +2914,7 @@ Points to:
 
 One card on the kitchen or bar screen. It comes from a table, the counter or a delivery.
 
-Primary key: `id` · [schema.sql line 1094](schema.sql#L1094)
+Primary key: `id` · [schema.sql line 1143](schema.sql#L1143)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2885,7 +2960,7 @@ Used by: [kitchen_ticket_line](#kitchen_ticket_line).`ticket_id`
 
 The dishes on the card, with the note of the customer (no sugar).
 
-Primary key: `id` · [schema.sql line 1113](schema.sql#L1113)
+Primary key: `id` · [schema.sql line 1162](schema.sql#L1162)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2917,6 +2992,7 @@ Customers who pay later. Tables: [customer](#customer), [sales_invoice](#sales_i
 
 ```mermaid
 erDiagram
+    brand |o--o{ sales_invoice : "brand_id"
     customer ||--o{ sales_invoice : "customer_id"
     sales_invoice ||--o{ sales_invoice_line : "invoice_id"
 ```
@@ -2927,7 +3003,7 @@ erDiagram
 
 A customer who buys wholesale or pays later. Walk-in customers are not here.
 
-Primary key: `id` · [schema.sql line 719](schema.sql#L719)
+Primary key: `id` · [schema.sql line 755](schema.sql#L755)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2960,16 +3036,23 @@ Used by: [sales_invoice](#sales_invoice).`customer_id`, [sale](#sale).`customer_
 
 A wholesale sale, paid later or in parts. Stock leaves when it is confirmed. Over the credit limit, the owner approves first.
 
-Primary key: `id` · [schema.sql line 737](schema.sql#L737)
+Primary key: `id` · [schema.sql line 773](schema.sql#L773)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
 | `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
 | `branch_id` | `bigint` | string | ✓ |  | FK → [branch](#branch) |  |  |
+| `brand_id` | `bigint` | string |  |  | FK → [brand](#brand) |  |  |
 | `no` | `text` | string | ✓ |  | UQ |  |  |
 | `customer_id` | `bigint` | string | ✓ |  | FK → [customer](#customer) |  |  |
+| `pricing_tier` | `text` | string | ✓ | `'wholesale75'` |  | `pricing_tier in ('wholesale75','distributor70','retail100')` |  |
+| `advisor_name` | `text` | string | ✓ | `''` |  |  |  |
+| `order_ref` | `text` | string | ✓ | `''` |  |  |  |
+| `ship_to` | `text` | string | ✓ | `''` |  |  |  |
 | `invoice_date` | `date` | string | ✓ |  |  |  |  |
 | `due_date` | `date` | string | ✓ |  |  |  |  |
+| `discount_usd` | `numeric(12,2)` | string | ✓ | `0` |  | `discount_usd >= 0` |  |
+| `delivery_fee_usd` | `numeric(12,2)` | string | ✓ | `0` |  | `delivery_fee_usd >= 0` |  |
 | `total_usd` | `numeric(12,2)` | string | ✓ |  |  | `total_usd >= 0` |  |
 | `vat_usd` | `numeric(12,2)` | string | ✓ | `0` |  |  |  |
 | `note` | `text` | string | ✓ | `''` |  |  |  |
@@ -2994,6 +3077,7 @@ Primary key: `id` · [schema.sql line 737](schema.sql#L737)
 Points to:
 
 - `branch_id` → [branch](#branch): many-to-one, required
+- `brand_id` → [brand](#brand): many-to-one, optional
 - `customer_id` → [customer](#customer): many-to-one, required
 - `approval_request_id` → [approval_request](#approval_request): many-to-one, optional
 - `created_by` → [person](#person): many-to-one, required
@@ -3017,7 +3101,7 @@ Used by: [sales_invoice_line](#sales_invoice_line).`invoice_id`, [payment](#paym
 
 Each item on the invoice, with a copy of its name and price.
 
-Primary key: `id` · [schema.sql line 762](schema.sql#L762)
+Primary key: `id` · [schema.sql line 805](schema.sql#L805)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3027,7 +3111,9 @@ Primary key: `id` · [schema.sql line 762](schema.sql#L762)
 | `item_name` | `text` | string | ✓ |  |  |  |  |
 | `unit` | `text` | string | ✓ |  |  |  |  |
 | `qty` | `numeric(14,4)` | string | ✓ |  |  | `qty > 0` |  |
+| `list_price` | `numeric(12,2)` | string |  |  |  | `list_price >= 0` |  |
 | `unit_price` | `numeric(12,2)` | string | ✓ |  |  | `unit_price >= 0` |  |
+| `is_gift` | `boolean` | boolean | ✓ | `false` |  |  |  |
 | `unit_cost` | `numeric(14,6)` | string |  |  |  |  |  |
 
 **Relationships**
@@ -3058,6 +3144,7 @@ Riders and cash on delivery. Tables: [rider](#rider), [cod_handover](#cod_handov
 ```mermaid
 erDiagram
     rider ||--o{ cod_handover : "rider_id"
+    brand |o--o{ delivery_order : "brand_id"
     customer |o--o{ delivery_order : "customer_id"
     bank_account |o--o{ delivery_order : "bank_account_id"
     rider |o--o{ delivery_order : "rider_id"
@@ -3073,7 +3160,7 @@ erDiagram
 
 Our riders, and outside delivery companies (which have no account in the system).
 
-Primary key: `id` · [schema.sql line 1128](schema.sql#L1128)
+Primary key: `id` · [schema.sql line 1177](schema.sql#L1177)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3098,7 +3185,7 @@ Used by: [cod_handover](#cod_handover).`rider_id`, [delivery_order](#delivery_or
 
 The rider brings the cash back. A difference is shown to the owner.
 
-Primary key: `id` · [schema.sql line 1139](schema.sql#L1139)
+Primary key: `id` · [schema.sql line 1188](schema.sql#L1188)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3132,27 +3219,36 @@ Used by: [delivery_order](#delivery_order).`cod_handover_id`
 
 Goods to bring to a customer. The first rider to take it gets it.
 
-Primary key: `id` · [schema.sql line 1152](schema.sql#L1152)
+Primary key: `id` · [schema.sql line 1201](schema.sql#L1201)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
 | `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
 | `branch_id` | `bigint` | string | ✓ |  | FK → [branch](#branch) |  |  |
+| `brand_id` | `bigint` | string |  |  | FK → [brand](#brand) |  |  |
 | `business_date` | `date` | string | ✓ |  |  |  |  |
 | `no` | `int` | number | ✓ |  |  |  |  |
+| `channel` | `text` | string | ✓ | `'counter'` |  | `channel in ('counter','ocm','obm','osm','facebook','tiktok','telegram','phone')` |  |
+| `advisor_name` | `text` | string | ✓ | `''` |  |  |  |
 | `customer_id` | `bigint` | string |  |  | FK → [customer](#customer) |  |  |
 | `customer_name` | `text` | string | ✓ |  |  |  |  |
 | `phone` | `text` | string | ✓ |  |  |  |  |
 | `address` | `text` | string | ✓ |  |  |  |  |
 | `map_lat` | `numeric(9,6)` | string |  |  |  |  |  |
 | `map_lng` | `numeric(9,6)` | string |  |  |  |  |  |
+| `carrier_code` | `text` | string | ✓ | `'own'` |  | `carrier_code in ('own','vet','jnt','capitol','taxi','other')` |  |
+| `carrier_branch` | `text` | string | ✓ | `''` |  |  |  |
+| `tracking_no` | `text` | string | ✓ | `''` |  |  |  |
+| `handling_note` | `text` | string | ✓ | `'ប្រយ័ត្ន បែក & សើម'` |  |  |  |
 | `note` | `text` | string | ✓ | `''` |  |  |  |
-| `pay_type` | `text` | string | ✓ |  |  | `pay_type in ('cod','paid')` | cod = the rider collects cash. paid = the customer already paid by KHQR. |
+| `pay_type` | `text` | string | ✓ |  |  | `pay_type in ('cod','paid','deposit','gift')` | cod = the rider collects cash. paid = the customer already paid by KHQR. |
+| `deposit_usd` | `numeric(12,2)` | string | ✓ | `0` |  | `deposit_usd >= 0` |  |
 | `bank_account_id` | `bigint` | string |  |  | FK → [bank_account](#bank_account) |  |  |
 | `bank_ref` | `text` | string |  |  |  |  |  |
 | `fee_usd` | `numeric(12,2)` | string | ✓ | `0` |  | `fee_usd >= 0` |  |
 | `total_usd` | `numeric(12,2)` | string | ✓ |  |  | `total_usd >= 0` |  |
 | `status` | `text` | string | ✓ |  |  | `status in ('preparing','ready','out','delivered','failed','cancelled')` | out = the rider has the goods, so they have left stock. failed = they came back. |
+| `delivery_outcome` | `text` | string |  |  |  | `delivery_outcome in ('complete','partial','refused')` |  |
 | `rider_id` | `bigint` | string |  |  | FK → [rider](#rider) |  |  |
 | `fail_reason` | `text` | string | ✓ | `''` |  |  |  |
 | `proof_file_id` | `bigint` | string |  |  | FK → [file](#file) |  | Photo of the handover. Optional. The demo has no such field yet, it is here so it can be added without a migration of old data. |
@@ -3168,16 +3264,17 @@ Primary key: `id` · [schema.sql line 1152](schema.sql#L1152)
 
 **Table checks**
 
-- `status not in ('out','delivered') or rider_id is not null`
+- `status not in ('out','delivered') or rider_id is not null or carrier_code <> 'own'`
 - `status <> 'delivered' or sale_id is not null`
 - `status <> 'failed' or btrim(fail_reason) <> ''`
-- `pay_type = 'cod' or bank_ref is not null`
+- `pay_type in ('cod','gift') or bank_ref is not null`
 
 **Relationships**
 
 Points to:
 
 - `branch_id` → [branch](#branch): many-to-one, required
+- `brand_id` → [brand](#brand): many-to-one, optional
 - `customer_id` → [customer](#customer): many-to-one, optional
 - `bank_account_id` → [bank_account](#bank_account): many-to-one, optional
 - `rider_id` → [rider](#rider): many-to-one, optional
@@ -3204,7 +3301,7 @@ Used by: [kitchen_ticket](#kitchen_ticket).`delivery_order_id`, [delivery_order_
 
 The goods to deliver. The delivery fee is also a line (a service item), so it is inside the sale.
 
-Primary key: `id` · [schema.sql line 1189](schema.sql#L1189)
+Primary key: `id` · [schema.sql line 1247](schema.sql#L1247)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3213,7 +3310,11 @@ Primary key: `id` · [schema.sql line 1189](schema.sql#L1189)
 | `item_id` | `bigint` | string | ✓ |  | FK → [item](#item) |  |  |
 | `item_name` | `text` | string | ✓ |  |  |  |  |
 | `qty` | `numeric(14,4)` | string | ✓ |  |  | `qty > 0` |  |
+| `qty_received` | `numeric(14,4)` | string |  |  |  | `qty_received >= 0` |  |
 | `unit_price` | `numeric(12,2)` | string | ✓ |  |  | `unit_price >= 0` |  |
+| `is_gift` | `boolean` | boolean | ✓ | `false` |  |  |  |
+| `lot_no` | `text` | string | ✓ | `''` |  |  |  |
+| `expiry_date` | `date` | string |  |  |  |  |  |
 | `note` | `text` | string | ✓ | `''` |  |  |  |
 
 **Relationships**
@@ -3239,7 +3340,7 @@ Used by: [sale_line](#sale_line).`delivery_order_line_id`, [stock_movement](#sto
 
 The timeline of a delivery: ready 10:02, taken 10:05, delivered 10:31.
 
-Primary key: `id` · [schema.sql line 1202](schema.sql#L1202)
+Primary key: `id` · [schema.sql line 1264](schema.sql#L1264)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3270,7 +3371,7 @@ Points to:
 
 ## Approvals and audit
 
-Who asked, who approved, what happened. Tables: [approval_request](#approval_request), [approval_involved](#approval_involved), [approval_decision](#approval_decision), [audit_log](#audit_log), [pos_event](#pos_event).
+Who asked, who approved, what happened. Tables: [approval_request](#approval_request), [approval_involved](#approval_involved), [approval_decision](#approval_decision), [audit_log](#audit_log), [pos_event](#pos_event), [marketing_campaign](#marketing_campaign), [cash_out_expense](#cash_out_expense).
 
 ```mermaid
 erDiagram
@@ -3282,6 +3383,10 @@ erDiagram
     shift |o--o{ pos_event : "shift_id"
     till |o--o{ pos_event : "till_id"
     sale |o--o{ pos_event : "sale_id"
+    brand |o--o{ marketing_campaign : "brand_id"
+    brand |o--o{ cash_out_expense : "brand_id"
+    marketing_campaign |o--o{ cash_out_expense : "campaign_id"
+    approval_request |o--o{ cash_out_expense : "approval_request_id"
 ```
 
 *Lines to `company`, and to `branch`, `person`, `item`, `file` and `approval_request` from other areas, are left out so the picture stays readable. Every link is in the tables below.*
@@ -3296,7 +3401,7 @@ Primary key: `id` · [schema.sql line 374](schema.sql#L374)
 |---|---|---|:-:|---|---|---|---|
 | `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
 | `branch_id` | `bigint` | string |  |  | FK → [branch](#branch) |  | null = for the whole company (payroll). |
-| `type` | `text` | string | ✓ |  |  | `type in ('discount','void','return','dish_cancel','zero_stock','line_after_print','payout','cash_diff','float_diff', 'stock_adjust','count_diff','not_counted','stock_request','transfer_variance','po','po_diff','bill','markdown','price_change', 'credit_limit','invoice_cancel','payment_void','payroll')` |  |
+| `type` | `text` | string | ✓ |  |  | `type in ('discount','void','return','dish_cancel','zero_stock','line_after_print','payout','cash_diff','float_diff', 'stock_adjust','count_diff','not_counted','stock_request','transfer_variance','po','po_diff','bill','markdown','price_change', 'credit_limit','invoice_cancel','payment_void','supplier_pay','payroll','leave_request','cash_out')` |  |
 | `mode` | `text` | string | ✓ |  |  | `mode in ('gate','review')` | gate = nothing happens until someone approves. review = already done, the owner checks it later. |
 | `status` | `text` | string | ✓ | `'pending'` |  | `status in ('pending','approved','rejected','expired','cancelled')` |  |
 | `needs_owner` | `boolean` | boolean | ✓ | `false` |  |  |  |
@@ -3330,7 +3435,7 @@ Points to:
 - `reviewed_by` → [person](#person): many-to-one, optional
 - `shift_id` → [shift](#shift): many-to-one, optional
 
-Used by: [approval_involved](#approval_involved).`request_id`, [approval_decision](#approval_decision).`request_id`, [markdown](#markdown).`approval_request_id`, [purchase_order](#purchase_order).`approval_request_id`, [goods_receipt](#goods_receipt).`approval_request_id`, [supplier_bill](#supplier_bill).`approval_request_id`, [sales_invoice](#sales_invoice).`approval_request_id`, [cash_movement](#cash_movement).`approval_request_id`, [sale](#sale).`approval_request_id`, [sale_return](#sale_return).`approval_request_id`, [held_sale](#held_sale).`approval_request_id`, [order_line](#order_line).`approval_request_id`, [stock_adjustment](#stock_adjustment).`approval_request_id`, [stock_count](#stock_count).`approval_request_id`, [stock_transfer](#stock_transfer).`approval_request_id`, [payroll_request](#payroll_request).`approval_request_id`
+Used by: [approval_involved](#approval_involved).`request_id`, [approval_decision](#approval_decision).`request_id`, [markdown](#markdown).`approval_request_id`, [purchase_order](#purchase_order).`approval_request_id`, [goods_receipt](#goods_receipt).`approval_request_id`, [supplier_bill](#supplier_bill).`approval_request_id`, [sales_invoice](#sales_invoice).`approval_request_id`, [cash_movement](#cash_movement).`approval_request_id`, [sale](#sale).`approval_request_id`, [sale_return](#sale_return).`approval_request_id`, [held_sale](#held_sale).`approval_request_id`, [order_line](#order_line).`approval_request_id`, [stock_adjustment](#stock_adjustment).`approval_request_id`, [stock_count](#stock_count).`approval_request_id`, [stock_transfer](#stock_transfer).`approval_request_id`, [staff_leave](#staff_leave).`approval_request_id`, [payroll_request](#payroll_request).`approval_request_id`, [cash_out_expense](#cash_out_expense).`approval_request_id`
 
 **Indexes**
 
@@ -3441,7 +3546,7 @@ Points to:
 
 Risky things at the till: wrong PIN, item removed, cart cleared, reprint. The exceptions page reads this.
 
-Primary key: `id` · [schema.sql line 998](schema.sql#L998)
+Primary key: `id` · [schema.sql line 1047](schema.sql#L1047)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3481,11 +3586,97 @@ Points to:
 - Trigger `pos_event_locked` (before update or delete): refuses the change: history can only be added to.
 - Trigger `pos_event_no_truncate` (before truncate): refuses emptying the whole table.
 
+### marketing_campaign
+
+OBM marketing campaign budget plan (06_Marketing_Plan) compared against CEO-approved marketing cash-out spend.
+
+Primary key: `id` · [schema.sql line 1605](schema.sql#L1605)
+
+| Column | Type | TS | Required | Default | Key | Rule | Note |
+|---|---|---|:-:|---|---|---|---|
+| `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
+| `company_id` | `bigint` | string | ✓ |  | FK → [company](#company) |  |  |
+| `brand_id` | `bigint` | string |  |  | FK → [brand](#brand) |  |  |
+| `code` | `text` | string | ✓ |  |  |  |  |
+| `name` | `text` | string | ✓ |  |  |  |  |
+| `channel` | `text` | string | ✓ |  |  |  |  |
+| `budget_usd` | `numeric(12,2)` | string | ✓ |  |  | `budget_usd >= 0` |  |
+| `target_orders` | `int` | number | ✓ | `0` |  | `target_orders >= 0` |  |
+| `from_date` | `date` | string | ✓ |  |  |  |  |
+| `to_date` | `date` | string | ✓ |  |  |  |  |
+| `owner_name` | `text` | string | ✓ | `''` |  |  |  |
+| `is_active` | `boolean` | boolean | ✓ | `true` |  |  |  |
+
+**Unique rules**
+
+- `(company_id, code)`
+
+**Table checks**
+
+- `to_date >= from_date`
+
+**Relationships**
+
+Points to:
+
+- `company_id` → [company](#company): many-to-one, required
+- `brand_id` → [brand](#brand): many-to-one, optional
+
+Used by: [cash_out_expense](#cash_out_expense).`campaign_id`
+
+### cash_out_expense
+
+Operational expense vouchers (05_Cash_Out). Only CEO-approved vouchers reduce Net Cash in the OBM executive report.
+
+Primary key: `id` · [schema.sql line 1623](schema.sql#L1623)
+
+| Column | Type | TS | Required | Default | Key | Rule | Note |
+|---|---|---|:-:|---|---|---|---|
+| `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
+| `company_id` | `bigint` | string | ✓ |  | FK → [company](#company) |  |  |
+| `branch_id` | `bigint` | string |  |  | FK → [branch](#branch) |  |  |
+| `brand_id` | `bigint` | string |  |  | FK → [brand](#brand) |  |  |
+| `campaign_id` | `bigint` | string |  |  | FK → [marketing_campaign](#marketing_campaign) |  |  |
+| `no` | `text` | string | ✓ |  | UQ |  |  |
+| `expense_date` | `date` | string | ✓ |  |  |  |  |
+| `category` | `text` | string | ✓ |  |  | `category in ('Marketing','Delivery','Rent','Salary','Utilities','Stock Purchase','Admin','Other')` |  |
+| `title` | `text` | string | ✓ |  |  |  |  |
+| `amount_usd` | `numeric(12,2)` | string | ✓ |  |  | `amount_usd > 0` |  |
+| `pay_method` | `text` | string | ✓ |  |  |  |  |
+| `reference` | `text` | string | ✓ | `''` |  |  |  |
+| `note` | `text` | string | ✓ | `''` |  |  |  |
+| `status` | `text` | string | ✓ | `'pending'` |  | `status in ('pending','approved','rejected')` |  |
+| `approval_request_id` | `bigint` | string |  |  | FK → [approval_request](#approval_request) |  |  |
+| `created_by` | `bigint` | string | ✓ |  | FK → [person](#person) |  |  |
+| `created_at` | `timestamptz` | Date | ✓ | `now()` |  |  |  |
+
+**Relationships**
+
+Points to:
+
+- `company_id` → [company](#company): many-to-one, required
+- `branch_id` → [branch](#branch): many-to-one, optional
+- `brand_id` → [brand](#brand): many-to-one, optional
+- `campaign_id` → [marketing_campaign](#marketing_campaign): many-to-one, optional
+- `approval_request_id` → [approval_request](#approval_request): many-to-one, optional
+- `created_by` → [person](#person): many-to-one, required
+
+**Indexes**
+
+- `(company_id, expense_date desc)`
+- `(campaign_id)` where `campaign_id is not null`
+
+**Protection**
+
+- Trigger `cash_out_expense_no_delete` (before delete): refuses the delete: void or cancel it instead.
+- Trigger `cash_out_expense_no_truncate` (before truncate): refuses emptying the whole table.
+- The API user `bms_app` has no **delete** right on this table.
+
 <a id="area-12-people"></a>
 
 ## Staff
 
-Shifts, roster and salary. Tables: [shift_template](#shift_template), [branch_shift_template](#branch_shift_template), [staff_schedule](#staff_schedule), [roster](#roster), [staff_pay](#staff_pay), [payroll_request](#payroll_request), [payroll_request_line](#payroll_request_line), [payroll_payment](#payroll_payment).
+Shifts, roster and salary. Tables: [shift_template](#shift_template), [branch_shift_template](#branch_shift_template), [staff_schedule](#staff_schedule), [roster](#roster), [staff_leave](#staff_leave), [monthly_attendance](#monthly_attendance), [staff_pay](#staff_pay), [payroll_advance](#payroll_advance), [payroll_request](#payroll_request), [payroll_request_line](#payroll_request_line), [payroll_payment](#payroll_payment).
 
 ```mermaid
 erDiagram
@@ -3548,7 +3739,7 @@ Points to:
 
 The usual shift and day off of a person. The weekly roster starts from this.
 
-Primary key: `person_id` · [schema.sql line 1407](schema.sql#L1407)
+Primary key: `person_id` · [schema.sql line 1469](schema.sql#L1469)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3567,7 +3758,7 @@ Points to:
 
 Who works which shift on which day.
 
-Primary key: `id` · [schema.sql line 1415](schema.sql#L1415)
+Primary key: `id` · [schema.sql line 1477](schema.sql#L1477)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3603,20 +3794,89 @@ Points to:
 
 - `(branch_id, work_date)`
 
+### staff_leave
+
+4-step staff leave requests (Employee -> Line Manager -> HR -> CEO) with handover person, 18-day AL quota, and 50% maternity (ML) rule.
+
+Primary key: `id` · [schema.sql line 1495](schema.sql#L1495)
+
+| Column | Type | TS | Required | Default | Key | Rule | Note |
+|---|---|---|:-:|---|---|---|---|
+| `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
+| `company_id` | `bigint` | string | ✓ |  | FK → [company](#company) |  |  |
+| `person_id` | `bigint` | string | ✓ |  | FK → [person](#person) |  |  |
+| `code` | `text` | string | ✓ |  |  | `code in ('AL','R','SL','ML','PL','CL','UL','V','H')` |  |
+| `from_date` | `date` | string | ✓ |  |  |  |  |
+| `to_date` | `date` | string | ✓ |  |  |  |  |
+| `half_period` | `text` | string |  |  |  | `half_period in ('morning','afternoon')` |  |
+| `handover_person_id` | `bigint` | string |  |  | FK → [person](#person) |  |  |
+| `stage` | `text` | string | ✓ | `'requested'` |  | `stage in ('requested','manager_ok','hr_ok','approved','rejected')` |  |
+| `note` | `text` | string | ✓ | `''` |  |  |  |
+| `approval_request_id` | `bigint` | string |  |  | FK → [approval_request](#approval_request) |  |  |
+| `created_by` | `bigint` | string | ✓ |  | FK → [person](#person) |  |  |
+| `created_at` | `timestamptz` | Date | ✓ | `now()` |  |  |  |
+
+**Table checks**
+
+- `to_date >= from_date`
+
+**Relationships**
+
+Points to:
+
+- `company_id` → [company](#company): many-to-one, required
+- `person_id` → [person](#person): many-to-one, required
+- `handover_person_id` → [person](#person): many-to-one, optional
+- `approval_request_id` → [approval_request](#approval_request): many-to-one, optional
+- `created_by` → [person](#person): many-to-one, required
+
+**Indexes**
+
+- `(person_id, from_date)`
+
+### monthly_attendance
+
+1-31 monthly attendance grid cells for all staff across HQ, clinic, warehouse, and branches.
+
+Primary key: `person_id, work_date` · [schema.sql line 1513](schema.sql#L1513)
+
+| Column | Type | TS | Required | Default | Key | Rule | Note |
+|---|---|---|:-:|---|---|---|---|
+| `person_id` | `bigint` | string | ✓ |  | **PK** FK → [person](#person) |  |  |
+| `work_date` | `date` | string | ✓ |  | **PK** |  |  |
+| `code` | `text` | string | ✓ |  |  | `code in ('W','OFF','OT','AL','R','SL','ML','PL','CL','UL','V','H')` |  |
+| `updated_by` | `bigint` | string | ✓ |  | FK → [person](#person) |  |  |
+| `updated_at` | `timestamptz` | Date | ✓ | `now()` |  |  |  |
+
+**Relationships**
+
+Points to:
+
+- `person_id` → [person](#person): many-to-one, required
+- `updated_by` → [person](#person): many-to-one, required
+
 ### staff_pay
 
-The salary of a person from a date. A raise is a new row, so old months do not change. (Only if payroll is in scope.)
+Salary and HR terms of a person (SP-HQ/SP-VS/SP-PVT entity, 26 vs 22 workday divisor, $1.25/day lunch, RHB/ABA/Cash payout channel).
 
-Primary key: `person_id, valid_from` · [schema.sql line 1433](schema.sql#L1433)
+Primary key: `person_id, valid_from` · [schema.sql line 1523](schema.sql#L1523)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
 | `person_id` | `bigint` | string | ✓ |  | **PK** FK → [person](#person) |  |  |
 | `valid_from` | `date` | string | ✓ |  | **PK** |  |  |
+| `payroll_entity` | `text` | string | ✓ | `'SP-HQ'` |  | `payroll_entity in ('SP-HQ','SP-VS','SP-PVT')` |  |
+| `brand_dept` | `text` | string | ✓ | `'SP-HQ'` |  |  |  |
+| `employment_status` | `text` | string | ✓ | `'regular'` |  | `employment_status in ('regular','probation')` |  |
+| `standard_work_days` | `smallint` | number | ✓ | `26` |  | `standard_work_days in (22, 26)` |  |
 | `pay_type` | `text` | string | ✓ | `'monthly'` |  | `pay_type in ('monthly','hourly')` |  |
 | `base_usd` | `numeric(12,2)` | string | ✓ |  |  | `base_usd >= 0` |  |
+| `daily_lunch_usd` | `numeric(8,2)` | string | ✓ | `1.25` |  | `daily_lunch_usd >= 0` |  |
 | `food_allowance_usd` | `numeric(12,2)` | string | ✓ | `0` |  |  |  |
+| `allowance_bonus_usd` | `numeric(12,2)` | string | ✓ | `0` |  |  |  |
 | `attendance_bonus_usd` | `numeric(12,2)` | string | ✓ | `0` |  |  |  |
+| `tax_nssf_usd` | `numeric(12,2)` | string | ✓ | `0` |  |  |  |
+| `payout_channel` | `text` | string | ✓ | `'aba'` |  | `payout_channel in ('rhb','aba','cash')` |  |
 | `bank_name` | `text` | string | ✓ | `''` |  |  |  |
 | `account_name` | `text` | string | ✓ | `''` |  |  |  |
 | `account_number` | `text` | string | ✓ | `''` |  |  |  |
@@ -3627,19 +3887,57 @@ Points to:
 
 - `person_id` → [person](#person): many-to-one, required
 
-### payroll_request
+### payroll_advance
 
-Finance asks the owner to pay salaries. (Only if payroll is in scope.)
+Salary advances deducted from net pay in the matching payroll period.
 
-Primary key: `id` · [schema.sql line 1447](schema.sql#L1447)
+Primary key: `id` · [schema.sql line 1545](schema.sql#L1545)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
 | `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
 | `company_id` | `bigint` | string | ✓ |  | FK → [company](#company) |  |  |
+| `person_id` | `bigint` | string | ✓ |  | FK → [person](#person) |  |  |
+| `advance_date` | `date` | string | ✓ |  |  |  |  |
+| `amount_usd` | `numeric(12,2)` | string | ✓ |  |  | `amount_usd > 0` |  |
+| `note` | `text` | string | ✓ | `''` |  |  |  |
+| `created_by` | `bigint` | string | ✓ |  | FK → [person](#person) |  |  |
+| `created_at` | `timestamptz` | Date | ✓ | `now()` |  |  |  |
+
+**Relationships**
+
+Points to:
+
+- `company_id` → [company](#company): many-to-one, required
+- `person_id` → [person](#person): many-to-one, required
+- `created_by` → [person](#person): many-to-one, required
+
+**Indexes**
+
+- `(person_id, advance_date)`
+
+**Protection**
+
+- Trigger `payroll_advance_no_delete` (before delete): refuses the delete: void or cancel it instead.
+- Trigger `payroll_advance_no_truncate` (before truncate): refuses emptying the whole table.
+- The API user `bms_app` has no **delete** right on this table.
+
+### payroll_request
+
+Finance asks the owner to pay salaries. (Only if payroll is in scope.)
+
+Primary key: `id` · [schema.sql line 1557](schema.sql#L1557)
+
+| Column | Type | TS | Required | Default | Key | Rule | Note |
+|---|---|---|:-:|---|---|---|---|
+| `id` | `bigint` | string | ✓ | auto | **PK** |  |  |
+| `company_id` | `bigint` | string | ✓ |  | FK → [company](#company) |  |  |
+| `payroll_entity` | `text` | string | ✓ | `'ALL'` |  |  |  |
+| `priority` | `text` | string | ✓ | `'normal'` |  | `priority in ('normal','urgent')` |  |
+| `required_by_date` | `date` | string |  |  |  |  |  |
 | `period_start` | `date` | string | ✓ |  |  |  |  |
 | `period_end` | `date` | string | ✓ |  |  |  |  |
-| `status` | `text` | string | ✓ | `'pending'` |  | `status in ('pending','approved','rejected','cancelled')` |  |
+| `status` | `text` | string | ✓ | `'pending'` |  | `status in ('pending','hold','approved','rejected','cancelled')` |  |
 | `total_usd` | `numeric(12,2)` | string | ✓ |  |  |  |  |
 | `note` | `text` | string | ✓ | `''` |  |  |  |
 | `approval_request_id` | `bigint` | string | ✓ |  | FK → [approval_request](#approval_request) |  |  |
@@ -3670,7 +3968,7 @@ Used by: [payroll_request_line](#payroll_request_line).`request_id`
 
 The salary of each person in the request. (Only if payroll is in scope.)
 
-Primary key: `id` · [schema.sql line 1462](schema.sql#L1462)
+Primary key: `id` · [schema.sql line 1575](schema.sql#L1575)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3704,7 +4002,7 @@ Used by: [payroll_payment](#payroll_payment).`request_line_id`
 
 A salary that was paid. The same person cannot be paid twice for the same period. (Only if payroll is in scope.)
 
-Primary key: `id` · [schema.sql line 1473](schema.sql#L1473)
+Primary key: `id` · [schema.sql line 1586](schema.sql#L1586)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3869,8 +4167,8 @@ from delivery_order where pay_type = 'cod' and status = 'delivered' and cod_hand
 | Function | Used by | What it does |
 |---|---|---|
 | `next_number(name, period)` | the API | Gives the next receipt, invoice or PO number from `number_sequence`, locked while in use: no gaps, no doubles. |
-| `block_change()` | [approval_decision](#approval_decision), [approval_request](#approval_request), [audit_log](#audit_log), [bill_part](#bill_part), [bill_part_line](#bill_part_line), [cash_count](#cash_count), [cash_movement](#cash_movement), [cod_handover](#cod_handover), [delivery_event](#delivery_event), [delivery_order](#delivery_order), [delivery_order_line](#delivery_order_line), [goods_receipt](#goods_receipt), [goods_receipt_line](#goods_receipt_line), [held_sale](#held_sale), [khqr_payment](#khqr_payment), [order_line](#order_line), [order_round](#order_round), [payment](#payment), [payroll_payment](#payroll_payment), [payroll_request](#payroll_request), [payroll_request_line](#payroll_request_line), [pos_event](#pos_event), [purchase_order](#purchase_order), [purchase_order_line](#purchase_order_line), [sale](#sale), [sale_line](#sale_line), [sale_return](#sale_return), [sale_return_line](#sale_return_line), [sales_invoice](#sales_invoice), [sales_invoice_line](#sales_invoice_line), [shift](#shift), [stock_adjustment](#stock_adjustment), [stock_adjustment_line](#stock_adjustment_line), [stock_count](#stock_count), [stock_count_line](#stock_count_line), [stock_movement](#stock_movement), [stock_request](#stock_request), [stock_request_line](#stock_request_line), [stock_transfer](#stock_transfer), [stock_transfer_line](#stock_transfer_line), [supplier_bill](#supplier_bill), [supplier_bill_flag](#supplier_bill_flag), [supplier_bill_line](#supplier_bill_line), [supplier_payment](#supplier_payment), [table_order](#table_order) | Refuses the change: history can only be added to. |
-| `block_delete()` | [cash_movement](#cash_movement), [cod_handover](#cod_handover), [delivery_order](#delivery_order), [delivery_order_line](#delivery_order_line), [goods_receipt](#goods_receipt), [goods_receipt_line](#goods_receipt_line), [held_sale](#held_sale), [khqr_payment](#khqr_payment), [order_line](#order_line), [order_round](#order_round), [payment](#payment), [payroll_payment](#payroll_payment), [payroll_request](#payroll_request), [payroll_request_line](#payroll_request_line), [purchase_order](#purchase_order), [sale](#sale), [sale_line](#sale_line), [sale_return](#sale_return), [sale_return_line](#sale_return_line), [sales_invoice](#sales_invoice), [sales_invoice_line](#sales_invoice_line), [shift](#shift), [stock_adjustment](#stock_adjustment), [stock_count](#stock_count), [stock_request](#stock_request), [stock_transfer](#stock_transfer), [stock_transfer_line](#stock_transfer_line), [supplier_bill](#supplier_bill), [supplier_payment](#supplier_payment), [table_order](#table_order) | Refuses the delete: void or cancel it instead. |
+| `block_change()` | [approval_decision](#approval_decision), [approval_request](#approval_request), [audit_log](#audit_log), [bill_part](#bill_part), [bill_part_line](#bill_part_line), [cash_count](#cash_count), [cash_movement](#cash_movement), [cash_out_expense](#cash_out_expense), [cod_handover](#cod_handover), [delivery_event](#delivery_event), [delivery_order](#delivery_order), [delivery_order_line](#delivery_order_line), [goods_receipt](#goods_receipt), [goods_receipt_line](#goods_receipt_line), [held_sale](#held_sale), [khqr_payment](#khqr_payment), [order_line](#order_line), [order_round](#order_round), [payment](#payment), [payroll_advance](#payroll_advance), [payroll_payment](#payroll_payment), [payroll_request](#payroll_request), [payroll_request_line](#payroll_request_line), [pos_event](#pos_event), [purchase_order](#purchase_order), [purchase_order_line](#purchase_order_line), [sale](#sale), [sale_line](#sale_line), [sale_return](#sale_return), [sale_return_line](#sale_return_line), [sales_invoice](#sales_invoice), [sales_invoice_line](#sales_invoice_line), [shift](#shift), [stock_adjustment](#stock_adjustment), [stock_adjustment_line](#stock_adjustment_line), [stock_count](#stock_count), [stock_count_line](#stock_count_line), [stock_movement](#stock_movement), [stock_request](#stock_request), [stock_request_line](#stock_request_line), [stock_transfer](#stock_transfer), [stock_transfer_line](#stock_transfer_line), [supplier_bill](#supplier_bill), [supplier_bill_flag](#supplier_bill_flag), [supplier_bill_line](#supplier_bill_line), [supplier_payment](#supplier_payment), [table_order](#table_order) | Refuses the change: history can only be added to. |
+| `block_delete()` | [cash_movement](#cash_movement), [cash_out_expense](#cash_out_expense), [cod_handover](#cod_handover), [delivery_order](#delivery_order), [delivery_order_line](#delivery_order_line), [goods_receipt](#goods_receipt), [goods_receipt_line](#goods_receipt_line), [held_sale](#held_sale), [khqr_payment](#khqr_payment), [order_line](#order_line), [order_round](#order_round), [payment](#payment), [payroll_advance](#payroll_advance), [payroll_payment](#payroll_payment), [payroll_request](#payroll_request), [payroll_request_line](#payroll_request_line), [purchase_order](#purchase_order), [sale](#sale), [sale_line](#sale_line), [sale_return](#sale_return), [sale_return_line](#sale_return_line), [sales_invoice](#sales_invoice), [sales_invoice_line](#sales_invoice_line), [shift](#shift), [stock_adjustment](#stock_adjustment), [stock_count](#stock_count), [stock_request](#stock_request), [stock_transfer](#stock_transfer), [stock_transfer_line](#stock_transfer_line), [supplier_bill](#supplier_bill), [supplier_payment](#supplier_payment), [table_order](#table_order) | Refuses the delete: void or cancel it instead. |
 | `block_delete_unless_draft()` | [bill_part](#bill_part), [bill_part_line](#bill_part_line), [purchase_order_line](#purchase_order_line), [stock_adjustment_line](#stock_adjustment_line), [stock_count_line](#stock_count_line), [stock_request_line](#stock_request_line), [supplier_bill_flag](#supplier_bill_flag), [supplier_bill_line](#supplier_bill_line) | Refuses the delete unless the parent document is still a draft. |
 | `guard_sale()` | [sale](#sale) | A paid receipt cannot change, only go from completed to voided. |
 | `block_update()` | [sale_line](#sale_line) | Refuses any update after the row is saved. |

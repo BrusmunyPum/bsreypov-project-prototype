@@ -86,13 +86,16 @@
         /* នាំចូលទំនិញពី CSV ឬការបិទភ្ជាប់ពី Excel (ផ្ទាំងបំបែកដោយ tab) — ទំព័រពេញ (.ai/ui-rules §2)
            ទំនិញថ្មីរក្សាក្នុង pos_products ដូចទំព័របន្ថែមទំនិញ · ថ្លៃដើម setCost · ស្តុកដំបូង = ការរាប់នៃសាខាដែលកំពុងប្រើ */
         const COLS = [
-            { key: 'name', label: 'ឈ្មោះ', need: true, eg: 'ទឹកសុទ្ធ 500 មីលីលីត្រ' },
+            { key: 'barcode', label: 'លេខកូដ/SKU', eg: 'SPG-090' },
+            { key: 'name', label: 'ឈ្មោះ', need: true, eg: 'FENNA Advance Wash ទឹកអនាម័យស្ត្រី' },
+            { key: 'brand', label: 'ម៉ាក', eg: 'FENNA' },
             { key: 'category', label: 'ប្រភេទ', need: true, eg: '' },
             { key: 'unit', label: 'ឯកតា', need: true, eg: 'ដប' },
-            { key: 'price', label: 'តម្លៃលក់', need: true, eg: '0.50' },
-            { key: 'cost', label: 'ថ្លៃដើម', eg: '0.30' },
+            { key: 'price', label: 'តម្លៃលក់', need: true, eg: '33.00' },
+            { key: 'wholesalePrice', label: 'តម្លៃលក់ដុំ', eg: '24.75' },
+            { key: 'cost', label: 'ថ្លៃដើម', eg: '5.00' },
             { key: 'qty', label: 'ស្តុក', eg: '48' },
-            { key: 'barcode', label: 'បាកូដ', eg: '' },
+            { key: 'expiryDate', label: 'ថ្ងៃផុតកំណត់', eg: '2028-11-30' },
             { key: 'packUnit', label: 'កេស', eg: 'កេស' },
             { key: 'packQty', label: 'ចំនួនក្នុងកេស', eg: '24' }
         ];
@@ -101,19 +104,15 @@
 
         function csvLine(cells) { return cells.map(c => /[",\n]/.test(c) ? `"${String(c).replace(/"/g, '""')}"` : c).join(','); }
 
-        // BOM ឱ្យ Excel អានអក្សរខ្មែរត្រឹមត្រូវ
         function downloadTemplate() {
-            const cat = (SALE_CATS.find(c => c.id !== 'ingredient') || { label: '' }).label;
-            const text = '﻿' + [COLS.map(c => c.label), COLS.map(c => c.key === 'category' ? cat : c.eg)].map(csvLine).join('\n');
+            const cat = (SALE_CATS.find(c => c.id !== 'ingredient') || { label: 'FENNA និង SP' }).label;
+            const text = '\uFEFF' + [COLS.map(c => c.label), COLS.map(c => c.key === 'category' ? cat : c.eg)].map(csvLine).join('\n');
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-            a.download = 'ទំនិញ.csv';
+            a.download = 'SPG-Products-Template.csv';
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         }
-
-        /* CSV ឬ tab · គាំទ្រ "..." ដែលមានក្បៀស ឬបន្ទាត់ថ្មី */
-        // parseDelimited ផ្លាស់ទៅ data.js (ប្រើរួមជាមួយការនាំចូលកាតាឡុក)
 
         function readFile(f) {
             if (!f) return;
@@ -124,44 +123,130 @@
         }
 
         const num = v => { const n = Number(String(v || '').replace(/[$,\s៛]/g, '')); return String(v || '').trim() === '' ? null : isFinite(n) ? n : NaN; };
-        const findCat = v => { const t = String(v || '').trim().toLowerCase(); return SALE_CATS.concat([INGREDIENT_CATEGORY]).find(c => c.label.toLowerCase() === t || c.id === t); };
+        function findCat(v) {
+            const t = String(v || '').trim().toLowerCase();
+            if (!t) return null;
+            const direct = SALE_CATS.concat([INGREDIENT_CATEGORY]).find(c => c.label.toLowerCase() === t || c.id === t);
+            if (direct) return direct;
+            // Auto-map client categories from SP GROUP B PRODUCT 3.xlsx & 01_Product_Master
+            const alias = {
+                'fenna': 'fenna', 'healthy care': 'fenna', 'supplements': 'fenna', 'test': 'fenna', 'sp': 'fenna', 'sp clinic': 'fenna',
+                'lumiglow': 'lumiglow', 'skin care': 'lumiglow', 'skincare': 'lumiglow',
+                'nutraglow': 'nutraglow', 'nutra glow': 'nutraglow', 'hair care': 'nutraglow',
+                'thura': 'thura', 'herbal': 'thura',
+                'vetra': 'vetra',
+                'accessory': 'accessory', 'assiserier': 'accessory'
+            };
+            const mapped = alias[t];
+            return mapped ? SALE_CATS.find(c => c.id === mapped) : null;
+        }
+        function findBrandId(v, catId, name) {
+            const t = String(v || '').trim().toLowerCase();
+            if (typeof SPG_BRANDS !== 'undefined' && t) {
+                const b = SPG_BRANDS.find(x => x.id === t || x.name.toLowerCase() === t || x.name.replace(/\s/g, '').toLowerCase() === t.replace(/\s/g, ''));
+                if (b) return b.id;
+            }
+            if (catId === 'fenna' && /^sp\b/i.test(name || '')) return 'sp_clinic';
+            const map = { fenna: 'fenna', lumiglow: 'lumiglow', nutraglow: 'nutraglow', thura: 'thura', vetra: 'vetra', accessory: 'spg' };
+            return map[catId] || 'spg';
+        }
+        function normUnit(u) {
+            const t = String(u || '').trim().toLowerCase();
+            if (!t || t === 'pcs' || t === 'box') return 'ប្រអប់';
+            return String(u).trim();
+        }
+        function normExpiry(raw) {
+            const s = String(raw || '').trim();
+            if (!s || /no\s*expir/i.test(s)) return '';
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+            let m = /^(\d{1,2})[-/](\d{4})$/.exec(s);
+            if (m) {
+                const mm = Number(m[1]), yy = Number(m[2]);
+                const lastDay = new Date(yy, mm, 0).getDate();
+                return `${yy}-${String(mm).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+            }
+            m = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(s);
+            if (m) return `${m[3]}-${String(Number(m[2])).padStart(2, '0')}-${String(Number(m[1])).padStart(2, '0')}`;
+            return '';
+        }
 
         function nextCode(used) {
-            let n = Math.max(1000, ...PRODUCTS.concat([...used].map(sku => ({ sku }))).filter(p => /^8801\d{3}$/.test(p.sku)).map(p => Number(p.sku.slice(3))));
+            let maxSpg = Math.max(89, ...companyItems().concat([...used].map(sku => ({ sku }))).map(p => { const m = /^SPG-(\d+)$/i.exec(p.sku); return m ? Number(m[1]) : 0; }));
             let code;
-            do { code = `880${++n}`; } while (used.has(code) || companyItems().some(p => p.sku === code));
+            do { code = `SPG-${String(++maxSpg).padStart(3, '0')}`; } while (used.has(code) || companyItems().some(p => p.sku === code));
             return code;
         }
+
+        const HEADER_ALIASES = {
+            barcode: ['លេខកូដ/sku', 'លេខកូដ', 'បាកូដ', 'sku', 'code', 'is_unit_barcode'],
+            name: ['ឈ្មោះ', 'name', 'name_en', 'product_name'],
+            nameNative: ['name_native'],
+            brand: ['ម៉ាក', 'brand'],
+            category: ['ប្រភេទ', 'category'],
+            unit: ['ឯកតា', 'unit', 'is_unit'],
+            price: ['តម្លៃលក់', 'price', 'sale_price_usd', 'is_unit_retail_price'],
+            wholesalePrice: ['តម្លៃលក់ដុំ', 'wholesale', 'is_unit_wholesale_price'],
+            cost: ['ថ្លៃដើម', 'cost', 'cost_usd', 'cost_is_unit'],
+            qty: ['ស្តុក', 'stock', 'opening_stock', 'qty'],
+            expiryDate: ['ថ្ងៃផុតកំណត់', 'expire', 'expiry', 'expiry_date'],
+            packUnit: ['កេស', 'pack_unit'],
+            packQty: ['ចំនួនក្នុងកេស', 'pack_qty']
+        };
 
         function parseText(text) {
             const table = parseDelimited(text || '');
             if (!table.length) { rows = []; renderAll(); return; }
-            // ជួរចំណងជើង៖ ផ្គូផ្គងតាមឈ្មោះជួរឈរ · គ្មានចំណងជើង = តាមលំដាប់គំរូ
-            const head = table[0].map(h => h.toLowerCase());
-            const hasHead = COLS.some(c => head.includes(c.label.toLowerCase()));
+            const head = table[0].map(h => String(h || '').trim().toLowerCase());
+            const findCol = key => {
+                const aliases = HEADER_ALIASES[key] || [];
+                for (const a of aliases) { const at = head.indexOf(a); if (at >= 0) return at; }
+                return -1;
+            };
+            const hasHead = findCol('name') >= 0 || findCol('price') >= 0;
             const idx = {};
-            COLS.forEach((c, i) => { const at = head.indexOf(c.label.toLowerCase()); idx[c.key] = hasHead ? at : i; });
+            if (hasHead) {
+                Object.keys(HEADER_ALIASES).forEach(k => { idx[k] = findCol(k); });
+            } else {
+                COLS.forEach((c, i) => { idx[c.key] = i; });
+            }
             const body = hasHead ? table.slice(1) : table;
             const usedCodes = new Set();
             const usedNames = new Set();
-            rows = body.map((r, i) => {
-                const get = k => idx[k] >= 0 ? (r[idx[k]] || '') : '';
-                const cat = findCat(get('category'));
+            rows = body.filter(r => r.some(c => String(c || '').trim() !== '')).map((r, i) => {
+                const get = k => idx[k] >= 0 ? String(r[idx[k]] || '').trim() : '';
+                let nm = get('name').replace(/\s+/g, ' ');
+                const kh = get('nameNative').replace(/\s+/g, ' ');
+                if (kh && !nm.includes(kh)) nm = `${nm} ${kh}`.trim();
+                const cat = findCat(get('category') || get('brand'));
                 const ingredient = cat && cat.id === 'ingredient';
-                const x = { line: i + (hasHead ? 2 : 1), name: get('name'), catLabel: get('category'), cat: cat ? cat.id : '', unit: get('unit'),
-                    priceRaw: get('price'), costRaw: get('cost'), qtyRaw: get('qty'), price: ingredient ? 0 : num(get('price')), cost: num(get('cost')), qty: num(get('qty')), barcode: get('barcode').replace(/\s/g, ''),
-                    packUnit: get('packUnit'), packQty: num(get('packQty')), ingredient, errors: [] };
+                let rawCode = get('barcode').replace(/\s/g, '');
+                if (/^\d{1,3}$/.test(rawCode)) rawCode = `SPG-${String(Number(rawCode)).padStart(3, '0')}`;
+                const price = ingredient ? 0 : num(get('price'));
+                const ws = num(get('wholesalePrice'));
+                const exp = normExpiry(get('expiryDate'));
+                const x = {
+                    line: i + (hasHead ? 2 : 1),
+                    name: nm, catLabel: get('category'), cat: cat ? cat.id : '',
+                    brandId: findBrandId(get('brand') || get('category'), cat ? cat.id : '', nm),
+                    unit: normUnit(get('unit')),
+                    priceRaw: get('price'), costRaw: get('cost'), qtyRaw: get('qty'),
+                    price, wholesalePrice: ws != null && ws >= 0 ? ws : (price >= 0 ? Math.round(price * 0.75 * 100) / 100 : null),
+                    cost: num(get('cost')), qty: num(get('qty')),
+                    barcode: rawCode, expiryDate: exp,
+                    packUnit: get('packUnit'), packQty: num(get('packQty')),
+                    ingredient, errors: []
+                };
                 const e = x.errors;
                 if (x.name.length < 2) e.push('គ្មានឈ្មោះ');
                 else if (PRODUCTS.some(p => p.name === x.name) || usedNames.has(x.name)) e.push('មានឈ្មោះនេះរួចហើយ');
                 if (!cat) e.push(x.catLabel ? `រកមិនឃើញប្រភេទ «${x.catLabel}»` : 'គ្មានប្រភេទ');
                 if (!x.unit) e.push('គ្មានឯកតា');
-                if (!ingredient && !(x.price > 0)) e.push('តម្លៃលក់មិនត្រឹមត្រូវ');
+                if (!ingredient && !(x.price >= 0)) e.push('តម្លៃលក់មិនត្រឹមត្រូវ');
                 if (x.cost != null && !(x.cost >= 0)) e.push('ថ្លៃដើមមិនត្រឹមត្រូវ');
-                if (x.qty != null && !(Number.isInteger(x.qty) && x.qty >= 0)) e.push('ស្តុកត្រូវជាលេខគត់');
+                if (x.qty != null && !isFinite(x.qty)) e.push('ស្តុកមិនត្រឹមត្រូវ');
                 if (x.packQty != null && !(Number.isInteger(x.packQty) && x.packQty > 1)) e.push('ចំនួនក្នុងកេសត្រូវ 2 ឡើងទៅ');
-                if (x.barcode && !/^\d{6,14}$/.test(x.barcode)) e.push('បាកូដត្រូវជាលេខ 6 ដល់ 14 ខ្ទង់');
-                else if (x.barcode && (companyItems().some(p => p.sku === x.barcode || p.barcode === x.barcode) || usedCodes.has(x.barcode))) e.push('បាកូដនេះមានរួចហើយ');
+                if (x.barcode && !/^([A-Za-z]{2,6}-\d{2,6}|\d{6,14})$/.test(x.barcode)) e.push('កូដត្រូវជា SPG-xxx ឬបាកូដ 6–14 ខ្ទង់');
+                else if (x.barcode && (companyItems().some(p => p.sku === x.barcode || p.barcode === x.barcode) || usedCodes.has(x.barcode))) e.push('លេខកូដនេះមានរួចហើយ');
                 if (!e.length) { x.code = x.barcode || nextCode(usedCodes); usedCodes.add(x.code); usedNames.add(x.name); }
                 return x;
             });
@@ -172,23 +257,23 @@
             const host = document.getElementById('preview');
             const bad = rows.filter(r => r.errors.length).length;
             document.getElementById('rowCount').textContent = rows.length ? `${rows.length} ជួរ${bad ? ` · ខុស ${bad}` : ''}` : '';
-            if (!rows.length) { host.innerHTML = `<div class="px-5 py-8">${emptyState('fa-table', 'មិនទាន់មានទិន្នន័យ', 'ជ្រើសឯកសារ ឬបិទភ្ជាប់ជួរពី Excel')}</div>`; return; }
+            if (!rows.length) { host.innerHTML = `<div class="px-5 py-8">${emptyState('fa-table', 'មិនទាន់មានទិន្នន័យ', 'ជ្រើសឯកសារ CSV ឬចម្លងជួរពី Excel (SP GROUP B PRODUCT 3 / 01_Product_Master) ហើយបិទភ្ជាប់')}</div>`; return; }
             const cell = v => v == null || v === '' ? '<span class="text-slate-400">—</span>' : escapeText(String(v));
-            host.innerHTML = `<div class="overflow-x-auto"><table class="w-full min-w-[720px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
+            host.innerHTML = `<div class="overflow-x-auto"><table class="w-full min-w-[780px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
                 <th class="sm-th py-2.5 px-4 text-left text-slate-500 w-12">ជួរ</th>
-                <th class="sm-th py-2.5 px-3 text-left text-slate-500">ទំនិញ</th>
-                <th class="sm-th py-2.5 px-3 text-right text-slate-500">តម្លៃលក់</th>
+                <th class="sm-th py-2.5 px-3 text-left text-slate-500">ទំនិញ · ម៉ាក</th>
+                <th class="sm-th py-2.5 px-3 text-right text-slate-500">រាយ / ដុំ</th>
                 <th class="sm-th py-2.5 px-3 text-right text-slate-500">ថ្លៃដើម</th>
                 <th class="sm-th py-2.5 px-3 text-right text-slate-500">ស្តុក</th>
-                <th class="sm-th py-2.5 px-4 text-left text-slate-500">បាកូដ</th></tr></thead>
+                <th class="sm-th py-2.5 px-4 text-left text-slate-500">កូដ · ផុតកំណត់</th></tr></thead>
                 <tbody class="divide-y divide-slate-100">${rows.map(r => `<tr class="${r.errors.length ? 'bg-rose-50/40' : ''}">
                     <td class="py-2.5 px-4 sm-td sm-figure text-slate-400">${r.line}</td>
                     <td class="py-2.5 px-3"><span class="block sm-td font-medium text-slate-800">${cell(r.name)}</span>
-                        <span class="block sm-td-sub ${r.errors.length ? 'text-rose-600' : 'text-slate-400'}">${r.errors.length ? r.errors.join(' · ') : `${escapeText(categoryLabel(r.cat) !== '—' ? categoryLabel(r.cat) : INGREDIENT_CATEGORY.label)} · ${escapeText(r.unit)}${r.packQty > 1 ? ` · 1 ${escapeText(r.packUnit || 'កេស')} = ${r.packQty}` : ''}`}</span></td>
-                    <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-700">${r.ingredient ? '<span class="text-slate-400">មិនលក់</span>' : r.price > 0 ? fmtUSD(r.price) : cell(r.priceRaw)}</td>
-                    <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${r.cost >= 0 && r.cost != null ? `$${Number(r.cost.toFixed(4))}` : cell(r.costRaw)}</td>
+                        <span class="block sm-td-sub ${r.errors.length ? 'text-rose-600' : 'text-slate-400'}">${r.errors.length ? r.errors.join(' · ') : `${escapeText(spgBrandById(r.brandId).name)} · ${escapeText(categoryLabel(r.cat) !== '—' ? categoryLabel(r.cat) : INGREDIENT_CATEGORY.label)} · ${escapeText(r.unit)}`}</span></td>
+                    <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-700">${r.ingredient ? '<span class="text-slate-400">មិនលក់</span>' : r.price >= 0 ? `${fmtUSD(r.price)}<span class="block sm-td-sub text-slate-400">ដុំ ${fmtUSD(r.wholesalePrice || 0)}</span>` : cell(r.priceRaw)}</td>
+                    <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${r.cost >= 0 && r.cost != null ? `$${Number(r.cost.toFixed(2))}` : cell(r.costRaw)}</td>
                     <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${cell(r.qtyRaw)}</td>
-                    <td class="py-2.5 px-4 sm-td sm-figure text-slate-500">${r.code ? (r.barcode ? r.code : `${r.code} <span class="sm-td-sub text-slate-400">ថ្មី</span>`) : cell(r.barcode)}</td>
+                    <td class="py-2.5 px-4 sm-td sm-figure text-slate-500">${r.code ? r.code : cell(r.barcode)}${r.expiryDate ? `<span class="block sm-td-sub text-amber-700">ផុត ${fmtDate(r.expiryDate)}</span>` : ''}</td>
                 </tr>`).join('')}</tbody></table></div>`;
         }
 
@@ -198,12 +283,13 @@
             const row = (k, v, tone) => `<div class="flex items-center justify-between gap-3"><span class="sm-td text-slate-500">${k}</span><span class="sm-td sm-figure font-semibold ${tone || 'text-slate-800'}">${v}</span></div>`;
             document.getElementById('summary').innerHTML = row('ត្រូវបញ្ចូល', `${ok.length} មុខ`)
                 + row('ជួរខុស', `${bad}`, bad ? 'text-rose-600' : '')
+                + row('មានថ្ងៃផុតកំណត់', `${ok.filter(r => r.expiryDate).length} មុខ`)
                 + row('ស្តុកដំបូង', `${ok.filter(r => r.qty > 0).length} មុខ`)
                 + (shopBranches().length > 1 ? `<p class="sm-td-sub text-slate-500">ស្តុកសម្រាប់ ${escapeText(MERCHANT.branch || '')} · សាខាផ្សេងចាប់ផ្តើមពី 0</p>` : '');
             const btn = document.getElementById('importBtn');
             btn.disabled = !ok.length;
             document.getElementById('importLabel').textContent = ok.length ? `នាំចូល ${ok.length} មុខ` : 'នាំចូល';
-            document.getElementById('importNote').textContent = !rows.length ? 'ជ្រើសឯកសារជាមុន' : !ok.length ? 'គ្មានជួរត្រឹមត្រូវ · កែជួរខុសក្នុងឯកសារ' : bad ? `ជួរខុស ${bad} នឹងរំលង` : '';
+            document.getElementById('importNote').textContent = !rows.length ? 'ជ្រើសឯកសារ ឬបិទភ្ជាប់ជួរពី Excel' : !ok.length ? 'គ្មានជួរត្រឹមត្រូវ · កែជួរខុសក្នុងឯកសារ' : bad ? `ជួរខុស ${bad} នឹងរំលង` : '';
         }
 
         function renderAll() { renderPreview(); renderSummary(); }
@@ -212,12 +298,16 @@
             const ok = rows.filter(r => !r.errors.length);
             if (!ok.length) return;
             const at = isoLocal(new Date());
-            const products = ok.map(r => Object.assign({ sku: r.code, barcode: r.code, name: r.name, category: r.cat, price: r.price, unit: r.unit, opening: 0,
+            const products = ok.map(r => Object.assign({ sku: r.code, barcode: r.code, name: r.name, brandId: r.brandId, category: r.cat,
+                price: r.price, wholesalePrice: r.wholesalePrice != null ? r.wholesalePrice : Math.round(r.price * 0.75 * 100) / 100,
+                unit: r.unit, opening: 0,
                 icon: r.ingredient ? 'fa-flask' : (CATEGORIES.find(c => c.id === r.cat) || {}).icon || 'fa-box', tone: 'slate', addedAt: at },
+                r.expiryDate ? { expiryDate: r.expiryDate } : {},
+                r.price === 0 && !r.ingredient ? { isGiftSku: true } : {},
                 r.ingredient ? { ingredient: true } : {}, r.packQty > 1 ? { packUnit: r.packUnit || 'កេស', packQty: r.packQty } : {}));
-            addCompanyItems(products, TARGET_BIZ());  // ទំនិញក្រុមហ៊ុន + កាតាឡុកអាជីវកម្ម (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេ)
+            addCompanyItems(products, TARGET_BIZ());
             ok.forEach(r => { if (r.cost != null) setCost(r.code, r.cost, `នាំចូលទំនិញ ${r.name} · ថ្លៃដើម $${Number(r.cost.toFixed(4))}`); });
-            saveStockMoves(ok.filter(r => r.qty > 0).map(r => stockMove({ type: 'count', sku: r.code, qty: r.qty, note: 'ស្តុកដំបូងពេលនាំចូលទំនិញ' })));
+            saveStockMoves(ok.filter(r => r.qty > 0).map(r => stockMove(Object.assign({ type: 'count', sku: r.code, qty: Math.round(r.qty), note: 'ស្តុកដំបូងពេលនាំចូលទំនិញ' }, r.expiryDate ? { expiry: r.expiryDate } : {}))));
             adminLog('catalog', `នាំចូលទំនិញ ${ok.length} មុខពីឯកសារ`);
             flashToast(`បាននាំចូល ${ok.length} មុខ · អ្នកគិតលុយលក់បានភ្លាម`);
             location.href = 'products.html';

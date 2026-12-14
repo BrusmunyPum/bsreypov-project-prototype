@@ -52,12 +52,19 @@
                 </div>
                 <div class="space-y-5 min-w-0">
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
-                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800"><span class="sm-step">3</span>ថ្ងៃដឹកមកដល់</h3><p class="sm-card-sub text-slate-500"></p></div>
-                        <div class="px-5 py-4 space-y-3">
-                            <div id="datePick" class="flex flex-wrap gap-1.5"></div>
-                            <div id="summary" class="space-y-2 pt-1"></div>
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800"><span class="sm-step">3</span>ព័ត៌មានប័ណ្ណបញ្ជាទិញ (PO)</h3><p class="sm-card-sub text-slate-500">ប្រេន · លក្ខខណ្ឌទូទាត់ · ថ្ងៃដឹកមកដល់</p></div>
+                        <div class="px-5 py-4 space-y-3.5">
+                            <div><span class="sm-td-sub text-slate-500 block mb-1">ប្រេនលើក្បាលប័ណ្ណ PO</span><div data-bms-select id="poBrand"></div></div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div><span class="sm-td-sub text-slate-500 block mb-1">លក្ខខណ្ឌទូទាត់</span><div data-bms-select id="poTerms"></div></div>
+                                <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">លេខសម្រង់តម្លៃ</span><input id="quoteRef" type="text" placeholder="QT-2026-01" class="f-input sm-figure"></label>
+                            </div>
+                            <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ដឹកទៅទីតាំង / ឃ្លាំង</span><input id="shipTo" type="text" class="f-input"></label>
+                            <div id="taxWrap" class="hidden"><label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ពន្ធបន្ថែម (Tax USD)</span><input id="taxUSD" type="text" inputmode="decimal" value="0" oninput="renderSummary()" class="f-input sm-figure text-right"></label></div>
+                            <div><span class="sm-td-sub text-slate-500 block mb-1.5">ថ្ងៃត្រូវមកដល់</span><div id="datePick" class="flex flex-wrap gap-1.5"></div></div>
+                            <div id="summary" class="space-y-2 pt-1 border-t border-slate-100"></div>
                             <label class="block"><span class="sm-td font-semibold text-slate-700">ចំណាំ <span class="font-normal text-slate-400">មិនចាំបាច់</span></span>
-                                <input id="note" type="text" placeholder="ឧ. ដឹកមុនម៉ោង 10 ព្រឹក" class="f-input mt-1.5"></label>
+                                <input id="note" type="text" placeholder="ឧ. ដឹកមុនម៉ោង 10 ព្រឹក · ភ្ជាប់ COA" class="f-input mt-1.5"></label>
                             <button type="submit" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-cart-arrow-down"></i> បង្កើតការបញ្ជាទិញ</button>
                         </div>
                     </section>
@@ -149,15 +156,23 @@
 
         function expected() { return addDaysIso(days); }
 
+        function currentTax() {
+            const el = document.getElementById('taxUSD');
+            const n = el ? Number(String(el.value).replace(/[^0-9.]/g, '')) : 0;
+            return isNaN(n) || n < 0 ? 0 : n;
+        }
+
         function renderSummary() {
             const s = supplierById(supId);
             const lead = s ? Number(s.leadDays) || 1 : 1;
             document.getElementById('datePick').innerHTML = [...new Set([lead, lead + 1, lead + 3, 7])].sort((a, b) => a - b).map(d => `<button type="button" onclick="days=${d}; renderSummary()"
                 class="sm-badge h-10 px-3.5 rounded-xl border transition ${days === d ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${d === 0 ? 'ថ្ងៃនេះ' : d === 1 ? 'ថ្ងៃស្អែក' : `${d} ថ្ងៃ`}</button>`).join('');
             const row = (l, v) => `<div class="flex justify-between gap-3"><span class="sm-td-sub text-slate-500">${l}</span><span class="sm-td font-semibold text-slate-800 text-right">${v}</span></div>`;
+            const sub = lines.reduce((n, l) => n + (Number(l.price) || 0) * l.qty, 0);
+            const tax = currentTax();
             document.getElementById('summary').innerHTML = row('ត្រូវមកដល់', `<span class="sm-figure">${fmtDate(expected())}</span>`)
                 + row('ទំនិញ', `<span class="sm-figure">${lines.length} មុខ · ${lines.reduce((n, l) => n + l.qty, 0)}</span>`)
-                + (canSeePoPrice() ? row('សរុបតាមតម្លៃព្រមព្រៀង', `<span class="sm-figure">${fmtUSD(lines.reduce((n, l) => n + (Number(l.price) || 0) * l.qty, 0))}</span>`) : '');
+                + (canSeePoPrice() ? row('សរុបរង', `<span class="sm-figure">${fmtUSD(sub)}</span>`) + (tax > 0 ? row('ពន្ធ', `<span class="sm-figure">${fmtUSD(tax)}</span>`) : '') + row('សរុបរួម (PO Total)', `<span class="sm-figure">${fmtUSD(sub + tax)}</span>`) : '');
         }
 
         function renderAll() { renderSups(); renderLines(); renderSummary(); }
@@ -167,17 +182,31 @@
             if (!supId) { showToast('សូមជ្រើសអ្នកផ្គត់ផ្គង់', 'warning'); return false; }
             const ok = lines.filter(l => l.qty > 0);
             if (!ok.length) { showToast('សូមបន្ថែមទំនិញយ៉ាងហោចណាស់ 1 មុខ', 'warning'); document.getElementById('search').focus(); return false; }
-            const po = createPO(supId, ok, expected(), document.getElementById('note').value.trim());
+            const po = createPO(supId, ok, expected(), document.getElementById('note').value.trim(), {
+                brandId: bmsGetSelect('poBrand') || 'sp_group',
+                paymentTerms: bmsGetSelect('poTerms') || 'បង់ក្នុង 15 ថ្ងៃ',
+                quoteRef: document.getElementById('quoteRef').value.trim(),
+                shipTo: document.getElementById('shipTo').value.trim(),
+                taxUSD: currentTax()
+            });
             markRecordViewed(po.id);
-            flashToast('បានបង្កើតការបញ្ជាទិញ · ចម្លងសារ ហើយផ្ញើទៅអ្នកផ្គត់ផ្គង់');
+            flashToast('បានបង្កើតការបញ្ជាទិញ · អាចបោះពុម្ពប័ណ្ណ PO ឬចម្លងសារផ្ញើទៅអ្នកផ្គត់ផ្គង់');
             location.href = `view-order.html?id=${po.id}`;
             return false;
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            bmsSetSelectOptions('poBrand', (typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'sp_group', name: 'SP Group' }]).map(b => ({ value: b.id, label: b.name })), 'sp_group');
+            bmsSetSelectOptions('poTerms', [
+                { value: 'បង់ភ្លាម (COD)', label: 'បង់ភ្លាម (COD)' },
+                { value: 'បង់ក្នុង 7 ថ្ងៃ', label: 'បង់ក្នុង 7 ថ្ងៃ' },
+                { value: 'បង់ក្នុង 15 ថ្ងៃ', label: 'បង់ក្នុង 15 ថ្ងៃ' },
+                { value: 'បង់ក្នុង 30 ថ្ងៃ', label: 'បង់ក្នុង 30 ថ្ងៃ' }
+            ], 'បង់ក្នុង 15 ថ្ងៃ');
+            document.getElementById('shipTo').value = typeof branchName === 'function' ? branchName(ACTIVE_BRANCH_ID) : '';
+            if (canSeePoPrice()) document.getElementById('taxWrap').classList.remove('hidden');
             if (supId) {
                 pickSup(supId);
-                // មកពីជួរស្តុក: ត្រូវប្រាកដថាទំនិញនោះមានក្នុងបញ្ជី
                 if (preSku && getProduct(preSku) && !lines.some(l => l.sku === preSku)) addLine(preSku);
             } else if (preSku && getProduct(preSku)) { lines = [{ sku: preSku, qty: suggestOrderQty(getProduct(preSku), LV, onOrderBySku()).qty }]; renderAll(); }
             else { const first = SUPS.find(s => lowStockForSupplier(s).length); if (first && !pre) pickSup(first.id); else renderAll(); }

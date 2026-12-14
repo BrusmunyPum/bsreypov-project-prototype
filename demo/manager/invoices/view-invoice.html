@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - វិក្កយបត្រលក់ដុំ</title>
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - វិក្កយបត្រលក់ដុំ (OWS)</title>
     <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,22 +23,16 @@
     </script>
     <link rel="stylesheet" href="../../shared/styles/custom.css">
     <link rel="stylesheet" href="../../shared/styles/portal.css">
-    <style>
-        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-    </style>
 </head>
 <body id="managerPortal" data-role-root="../.." data-active="invoices" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
 
     <div id="sidebarHost"></div>
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
-        <div id="headerHost" data-title="វិក្កយបត្រលក់ដុំ"
-             data-subtitle="ព័ត៌មានវិក្កយបត្រ និងការបង់"
+        <div id="headerHost" data-title="វិក្កយបត្រលក់ដុំ និងតំណាងចែកចាយ (OWS)"
+             data-subtitle="វិក្កយបត្រច្រើនប្រេន · បង្កាន់ដៃទទួលប្រាក់ផ្លូវការ · ស្ទីគ័រកេសដឹកជញ្ជូន"
              data-back="invoices.html"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
-
             <div id="root" class="w-full grid gap-5 xl:grid-cols-3"></div>
         </main>
     </div>
@@ -49,8 +43,27 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
-
         const ID = new URLSearchParams(location.search).get('id');
+
+        function printInvBoxSticker() {
+            const i = opsMyInvoices().find(x => x.id === ID);
+            if (!i || typeof spgPrintBoxSticker !== 'function') return;
+            const c = opsCustomerById(i.customerId) || {};
+            const bal = opsInvoiceBalance(i);
+            spgPrintBoxSticker({
+                brandId: i.brandId || 'sp_group',
+                orderNo: i.no,
+                date: fmtDate(i.date),
+                receiverName: c.name || '—',
+                receiverPhone: c.phone || '—',
+                destination: i.shipTo || c.address || '—',
+                carrierName: 'ដឹកជញ្ជូនលក់ដុំ (OWS)',
+                paymentStatus: bal > 0.005 ? `ជំពាក់ / COD: ${fmtUSD(bal)}` : 'ទូទាត់រួច (PAID)',
+                itemSummary: `${i.items.length} មុខ · សរុប ${i.items.reduce((n, l) => n + (Number(l.qty) || 0), 0)} ឯកតា`,
+                handlingNote: typeof SPG_DISCREET_GOODS_NOTE !== 'undefined' ? SPG_DISCREET_GOODS_NOTE : 'ប្រយ័ត្ន បែក & សើម'
+            });
+        }
+
         function render() {
             const i = opsMyInvoices().find(x => x.id === ID);
             const root = document.getElementById('root');
@@ -58,57 +71,80 @@
             const c = opsCustomerById(i.customerId) || { name: '—' };
             const s = opsInvoiceState(i);
             const bal = opsInvoiceBalance(i);
+            const sub = typeof opsInvoiceSubtotal === 'function' ? opsInvoiceSubtotal(i) : opsInvoiceTotal(i);
+            const disc = Math.max(0, Number(i.discountUSD) || 0);
+            const hasDelivLine = (i.items || []).some(l => typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku));
+            const fee = hasDelivLine ? 0 : Math.max(0, Number(i.deliveryFee) || 0);
             const canVoid = opsCan('payment.void');
             const canConfirm = opsCan('invoice.confirm');
             const canReceive = opsCan('payment.receive');
             const canOver = opsCan('invoice.overCredit');
             const over = opsInvoiceOverCredit(i);
             const acts = [];
-            // លើសដែនជំពាក់៖ ម្ចាស់ក្រុមហ៊ុនអនុម័ត និងបញ្ជាក់ · អ្នកគ្រប់គ្រងផ្ញើទៅម្ចាស់ ហើយរង់ចាំ
             if (i.status === 'draft' && over && canOver) acts.push(`<button type="button" onclick="confirmInv()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-check"></i>អនុម័ត និងបញ្ជាក់</button>`);
             else if (i.status === 'draft' && over && canConfirm && !i.creditHold) acts.push(`<button type="button" onclick="askOwner()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-paper-plane"></i>ផ្ញើទៅម្ចាស់អនុម័ត</button>`);
             else if (i.status === 'draft' && !over && canConfirm) acts.push(`<button type="button" onclick="confirmInv()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-check"></i>បញ្ជាក់</button>`);
             if (i.status === 'confirmed' && bal > 0.005 && canReceive) acts.push(`<button type="button" onclick="receive()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-hand-holding-dollar"></i>ទទួលប្រាក់</button>`);
-            acts.push(`<button type="button" onclick="window.print()" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-print"></i>បោះពុម្ព</button>`);
+            acts.push(`<button type="button" onclick="spgPrintWholesaleInvoice(opsInvoiceById('${i.id}'))" class="h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-1.5"><i class="fas fa-print text-slate-400"></i>វិក្កយបត្រ OWS</button>`);
+            acts.push(`<button type="button" onclick="spgPrintPaymentReceipt(opsInvoiceById('${i.id}'))" class="h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-1.5"><i class="fas fa-receipt text-slate-400"></i>បង្កាន់ដៃប្រាក់</button>`);
+            acts.push(`<button type="button" onclick="printInvBoxSticker()" class="h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-1.5"><i class="fas fa-box text-slate-400"></i>ស្ទីគ័រកេស</button>`);
             const menu = [];
             if (i.status === 'confirmed' && opsCan('invoice.cancel')) menu.push(opsMenuItem('fa-ban', opsInvoicePaid(i) > 0.005 ? 'លុបចោល (ត្រូវលុបការបង់ជាមុន)' : 'លុបចោលវិក្កយបត្រ', 'cancelInv()', true));
-            // អ្នកលក់មិនលុបចោលវិក្កយបត្របានបញ្ជាក់ទេ → ស្នើម្ចាស់ក្រុមហ៊ុន (មូលហេតុ) តាមប្រអប់សំណើ «លក់ដុំ»
             const cr = i.cancelRequest;
             if (i.status === 'confirmed' && !opsCan('invoice.cancel') && opsCan('invoice.create') && !(cr && cr.status === 'pending')) menu.push(opsMenuItem('fa-ban', 'ស្នើលុបចោល', 'requestCancel()', true));
             const dlv = opsOnlineOrders().filter(o => o.invoiceId === i.id && o.status !== 'returned').pop();
             const site = i.branchId || ACTIVE_BRANCH_ID;
-            if (i.status === 'confirmed' && !dlv && featureOn('delivery', site) && opsCan('delivery.create', { branchId: site })) acts.unshift(`<button type="button" onclick="sendDelivery()" class="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-motorcycle"></i>ផ្ញើជាមួយការដឹក</button>`);
-            if (c.telegram) menu.push(opsMenuItem('fa-paper-plane', `ផ្ញើតាម Telegram ${escapeText(c.telegram)}`, "showToast('ប្រព័ន្ធពិត៖ ផ្ញើ PDF វិក្កយបត្រ និង KHQR ទៅអតិថិជនតាមបូត', 'info')"));
+            if (i.status === 'confirmed' && !dlv && featureOn('delivery', site) && opsCan('delivery.create', { branchId: site })) acts.unshift(`<button type="button" onclick="sendDelivery()" class="h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 sm-td font-semibold inline-flex items-center gap-1.5"><i class="fas fa-motorcycle text-slate-400"></i>ផ្ញើដឹកជញ្ជូន</button>`);
+            if (c.telegram) menu.push(opsMenuItem('fa-paper-plane', `ផ្ញើតាម Telegram ${escapeText(c.telegram)}`, "showToast('ប្រព័ន្ធពិត៖ ផ្ញើ PDF វិក្កយបត្រ OWS និង KHQR ទៅអតិថិជនតាមបូត', 'info')"));
+            const tierTxt = { wholesale75: 'លក់ដុំ OWS (75%)', distributor70: 'តំណាងចែកចាយ (70%)', retail100: 'តម្លៃរាយ (100%)' }[i.pricingTier || 'wholesale75'] || 'លក់ដុំ OWS';
             root.innerHTML = `<section class="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
                 <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
-                    <div><h3 class="sm-card-title text-slate-800 flex items-center gap-2"><span class="sm-figure">${i.no}</span>${opsChip(s.label, s.tone || (s.key === 'paid' ? 'green' : ''))}</h3><p class="sm-card-sub text-slate-500">${branchName(i.branchId)}</p></div>
-                    <div class="flex items-center gap-2">${acts.join('')}${menu.length ? opsDots('m-inv') + opsMenu('m-inv', menu) : ''}</div></div>
+                    <div><h3 class="sm-card-title text-slate-800 flex items-center gap-2"><span class="sm-figure">${escapeText(i.no)}</span>${opsChip(s.label, s.tone || (s.key === 'paid' ? 'green' : ''))}</h3><p class="sm-card-sub text-slate-500">${branchName(i.branchId)} · ${escapeText(tierTxt)}${i.advisor ? ` · អ្នកលក់៖ ${escapeText(i.advisor)}` : ''}</p></div>
+                    <div class="flex flex-wrap items-center gap-2">${acts.join('')}${menu.length ? opsDots('m-inv') + opsMenu('m-inv', menu) : ''}</div></div>
                 ${cr && cr.status === 'pending' && i.status === 'confirmed' ? `<p class="mx-5 mt-4 sm-td text-amber-800 bg-amber-50 rounded-lg px-3 py-2.5"><i class="fas fa-hourglass-half mr-1.5"></i>ស្នើលុបចោល៖ ${escapeText(cr.reason)} · ${opsPersonName(cr.by)} · រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត</p>` : ''}
                 ${cr && cr.status === 'rejected' && i.status === 'confirmed' ? `<p class="mx-5 mt-4 sm-td text-slate-600 bg-slate-50 rounded-lg px-3 py-2.5"><i class="fas fa-circle-xmark mr-1.5"></i>ម្ចាស់ក្រុមហ៊ុនបដិសេធការលុបចោល · ${escapeText(cr.note || '')}</p>` : ''}
                 ${dlv ? `<a href="../../ops/online/view-order.html?id=${dlv.id}" class="mx-5 mt-4 sm-td text-slate-700 bg-slate-50 rounded-lg px-3 py-2.5 flex items-center gap-2"><i class="fas fa-motorcycle text-slate-400"></i><span class="flex-1">ការដឹក ${opsOnlineNo(dlv)} · ${(ONLINE_STATUS[dlv.status] || {}).label || dlv.status}${dlv.riderId ? ` · ${escapeText(opsRider(dlv.riderId).name)}` : ''} · ${dlv.pay === 'cod' ? `ប្រមូល ${fmtUSD(opsOnlineTotal(dlv))}` : 'មិនប្រមូលប្រាក់'}</span><i class="fas fa-chevron-right text-slate-400"></i></a>` : ''}
                 ${i.status === 'draft' && over ? `<p class="mx-5 mt-4 sm-td text-amber-800 bg-amber-50 rounded-lg px-3 py-2.5"><i class="fas fa-triangle-exclamation mr-1.5"></i>ជំពាក់ក្រោយបញ្ជាក់ ${fmtUSD(opsCustomerBalance(i.customerId) + opsInvoiceTotal(i))} លើសដែនកំណត់ ${fmtUSD(c.creditLimit)} · ${canOver ? 'ម្ចាស់ក្រុមហ៊ុនអាចអនុម័ត' : i.creditHold ? 'រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត' : 'ត្រូវឱ្យម្ចាស់ក្រុមហ៊ុនអនុម័ត'}</p>` : ''}
                 <div class="px-5 py-5 grid gap-5 sm:grid-cols-2 border-b border-slate-100">
-                    <div><p class="sm-td-sub text-slate-500">ពី</p><p class="sm-value text-slate-800">${escapeText(MERCHANT.nameKh)}</p><p class="sm-td-sub text-slate-500">${escapeText(MERCHANT.name || '')}</p></div>
-                    <div><p class="sm-td-sub text-slate-500">ជូន</p><p class="sm-value text-slate-800">${escapeText(c.name)}</p><p class="sm-td-sub text-slate-500">${escapeText(c.address || '')}${c.vattin ? ` · VATTIN ${escapeText(c.vattin)}` : ''}</p></div>
-                    <div class="flex gap-6 sm:col-span-2"><div><p class="sm-td-sub text-slate-500">ថ្ងៃចេញ</p><p class="sm-td font-semibold">${fmtKhDate(i.date)}</p></div><div><p class="sm-td-sub text-slate-500">ផុតកំណត់</p><p class="sm-td font-semibold ${s.key === 'overdue' ? 'text-rose-700' : ''}">${fmtKhDate(i.due)}</p></div>${i.note ? `<div><p class="sm-td-sub text-slate-500">កំណត់ចំណាំ</p><p class="sm-td">${escapeText(i.note)}</p></div>` : ''}</div>
+                    <div><p class="sm-td-sub text-slate-500">ពីក្រុមហ៊ុន</p><p class="sm-value text-slate-800">${escapeText(MERCHANT.nameKh)}</p><p class="sm-td-sub text-slate-500">${escapeText(MERCHANT.name || '')}</p></div>
+                    <div><p class="sm-td-sub text-slate-500">ជូនអតិថិជន / តំណាងចែកចាយ</p><p class="sm-value text-slate-800">${escapeText(c.name)}${c.phone ? ` · <span class="sm-figure font-normal text-slate-600">${escapeText(c.phone)}</span>` : ''}</p><p class="sm-td-sub text-slate-500">ដឹកទៅ៖ ${escapeText(i.shipTo || c.address || '—')}${c.vattin ? ` · VATTIN ${escapeText(c.vattin)}` : ''}</p></div>
+                    <div class="flex flex-wrap gap-6 sm:col-span-2"><div><p class="sm-td-sub text-slate-500">ថ្ងៃចេញ</p><p class="sm-td font-semibold">${fmtKhDate(i.date)}</p></div><div><p class="sm-td-sub text-slate-500">ផុតកំណត់បង់</p><p class="sm-td font-semibold ${s.key === 'overdue' ? 'text-rose-700' : ''}">${fmtKhDate(i.due)}</p></div>${i.orderRef ? `<div><p class="sm-td-sub text-slate-500">លេខយោងបញ្ជាទិញ</p><p class="sm-td font-semibold sm-figure">${escapeText(i.orderRef)}</p></div>` : ''}${i.note ? `<div><p class="sm-td-sub text-slate-500">កំណត់ចំណាំ</p><p class="sm-td">${escapeText(i.note)}</p></div>` : ''}</div>
                 </div>
-                <div class="overflow-x-auto"><table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">ទំនិញ</th><th class="text-right px-3 py-2.5 font-medium">ចំនួន</th><th class="text-right px-3 py-2.5 font-medium">តម្លៃ</th><th class="text-right px-5 py-2.5 font-medium">សរុប</th></tr></thead>
-                    <tbody class="divide-y divide-slate-100">${i.items.map(l => `<tr class="sm-td"><td class="px-5 py-3"><span class="flex items-center gap-3">${productThumb(getProduct(l.sku))}${escapeText(l.name || getProduct(l.sku).name)}</span></td><td class="px-3 py-3 text-right sm-figure">${l.qty} <span class="text-slate-400">${l.unit || getProduct(l.sku).unit || ''}</span></td><td class="px-3 py-3 text-right sm-figure">${fmtUSD(l.price)}</td><td class="px-5 py-3 text-right sm-figure font-semibold">${fmtUSD(l.qty * l.price)}</td></tr>`).join('')}</tbody></table></div>
+                <div class="overflow-x-auto"><table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">ទំនិញ និងប្រេន</th><th class="text-right px-3 py-2.5 font-medium">ចំនួន</th><th class="text-right px-3 py-2.5 font-medium">តម្លៃរាយ</th><th class="text-right px-3 py-2.5 font-medium">តម្លៃដុំ</th><th class="text-right px-5 py-2.5 font-medium">សរុប</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">${i.items.map(l => {
+                        const p = getProduct(l.sku) || { name: l.name || l.sku, unit: l.unit || '', price: l.price || 0 };
+                        const b = typeof spgBrandOfProduct === 'function' && !(typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku)) ? spgBrandOfProduct(p) : null;
+                        const retail = l.listPrice != null ? l.listPrice : p.price;
+                        const unitP = l.isGift ? 0 : l.price;
+                        return `<tr class="sm-td"><td class="px-5 py-3"><span class="flex items-center gap-3">${productThumb(p)}<span class="min-w-0"><span class="block text-slate-800 font-medium">${escapeText(l.name || p.name)} ${l.isGift ? `<span class="sm-badge px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold ml-1">ថែមជូន $0</span>` : ''}</span><span class="sm-td-sub text-slate-400">${b ? escapeText(b.name) + ' · ' : ''}${escapeText(l.sku)}</span></span></span></td>
+                            <td class="px-3 py-3 text-right sm-figure">${l.qty} <span class="text-slate-400">${escapeText(l.unit || p.unit || '')}</span></td>
+                            <td class="px-3 py-3 text-right sm-figure text-slate-400">${fmtUSD(retail)}</td>
+                            <td class="px-3 py-3 text-right sm-figure">${l.isGift ? '<span class="text-blue-700 font-semibold">$0.00</span>' : fmtUSD(unitP)}</td>
+                            <td class="px-5 py-3 text-right sm-figure font-semibold">${fmtUSD(l.qty * unitP)}</td></tr>`;
+                    }).join('')}</tbody></table></div>
                 <div class="px-5 py-4 border-t border-slate-100 space-y-1.5 sm-td max-w-sm ml-auto">
-                    <div class="flex justify-between text-slate-500"><span>មិនរួមអាករ</span><span class="sm-figure">${fmtUSD(opsInvoiceTotal(i) / 1.1)}</span></div>
-                    <div class="flex justify-between text-slate-500"><span>អាករ 10%</span><span class="sm-figure">${fmtUSD(opsInvoiceTotal(i) - opsInvoiceTotal(i) / 1.1)}</span></div>
-                    <div class="flex justify-between sm-value text-slate-900"><span>សរុប</span><span class="sm-figure">${fmtUSD(opsInvoiceTotal(i))}</span></div>
-                    <div class="flex justify-between text-slate-500"><span>បានបង់</span><span class="sm-figure">${fmtUSD(opsInvoicePaid(i))}</span></div>
+                    <div class="flex justify-between text-slate-500"><span>សរុបរង</span><span class="sm-figure">${fmtUSD(sub)}</span></div>
+                    ${disc > 0 ? `<div class="flex justify-between text-amber-700"><span>បញ្ចុះតម្លៃ</span><span class="sm-figure">-${fmtUSD(disc)}</span></div>` : ''}
+                    ${fee > 0 ? `<div class="flex justify-between text-slate-500"><span>ថ្លៃដឹកជញ្ជូន</span><span class="sm-figure">${fmtUSD(fee)}</span></div>` : ''}
+                    <div class="flex justify-between text-slate-500"><span>មិនរួមអាករ (អាករ 10% = ${fmtUSD(opsInvoiceTotal(i) - opsInvoiceTotal(i) / 1.1)})</span><span class="sm-figure">${fmtUSD(opsInvoiceTotal(i) / 1.1)}</span></div>
+                    <div class="flex justify-between sm-value text-slate-900 pt-1 border-t border-slate-100"><span>សរុបត្រូវបង់</span><span class="sm-figure">${fmtUSD(opsInvoiceTotal(i))}</span></div>
+                    <div class="flex justify-between text-slate-500"><span>បានបង់រួច</span><span class="sm-figure">${fmtUSD(opsInvoicePaid(i))}</span></div>
                     <div class="flex justify-between sm-value ${bal > 0.005 ? 'text-amber-700' : 'text-slate-900'}"><span>នៅជំពាក់</span><span class="sm-figure">${fmtUSD(bal)}</span></div>
                 </div>
                 ${i.status === 'cancelled' ? `<p class="px-5 pb-4 sm-td text-rose-700">លុបចោល៖ ${escapeText(i.cancelReason || '')} · ${opsPersonName(i.cancelledBy)}</p>` : ''}
             </section>
             <div class="space-y-5 min-w-0">
-                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការបង់</h3><p class="sm-card-sub text-slate-500">${canVoid ? 'អ្នកអាចលុបការបង់ដែលកត់ខុស (ត្រូវមានមូលហេតុ · កត់ក្នុងសវនកម្ម)' : 'លុបការបង់ = ម្ចាស់ក្រុមហ៊ុនប៉ុណ្ណោះ'}</p></div>
-                    <div class="divide-y divide-slate-100">${(i.payments || []).slice().reverse().map(p => `<div class="px-5 py-3 flex items-center gap-3 ${p.voided ? 'opacity-50' : ''}"><span class="flex-1 min-w-0"><span class="sm-td text-slate-800 block">${fmtKhDate(p.at.slice(0, 10))} · ${PAYMENT_METHODS[p.method].label}</span><span class="sm-td-sub text-slate-500 block truncate">${p.ref ? escapeText(p.ref) + ' · ' : ''}${opsPersonName(p.by)}${p.voided ? ` · លុប៖ ${escapeText(p.voidReason)}` : ''}</span></span>
-                        <span class="sm-figure font-semibold ${p.voided ? 'line-through' : ''}">${fmtUSD(p.amount)}</span>${!p.voided && canVoid ? `<button type="button" onclick="voidPay('${p.id}')" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" aria-label="លុបការបង់"><i class="fas fa-rotate-left"></i></button>` : ''}</div>`).join('') || '<p class="px-5 py-4 sm-td-sub text-slate-400">មិនទាន់មានការបង់</p>'}</div></section>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការទទួលប្រាក់ និងបង្កាន់ដៃ (OR)</h3><p class="sm-card-sub text-slate-500">${canVoid ? 'ចុចរូបម៉ាស៊ីនបោះពុម្ពដើម្បីចេញបង្កាន់ដៃទទួលប្រាក់ផ្លូវការ' : 'លុបការបង់ = ម្ចាស់ក្រុមហ៊ុនប៉ុណ្ណោះ'}</p></div>
+                    <div class="divide-y divide-slate-100">${(i.payments || []).slice().reverse().map(p => `<div class="px-5 py-3 flex items-center gap-2.5 ${p.voided ? 'opacity-50' : ''}"><span class="flex-1 min-w-0"><span class="sm-td text-slate-800 block">${fmtKhDate(p.at.slice(0, 10))} · ${(PAYMENT_METHODS[p.method] || {}).label || p.method}${p.receiptNo ? ` <span class="sm-td-sub text-slate-400 sm-figure">(${escapeText(p.receiptNo)})</span>` : ''}</span><span class="sm-td-sub text-slate-500 block truncate">${[p.accountName ? escapeText(p.accountName) : '', p.ref ? escapeText(p.ref) : '', opsPersonName(p.by)].filter(Boolean).join(' · ')}${p.voided ? ` · លុប៖ ${escapeText(p.voidReason)}` : ''}</span></span>
+                        <span class="sm-figure font-semibold ${p.voided ? 'line-through' : ''}">${fmtUSD(p.amount)}</span>
+                        ${!p.voided ? `<button type="button" onclick="spgPrintPaymentReceipt(opsInvoiceById('${i.id}'), '${p.id}')" class="w-8 h-8 rounded-lg text-slate-500 hover:text-blue-700 hover:bg-blue-50" title="បោះពុម្ពបង្កាន់ដៃទទួលប្រាក់"><i class="fas fa-print"></i></button>` : ''}
+                        ${!p.voided && canVoid ? `<button type="button" onclick="voidPay('${p.id}')" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" aria-label="លុបការបង់"><i class="fas fa-rotate-left"></i></button>` : ''}</div>`).join('') || '<p class="px-5 py-4 sm-td-sub text-slate-400">មិនទាន់មានការបង់ប្រាក់</p>'}</div></section>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-1.5 sm-td-sub text-slate-500">
-                    <p>បង្កើត៖ ${opsPersonName(i.createdBy)}</p>${i.confirmedBy ? `<p>បញ្ជាក់៖ ${opsPersonName(i.confirmedBy)} · ${fmtKhDate((i.confirmedAt || i.date).slice(0, 10))}</p>` : ''}${i.creditApprovedBy ? `<p>អនុម័តលើសដែនជំពាក់៖ ${opsPersonName(i.creditApprovedBy)}</p>` : ''}<p>បញ្ជាក់ = ទំនិញចេញពីស្តុកសាខា (ចលនា «វិក្កយបត្រ» ក្នុងប្រវត្តិស្តុក)</p></section>
+                    <p>បង្កើតដោយ៖ ${opsPersonName(i.createdBy)}${i.advisor ? ` · ទីប្រឹក្សា៖ ${escapeText(i.advisor)}` : ''}</p>
+                    ${i.confirmedBy ? `<p>បញ្ជាក់ដោយ៖ ${opsPersonName(i.confirmedBy)} · ${fmtKhDate((i.confirmedAt || i.date).slice(0, 10))}</p>` : ''}
+                    ${i.creditApprovedBy ? `<p>អនុម័តលើសដែនជំពាក់៖ ${opsPersonName(i.creditApprovedBy)}</p>` : ''}
+                    <p class="pt-1 text-slate-600 font-medium">${escapeText(typeof SPG_NO_REFUND_NOTE !== 'undefined' ? SPG_NO_REFUND_NOTE : 'រាល់ការទិញផលិតផលហើយមិនអាចប្តូរយកលុយបានទេ')}</p>
+                </section>
             </div>`;
         }
         async function confirmInv() {
@@ -125,14 +161,21 @@
         }
         async function receive() {
             const i = opsMyInvoices().find(x => x.id === ID);
+            const c = opsCustomerById(i.customerId) || {};
             const bal = opsInvoiceBalance(i);
             const method = await showOptionDialog({ title: `ទទួលប្រាក់ ${i.no}`, message: `នៅជំពាក់ ${fmtUSD(bal)}`, options: Object.entries(PAYMENT_METHODS).map(([k, m]) => ({ value: k, label: m.label, icon: m.icon })) });
             if (!method) return;
-            const v = await showFormDialog({ title: `ទទួលប្រាក់ · ${PAYMENT_METHODS[method].label}`, icon: PAYMENT_METHODS[method].icon, confirmText: 'រក្សាទុក',
-                fields: [{ key: 'amount', label: 'ចំនួន', value: bal.toFixed(2), type: 'number', prefix: '$' }, { key: 'ref', label: method === 'cash' ? 'កំណត់ចំណាំ' : 'លេខយោងប្រតិបត្តិការ', value: '' }],
-                validate: x => !(Number(x.amount) > 0) ? 'សូមបញ្ចូលចំនួន' : Number(x.amount) > bal + 0.005 ? `លើសចំនួនជំពាក់ ${fmtUSD(bal)}` : method !== 'cash' && !x.ref ? 'សូមបញ្ចូលលេខយោង ដើម្បីផ្ទៀងផ្ទាត់ជាមួយធនាគារ' : '' });
+            const v = await showFormDialog({ title: `ទទួលប្រាក់ · ${PAYMENT_METHODS[method].label}`, icon: PAYMENT_METHODS[method].icon, confirmText: 'រក្សាទុក និងចេញបង្កាន់ដៃ',
+                fields: [
+                    { key: 'amount', label: 'ចំនួនទឹកប្រាក់ទទួល', value: bal.toFixed(2), type: 'number', prefix: '$' },
+                    { key: 'accountName', label: 'ឈ្មោះអ្នកបង់ / ឈ្មោះគណនី', value: c.name || '' },
+                    { key: 'ref', label: method === 'cash' ? 'កំណត់ចំណាំសាច់ប្រាក់' : 'លេខយោងប្រតិបត្តិការ / លេខគណនីធនាគារ', value: '' }
+                ],
+                validate: x => !(Number(x.amount) > 0) ? 'សូមបញ្ចូលចំនួន' : Number(x.amount) > bal + 0.005 ? `លើសចំនួនជំពាក់ ${fmtUSD(bal)}` : method !== 'cash' && !String(x.ref || '').trim() ? 'សូមបញ្ចូលលេខយោង ដើម្បីផ្ទៀងផ្ទាត់ជាមួយធនាគារ' : '' });
             if (!v) return;
-            opsAddPayment(ID, v.amount, method, v.ref); showToast(`បានទទួល ${fmtUSD(Number(v.amount))}`); render();
+            const pay = opsAddPayment(ID, v.amount, method, v.ref, { accountName: v.accountName });
+            showToast(`បានទទួល ${fmtUSD(Number(v.amount))} · ${pay ? pay.receiptNo : ''}`);
+            render();
         }
         async function voidPay(pid) {
             const reason = await showReasonPrompt({ title: 'លុបការបង់', message: 'ការបង់នៅតែបង្ហាញ (គូសឆូត) ក្នុងប្រវត្តិ', reasons: ['កត់ចំនួនខុស', 'កត់វិក្កយបត្រខុស', 'ធនាគារបដិសេធ'], danger: true, confirmText: 'លុប' });
@@ -156,7 +199,6 @@
             if (res.error) return showToast(res.error, 'warning');
             showToast('បានផ្ញើសំណើទៅម្ចាស់ក្រុមហ៊ុន'); render();
         }
-        /* ផ្ញើជាមួយការដឹក៖ ថ្លៃដឹកបន្ថែមជាជួរសេវា · ប្រមូលប្រាក់ពេលដឹក ឬជំពាក់តាមលក្ខខណ្ឌ · អ្នកគ្រប់គ្រងទីតាំងចាត់អ្នកដឹក */
         async function sendDelivery() {
             const i = opsMyInvoices().find(x => x.id === ID);
             const c = opsCustomerById(i.customerId) || {};
@@ -165,8 +207,8 @@
                 { value: 'credit', label: 'មិនប្រមូល · ជំពាក់តាមលក្ខខណ្ឌ', desc: 'COD = $0 · អតិថិជនបង់តាមវិក្កយបត្រ', icon: 'fa-file-invoice' }] });
             if (!collect) return;
             const v = await showFormDialog({ title: 'អាសយដ្ឋាន និងថ្លៃដឹក', confirmText: 'បង្កើតការដឹក', fields: [
-                { key: 'address', label: 'អាសយដ្ឋានដឹក', value: c.address || '' }, { key: 'phone', label: 'លេខទូរស័ព្ទ', value: c.phone || '' },
-                { key: 'fee', label: 'ថ្លៃដឹក (បន្ថែមលើវិក្កយបត្រ)', type: 'number', prefix: '$', value: DELIVERY_FEE }],
+                { key: 'address', label: 'អាសយដ្ឋានដឹក', value: i.shipTo || c.address || '' }, { key: 'phone', label: 'លេខទូរស័ព្ទ', value: c.phone || '' },
+                { key: 'fee', label: 'ថ្លៃដឹកបន្ថែម (បើមិនទាន់គិតលើវិក្កយបត្រ)', type: 'number', prefix: '$', value: i.deliveryFee ? 0 : DELIVERY_FEE }],
                 validate: x => !String(x.address || '').trim() ? 'សូមបញ្ចូលអាសយដ្ឋាន' : !/^[0-9 +]{8,}$/.test(String(x.phone || '')) ? 'លេខទូរស័ព្ទមិនត្រឹមត្រូវ' : isNaN(Number(x.fee)) || Number(x.fee) < 0 ? 'ថ្លៃដឹកមិនត្រឹមត្រូវ' : '' });
             if (!v) return;
             const res = opsCreateInvoiceDelivery(ID, { address: v.address, phone: v.phone, fee: Number(v.fee) || 0, collect: collect === 'cod' });

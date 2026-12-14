@@ -202,15 +202,21 @@
         function payPanel(p, comp) {
             if (!staffOnPayroll(p)) return '';
             const pay = p.active ? calculateStaffPayroll().staffPayrolls.find(x => x.staff.id === p.id) : null;
-            const bank = comp.bankName ? `${comp.bankName}` : '<span class="text-slate-400">មិនទាន់កំណត់</span>';
+            const bank = comp.bankName ? `${escapeText(comp.bankName)}` : '<span class="text-slate-400">មិនទាន់កំណត់</span>';
+            const al = typeof annualLeaveBalance === 'function' ? annualLeaveBalance(p.id) : { quota: 18, used: 0, remaining: 18 };
+            const div = Number(comp.standardWorkDays) === 22 ? 22 : 26;
+            const perDay = (Number(comp.baseSalaryUSD) || 0) / div;
             const status = pay ? (pay.status === 'disbursed'
                 ? '<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border bg-slate-50 text-slate-600 border-slate-200">បានបើក</span>'
                 : '<span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">មិនទាន់បើក</span>') : '';
-            return panel('ប្រាក់ខែ និងធនាគារ', `<dl class="px-5 divide-y divide-slate-100">
-                ${infoRow('ប្រាក់ខែគោល', `<span class="sm-figure font-semibold">${fmtUSD(Number(comp.baseSalaryUSD) || 0)}</span>`, `${fmtUSD(comp.hourlyRateUSD)} / ម៉ោង`)}
-                ${infoRow('ប្រាក់ឧបត្ថម្ភថ្លៃបាយ', `<span class="sm-figure">${fmtUSD(Number(comp.foodAllowanceUSD) || 0)}</span>`)}
-                ${infoRow('ប្រាក់រង្វាន់ឧស្សាហ៍', `<span class="sm-figure">${fmtUSD(Number(comp.attendanceBonusUSD) || 0)}</span>`, 'គ្មានអវត្តមាន និងយឺតមិនលើស 3 ដង')}
-                ${infoRow('ធនាគារ', bank, comp.accountNumber ? `<span class="sm-figure">${comp.accountNumber}</span> · ${comp.accountName || p.name}` : '')}
+            return panel('ប្រាក់ខែ ក្រុមហ៊ុន និងធនាគារ', `<dl class="px-5 divide-y divide-slate-100">
+                ${infoRow('ក្រុមហ៊ុន / ប្រេន', `<span class="font-semibold">${escapeText(comp.payrollEntity || 'SP-HQ')}</span> · ${escapeText(comp.brandDept || 'SP-HQ')}`, comp.employmentStatus === 'probation' ? `សាកល្បងការងារ (Probation${comp.probationEndDate ? ' ដល់ ' + fmtDate(comp.probationEndDate) : ''})` : 'បុគ្គលិកពេញសិទ្ធិ (Regular)')}
+                ${infoRow('ប្រាក់ខែគោល', `<span class="sm-figure font-semibold">${fmtUSD(Number(comp.baseSalaryUSD) || 0)}</span>`, `គិតលើ ${div} ថ្ងៃ/ខែ (${fmtUSD(perDay)}/ថ្ងៃ · ${fmtUSD(comp.hourlyRateUSD)}/ម៉ោង)`)}
+                ${infoRow('ថ្លៃបាយប្រចាំថ្ងៃ', `<span class="sm-figure">${fmtUSD(comp.dailyLunchUSD != null ? comp.dailyLunchUSD : 1.25)} / ថ្ងៃធ្វើការពិត</span>`, pay ? `ខែនេះ៖ ${pay.actualWorkDays} ថ្ងៃ = ${fmtUSD(pay.foodAllowance)}` : '')}
+                ${infoRow('ឧបត្ថម្ភ & ស្នាដៃល្អ', `<span class="sm-figure">${fmtUSD(Number(comp.allowanceBonusUSD) || 0)} + ${fmtUSD(Number(comp.attendanceBonusUSD) || 0)}</span>`, 'Allowance + Good Performance')}
+                ${infoRow('កូតាច្បាប់ប្រចាំឆ្នាំ', `<span class="sm-figure font-semibold">នៅសល់ ${al.remaining} / ${al.quota} ថ្ងៃ</span>`, `បានប្រើ ${al.used} ថ្ងៃក្នុងឆ្នាំនេះ`)}
+                ${infoRow('ពន្ធ/បេឡាជាតិ', `<span class="sm-figure">${fmtUSD(Number(comp.taxNssfUSD) || 0)}</span>`, 'កាត់រៀងរាល់ខែ')}
+                ${infoRow('ធនាគារបើកប្រាក់', bank, comp.accountNumber ? `<span class="sm-figure">${escapeText(comp.accountNumber)}</span> · ${escapeText(comp.accountName || p.name)}` : '')}
                 ${pay ? infoRow('ប្រាក់ត្រូវបើកខែនេះ', `<span class="sm-figure font-semibold">${fmtUSD(pay.netUSD)}</span>`, `<span class="inline-flex mt-1">${status}</span>`) : ''}
             </dl>
             <div class="px-5 pb-4 pt-1"><a href="../reports/payroll.html" class="sm-td-sub font-semibold text-blue-700 hover:underline">ទៅទំព័របើកប្រាក់បៀវត្សរ៍ <i class="fas fa-arrow-right text-[10px] ml-1"></i></a></div>`,

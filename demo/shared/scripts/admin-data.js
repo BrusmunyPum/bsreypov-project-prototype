@@ -5,17 +5,22 @@
 
 /* ថ្លៃដើមក្នុងមួយឯកតា (ដុល្លារ) — ប្រហែល 55–75% នៃតម្លៃលក់ តាមប្រភេទទំនិញ */
 const COST_SEED = {
-    '8850001': 0.30, '8850002': 0.85, '8850003': 1.25, '8850004': 1.55,
-    '8860001': 0.95, '8860002': 0.80, '8860003': 0.62, '8860004': 1.60,
-    '8870001': 2.55, '8870002': 3.10, '8870003': 1.25, '8870004': 1.95,
-    '8880001': 0.45, '8880002': 0.18, '8880003': 1.05,
-    '8890001': 1.55, '8890002': 2.10, '8890003': 1.40,
-    '8850005': 0.42, '8850006': 0.38, '8850007': 0.58, '8850008': 0.62, '8860005': 0.26, '8860006': 0.72,
-    '8860007': 0.30, '8860008': 1.90, '8870005': 1.35, '8870006': 0.70, '8870007': 0.85, '8880004': 0.12,
-    '8880005': 0.20, '8880006': 0.48, '8890004': 2.90, '8890005': 4.20, '8890006': 2.05,
-    '8850009': 0.42, '8850010': 0.82, '8850011': 0.22, '8850012': 0.46, '8860009': 0.58, '8860010': 1.70,
-    '8860011': 1.45, '8860012': 0.75, '8870008': 2.20, '8870009': 3.40, '8870010': 0.90, '8880007': 0.50,
-    '8880008': 0.33, '8880009': 1.60, '8890007': 8.40, '8890008': 4.30, '8890009': 3.90
+    // Cost_USD ពីឯកសារ CEO (01_Product_Master) សម្រាប់ទាំង 89 មុខ (SPG-001…SPG-089)
+    'SPG-001': 5.00, 'SPG-002': 5.00, 'SPG-003': 5.00, 'SPG-004': 5.00, 'SPG-005': 5.00, 'SPG-006': 5.00,
+    'SPG-007': 3.00, 'SPG-008': 5.00, 'SPG-009': 5.00, 'SPG-010': 5.00, 'SPG-011': 5.00, 'SPG-012': 5.00,
+    'SPG-013': 5.00, 'SPG-014': 5.00, 'SPG-015': 5.00, 'SPG-016': 5.00, 'SPG-017': 5.00, 'SPG-018': 5.00,
+    'SPG-019': 5.00, 'SPG-020': 5.00, 'SPG-021': 5.00, 'SPG-022': 2.00, 'SPG-023': 3.00, 'SPG-024': 4.00,
+    'SPG-025': 1.00, 'SPG-026': 1.00, 'SPG-027': 1.00, 'SPG-028': 3.00, 'SPG-029': 3.00, 'SPG-030': 3.00,
+    'SPG-031': 3.00, 'SPG-032': 5.00, 'SPG-033': 5.00, 'SPG-034': 5.00, 'SPG-035': 3.00, 'SPG-036': 5.00,
+    'SPG-037': 5.00, 'SPG-038': 10.00, 'SPG-039': 5.00, 'SPG-040': 5.00, 'SPG-041': 5.00, 'SPG-042': 10.00,
+    'SPG-043': 10.00, 'SPG-044': 5.00, 'SPG-045': 5.00, 'SPG-046': 5.00, 'SPG-047': 10.00, 'SPG-048': 10.00,
+    'SPG-049': 10.00, 'SPG-050': 5.00, 'SPG-051': 5.00, 'SPG-052': 10.00, 'SPG-053': 10.00, 'SPG-054': 5.00,
+    'SPG-055': 5.00, 'SPG-056': 5.00, 'SPG-057': 3.00, 'SPG-058': 1.00, 'SPG-059': 10.00, 'SPG-060': 10.00,
+    'SPG-061': 10.00, 'SPG-062': 10.00, 'SPG-063': 10.00, 'SPG-064': 10.00, 'SPG-065': 10.00, 'SPG-066': 10.00,
+    'SPG-067': 10.00, 'SPG-068': 5.00, 'SPG-069': 0.10, 'SPG-070': 5.00, 'SPG-071': 5.00, 'SPG-072': 5.00,
+    'SPG-073': 5.00, 'SPG-074': 5.00, 'SPG-075': 5.00, 'SPG-076': 5.00, 'SPG-077': 5.00, 'SPG-078': 5.00,
+    'SPG-079': 3.00, 'SPG-080': 10.00, 'SPG-081': 1.00, 'SPG-082': 10.00, 'SPG-083': 0.10, 'SPG-084': 0.50,
+    'SPG-085': 0.50, 'SPG-086': 0.50, 'SPG-087': 7.00, 'SPG-088': 5.00, 'SPG-089': 5.00
 };
 if (typeof SHOP_COST_SEED !== 'undefined') Object.assign(COST_SEED, SHOP_COST_SEED);
 const COSTS_KEY = 'pos_costs';
@@ -710,7 +715,7 @@ function pinTaken(pin, exceptId) {
 /* កែទំនិញតាមស្រទាប់ (ដំណាក់កាលទី 2)៖ រូបមន្ត កេស ឯកតា → ទំនិញក្រុមហ៊ុន · តម្លៃ ប្រភេទ ឈ្មោះបង្ហាញ ផ្អាក → កាតាឡុកអាជីវកម្ម
    ដែនស្តុក អស់ → ការកំណត់សាខា · opts.bizId / opts.branchId = អាជីវកម្ម/សាខាផ្សេងពីសាខាដែលកំពុងប្រើ
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ product.manage ហើយកត់សវនកម្មមុន/ក្រោយ */
-const ITEM_FIELDS = ['recipe', 'packQty', 'packUnit', 'unit', 'barcode', 'kind', 'supplierId', 'itemName'];
+const ITEM_FIELDS = ['recipe', 'packQty', 'packUnit', 'unit', 'barcode', 'kind', 'supplierId', 'itemName', 'wholesalePrice', 'brandId', 'expiryDate', 'expireAlertDays', 'unpackTo', 'isGiftSku'];
 const BIZ_FIELDS = ['price', 'active', 'category', 'name', 'sellUnit', 'sellQty', 'photo', 'removed'];
 const BRANCH_FIELDS = ['minStock', 'maxStock', 'reorderQty', 'soldOut', 'buyDirect'];
 function updateCatalog(sku, patch, note, opts) {
@@ -742,55 +747,111 @@ function setCost(sku, cost, note) {
 const COMPENSATION_KEY = 'pos_staff_compensation';
 const PAYROLL_DISBURSEMENTS_KEY = 'pos_payroll_disbursements';
 
+const SPG_PAYROLL_ENTITIES = [
+    { id: 'SP-HQ', label: 'SP HQ', fullName: 'SP Group Co., Ltd. (SP-HQ)', brandId: 'sp_group' },
+    { id: 'SP-VS', label: 'SP Clinic (SP-VS)', fullName: 'SP Clinic & Aesthetic (SP-VS)', brandId: 'sp_clinic' },
+    { id: 'SP-PVT', label: 'SP Prevention (SP-PVT)', fullName: 'SP Health Prevention Center (SP-PVT)', brandId: 'sp_clinic' }
+];
+const SPG_PAYOUT_CHANNELS = {
+    rhb: { id: 'rhb', label: 'RHB Bank', bankName: 'RHB Bank (Cambodia) Plc.' },
+    aba: { id: 'aba', label: 'ABA Bank', bankName: 'ABA Bank' },
+    cash: { id: 'cash', label: 'សាច់ប្រាក់ (Cash)', bankName: 'សាច់ប្រាក់សុទ្ធ (Cash)' }
+};
+function spgEntityMeta(id) { return SPG_PAYROLL_ENTITIES.find(e => e.id === id) || SPG_PAYROLL_ENTITIES[0]; }
+
 const DEFAULT_STAFF_COMPENSATION = {
     'CAS-01': {
-        employeeCode: 'EMP-001', phone: '012 345 678', joinedDate: '2026-01-15',
-        payType: 'monthly', baseSalaryUSD: 250, foodAllowanceUSD: 30, attendanceBonusUSD: 15,
-        bankName: 'ABA Bank', accountName: 'CHAN MAKARA', accountNumber: '000 123 456'
+        employeeCode: 'SPG-001', phone: '012 345 678', joinedDate: '2026-01-15', contractDate: '2026-04-15',
+        payrollEntity: 'SP-HQ', brandDept: 'FENNA', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 260, allowanceBonusUSD: 20, attendanceBonusUSD: 15,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'CHAN MAKARA', accountNumber: '105-00-11234-1'
     },
     'CAS-02': {
-        employeeCode: 'EMP-002', phone: '098 765 432', joinedDate: '2026-02-01',
-        payType: 'monthly', baseSalaryUSD: 250, foodAllowanceUSD: 30, attendanceBonusUSD: 15,
-        bankName: 'ABA Bank', accountName: 'SOK DARA', accountNumber: '000 234 567'
+        employeeCode: 'SPG-002', phone: '098 765 432', joinedDate: '2026-02-01', contractDate: '2026-05-01',
+        payrollEntity: 'SP-HQ', brandDept: 'LUMIGLOW', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 260, allowanceBonusUSD: 15, attendanceBonusUSD: 15,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'SOK DARA', accountNumber: '105-00-11235-9'
     },
     'CAS-03': {
-        employeeCode: 'EMP-003', phone: '015 888 999', joinedDate: '2026-03-10',
-        payType: 'monthly', baseSalaryUSD: 250, foodAllowanceUSD: 30, attendanceBonusUSD: 15,
-        bankName: 'ABA Bank', accountName: 'LY SOPHEAP', accountNumber: '000 345 678'
+        employeeCode: 'SPG-003', phone: '015 888 999', joinedDate: '2026-03-10', contractDate: '2026-06-10',
+        payrollEntity: 'SP-HQ', brandDept: 'OCM', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 250, allowanceBonusUSD: 20, attendanceBonusUSD: 15,
+        payoutChannel: 'aba', bankName: 'ABA Bank', accountName: 'LY SOPHEA', accountNumber: '000 345 678'
     },
     'MGR-01': {
-        employeeCode: 'EMP-004', phone: '077 222 333', joinedDate: '2025-11-01',
-        payType: 'monthly', baseSalaryUSD: 450, foodAllowanceUSD: 30, attendanceBonusUSD: 15,
-        bankName: 'ABA Bank', accountName: 'SOK VANNA', accountNumber: '000 456 789'
+        employeeCode: 'SPG-004', phone: '077 222 333', joinedDate: '2025-11-01', contractDate: '2026-02-01',
+        payrollEntity: 'SP-HQ', brandDept: 'SP-HQ', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 520, allowanceBonusUSD: 40, attendanceBonusUSD: 20, taxNssfUSD: 12,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'SOK VANNA', accountNumber: '105-00-10042-3'
     },
     'MGR-02': {
-        employeeCode: 'EMP-005', phone: '089 444 555', joinedDate: '2026-01-05',
-        payType: 'monthly', baseSalaryUSD: 450, foodAllowanceUSD: 30, attendanceBonusUSD: 15,
-        bankName: 'ABA Bank', accountName: 'MAO SREYNANG', accountNumber: '000 567 890'
+        employeeCode: 'SPG-005', phone: '089 444 555', joinedDate: '2026-01-05', contractDate: '2026-04-05',
+        payrollEntity: 'SP-VS', brandDept: 'SP-VS', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 480, allowanceBonusUSD: 35, attendanceBonusUSD: 15, taxNssfUSD: 9,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'MAO SREYNANG', accountNumber: '105-00-10088-1'
     },
     'CAS-04': {
-        employeeCode: 'EMP-007', phone: '016 727 340', joinedDate: '2026-04-20',
-        payType: 'monthly', baseSalaryUSD: 250, foodAllowanceUSD: 30, attendanceBonusUSD: 15,
-        bankName: 'ACLEDA Bank', accountName: 'PECH SOVANNARY', accountNumber: '000 678 901'
+        employeeCode: 'SPG-007', phone: '016 727 340', joinedDate: '2026-04-20', contractDate: '2026-07-20',
+        payrollEntity: 'SP-VS', brandDept: 'SP-VS', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 260, allowanceBonusUSD: 15, attendanceBonusUSD: 15,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'PECH SOVANNARY', accountNumber: '105-00-11890-4'
     },
     'CAS-05': {
-        employeeCode: 'EMP-008', phone: '070 515 662', joinedDate: '2026-06-01',
-        payType: 'monthly', baseSalaryUSD: 240, foodAllowanceUSD: 30, attendanceBonusUSD: 15,
-        bankName: 'ABA Bank', accountName: 'KIM VISAL', accountNumber: '000 789 012'
+        employeeCode: 'SPG-008', phone: '070 515 662', joinedDate: '2026-06-01', contractDate: '2026-09-01',
+        payrollEntity: 'SP-PVT', brandDept: 'SP-PVT', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 250, allowanceBonusUSD: 15, attendanceBonusUSD: 15,
+        payoutChannel: 'aba', bankName: 'ABA Bank', accountName: 'KIM VISAL', accountNumber: '000 789 012'
     },
     'CAS-06': {
-        employeeCode: 'EMP-009', phone: '096 330 184', joinedDate: '2026-09-15',
-        payType: 'monthly', baseSalaryUSD: 240, foodAllowanceUSD: 30, attendanceBonusUSD: 15,
-        bankName: 'Wing Bank', accountName: 'CHHIM RATANA', accountNumber: '000 890 123'
+        employeeCode: 'SPG-009', phone: '096 330 184', joinedDate: '2026-10-15', probationEndDate: '2027-01-15',
+        payrollEntity: 'SP-PVT', brandDept: 'NUTRAGLOW', employmentStatus: 'probation', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 230, allowanceBonusUSD: 0, attendanceBonusUSD: 10,
+        payoutChannel: 'cash', bankName: 'សាច់ប្រាក់សុទ្ធ (Cash)', accountName: 'CHHIM RATANA', accountNumber: 'CASH'
     },
     'MGR-03': {
-        employeeCode: 'EMP-010', phone: '011 606 275', joinedDate: '2026-05-10',
-        payType: 'monthly', baseSalaryUSD: 420, foodAllowanceUSD: 30, attendanceBonusUSD: 15,
-        bankName: 'ABA Bank', accountName: 'NUON SOKLY', accountNumber: '000 901 234'
+        employeeCode: 'SPG-010', phone: '011 606 275', joinedDate: '2026-05-10', contractDate: '2026-08-10',
+        payrollEntity: 'SP-PVT', brandDept: 'VETRA', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 450, allowanceBonusUSD: 30, attendanceBonusUSD: 15, taxNssfUSD: 8,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'NUON SOKLY', accountNumber: '105-00-12045-7'
     },
-    // ម្ចាស់ក្រុមហ៊ុន៖ មិនស្ថិតក្នុងតារាងបៀវត្សរ៍ · គ្មានប្រាក់ខែ ឬគណនីធនាគារ
+    'SLS-01': {
+        employeeCode: 'SPG-011', phone: '012 710 225', joinedDate: '2026-01-10', contractDate: '2026-04-10',
+        payrollEntity: 'SP-HQ', brandDept: 'OCM', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 350, allowanceBonusUSD: 45, attendanceBonusUSD: 20,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'LIM SREYMOM', accountNumber: '105-00-12301-8'
+    },
+    'FIN-01': {
+        employeeCode: 'SPG-012', phone: '011 830 445', joinedDate: '2025-10-01', contractDate: '2026-01-01',
+        payrollEntity: 'SP-HQ', brandDept: 'SP-HQ', employmentStatus: 'regular', standardWorkDays: 22, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 550, allowanceBonusUSD: 40, attendanceBonusUSD: 20, taxNssfUSD: 15,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'SOK SOVANNA', accountNumber: '105-00-10019-9'
+    },
+    'PUR-01': {
+        employeeCode: 'SPG-013', phone: '017 620 334', joinedDate: '2026-01-20', contractDate: '2026-04-20',
+        payrollEntity: 'SP-HQ', brandDept: 'SP-HQ', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 380, allowanceBonusUSD: 25, attendanceBonusUSD: 15,
+        payoutChannel: 'aba', bankName: 'ABA Bank', accountName: 'KONG BUNTHOEUN', accountNumber: '001 445 882'
+    },
+    'MGR-06': {
+        employeeCode: 'SPG-014', phone: '012 810 442', joinedDate: '2025-09-15', contractDate: '2025-12-15',
+        payrollEntity: 'SP-VS', brandDept: 'SP-VS', employmentStatus: 'regular', standardWorkDays: 22, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 660, allowanceBonusUSD: 50, attendanceBonusUSD: 25, taxNssfUSD: 18,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'SOK SOVANN', accountNumber: '105-00-10008-4'
+    },
+    'MGR-09': {
+        employeeCode: 'SPG-015', phone: '012 535 909', joinedDate: '2025-12-01', contractDate: '2026-03-01',
+        payrollEntity: 'SP-HQ', brandDept: 'SP-HQ', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 460, allowanceBonusUSD: 30, attendanceBonusUSD: 15, taxNssfUSD: 9,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'CHEA VIREAK', accountNumber: '105-00-11902-5'
+    },
+    'KIT-02': {
+        employeeCode: 'SPG-016', phone: '016 515 702', joinedDate: '2026-02-15', contractDate: '2026-05-15',
+        payrollEntity: 'SP-HQ', brandDept: 'H4-Cook', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 300, allowanceBonusUSD: 20, attendanceBonusUSD: 15,
+        payoutChannel: 'aba', bankName: 'ABA Bank', accountName: 'MEAS VUTHY', accountNumber: '002 515 702'
+    },
     'ADM-01': {
-        employeeCode: 'EMP-006', phone: '012 999 000', joinedDate: '2025-08-01',
+        employeeCode: 'SPG-000', phone: '012 999 000', joinedDate: '2025-08-01',
         payType: 'none', baseSalaryUSD: 0, foodAllowanceUSD: 0, attendanceBonusUSD: 0,
         bankName: '', accountName: '', accountNumber: ''
     }
@@ -869,22 +930,49 @@ function getStaffCompensationStore() {
 
 function getStaffCompensation(id) {
     const store = getStaffCompensationStore();
+    const p = typeof personById === 'function' ? personById(id) : null;
+    const br = (p && p.branchId) || '';
+    const autoEntity = br === 'BR-07' ? 'SP-VS' : br === 'BR-08' ? 'SP-PVT' : 'SP-HQ';
+    const autoDept = br === 'BR-04' || br === 'BR-05' ? 'H4-Cook' : br === 'BR-07' ? 'SP-VS' : br === 'BR-08' ? 'SP-PVT' : 'SP-HQ';
     const defaults = DEFAULT_STAFF_COMPENSATION[id] || {
-        employeeCode: 'EMP-' + id,
-        phone: '012 345 678',
+        employeeCode: 'SPG-' + id,
+        phone: (p && p.phone) || '012 345 678',
         joinedDate: '2026-01-01',
+        payrollEntity: autoEntity,
+        brandDept: autoDept,
+        employmentStatus: 'regular',
+        standardWorkDays: 26,
+        dailyLunchUSD: id.startsWith('ADM') ? 0 : 1.25,
         payType: 'monthly',
-        baseSalaryUSD: id.startsWith('ADM') ? 0 : id.startsWith('MGR') ? 450 : id.startsWith('FIN') ? 420 : id.startsWith('PUR') ? 350 : id.startsWith('SLS') ? 320 : id.startsWith('KIT') ? 280 : id.startsWith('DEL') ? 260 : 250,
-        foodAllowanceUSD: id.startsWith('ADM') ? 0 : 30,
+        baseSalaryUSD: id.startsWith('ADM') ? 0 : id.startsWith('MGR') ? 450 : id.startsWith('FIN') ? 450 : id.startsWith('PUR') ? 350 : id.startsWith('SLS') ? 340 : id.startsWith('KIT') ? 280 : id.startsWith('DEL') ? 260 : 250,
+        allowanceBonusUSD: id.startsWith('ADM') ? 0 : 15,
         attendanceBonusUSD: id.startsWith('ADM') ? 0 : 15,
+        taxNssfUSD: 0,
+        payoutChannel: 'aba',
         bankName: 'ABA Bank',
-        accountName: '',
-        accountNumber: ''
+        accountName: (p && p.name) || '',
+        accountNumber: '001 230 ' + String(id).replace(/[^0-9]/g, '').padStart(3, '0')
     };
-    const comp = Object.assign({}, defaults, store[id] || {});
+    const comp = Object.assign({
+        payrollEntity: autoEntity,
+        brandDept: autoDept,
+        employmentStatus: 'regular',
+        standardWorkDays: 26,
+        dailyLunchUSD: 1.25,
+        allowanceBonusUSD: 0,
+        taxNssfUSD: 0,
+        payoutChannel: 'aba'
+    }, defaults, store[id] || {});
+    if (!store[id] || store[id].payoutChannel == null) {
+        const bn = String(comp.bankName || '').toLowerCase();
+        if (bn.includes('rhb')) comp.payoutChannel = 'rhb';
+        else if (bn.includes('cash') || bn.includes('សាច់ប្រាក់')) comp.payoutChannel = 'cash';
+    }
     const base = Number(comp.baseSalaryUSD) || 0;
-    // គណនាអត្រាស្វ័យប្រវត្តិតាមច្បាប់ការងារ (26 ថ្ងៃ x 8 ម៉ោង = 208 ម៉ោង)
-    comp.hourlyRateUSD = +(base / 208).toFixed(2);
+    const stdDays = Number(comp.standardWorkDays) === 22 ? 22 : 26;
+    const monthHrs = stdDays * 8;
+    comp.standardWorkDays = stdDays;
+    comp.hourlyRateUSD = +(base / monthHrs).toFixed(2);
     comp.overtimeRateUSD = +(comp.hourlyRateUSD * 1.5).toFixed(2);
     comp.nightRateUSD = +(comp.hourlyRateUSD * 2.0).toFixed(2);
     comp.holidayRateUSD = +(comp.hourlyRateUSD * 2.0).toFixed(2);
@@ -963,19 +1051,49 @@ function disburseAllPendingPayroll(payrollList, periodKey, periodLabel) {
 /* ===== សំណើបើកប្រាក់ខែ៖ ហិរញ្ញវត្ថុស្នើ → ម្ចាស់ក្រុមហ៊ុនអនុម័ត (ប្រអប់ «សំណើ និងការពិនិត្យ») =====
    ហិរញ្ញវត្ថុ (payroll.request) ស្នើបានតែលើបុគ្គលិកដែលនៅរង់ចាំបើក · ម្ចាស់ក្រុមហ៊ុន (payroll.pay) បើកផ្ទាល់ ឬអនុម័តសំណើ
    អនុម័ត = បើកប្រាក់ទាំងអស់ក្នុងសំណើ (ប្រើ recordPayrollDisbursement តែមួយ) · បដិសេធ = មិនប្តូរអ្វី ហើយត្រូវមានមូលហេតុ */
-function createPayrollRequest(payrollList, periodKey, periodLabel, note) {
+function createPayrollRequest(payrollList, periodKey, periodLabel, note, extra) {
     const me = sessionUserId();
+    const ex = extra || {};
     if (!can('payroll.request') && !can('payroll.pay')) return { error: 'លោកអ្នកគ្មានសិទ្ធិស្នើបើកប្រាក់ខែ' };
     const items = (payrollList || []).filter(p => p.status === 'pending' && !pendingPayrollRequestFor(p.staff.id, periodKey)).map(p => ({
         staffId: p.staff.id, staffName: p.staff.name, role: p.staff.role,
+        payrollEntity: p.comp ? p.comp.payrollEntity : 'SP-HQ',
+        brandDept: p.comp ? p.comp.brandDept : 'SP-HQ',
+        payoutChannel: p.comp ? p.comp.payoutChannel : 'aba',
+        accountNumber: p.banking ? p.banking.accountNumber : '',
         baseSalaryUSD: p.baseSalaryUSD, grossUSD: p.grossUSD, deductionsUSD: p.deductionsUSD, netUSD: p.netUSD,
         method: p.banking && p.banking.bankName ? `${p.banking.bankName} (ផ្ទេរ)` : 'សាច់ប្រាក់សុទ្ធ'
     }));
     if (!items.length) return { error: 'គ្មានបុគ្គលិកដែលអាចស្នើបាន (បានបើករួច ឬមានសំណើរង់ចាំរួចហើយ)' };
     const total = Math.round(items.reduce((n, i) => n + (Number(i.netUSD) || 0), 0) * 100) / 100;
-    const req = { id: newId('PRQ'), periodKey, periodLabel, items, totalUSD: total, note: String(note || '').trim(), requestedBy: me, requestedAt: isoLocal(new Date()), status: 'pending' };
+    const req = {
+        id: newId('PRQ'),
+        periodKey,
+        periodLabel,
+        payrollEntity: ex.payrollEntity || 'ALL',
+        priority: ex.priority || 'normal',
+        requiredByDate: ex.requiredByDate || isoDate(new Date()),
+        items,
+        totalUSD: total,
+        note: String(note || '').trim(),
+        requestedBy: me,
+        requestedAt: isoLocal(new Date()),
+        status: 'pending'
+    };
     posWrite(PAYROLL_REQUESTS_KEY, payrollRequests().concat(req));
-    adminLog('payroll_request', `ស្នើបើកប្រាក់ខែ ${periodLabel} · ${items.length} នាក់ · $${total.toFixed(2)}`, { by: me, target: req.id, amount: total });
+    adminLog('payroll_request', `ស្នើបើកប្រាក់ខែ ${periodLabel} (${req.payrollEntity}) · ${items.length} នាក់ · $${total.toFixed(2)}`, { by: me, target: req.id, amount: total });
+    return req;
+}
+
+function holdPayrollRequest(id, note) {
+    const list = payrollRequests();
+    const req = list.find(r => r.id === id);
+    const me = sessionUserId();
+    if (!req || !['pending', 'hold'].includes(req.status)) return { error: 'បានសម្រេចរួចហើយ' };
+    if (!isOwnerId(me)) return { error: 'ត្រូវការម្ចាស់ក្រុមហ៊ុន (CEO)' };
+    Object.assign(req, { status: 'hold', heldBy: me, heldAt: isoLocal(new Date()), holdNote: String(note || '').trim() });
+    posWrite(PAYROLL_REQUESTS_KEY, list);
+    adminLog('payroll_request', `ពន្យារសំណើបើកប្រាក់ខែបណ្តោះអាសន្ន (Hold) ${req.periodLabel} · ${note || ''}`, { by: me, target: req.id, amount: req.totalUSD });
     return req;
 }
 
@@ -995,7 +1113,7 @@ function cancelPayrollRequest(id) {
 function decidePayrollRequest(id, approve, note) {
     const list = payrollRequests();
     const req = list.find(r => r.id === id);
-    if (!req || req.status !== 'pending') return { error: 'បានសម្រេចរួចហើយ' };
+    if (!req || !['pending', 'hold'].includes(req.status)) return { error: 'បានសម្រេចរួចហើយ' };
     const me = sessionUserId();
     if (!isOwnerId(me) || !can('payroll.pay')) return { error: 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' };
     if (!pinProofFresh(me)) return { error: 'ត្រូវការបញ្ជាក់លេខសម្ងាត់ PIN' };
@@ -1031,6 +1149,33 @@ const PAY_RULES = {
     graceMin: 10,         // យឺត ឬចេញមុន លើសពីនេះទើបរាប់
     bonusMaxLate: 3       // រង្វាន់ឧស្សាហ៍ព្យាយាម៖ គ្មានអវត្តមាន និងយឺតមិនលើស 3 ដង
 };
+
+/* ===== ប្រាក់បុរេប្រទាន (Advance) · ជួរ «ប្រាក់បុរេប្រទាន» ក្នុងតារាងបៀវត្សរ៍របស់ SP Group =====
+   { id, staffId, date, amount, note, by, at } · កាត់ពីប្រាក់ខែក្នុងចន្លោះដែលមានថ្ងៃផ្តល់
+   ហិរញ្ញវត្ថុ ឬម្ចាស់ក្រុមហ៊ុនកត់ · ចូលកំណត់ហេតុសវនកម្ម · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យ payroll.request/payroll.pay */
+const PAYROLL_ADVANCES_KEY = 'pos_payroll_advances';
+function payrollAdvances() {
+    let list = posRead(PAYROLL_ADVANCES_KEY, null);
+    if (!list) {
+        const now = new Date();
+        const day = isoDate(new Date(now.getFullYear(), now.getMonth(), Math.min(5, now.getDate())));
+        list = ACTIVE_SHOP_ID !== 'SHOP-01' ? [] : [
+            { id: 'ADV-001', staffId: 'CAS-02', date: day, amount: 50, note: 'ថ្លៃព្យាបាលឪពុក', by: 'FIN-01', at: day + 'T10:00:00', seeded: true },
+            { id: 'ADV-002', staffId: 'DEL-01', date: day, amount: 80, note: 'ជួសជុលម៉ូតូ', by: 'FIN-01', at: day + 'T10:05:00', seeded: true }
+        ];
+        posWrite(PAYROLL_ADVANCES_KEY, list);
+    }
+    return list;
+}
+function payrollAdvancesFor(staffId, start, end) {
+    return payrollAdvances().filter(a => a.staffId === staffId && a.date >= start && a.date <= end);
+}
+function addPayrollAdvance(staffId, date, amount, note) {
+    const rec = { id: newId('ADV'), staffId, date, amount: Math.round(Number(amount) * 100) / 100, note: note || '', by: sessionUserId(), at: isoLocal(new Date()) };
+    posWrite(PAYROLL_ADVANCES_KEY, payrollAdvances().concat(rec));
+    adminLog('payroll_advance', `កត់ប្រាក់បុរេប្រទាន ${personName(staffId)} ${fmtUSD(rec.amount)}${rec.note ? ` · ${rec.note}` : ''}`, { target: staffId });
+    return rec;
+}
 
 function payWeekStart(dateStr) {
     const d = new Date(dateStr + 'T12:00');
@@ -1123,7 +1268,7 @@ function attendanceRows(personId, start, end) {
     return rows.sort((a, b) => a.date.localeCompare(b.date) || (a.planStart || a.session.open) - (b.planStart || b.session.open));
 }
 
-/* គណនាប្រាក់បៀវត្សរ៍តាមម៉ោងពិត សម្រាប់ចន្លោះកាលបរិច្ឆេទ */
+/* គណនាប្រាក់បៀវត្សរ៍តាមរូបមន្ត SP Group (÷26 ឬ ÷22 · ថ្លៃបាយ $1.25/ថ្ងៃធ្វើការពិត · ML 50% គ្មានថ្លៃបាយ · កាត់គ្រប់ខ្ទង់) */
 function calculateStaffPayroll(range) {
     const today = isoDate(new Date());
     const start = toIsoDateStr(range && range.start) || isoDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -1132,51 +1277,98 @@ function calculateStaffPayroll(range) {
     const periodLabel = `${fmtDate(start)} ដល់ ${fmtDate(end)}`;
     const disbursements = getPayrollDisbursements();
 
-    // ប្រាក់ខែថេរ៖ ខែពេញ = ប្រាក់ខែគោល · ចន្លោះខ្លី = តាមចំនួនថ្ងៃប្រតិទិន
     const s0 = new Date(start + 'T12:00');
     const days = Math.max(1, Math.round((new Date(end + 'T12:00') - s0) / 86400000) + 1);
     const monthDays = new Date(s0.getFullYear(), s0.getMonth() + 1, 0).getDate();
     const fullMonth = start.slice(8) === '01' && days === monthDays;
     const share = fullMonth ? 1 : Math.min(1, days / monthDays);
     const r2 = n => Math.round(n * 100) / 100;
-    const h1 = m => Math.round(m / 6) / 10; // នាទី → ម៉ោង (ទសភាគ 1)
+    const h1 = m => Math.round(m / 6) / 10;
 
     const staffPayrolls = loadStaff().filter(p => p.active && p.role !== 'admin').map(person => {
         const comp = getStaffCompensation(person.id);
         const base = Number(comp.baseSalaryUSD) || 0;
-        const hourly = base / PAY_RULES.monthHours;
+        const stdDays = Number(comp.standardWorkDays) === 22 ? 22 : 26;
+        const perDay = base / stdDays;
+        const hourly = base / (stdDays * PAY_RULES.dayHours);
         const tracked = person.role === 'cashier';
         const work = classifyWork(person.id, start, end);
         const w = work.totals;
         const att = attendanceRows(person.id, start, end);
         const shiftsWorked = att.filter(r => r.session).length;
-        const absentDays = tracked ? new Set(att.filter(r => r.absent).map(r => r.date)).size : 0;
+        const leave = leaveDaysFor(person.id, start, end);
+        const absentDays = tracked ? new Set(att.filter(r => r.absent && !leave.days[r.date]).map(r => r.date)).size : 0;
         const lateCount = att.filter(r => r.lateMin).length;
         const lateMinutes = att.reduce((n, r) => n + r.lateMin, 0);
         const earlyCount = att.filter(r => r.earlyMin).length;
         const live = att.some(r => r.session && r.session.live);
 
+        // គណនាថ្ងៃធ្វើការពិតពីតារាង 1–31 (សម្រាប់ថ្លៃបាយ $1.25/ថ្ងៃ, Proration ថ្ងៃចូលធ្វើការថ្មី និង OT លើតារាង)
+        let rosterWorkDays = 0, rosterOtDays = 0, preJoinWorkDays = 0;
+        const joined = comp.joinedDate || '';
+        for (let d = new Date(start + 'T12:00'); isoDate(d) <= end; d = addDays(d, 1)) {
+            const dStr = isoDate(d);
+            const code = typeof monthlyDayCodeFor === 'function' ? monthlyDayCodeFor(person.id, dStr) : (d.getDay() === 0 ? 'OFF' : 'W');
+            if (joined && dStr < joined) {
+                if (code === 'W' || code === 'OT') preJoinWorkDays += 1;
+                continue;
+            }
+            if (code === 'W') rosterWorkDays += 1;
+            else if (code === 'OT') { rosterWorkDays += 1; rosterOtDays += 1; }
+            else if (code === 'R') rosterWorkDays += 0.5;
+        }
+        const actualWorkDays = Math.max(0, Math.min(stdDays, Math.round((rosterWorkDays - absentDays) * 10) / 10));
+
         const basePay = r2(base * share);
-        const otPay = tracked ? r2(h1(w.ot) * hourly * PAY_RULES.otMult + h1(w.otNight) * hourly * PAY_RULES.nightOtMult) : 0;
-        // ម៉ោងយប់ធម្មតា៖ ប្រាក់ខែគោលបានគ្របរួចហើយ ត្រូវបន្ថែមតែផ្នែកលើស (2.0 − 1.0)
+        const joinProrationUSD = preJoinWorkDays > 0 ? r2(Math.min(basePay, preJoinWorkDays * perDay)) : 0;
+        const otPay = tracked
+            ? r2(h1(w.ot) * hourly * PAY_RULES.otMult + h1(w.otNight) * hourly * PAY_RULES.nightOtMult)
+            : r2(rosterOtDays * perDay);
         const nightPay = tracked ? r2(h1(w.night) * hourly * (PAY_RULES.nightMult - 1)) : 0;
         const dayOffPay = tracked ? r2(h1(w.dayOff) * hourly * PAY_RULES.dayOffMult) : 0;
-        const foodAllowance = r2((Number(comp.foodAllowanceUSD) || 0) * share);
-        const bonusOk = absentDays === 0 && lateCount <= PAY_RULES.bonusMaxLate;
+
+        // ថ្លៃបាយ SP Group = $1.25 × ចំនួនថ្ងៃធ្វើការពិតប្រាកដ (ថ្ងៃឈប់ AL/SL/ML/UL មិនគិតថ្លៃបាយ)
+        const dailyLunch = comp.dailyLunchUSD != null ? Number(comp.dailyLunchUSD) : 1.25;
+        const foodAllowance = dailyLunch > 0
+            ? r2(actualWorkDays * dailyLunch)
+            : r2((Number(comp.foodAllowanceUSD) || 0) * share);
+
+        const allowanceBonus = r2((Number(comp.allowanceBonusUSD) || 0) * share);
+        const bonusOk = absentDays === 0 && leave.unpaid === 0 && lateCount <= PAY_RULES.bonusMaxLate;
         const attendanceBonus = bonusOk ? r2((Number(comp.attendanceBonusUSD) || 0) * share) : 0;
-        const absencePay = r2(absentDays * base / PAY_RULES.workDays);
-        // ខ្វះសាច់ប្រាក់ថត៖ បង្ហាញប៉ុណ្ណោះ មិនកាត់ដោយស្វ័យប្រវត្តិ (ត្រូវស៊ើបអង្កេតសិន · spec §4.3)
+
+        const absencePay = r2(absentDays * perDay);
+        const unpaidLeavePay = r2(leave.unpaid * perDay);
+        // ច្បាប់សម្រាលកូន (ML) = ទទួលបាន 50% នៃប្រាក់ប្រចាំថ្ងៃ → កាត់ 50% ពីប្រាក់ខែគោលពេញ និងគ្មានថ្លៃបាយថ្ងៃ ML
+        const maternityDays = leave.maternity || 0;
+        const maternityHalfCutUSD = r2(maternityDays * perDay * 0.5);
+
+        const advances = payrollAdvancesFor(person.id, start, end);
+        const advanceUSD = r2(advances.reduce((n, a) => n + (Number(a.amount) || 0), 0));
+        const taxNssfUSD = r2((Number(comp.taxNssfUSD) || 0) * share);
+        const paidDays = Math.max(0, Math.round((stdDays * share - preJoinWorkDays - absentDays - leave.unpaid - maternityDays * 0.5) * 10) / 10);
         const cashShortage = r2(att.reduce((n, r) => n + (r.session && r.session.shift.variance < -Number(posSettings().varianceTolerance || 5) ? -r.session.shift.variance : 0), 0));
 
-        const grossUSD = r2(basePay + otPay + nightPay + dayOffPay + foodAllowance + attendanceBonus);
-        const deductionsUSD = absencePay;
-        const netUSD = r2(grossUSD - deductionsUSD);
+        const grossUSD = r2(basePay + otPay + nightPay + dayOffPay + foodAllowance + allowanceBonus + attendanceBonus);
+        // កាត់គ្រប់ខ្ទង់ទាំងអស់ (Proration + អវត្តមាន + UL + ML 50% + បុរេប្រទាន + ពន្ធ/បេឡាជាតិ)
+        const deductionsUSD = r2(joinProrationUSD + absencePay + unpaidLeavePay + maternityHalfCutUSD + advanceUSD + taxNssfUSD);
+        const netUSD = Math.max(0, r2(grossUSD - deductionsUSD));
 
         const disb = disbursements.find(d => d.staffId === person.id && (d.periodKey === periodKey || (fullMonth && d.periodKey.startsWith(start.slice(0, 7)))));
         return {
             staff: person,
             role: person.role,
             comp,
+            payrollEntity: comp.payrollEntity || 'SP-HQ',
+            brandDept: comp.brandDept || 'SP-HQ',
+            employmentStatus: comp.employmentStatus || 'regular',
+            standardWorkDays: stdDays,
+            dailyLunchUSD: dailyLunch,
+            actualWorkDays,
+            rosterOtDays,
+            preJoinWorkDays,
+            joinProrationUSD,
+            payoutChannel: comp.payoutChannel || 'aba',
             tracked,
             banking: { bankName: comp.bankName || '', accountName: comp.accountName || person.name, accountNumber: comp.accountNumber || '—' },
             employeeCode: comp.employeeCode || person.id,
@@ -1190,7 +1382,7 @@ function calculateStaffPayroll(range) {
             live,
             regularHours: h1(w.regular + w.night),
             regularPay: basePay,
-            otHours: h1(w.ot + w.otNight),
+            otHours: tracked ? h1(w.ot + w.otNight) : rosterOtDays * 8,
             otPay,
             nightHours: h1(w.night + w.otNight),
             nightPay,
@@ -1198,10 +1390,22 @@ function calculateStaffPayroll(range) {
             dayOffDays: new Set(att.filter(r => r.session && work.perShift[r.session.shift.id] && work.perShift[r.session.shift.id].dayOff).map(r => r.date)).size,
             dayOffPay,
             foodAllowance,
+            allowanceBonus,
             attendanceBonus,
             bonusLost: !bonusOk && (Number(comp.attendanceBonusUSD) || 0) > 0,
             absentDays,
             absencePay,
+            perDayUSD: r2(perDay),
+            paidDays,
+            leaveByCode: leave.byCode,
+            paidLeaveDays: leave.paid,
+            maternityDays,
+            maternityHalfCutUSD,
+            unpaidLeaveDays: leave.unpaid,
+            unpaidLeavePay,
+            advanceUSD,
+            advances,
+            taxNssfUSD,
             lateCount,
             lateMinutes,
             earlyCount,
@@ -1225,6 +1429,9 @@ function calculateStaffPayroll(range) {
         totalNet: r2(sum('netUSD')),
         absentDays: sum('absentDays'),
         lateCount: sum('lateCount'),
+        paidLeaveDays: sum('paidLeaveDays'),
+        unpaidLeaveDays: sum('unpaidLeaveDays'),
+        totalAdvance: r2(sum('advanceUSD')),
         pendingCount: staffPayrolls.filter(p => p.status === 'pending').length,
         disbursedCount: staffPayrolls.filter(p => p.status === 'disbursed').length,
         fullMonth,
@@ -1312,4 +1519,239 @@ function loadBranchSummaries(root, onUpdate) {
         f.onload = () => setTimeout(() => f.remove(), 0);
         document.body.appendChild(f);
     });
+}
+
+
+/* ===== SP Group Payroll Exports & Official Documents (Summary 4-Sig, Request Sheet, CSV, RHB Bank Letter) ===== */
+function numberToEnglishWordsUSD(amount) {
+    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const under1000 = n => {
+        if (n === 0) return '';
+        if (n < 20) return ones[n];
+        if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+        return ones[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' ' + under1000(n % 100) : '');
+    };
+    const toWords = n => {
+        if (n === 0) return 'Zero';
+        const parts = [];
+        const mil = Math.floor(n / 1000000);
+        const tho = Math.floor((n % 1000000) / 1000);
+        const rem = n % 1000;
+        if (mil) parts.push(under1000(mil) + ' Million');
+        if (tho) parts.push(under1000(tho) + ' Thousand');
+        if (rem) parts.push(under1000(rem));
+        return parts.join(' ');
+    };
+    const clean = Math.max(0, Math.round(Number(amount || 0) * 100) / 100);
+    const whole = Math.floor(clean);
+    const cents = Math.round((clean - whole) * 100);
+    return `US Dollars ${toWords(whole)}${cents > 0 ? ` and Cents ${toWords(cents)}` : ''} Only`;
+}
+
+function spgExportPayrollCsv(list, channel, periodKey) {
+    const rows = (list || []).filter(p => !channel || channel === 'all' || p.payoutChannel === channel);
+    if (!rows.length) { showToast('គ្មានបុគ្គលិកក្នុងក្រុមទូទាត់នេះទេ', 'warning'); return; }
+    const escCsv = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const header = ['No', 'Employee_ID', 'Company', 'Brand_Dept', 'Employee_Name', 'Account_Name', 'Bank_Name', 'Account_Number', 'Base_Salary_USD', 'Work_Days', 'Lunch_USD', 'Allowance_Bonus_USD', 'Good_Perf_USD', 'Deductions_USD', 'Net_Pay_USD', 'Status'];
+    const lines = [header.join(',')].concat(rows.map((p, idx) => [
+        idx + 1,
+        p.employeeCode,
+        p.payrollEntity,
+        p.brandDept,
+        p.staff.name,
+        p.banking.accountName,
+        p.banking.bankName,
+        p.banking.accountNumber,
+        p.baseSalaryUSD.toFixed(2),
+        p.actualWorkDays,
+        p.foodAllowance.toFixed(2),
+        (p.allowanceBonus + p.otPay + p.nightPay + p.dayOffPay).toFixed(2),
+        p.attendanceBonus.toFixed(2),
+        p.deductionsUSD.toFixed(2),
+        p.netUSD.toFixed(2),
+        p.status
+    ].map(escCsv).join(',')));
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `SPG_Payroll_${(channel || 'ALL').toUpperCase()}_${periodKey || isoDate(new Date())}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast(`បានទាញយកឯកសារ CSV (${rows.length} នាក់)`, 'success');
+}
+
+function spgPrintPayrollSummary(list, summary, entityFilter) {
+    if (typeof spgOpenPrintSheet !== 'function') return;
+    const esc = s => escapeText(s == null ? '' : String(s));
+    const ent = entityFilter && entityFilter !== 'all' ? spgEntityMeta(entityFilter) : { fullName: 'SP GROUP (SP HQ · SP Clinic · SP Prevention)', brandId: 'sp_group', label: 'ALL' };
+    const sum = fn => (list || []).reduce((n, x) => n + fn(x), 0);
+    const rows = (list || []).map((p, i) => `<tr>
+        <td class="num">${i + 1}</td>
+        <td>${esc(p.employeeCode)}</td>
+        <td><strong>${esc(p.staff.name)}</strong><div style="font-size:9.5px;color:#555">${esc(roleNameOf(p.staff))}</div></td>
+        <td>${esc(p.payrollEntity)} · ${esc(p.brandDept)}<div style="font-size:9.5px;color:#555">${p.employmentStatus === 'probation' ? 'សាកល្បង / Probation' : 'ពេញសិទ្ធិ / Regular'}</div></td>
+        <td class="num">${fmtUSD(p.baseSalaryUSD)}<div style="font-size:9px;color:#666">÷${p.standardWorkDays} (${fmtUSD(p.perDayUSD)}/ថ្ងៃ)</div></td>
+        <td class="num">${p.actualWorkDays}</td>
+        <td class="num">${fmtUSD(p.foodAllowance)}</td>
+        <td class="num">${fmtUSD(p.otPay + p.nightPay + p.dayOffPay)}</td>
+        <td class="num">${fmtUSD(p.allowanceBonus)}</td>
+        <td class="num">${fmtUSD(p.attendanceBonus)}</td>
+        <td class="num"><strong>${fmtUSD(p.grossUSD)}</strong></td>
+        <td class="num" style="${p.deductionsUSD > 0 ? 'color:#b91c1c' : ''}">${p.deductionsUSD > 0 ? '-' + fmtUSD(p.deductionsUSD) : '$0.00'}</td>
+        <td class="num"><strong style="font-size:12px">${fmtUSD(p.netUSD)}</strong></td>
+        <td style="font-size:9.5px">${esc(p.banking.bankName)}<div style="color:#444">${esc(p.banking.accountNumber)}</div></td>
+    </tr>`).join('');
+    const totalNet = sum(x => x.netUSD);
+    const html = `
+        ${spgFormHeaderHtml(ent.brandId || 'sp_group', 'តារាងសង្ខេបប្រាក់បៀវត្សរ៍ប្រចាំខែ', 'MONTHLY PAYROLL SUMMARY SHEET', 'PAY-' + (summary.periodKey || ''), summary.periodLabel || '')}
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:8px">
+            <span><strong>ក្រុមហ៊ុន / Entity:</strong> ${esc(ent.fullName)} · បុគ្គលិក ${(list || []).length} នាក់</span>
+            <span><strong>សរុបត្រូវបើកពិតប្រាកដ (Total Net Pay):</strong> ${fmtUSD(totalNet)} (${esc(numberToEnglishWordsUSD(totalNet))})</span>
+        </div>
+        <table>
+            <thead><tr>
+                <th style="width:24px">#</th>
+                <th style="width:62px">កូដ</th>
+                <th>បុគ្គលិក</th>
+                <th style="width:96px">ក្រុមហ៊ុន/ប្រេន</th>
+                <th style="width:76px;text-align:right">ប្រាក់ខែគោល</th>
+                <th style="width:44px;text-align:right">ថ្ងៃធ្វើ</th>
+                <th style="width:58px;text-align:right">បាយ $1.25</th>
+                <th style="width:56px;text-align:right">OT/យប់</th>
+                <th style="width:58px;text-align:right">ឧបត្ថម្ភ</th>
+                <th style="width:58px;text-align:right">ស្នាដៃល្អ</th>
+                <th style="width:68px;text-align:right">សរុបដុល</th>
+                <th style="width:64px;text-align:right">កាត់កង</th>
+                <th style="width:74px;text-align:right">ត្រូវបើក</th>
+                <th style="width:98px">ធនាគារ & គណនី</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+            <tfoot><tr>
+                <td colspan="4"><strong>សរុបរួម (${(list || []).length} នាក់)</strong></td>
+                <td class="num"><strong>${fmtUSD(sum(x => x.baseSalaryUSD))}</strong></td>
+                <td class="num"><strong>${Math.round(sum(x => x.actualWorkDays) * 10) / 10}</strong></td>
+                <td class="num"><strong>${fmtUSD(sum(x => x.foodAllowance))}</strong></td>
+                <td class="num"><strong>${fmtUSD(sum(x => x.otPay + x.nightPay + x.dayOffPay))}</strong></td>
+                <td class="num"><strong>${fmtUSD(sum(x => x.allowanceBonus))}</strong></td>
+                <td class="num"><strong>${fmtUSD(sum(x => x.attendanceBonus))}</strong></td>
+                <td class="num"><strong>${fmtUSD(sum(x => x.grossUSD))}</strong></td>
+                <td class="num"><strong>-${fmtUSD(sum(x => x.deductionsUSD))}</strong></td>
+                <td class="num"><strong>${fmtUSD(totalNet)}</strong></td>
+                <td></td>
+            </tr></tfoot>
+        </table>
+        <div class="sig-grid" style="grid-template-columns:repeat(4,1fr);margin-top:26px">
+            <div><div class="sig-line">1. រៀបចំដោយ / Prepared By<br><span style="font-weight:400">រដ្ឋបាល & HR</span></div></div>
+            <div><div class="sig-line">2. ពិនិត្យដោយ / Checked By<br><span style="font-weight:400">ផ្នែកគណនេយ្យ</span></div></div>
+            <div><div class="sig-line">3. ផ្ទៀងផ្ទាត់ដោយ / Verified By<br><span style="font-weight:400">ប្រធានហិរញ្ញវត្ថុ</span></div></div>
+            <div><div class="sig-line">4. អនុម័តដោយ / Approved By CEO<br><span style="font-weight:400">ហេង ចាន់ថា</span></div></div>
+        </div>`;
+    spgOpenPrintSheet(`Payroll-Summary-${summary.periodKey || ''}`, html, { size: 'A4 landscape' });
+}
+
+function spgPrintPayrollRequest(req) {
+    if (!req || typeof spgOpenPrintSheet !== 'function') return;
+    const esc = s => escapeText(s == null ? '' : String(s));
+    const byChannel = { rhb: 0, aba: 0, cash: 0 };
+    (req.items || []).forEach(i => {
+        const ch = i.payoutChannel || (String(i.method || '').toLowerCase().includes('rhb') ? 'rhb' : String(i.method || '').toLowerCase().includes('aba') ? 'aba' : 'cash');
+        byChannel[ch] = (byChannel[ch] || 0) + (Number(i.netUSD) || 0);
+    });
+    const stLbl = req.status === 'approved' ? 'APPROVED / អនុម័តរួច' : req.status === 'hold' ? 'ON HOLD / ពន្យារបណ្តោះអាសន្ន' : req.status === 'rejected' ? 'REJECTED / បដិសេធ' : 'PENDING CEO APPROVAL';
+    const html = `
+        ${spgFormHeaderHtml('sp_group', 'សំណើសុំអនុម័តបើកប្រាក់បៀវត្សរ៍', 'PAYROLL REQUEST FOR APPROVAL', req.id, fmtDate(req.requestedAt))}
+        <div class="meta-grid">
+            <div class="meta-box">
+                <div><span class="lbl">ក្រុមហ៊ុន / Company Entity:</span> <strong>${esc(req.payrollEntity === 'ALL' ? 'SP HQ · SP Clinic · SP Prevention' : req.payrollEntity || 'SP-HQ')}</strong></div>
+                <div><span class="lbl">ការិយបរិច្ឆេទបៀវត្សរ៍ / Period:</span> <strong>${esc(req.periodLabel)}</strong></div>
+                <div><span class="lbl">ចំនួនបុគ្គលិកសរុប / Headcount:</span> ${(req.items || []).length} នាក់</div>
+                <div><span class="lbl">ស្នើសុំដោយ / Requested By:</span> ${esc(personName(req.requestedBy))}</div>
+            </div>
+            <div class="meta-box">
+                <div><span class="lbl">កម្រិតអាទិភាព / Priority:</span> <strong>${req.priority === 'urgent' ? 'បន្ទាន់ (URGENT)' : 'ធម្មតា (NORMAL)'}</strong></div>
+                <div><span class="lbl">កាលបរិច្ឆេទត្រូវបើក / Required By:</span> <strong>${esc(fmtDate(req.requiredByDate || req.requestedAt))}</strong></div>
+                <div><span class="lbl">ស្ថានភាព / Decision Status:</span> <strong>${esc(stLbl)}</strong></div>
+                <div><span class="lbl">ទឹកប្រាក់សរុប / Total Net USD:</span> <strong style="font-size:14px">${fmtUSD(req.totalUSD)}</strong></div>
+            </div>
+        </div>
+        <table>
+            <thead><tr>
+                <th>ច្រកទូទាត់ប្រាក់បៀវត្សរ៍ / Disbursement Channel</th>
+                <th style="width:140px;text-align:right">ចំនួនបុគ្គលិក</th>
+                <th style="width:160px;text-align:right">ទឹកប្រាក់សរុប (USD)</th>
+            </tr></thead>
+            <tbody>
+                <tr><td><strong>RHB Bank Payroll Transfer</strong></td><td class="num">${(req.items || []).filter(i => i.payoutChannel === 'rhb' || String(i.method || '').includes('RHB')).length} នាក់</td><td class="num"><strong>${fmtUSD(byChannel.rhb)}</strong></td></tr>
+                <tr><td><strong>ABA Bank Transfer</strong></td><td class="num">${(req.items || []).filter(i => i.payoutChannel === 'aba' || String(i.method || '').includes('ABA')).length} នាក់</td><td class="num"><strong>${fmtUSD(byChannel.aba)}</strong></td></tr>
+                <tr><td><strong>សាច់ប្រាក់ / ផ្សេងៗ (Cash / Other)</strong></td><td class="num">${(req.items || []).filter(i => !['rhb', 'aba'].includes(i.payoutChannel) && !String(i.method || '').includes('RHB') && !String(i.method || '').includes('ABA')).length} នាក់</td><td class="num"><strong>${fmtUSD(byChannel.cash)}</strong></td></tr>
+            </tbody>
+            <tfoot><tr><td><strong>សរុបរួម / Total Payroll Disbursement</strong></td><td class="num"><strong>${(req.items || []).length} នាក់</strong></td><td class="num"><strong>${fmtUSD(req.totalUSD)}</strong></td></tr></tfoot>
+        </table>
+        <div style="margin-top:8px;font-size:12px"><strong>ជាអក្សរ / Amount in Words:</strong> ${esc(numberToEnglishWordsUSD(req.totalUSD))}</div>
+        ${req.note ? `<div style="margin-top:6px;font-size:12px"><strong>កំណត់ចំណាំ / Remarks:</strong> ${esc(req.note)}</div>` : ''}
+        ${req.holdNote ? `<div style="margin-top:6px;font-size:12px;color:#b45309"><strong>មូលហេតុពន្យារ (CEO Hold):</strong> ${esc(req.holdNote)}</div>` : ''}
+        <div style="margin-top:14px;border:1px solid #222;border-radius:8px;padding:10px 12px;font-size:12px">
+            <strong>ការសម្រេចរបស់អគ្គនាយក (CEO Decision):</strong>
+            <div style="margin-top:6px;display:flex;gap:28px">
+                <span>[ ${req.status === 'approved' ? '✓' : ' '} ] អនុម័ត (Approve)</span>
+                <span>[ ${req.status === 'hold' ? '✓' : ' '} ] ពន្យារបណ្តោះអាសន្ន (Hold)</span>
+                <span>[ ${req.status === 'rejected' ? '✓' : ' '} ] បដិសេធ (Reject)</span>
+            </div>
+        </div>
+        <div class="sig-grid" style="grid-template-columns:1fr 1fr 1fr">
+            <div><div class="sig-line">ស្នើសុំដោយ / Requested By<br><span style="font-weight:400">${esc(personName(req.requestedBy))}</span></div></div>
+            <div><div class="sig-line">ផ្ទៀងផ្ទាត់ដោយ / Finance & HR</div></div>
+            <div><div class="sig-line">អនុម័តដោយអគ្គនាយក / CEO<br><span style="font-weight:400">ហេង ចាន់ថា</span></div></div>
+        </div>`;
+    spgOpenPrintSheet(`${req.id} · Payroll Request`, html, { size: 'A4 portrait' });
+}
+
+function spgPrintRhbBankLetter(list, summary) {
+    if (typeof spgOpenPrintSheet !== 'function') return;
+    const rhbStaff = (list || []).filter(p => p.payoutChannel === 'rhb' || String((p.banking || {}).bankName || '').toLowerCase().includes('rhb'));
+    if (!rhbStaff.length) { showToast('គ្មានបុគ្គលិកប្រើគណនី RHB Bank ក្នុងតម្រងបច្ចុប្បន្នទេ', 'warning'); return; }
+    const esc = s => escapeText(s == null ? '' : String(s));
+    const totalUSD = Math.round(rhbStaff.reduce((n, p) => n + (Number(p.netUSD) || 0), 0) * 100) / 100;
+    const words = numberToEnglishWordsUSD(totalUSD);
+    const todayEn = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+    const refNo = `SPG/RHB/${isoDate(new Date()).slice(0, 7).replace('-', '')}/01`;
+    const rows = rhbStaff.map((p, idx) => `<tr>
+        <td class="num">${idx + 1}</td>
+        <td>${esc(p.employeeCode)}</td>
+        <td><strong>${esc(p.banking.accountName || p.staff.name)}</strong></td>
+        <td>${esc(p.payrollEntity)} (${esc(p.brandDept)})</td>
+        <td style="font-family:monospace;font-size:12px">${esc(p.banking.accountNumber)}</td>
+        <td class="num"><strong>${fmtUSD(p.netUSD)}</strong></td>
+    </tr>`).join('');
+    const html = `
+        ${spgFormHeaderHtml('sp_group', 'លិខិតបញ្ជាផ្ទេរប្រាក់បៀវត្សរ៍ធនាគារ RHB', 'BANK DEBIT & PAYROLL TRANSFER AUTHORIZATION', refNo, todayEn)}
+        <div style="font-size:12.5px;line-height:1.55;margin-bottom:12px">
+            <div><strong>To:</strong> The Branch Manager, <strong>RHB Bank (Cambodia) Plc.</strong>, Phnom Penh, Cambodia</div>
+            <div style="margin-top:6px"><strong>Subject:</strong> <u>Authorization to Debit Corporate Account for Monthly Staff Payroll Disbursement (${esc(summary.periodLabel || '')})</u></div>
+            <p style="margin:8px 0">Dear Sir / Madam,</p>
+            <p style="margin:6px 0">We, <strong>SP GROUP Co., Ltd.</strong>, hereby authorize <strong>RHB Bank (Cambodia) Plc.</strong> to debit our Corporate USD Account No. <strong>105-00-00988-0 (SP GROUP CO., LTD.)</strong> for the total sum of <strong>${fmtUSD(totalUSD)}</strong> (<em>${esc(words)}</em>) and credit the respective RHB Bank accounts of our <strong>${rhbStaff.length}</strong> employees as detailed in the schedule below:</p>
+        </div>
+        <table>
+            <thead><tr>
+                <th style="width:36px;text-align:right">No.</th>
+                <th style="width:82px">Staff ID</th>
+                <th>Beneficiary Account Name</th>
+                <th style="width:125px">Entity / Dept</th>
+                <th style="width:145px">RHB Account Number</th>
+                <th style="width:110px;text-align:right">Amount (USD)</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+            <tfoot><tr>
+                <td colspan="5" style="text-align:right"><strong>TOTAL RHB PAYROLL TRANSFER (${rhbStaff.length} Employees)</strong></td>
+                <td class="num"><strong style="font-size:13.5px">${fmtUSD(totalUSD)}</strong></td>
+            </tr></tfoot>
+        </table>
+        <div style="margin-top:10px;font-size:12px"><strong>Amount in Words:</strong> ${esc(words)}</div>
+        <p style="margin-top:10px;font-size:12px">Please process this payroll transfer at your earliest convenience and debit any applicable bank charges from our corporate account above. Thank you for your continued cooperation.</p>
+        <div class="sig-grid" style="grid-template-columns:1fr 1fr;margin-top:38px">
+            <div><div class="sig-line">Prepared & Verified By<br><span style="font-weight:400">Finance & HR Department · SP GROUP Co., Ltd.</span></div></div>
+            <div><div class="sig-line">Authorized Signatory & Company Stamp<br><span style="font-weight:400">HENG CHANTHA · Chief Executive Officer (CEO)</span></div></div>
+        </div>`;
+    spgOpenPrintSheet(`RHB-Payroll-Letter-${isoDate(new Date())}`, html, { size: 'A4 portrait' });
 }

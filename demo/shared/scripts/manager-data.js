@@ -554,13 +554,15 @@ function approverStats(range) {
 const SUPPLIERS_KEY = 'pos_suppliers';
 const SUPPLIER_SEED = (() => {
     const by = cat => PRODUCTS_SEED_SKUS.filter(s => s.cat === cat).map(s => s.sku);
+    const SP_SUPPLEMENT_SKUS = MART_SEED.filter(p => p.category === 'fenna' && /^SP /.test(p.name)).map(p => p.sku);
     return [
-        { id: 'SUP-01', name: 'ក្រុមហ៊ុន ភេសជ្ជៈកម្ពុជា', phone: '023 880 101', telegram: '@khbeverage', leadDays: 2, skus: by('drink').filter(s => !['8850001', '8850008'].includes(s)), active: true },
-        { id: 'SUP-02', name: 'ក្រុមហ៊ុន ទឹកសុទ្ធ វីតាល់', phone: '023 880 202', telegram: '@vitalwater', leadDays: 1, skus: ['8850001', '8850008'], active: true },
-        { id: 'SUP-03', name: 'ក្រុមហ៊ុន ចែកចាយអាហារសម្រន់ ភ្នំពេញ', phone: '012 660 303', telegram: '', leadDays: 3, skus: by('snack'), active: true },
-        { id: 'SUP-04', name: 'ហាងលក់ដុំ របស់ប្រើប្រាស់ ស្រីមុំ', phone: '096 440 404', telegram: '@sreymom_ws', leadDays: 3, skus: by('household'), active: true },
-        { id: 'SUP-05', name: 'ហាងលក់ដុំ សម្ភារសិក្សា ចំណេះ', phone: '081 550 505', telegram: '', leadDays: 2, skus: by('stationery'), active: true },
-        { id: 'SUP-06', name: 'ក្រុមហ៊ុន អេឡិចត្រូនិក រស្មី', phone: '010 770 606', telegram: '@rasmey_elec', leadDays: 5, skus: by('electronic'), active: true },
+        // ម៉ាកផ្ទាល់របស់ SP Group (ឈ្មោះរោងចក្រពិតមិនទាន់មានក្នុងឯកសារអតិថិជន · ប្តូរពេលទទួលបាន)
+        { id: 'SUP-01', name: 'រោងចក្រផលិត THURA និង VETRA', phone: '023 880 101', telegram: '', leadDays: 5, skus: by('thura').concat(by('vetra')), active: true },
+        { id: 'SUP-02', name: 'រោងចក្រផលិត FENNA', phone: '023 880 202', telegram: '', leadDays: 7, skus: by('fenna').filter(s => !SP_SUPPLEMENT_SKUS.includes(s)), active: true },
+        { id: 'SUP-03', name: 'រោងចក្រផលិត LUMIGLOW', phone: '012 660 303', telegram: '', leadDays: 7, skus: by('lumiglow'), active: true },
+        { id: 'SUP-04', name: 'រោងចក្រផលិត NUTRAGLOW', phone: '096 440 404', telegram: '', leadDays: 7, skus: by('nutraglow'), active: true },
+        { id: 'SUP-05', name: 'អ្នកផ្គត់ផ្គង់ខ្សែដៃថាមពល', phone: '081 550 505', telegram: '', leadDays: 3, skus: by('accessory'), active: true },
+        { id: 'SUP-06', name: 'រោងចក្រផលិតវីតាមីន និងតេស្ត SP', phone: '010 770 606', telegram: '', leadDays: 10, skus: SP_SUPPLEMENT_SKUS, active: true },
         // អ្នកផ្គត់ផ្គង់ភោជនីយដ្ឋាន និងហាងអនឡាញ (បញ្ជីតែមួយទូទាំងក្រុមហ៊ុន · ការបញ្ជាទិញនីមួយៗសម្រាប់សាខាមួយ ឬឃ្លាំង)
         { id: 'SUP-07', name: 'រោងកិនកាហ្វេ មណ្ឌលគិរី', phone: '012 735 410', telegram: '@mondulkiri_beans', leadDays: 3, skus: ['2001'], active: true },
         { id: 'SUP-08', name: 'ហាងលក់ដុំ តែ និងទឹកដោះគោ សុខា', phone: '096 520 337', telegram: '', leadDays: 2, skus: ['2002', '2003', '2004', '2005', '2006', '2007', '2008', '2009', '2010', '2011', '2012', '2023'], active: true },
@@ -636,15 +638,30 @@ function poDefaultPrice(sku, supplierId) {
     return typeof costOf === 'function' ? Math.round(costOf(sku) * 10000) / 10000 : 0;
 }
 function canSeePoPrice() { return can('cost.view') || can('po.create'); }
-function poTotal(po) { return po.lines.reduce((n, l) => n + (Number(l.price) || 0) * l.qty, 0); }
+function poSubtotal(po) { return (po.lines || []).reduce((n, l) => n + (Number(l.price) || 0) * l.qty, 0); }
+function poTotal(po) { return poSubtotal(po) + Math.max(0, Number(po && po.taxUSD) || 0); }
 
-function createPO(supplierId, lines, expectedOn, note) {
+function createPO(supplierId, lines, expectedOn, note, extra) {
+    const ex = extra || {};
     const list = posRead(PO_KEY, []) || [];
     const d = isoDate(new Date()).replace(/-/g, '').slice(2);
-    const po = { id: `PO-${d}-${pad2(list.filter(x => x.id.includes(d)).length + 1)}`, supplierId, expectedOn, note: note || '',
-        lines: lines.map(l => ({ sku: l.sku, qty: Number(l.qty), received: 0, price: l.price != null && l.price !== '' ? Number(l.price) : undefined })), status: 'ordered',
-        createdBy: currentActorId(), createdAt: isoLocal(new Date()), receipts: [] };
-    // ច្បាប់តឹងរ៉ឹង៖ បញ្ជាទិញលើស $200 = ម្ចាស់ក្រុមហ៊ុនអនុម័តមុនផ្ញើ (មិនផុតកំណត់ · បង្ហាញ «រង់ចាំ N ថ្ងៃ»)
+    const po = {
+        id: `PO-${d}-${pad2(list.filter(x => x.id.includes(d)).length + 1)}`,
+        supplierId,
+        expectedOn,
+        note: note || '',
+        brandId: ex.brandId || 'sp_group',
+        paymentTerms: ex.paymentTerms || 'បង់ក្នុង 15 ថ្ងៃ',
+        quoteRef: ex.quoteRef || '',
+        shipTo: ex.shipTo || (typeof branchName === 'function' ? branchName(ACTIVE_BRANCH_ID) : ''),
+        taxUSD: Math.max(0, Number(ex.taxUSD) || 0),
+        lines: lines.map(l => ({ sku: l.sku, qty: Number(l.qty), received: 0, price: l.price != null && l.price !== '' ? Number(l.price) : undefined })),
+        status: 'ordered',
+        createdBy: currentActorId(),
+        createdAt: isoLocal(new Date()),
+        receipts: []
+    };
+    // ច្បាប់តឹងរ៉ឹង៖ បញ្ជាទិញលើសដែនកំណត់ = ម្ចាស់ក្រុមហ៊ុនអនុម័តមុនផ្ញើ
     if (!isOwnerId(po.createdBy) && poTotal(po) > approvalRules().poUSD + 1e-9) po.status = 'approval';
     list.push(po);
     savePOs(list);
@@ -678,34 +695,226 @@ function poReceiveBlock(po, personId) {
     return '';
 }
 
-function receivePO(id, qtys, invoice) {
+function receivePO(id, qtys, invoice, meta) {
     const list = posRead(PO_KEY, []) || [];
     const po = list.find(x => x.id === id);
     if (!po || !poOpen(po)) return null;
     const block = poReceiveBlock(po, currentActorId());
     if (block) { showToast(block, 'error'); return null; }
     const sup = supplierById(po.supplierId) || { name: '' };
-    // អ្នកផ្គត់ផ្គង់អាចដឹកលើសការបញ្ជាទិញ · extra = ចំនួនលើសនៅសល់ (កត់លើការទទួល)
+    const m = meta || {};
+    // គាំទ្រទាំង qtys[sku] = number និង qtys[sku] = { qtyReceived, qtyRejected, qtyAccepted, lotNo, expiryDate, remark }
     const got = po.lines.map(l => {
-        const qty = Math.max(0, Number(qtys[l.sku]) || 0);
-        return { sku: l.sku, qty, extra: Math.max(0, qty - Math.max(0, l.qty - l.received)) };
-    }).filter(l => l.qty > 0);
+        const raw = qtys ? qtys[l.sku] : 0;
+        const isObj = raw && typeof raw === 'object';
+        const qtyReceived = Math.max(0, Number(isObj ? (raw.qtyReceived != null ? raw.qtyReceived : raw.qty) : raw) || 0);
+        const qtyRejected = isObj ? Math.max(0, Math.min(qtyReceived, Number(raw.qtyRejected) || 0)) : 0;
+        const qtyAccepted = isObj && raw.qtyAccepted != null ? Math.max(0, Math.min(qtyReceived, Number(raw.qtyAccepted) || 0)) : Math.max(0, qtyReceived - qtyRejected);
+        const inspectionStatus = qtyReceived <= 0 ? 'none' : qtyAccepted <= 0 ? 'rejected' : qtyRejected > 0 ? 'partial' : 'accepted';
+        const lotNo = isObj ? String(raw.lotNo || '').trim() : '';
+        const expiryDate = isObj ? String(raw.expiryDate || '').trim() : '';
+        const remark = isObj ? String(raw.remark || '').trim() : '';
+        return {
+            sku: l.sku,
+            qty: qtyAccepted,
+            qtyReceived,
+            qtyAccepted,
+            qtyRejected,
+            inspectionStatus,
+            lotNo,
+            expiryDate,
+            remark,
+            extra: Math.max(0, qtyAccepted - Math.max(0, l.qty - l.received))
+        };
+    }).filter(l => l.qtyReceived > 0 || l.qty > 0);
     if (!got.length) return null;
-    got.forEach(g => { po.lines.find(l => l.sku === g.sku).received += g.qty; });
+    got.forEach(g => { po.lines.find(l => l.sku === g.sku).received += g.qtyAccepted; });
     const at = isoLocal(new Date());
-    // ខុសចំនួនពីការបញ្ជាទិញ → ដាក់ទង់លើការទទួល (បង្ហាញលើការបញ្ជាទិញ · វិក្កយបត្រត្រូវគិតតាមចំនួនទទួល)
+    const dCode = isoDate(new Date()).replace(/-/g, '').slice(2);
+    const grrNo = m.grrNo || `GRR-${dCode}-${pad2((po.receipts || []).length + 1)}`;
+    // ខុសចំនួនពីការបញ្ជាទិញ ឬមានទំនិញបដិសេធ QC → ដាក់ទង់លើការទទួល
     const short = po.lines.map(l => { const g = got.find(x => x.sku === l.sku); return { sku: l.sku, missing: Math.max(0, l.qty - l.received), got: !!g }; }).filter(x => x.missing > 0).map(({ sku, missing }) => ({ sku, missing }));
-    po.receipts.push({ at, by: currentActorId(), invoice: invoice || '', lines: got, short });
-    if (short.length) po.qtyFlag = true;
+    po.receipts.push({
+        grrNo,
+        at,
+        by: currentActorId(),
+        invoice: invoice || '',
+        deliveryNoteNo: String(m.deliveryNoteNo || '').trim(),
+        courierName: String(m.courierName || '').trim(),
+        receivingLocation: String(m.receivingLocation || (typeof branchName === 'function' ? branchName(ACTIVE_BRANCH_ID) : '')).trim(),
+        checkedBy: String(m.checkedBy || '').trim(),
+        note: String(m.note || '').trim(),
+        lines: got,
+        short
+    });
+    if (short.length || got.some(g => g.qtyRejected > 0)) po.qtyFlag = true;
     po.status = po.lines.every(l => l.received >= l.qty) ? 'received' : 'partial';
     savePOs(list);
-    saveStockMoves(got.map(g => stockMove({ type: 'stock_in', sku: g.sku, qty: g.qty, at, supplier: sup.name, invoice: invoice || po.id,
-        date: isoDate(new Date()), costConfirmed: false, reason: 'ទទួលតាមការបញ្ជាទិញ', ref: po.id })));
-    // ច្បាប់តឹងរ៉ឹង៖ ទទួលលើសការបញ្ជាទិញ → ម្ចាស់ក្រុមហ៊ុនពិនិត្យ (review · needs_owner)
+    // មានតែចំនួនជាប់ QC (qtyAccepted > 0) ប៉ុណ្ណោះដែលបូកចូលស្តុកលក់បាន ជាមួយ Lot និងថ្ងៃផុតកំណត់
+    const stockLines = got.filter(g => g.qtyAccepted > 0);
+    if (stockLines.length) {
+        saveStockMoves(stockLines.map(g => stockMove({
+            type: 'stock_in',
+            sku: g.sku,
+            qty: g.qtyAccepted,
+            at,
+            supplier: sup.name,
+            invoice: invoice || grrNo,
+            grrNo,
+            lotNo: g.lotNo || '',
+            expiry: g.expiryDate || '',
+            date: isoDate(new Date()),
+            costConfirmed: false,
+            reason: 'ទទួលតាមការបញ្ជាទិញ (GRR)',
+            ref: po.id,
+            note: [g.lotNo ? `Lot: ${g.lotNo}` : '', g.expiryDate ? `Exp: ${g.expiryDate}` : '', g.qtyRejected ? `បដិសេធ QC: ${g.qtyRejected}` : ''].filter(Boolean).join(' · ')
+        })));
+    }
     const extra = got.filter(g => g.extra > 0);
     if (extra.length) recordReview({ type: 'po_diff', ref: po.id, amount: extra.reduce((n, g) => n + g.extra * ((po.lines.find(l => l.sku === g.sku) || {}).price || 0), 0),
         reason: extra.map(g => `${(getProduct(g.sku) || {}).name || g.sku} +${g.extra}`).join(', '), flags: ['needs_owner'] });
+    const rejected = got.filter(g => g.qtyRejected > 0);
+    if (rejected.length && typeof recordReview === 'function') recordReview({ type: 'po_diff', ref: `${po.id} (${grrNo})`, amount: rejected.reduce((n, g) => n + g.qtyRejected * ((po.lines.find(l => l.sku === g.sku) || {}).price || 0), 0),
+        reason: `បដិសេធ QC៖ ${rejected.map(g => `${(getProduct(g.sku) || {}).name || g.sku} × ${g.qtyRejected}${g.remark ? ' (' + g.remark + ')' : ''}`).join(', ')}`, flags: ['needs_owner'] });
     return po;
+}
+
+/* បោះពុម្ពប័ណ្ណបញ្ជាទិញផ្លូវការ 9 ប្រេន (SPGB_Purchase_Order.docx) */
+function spgPrintPurchaseOrder(po) {
+    if (!po || typeof spgOpenPrintSheet !== 'function') return;
+    const sup = supplierById(po.supplierId) || { name: '—', phone: '', address: '', telegram: '' };
+    const esc = s => escapeText(s == null ? '' : String(s));
+    const showPrice = canSeePoPrice();
+    const sub = poSubtotal(po);
+    const tax = Math.max(0, Number(po.taxUSD) || 0);
+    const grand = sub + tax;
+    const rows = (po.lines || []).map((l, idx) => {
+        const p = getProduct(l.sku) || { name: l.sku, unit: '' };
+        const pk = packText(p, l.qty);
+        const amt = (Number(l.price) || 0) * l.qty;
+        return `<tr>
+            <td class="num">${idx + 1}</td>
+            <td>${esc(l.sku)}</td>
+            <td><strong>${esc(p.name)}</strong>${pk ? `<div style="font-size:11px;color:#555">= ${esc(pk)}</div>` : ''}</td>
+            <td style="text-align:center">${esc(p.unit || '')}</td>
+            <td class="num">${l.qty}</td>
+            ${showPrice ? `<td class="num">${l.price != null ? fmtUSD(l.price) : '—'}</td><td class="num"><strong>${l.price != null ? fmtUSD(amt) : '—'}</strong></td>` : ''}
+        </tr>`;
+    }).join('');
+    const html = `
+        ${spgFormHeaderHtml(po.brandId || 'sp_group', 'ប័ណ្ណបញ្ជាទិញ', 'PURCHASE ORDER (PO)', po.id, fmtDate(po.createdAt))}
+        <div class="meta-grid">
+            <div class="meta-box">
+                <div><span class="lbl">អ្នកផ្គត់ផ្គង់ / Supplier:</span> <strong>${esc(sup.name)}</strong></div>
+                <div><span class="lbl">ទូរស័ព្ទ / Phone:</span> ${esc(sup.phone || '—')}</div>
+                <div><span class="lbl">តេឡេក្រាម / Contact:</span> ${esc(sup.telegram || sup.address || '—')}</div>
+                ${po.quoteRef ? `<div><span class="lbl">យោងសម្រង់តម្លៃ / Quote Ref:</span> ${esc(po.quoteRef)}</div>` : ''}
+            </div>
+            <div class="meta-box">
+                <div><span class="lbl">ដឹកទៅ / Ship To:</span> <strong>${esc(po.shipTo || branchName(ACTIVE_BRANCH_ID))}</strong></div>
+                <div><span class="lbl">ថ្ងៃត្រូវមកដល់ / Expected:</span> ${esc(fmtDate(po.expectedOn))}</div>
+                <div><span class="lbl">លក្ខខណ្ឌទូទាត់ / Terms:</span> ${esc(po.paymentTerms || 'បង់ក្នុង 15 ថ្ងៃ')}</div>
+                <div><span class="lbl">ស្ថានភាព / Status:</span> ${esc((PO_STATUS[po.status] || {}).label || po.status)}</div>
+            </div>
+        </div>
+        <table>
+            <thead><tr>
+                <th style="width:36px;text-align:right">#</th>
+                <th style="width:92px">កូដ / SKU</th>
+                <th>បរិយាយទំនិញ / Description</th>
+                <th style="width:74px;text-align:center">ខ្នាត / Unit</th>
+                <th style="width:78px;text-align:right">ចំនួន / Qty</th>
+                ${showPrice ? `<th style="width:96px;text-align:right">តម្លៃឯកតា</th><th style="width:105px;text-align:right">សរុប / Total</th>` : ''}
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+        <div style="display:flex;justify-content:space-between;gap:16px;margin-top:10px;align-items:flex-start">
+            <div style="flex:1;font-size:11.5px;color:#333">
+                ${po.note ? `<div><strong>កំណត់ចំណាំ / Note:</strong> ${esc(po.note)}</div>` : ''}
+                <div style="margin-top:4px;color:#555">សូមភ្ជាប់លេខបញ្ជាទិញ <strong>${esc(po.id)}</strong> លើប័ណ្ណដឹកជញ្ជូន និងវិក្កយបត្រទូទាត់។</div>
+            </div>
+            ${showPrice ? `<div style="min-width:230px;border:1px solid #222;border-radius:8px;padding:8px 12px;font-size:12px">
+                <div style="display:flex;justify-content:space-between;padding:2px 0"><span>សរុបរង / Subtotal</span><strong>${fmtUSD(sub)}</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:2px 0"><span>ពន្ធ / Tax</span><strong>${fmtUSD(tax)}</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:5px 0 2px;border-top:1px solid #ccc;font-size:13.5px"><span><strong>សរុបរួម / Grand Total</strong></span><strong>${fmtUSD(grand)}</strong></div>
+            </div>` : ''}
+        </div>
+        <div class="sig-grid" style="grid-template-columns:1fr 1fr 1fr">
+            <div><div class="sig-line">រៀបចំដោយ / Prepared By<br><span style="font-weight:400">${esc(personName(po.createdBy))}</span></div></div>
+            <div><div class="sig-line">អ្នកផ្គត់ផ្គង់ទទួលស្គាល់ / Supplier</div></div>
+            <div><div class="sig-line">អនុម័តដោយ / Approved By<br><span style="font-weight:400">${esc(po.approvedBy ? personName(po.approvedBy) : 'CEO / ប្រធានក្រុមហ៊ុន')}</span></div></div>
+        </div>`;
+    spgOpenPrintSheet(`${po.id} · ${sup.name}`, html, { size: 'A4 portrait' });
+}
+
+/* បោះពុម្ពបង្កាន់ដៃទទួលទំនិញ និងត្រួតពិនិត្យគុណភាព (SPGB_Goods_Received_Receipt.docx) */
+function spgPrintGRR(po, receiptIdx) {
+    if (!po || !(po.receipts || []).length || typeof spgOpenPrintSheet !== 'function') return;
+    const idx = receiptIdx != null ? receiptIdx : po.receipts.length - 1;
+    const r = po.receipts[idx] || po.receipts[po.receipts.length - 1];
+    const sup = supplierById(po.supplierId) || { name: '—', phone: '' };
+    const esc = s => escapeText(s == null ? '' : String(s));
+    const grrNo = r.grrNo || `${po.id}-GRR-${pad2(idx + 1)}`;
+    const statusLbl = st => st === 'rejected' ? 'បដិសេធ / Rejected' : st === 'partial' ? 'ទទួលខ្លះ / Partial' : 'ជាប់ QC / Accepted';
+    const rows = (r.lines || []).map((l, i) => {
+        const p = getProduct(l.sku) || { name: l.sku, unit: '' };
+        const poLine = (po.lines || []).find(x => x.sku === l.sku) || { qty: 0 };
+        const recv = l.qtyReceived != null ? l.qtyReceived : l.qty;
+        const acc = l.qtyAccepted != null ? l.qtyAccepted : l.qty;
+        const rej = l.qtyRejected != null ? l.qtyRejected : 0;
+        const st = l.inspectionStatus || (rej > 0 ? (acc > 0 ? 'partial' : 'rejected') : 'accepted');
+        return `<tr>
+            <td class="num">${i + 1}</td>
+            <td>${esc(l.sku)}</td>
+            <td><strong>${esc(p.name)}</strong>${l.remark ? `<div style="font-size:11px;color:#b45309">ចំណាំ QC: ${esc(l.remark)}</div>` : ''}</td>
+            <td>${esc(l.lotNo || '—')}</td>
+            <td>${esc(l.expiryDate || '—')}</td>
+            <td class="num">${poLine.qty} ${esc(p.unit || '')}</td>
+            <td class="num">${recv}</td>
+            <td class="num"><strong>${acc}</strong></td>
+            <td class="num" style="${rej > 0 ? 'color:#b91c1c;font-weight:700' : ''}">${rej}</td>
+            <td>${esc(statusLbl(st))}</td>
+        </tr>`;
+    }).join('');
+    const html = `
+        ${spgFormHeaderHtml(po.brandId || 'sp_group', 'បង្កាន់ដៃទទួលទំនិញ', 'GOODS RECEIVED RECEIPT (GRR)', grrNo, fmtDate(r.at))}
+        <div class="meta-grid">
+            <div class="meta-box">
+                <div><span class="lbl">អ្នកផ្គត់ផ្គង់ / Supplier:</span> <strong>${esc(sup.name)}</strong></div>
+                <div><span class="lbl">យោងបញ្ជាទិញ / PO No.:</span> <strong>${esc(po.id)}</strong></div>
+                <div><span class="lbl">វិក្កយបត្រអ្នកផ្គត់ផ្គង់ / Sup. Inv:</span> ${esc(r.invoice || '—')}</div>
+                <div><span class="lbl">ប័ណ្ណដឹកជញ្ជូន / Delivery Note:</span> ${esc(r.deliveryNoteNo || '—')}</div>
+            </div>
+            <div class="meta-box">
+                <div><span class="lbl">ទីតាំងឃ្លាំង / Warehouse:</span> <strong>${esc(r.receivingLocation || branchName(ACTIVE_BRANCH_ID))}</strong></div>
+                <div><span class="lbl">អ្នកដឹកជញ្ជូន / Courier:</span> ${esc(r.courierName || '—')}</div>
+                <div><span class="lbl">ទទួលដោយ / Received By:</span> ${esc(personName(r.by))}</div>
+                <div><span class="lbl">ត្រួតពិនិត្យ QC / Checked By:</span> ${esc(r.checkedBy || 'ផ្នែកឃ្លាំង / QC')}</div>
+            </div>
+        </div>
+        <table>
+            <thead><tr>
+                <th style="width:30px;text-align:right">#</th>
+                <th style="width:82px">កូដ</th>
+                <th>ឈ្មោះទំនិញ / Description</th>
+                <th style="width:88px">Lot / Batch</th>
+                <th style="width:88px">ថ្ងៃផុតកំណត់</th>
+                <th style="width:76px;text-align:right">បញ្ជា</th>
+                <th style="width:64px;text-align:right">មកដល់</th>
+                <th style="width:68px;text-align:right">ចូលស្តុក</th>
+                <th style="width:64px;text-align:right">បដិសេធ</th>
+                <th style="width:110px">លទ្ធផល QC</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+        ${r.note ? `<div style="margin-top:8px;font-size:11.5px"><strong>កំណត់ចំណាំឃ្លាំង / Remarks:</strong> ${esc(r.note)}</div>` : ''}
+        ${(r.short || []).length ? `<div style="margin-top:6px;font-size:11.5px;color:#92400e"><strong>សម្គាល់ទំនិញនៅខ្វះ៖</strong> ${r.short.map(x => `${esc((getProduct(x.sku) || {}).name || x.sku)} ខ្វះ ${x.missing}`).join(' · ')}</div>` : ''}
+        <div class="sig-grid" style="grid-template-columns:1fr 1fr 1fr">
+            <div><div class="sig-line">អ្នកប្រគល់ទំនិញ / Delivered By<br><span style="font-weight:400">${esc(r.courierName || sup.name)}</span></div></div>
+            <div><div class="sig-line">អ្នកទទួលទំនិញ / Received By<br><span style="font-weight:400">${esc(personName(r.by))}</span></div></div>
+            <div><div class="sig-line">អ្នកត្រួតពិនិត្យផ្ទៀងផ្ទាត់ / Checked By<br><span style="font-weight:400">${esc(r.checkedBy || 'ប្រធានឃ្លាំង / QC')}</span></div></div>
+        </div>`;
+    spgOpenPrintSheet(`${grrNo} · ${sup.name}`, html, { size: 'A4 landscape' });
 }
 
 function closePO(id, reason) {
@@ -1277,28 +1486,34 @@ function needsOrder(p, levels) {
    ការទទួលស្តុកអាចមានកាលបរិច្ឆេទផុតកំណត់ (expiry)។ ស្តុកដែលនៅមានសន្មតថាមកពីការទទួលចុងក្រោយ
    (លក់ចាស់មុន) ដូច្នេះការទទួលចាស់ដែលស្តុកលក់អស់ហើយ មិនរំខានទៀតទេ។
    → [{ sku, qty, expiry, daysLeft, moveId }] ផុតកំណត់ក្នុង EXPIRY_WARN_DAYS ថ្ងៃ ឬហួសរួច */
-const EXPIRY_WARN_DAYS = 7;
+const EXPIRY_WARN_DAYS = 60;
 
 function expiringLots(days) {
     const within = days == null ? EXPIRY_WARN_DAYS : days;
     const today = isoDate(new Date());
     const limit = isoDate(new Date(Date.now() + within * 86400000));
     const ins = mgrStockMoves().filter(m => m.type === 'stock_in');
-    if (!ins.some(m => m.expiry)) return [];
     const levels = onHandLevels();
     const bySku = {};
     ins.forEach(m => (bySku[m.sku] = bySku[m.sku] || []).push(m));
     const out = [];
-    Object.keys(bySku).forEach(sku => {
-        let left = Math.max(0, levels[sku] || 0);
-        bySku[sku].sort((a, b) => b.at.localeCompare(a.at)).forEach(m => {
+    const prods = typeof stockItems === 'function' ? stockItems() : PRODUCTS;
+    prods.forEach(p => {
+        let left = Math.max(0, levels[p.sku] || 0);
+        if (!left) return;
+        const moves = (bySku[p.sku] || []).slice().sort((a, b) => b.at.localeCompare(a.at));
+        moves.forEach(m => {
             const take = Math.min(left, Number(m.qty) || 0);
             left -= take;
             if (take > 0 && m.expiry && m.expiry <= limit) {
-                out.push({ sku, qty: take, expiry: m.expiry, moveId: m.id,
-                    daysLeft: Math.round((new Date(m.expiry) - new Date(today)) / 86400000) });
+                out.push({ sku: p.sku, qty: take, expiry: m.expiry, lotNo: m.lotNo || '', moveId: m.id,
+                    daysLeft: Math.round((new Date(m.expiry + 'T12:00') - new Date(today + 'T12:00')) / 86400000) });
             }
         });
+        if (left > 0 && p.expiryDate && p.expiryDate <= limit) {
+            out.push({ sku: p.sku, qty: left, expiry: p.expiryDate, lotNo: p.lotNo || 'LOT-OPEN', moveId: 'OPEN-' + p.sku,
+                daysLeft: Math.round((new Date(p.expiryDate + 'T12:00') - new Date(today + 'T12:00')) / 86400000) });
+        }
     });
     return out.sort((a, b) => a.expiry.localeCompare(b.expiry));
 }

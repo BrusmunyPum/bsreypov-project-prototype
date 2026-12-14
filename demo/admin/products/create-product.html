@@ -45,19 +45,23 @@
                         <div class="px-5 py-5 grid gap-x-4 md:grid-cols-2">
                             <div class="md:col-span-2 mb-4"><span class="sm-td font-semibold text-slate-700">ប្រភេទ</span>
                                 <div id="catPick" class="mt-1.5 flex flex-wrap gap-1.5"></div></div>
+                            <div id="brandWrap" class="md:col-span-2 mb-4"><span class="sm-td font-semibold text-slate-700">ម៉ាក (Brand)</span>
+                                <div id="brandPick" class="mt-1.5 flex flex-wrap gap-1.5"></div></div>
                             <label class="block md:col-span-2"><span class="sm-td font-semibold text-slate-700">ឈ្មោះទំនិញ</span>
                                 <input id="name" type="text"  placeholder="ឧ. នំប៉័ងបារាំង" class="f-input mt-1.5"><span id="nameErr" class="f-err"></span></label>
                             <label class="block "><span class="sm-td font-semibold text-slate-700">ឯកតា</span>
                                 <input id="unit" type="text"  placeholder="ឧ. ដប កញ្ចប់ ពែង" class="f-input mt-1.5"><span id="unitErr" class="f-err"></span></label>
                             <label id="barcodeBox" class="block "><span class="sm-td font-semibold text-slate-700">លេខកូដ</span>
-                                <input id="barcode" type="text" inputmode="numeric" placeholder="" class="f-input mt-1.5"><span id="barcodeErr" class="f-err"></span><span class="block sm-td-sub text-slate-500 -mt-1 mb-2">ស្កេនបាកូដលើទំនិញ ឬប្រើលេខដែលបានស្នើ</span></label>
+                                <input id="barcode" type="text" placeholder="ឧ. SPG-090 ឬបាកូដ" class="f-input mt-1.5"><span id="barcodeErr" class="f-err"></span><span class="block sm-td-sub text-slate-500 -mt-1 mb-2">ស្កេនបាកូដលើទំនិញ ឬប្រើលេខដែលបានស្នើ</span></label>
                         </div>
                     </section>
                     <section id="priceCard" class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
                         <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">តម្លៃ</h3><p class="sm-card-sub text-slate-500">តម្លៃលក់រួមអាករ 10% · ថ្លៃដើមមិនរួមអាករ</p></div>
                         <div class="px-5 py-5 grid gap-x-4 md:grid-cols-2">
-                            <label data-sale class="block "><span class="sm-td font-semibold text-slate-700">តម្លៃលក់ ($)</span>
-                                <input id="price" type="text" inputmode="decimal" placeholder="ឧ. 0.50" class="f-input mt-1.5"><span id="priceErr" class="f-err"></span></label>
+                            <label data-sale class="block "><span class="sm-td font-semibold text-slate-700">តម្លៃលក់រាយ ($)</span>
+                                <input id="price" type="text" inputmode="decimal" placeholder="ឧ. 33.00" class="f-input mt-1.5"><span id="priceErr" class="f-err"></span></label>
+                            <label data-wholesale class="block "><span class="sm-td font-semibold text-slate-700">តម្លៃលក់ដុំ ($)</span>
+                                <input id="wholesalePrice" type="text" inputmode="decimal" placeholder="ទុកទទេ = 75% នៃតម្លៃរាយ" class="f-input mt-1.5"><span id="wholesalePriceErr" class="f-err"></span></label>
                             <label class="block "><span id="costLabel" class="sm-td font-semibold text-slate-700">ថ្លៃដើម ($)</span>
                                 <input id="cost" type="text" inputmode="decimal" placeholder="ឧ. 0.25" class="f-input mt-1.5"><span id="costErr" class="f-err"></span><span class="block sm-td-sub text-slate-500 -mt-1 mb-2">បើមិនដឹង វាយ 0 ហើយកែពេលក្រោយ</span></label>
                             <div id="margin" class="md:col-span-2"></div>
@@ -91,7 +95,16 @@
                                 <label class="block"><span class="sm-td font-semibold text-slate-700">ចំនួនក្នុងមួយ</span>
                                     <input id="packQty" type="text" inputmode="numeric" placeholder="ទិញរាយ" class="f-input mt-1.5"><span id="packQtyErr" class="f-err"></span></label>
                             </div>
-                            <p class="sm-td-sub text-slate-500 -mt-1">ឧ. ភេសជ្ជៈកំប៉ុង 1 កេស = 24 · ទុកទទេបើទិញរាយ · ប្រើពេលបញ្ជាទិញ និងទទួលទំនិញ</p>
+                            <p class="sm-td-sub text-slate-500 -mt-1">ឧ. 1 កេស = 24 · ទុកទទេបើទិញរាយ · ប្រើពេលបញ្ជាទិញ និងទទួលទំនិញ</p>
+                            <div id="expiryBox" class="mt-4 pt-4 border-t border-slate-100 space-y-3">
+                                <div class="block"><span class="sm-td font-semibold text-slate-700 block mb-1.5">ថ្ងៃផុតកំណត់ (បើមាន)</span>
+                                    <div class="relative bms-date-picker"><button type="button" onclick="toggleSingleDatePicker('expiryDate')" class="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between transition"><span id="expiryDate-display" class="bms-date-label font-medium text-slate-700 sm-figure">គ្មានថ្ងៃផុតកំណត់</span><i class="fas fa-calendar-days text-slate-400"></i></button><input type="hidden" id="expiryDate"></div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <div class="col-span-2"><span class="sm-td font-semibold text-slate-700 block mb-1.5">បំបែកប្រអប់ទៅទំនិញរាយ</span><div id="unpackSku" data-bms-select></div></div>
+                                    <label class="block"><span class="sm-td font-semibold text-slate-700">ចំនួនរាយ</span><input id="unpackQty" type="text" inputmode="numeric" placeholder="ឧ. 10" class="f-input mt-1.5"></label>
+                                </div>
+                            </div>
                         </div>
                     </section>
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm px-5 py-4">
@@ -121,7 +134,8 @@
             document.querySelectorAll('.f-input').forEach(i => i.addEventListener('input', () => { setErr(i.id, ''); if (onChange) onChange(); }));
         }
         const CAT_PREFIX = { drink: '885', snack: '886', household: '887', stationery: '888', electronic: '889' };
-        let cat = CATEGORIES.some(c => c.id === 'snack') ? 'snack' : (CATEGORIES[1] || {}).id || 'snack';
+        let cat = CATEGORIES.some(c => c.id === 'fenna') ? 'fenna' : (CATEGORIES[1] || {}).id || 'fenna';
+        let brandId = 'fenna';
         let useRecipe = false;
         let variants = null;   // null = ទំនិញមួយ · [{ label, price, barcode, qty }] = មានប្រភេទរង   // ទំនិញលក់ដែលធ្វើពីគ្រឿងផ្សំ → បន្ទាប់ពីរក្សាទុក ទៅកំណត់រូបមន្ត
         const isIng = () => cat === 'ingredient';
@@ -132,9 +146,19 @@
         }
 
         function suggestBarcode(category) {
-            const prefix = CAT_PREFIX[category] || '880';
-            const used = PRODUCTS.filter(p => p.sku.startsWith(prefix + '1')).map(p => Number(p.sku.slice(3)) || 0);
-            return `${prefix}${Math.max(1000, ...used) + 1}`;
+            if (category === 'ingredient' || CAT_PREFIX[category]) {
+                const prefix = CAT_PREFIX[category] || '880';
+                const used = PRODUCTS.filter(p => p.sku.startsWith(prefix + '1')).map(p => Number(p.sku.slice(3)) || 0);
+                return `${prefix}${Math.max(1000, ...used) + 1}`;
+            }
+            const maxSpg = Math.max(89, ...companyItems().map(p => { const m = /^SPG-(\d+)$/i.exec(p.sku); return m ? Number(m[1]) : 0; }));
+            return `SPG-${String(maxSpg + 1).padStart(3, '0')}`;
+        }
+        function renderBrands() {
+            const host = document.getElementById('brandPick');
+            if (!host || typeof SPG_BRANDS === 'undefined') return;
+            host.innerHTML = SPG_BRANDS.map(b => `<button type="button" onclick="brandId='${b.id}'; renderBrands()"
+                class="sm-badge h-9 px-3 rounded-xl border transition inline-flex items-center gap-1.5 ${brandId === b.id ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${escapeText(b.name)}</button>`).join('');
         }
 
         function renderCats() {
@@ -147,7 +171,10 @@
             const bc = document.getElementById('barcode');
             if (!bc.value || bc.value === suggestBarcode(cat)) bc.value = suggestBarcode(id);
             cat = id;
+            const catBrand = { fenna: 'fenna', lumiglow: 'lumiglow', nutraglow: 'nutraglow', thura: 'thura', vetra: 'vetra', accessory: 'spg', food: 'h4_rest', coffee: 'h4_rest', tea: 'h4_rest' };
+            if (catBrand[id]) brandId = catBrand[id];
             renderCats();
+            renderBrands();
             renderKind();
         }
 
@@ -155,6 +182,8 @@
         function renderKind() {
             const hasIng = PRODUCTS.some(p => p.ingredient);
             document.getElementById('priceCard').querySelector('[data-sale]').classList.toggle('hidden', isIng());
+            const wsEl = document.getElementById('priceCard').querySelector('[data-wholesale]'); if (wsEl) wsEl.classList.toggle('hidden', isIng());
+            const bwEl = document.getElementById('brandWrap'); if (bwEl) bwEl.classList.toggle('hidden', isIng());
             document.getElementById('costLabel').textContent = isIng() ? 'ថ្លៃដើមក្នុងមួយឯកតា ($)' : 'ថ្លៃដើម ($)';
             // ហាងគ្មានគ្រឿងផ្សំ (ហាងលក់ទំនិញធម្មតា) មិនបង្ហាញជម្រើសរូបមន្តទេ
             if (!hasIng) useRecipe = false;
@@ -246,7 +275,7 @@
             let bad = 0;
             bad += setErr('name', name.length < 2 ? 'សូមវាយឈ្មោះទំនិញ' : PRODUCTS.some(p => p.name === name) ? 'មានទំនិញឈ្មោះនេះរួចហើយ' : '');
             bad += setErr('unit', !unit ? 'សូមវាយឯកតា' : '');
-            bad += variants ? 0 : setErr('barcode', !/^\d{6,14}$/.test(code) ? 'លេខកូដត្រូវជាលេខ 6 ដល់ 14 ខ្ទង់' : companyItems().some(p => p.sku === code || p.barcode === code) ? 'លេខកូដនេះមានទំនិញប្រើរួចហើយ' : '');
+            bad += variants ? 0 : setErr('barcode', !/^([A-Za-z]{2,6}-\d{2,6}|\d{6,14})$/.test(code) ? 'លេខកូដត្រូវជា SPG-xxx ឬលេខបាកូដ 6–14 ខ្ទង់' : companyItems().some(p => p.sku === code || p.barcode === code) ? 'លេខកូដនេះមានទំនិញប្រើរួចហើយ' : '');
             const ownPrices = variants && variants.every(v => money(v.price) > 0);   // ប្រភេទរងមានតម្លៃផ្ទាល់គ្រប់ → តម្លៃខាងលើមិនចាំបាច់
             bad += isIng() || ownPrices ? 0 : setErr('price', !(price > 0) ? 'សូមបញ្ចូលតម្លៃលក់' : price > 1000 ? 'តម្លៃខ្ពស់ពេក · សូមពិនិត្យម្តងទៀត' : '');
             bad += useRecipe && !isIng() ? 0 : setErr('cost', !(cost >= 0) ? 'សូមបញ្ចូលថ្លៃដើម (0 បើមិនដឹង)' : '');
@@ -271,8 +300,14 @@
             }
             if (bad) { const el = document.querySelector('.f-input.is-error'); if (el) el.focus(); return false; }
             if (variants) return saveVariants(name, unit, price, cost, packUnit, packQty);
-            const product = { sku: code, barcode: code, name, category: cat, price, unit, opening: 0,
+            const wsVal = val('wholesalePrice') ? money(val('wholesalePrice')) : Math.round(price * 0.75 * 100) / 100;
+            const expVal = (document.getElementById('expiryDate') || {}).value || '';
+            const unSku = typeof bmsGetSelect === 'function' ? bmsGetSelect('unpackSku') : '';
+            const unQty = Math.floor(Number(val('unpackQty') || 0));
+            const product = { sku: code, barcode: code, name, brandId, category: cat, price, wholesalePrice: isFinite(wsVal) && wsVal >= 0 ? wsVal : Math.round(price * 0.75 * 100) / 100, unit, opening: 0,
                 icon: (CATEGORIES.find(c => c.id === cat) || {}).icon || 'fa-box', tone: 'slate', addedAt: isoLocal(new Date()) };
+            if (expVal) product.expiryDate = expVal;
+            if (unSku && unQty > 1) product.unpackTo = { sku: unSku, qty: unQty };
             if (packQty > 1 && !(useRecipe && !isIng())) Object.assign(product, { packUnit, packQty });
             if (isIng()) Object.assign(product, { ingredient: true, icon: 'fa-flask' });
             addCompanyItems([product], TARGET_BIZ());  // ទំនិញក្រុមហ៊ុន + កាតាឡុកអាជីវកម្ម (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេ)
@@ -308,6 +343,12 @@
             const preCat = new URLSearchParams(location.search).get('cat');
             if (preCat === 'ingredient' || CATEGORIES.some(c => c.id === preCat)) cat = preCat;
             renderCats();
+            renderBrands();
+            if (typeof bmsSetSelectOptions === 'function') {
+                bmsSetSelectOptions('unpackSku', [{ value: '', label: 'គ្មានការបំបែកប្រអប់' }].concat(
+                    sellableProducts().map(p => ({ value: p.sku, label: `${p.sku} · ${p.name} (${p.unit})` }))
+                ), '');
+            }
             renderKind();
             document.getElementById('barcode').value = suggestBarcode(cat);
             document.getElementById('qty').value = '0';

@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - របាយការណ៍ប្រតិបត្តិ CEO & OBM</title>
+    <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { blue: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#059669', 600: '#047857', 700: '#065f46', 800: '#064e3b', 900: '#053d30', 950: '#022c22' }, slate: { 50: '#fafafa', 100: '#f4f4f4', 200: '#e7e7e7', 300: '#d4d4d4', 400: '#a2a2a2', 500: '#737373', 600: '#545454', 700: '#404040', 800: '#292929', 900: '#171717', 950: '#070707' }, primary: "#047857", 'primary-dark': "#065f46", accent: "#34d399" },
+                    fontFamily: { sans: ["'Kantumruy Pro'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="../../shared/styles/custom.css">
+    <link rel="stylesheet" href="../../shared/styles/portal.css">
+</head>
+<body id="adminPortal" data-role-root="../.." data-active="obm-report" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
+
+    <div id="sidebarHost"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div id="headerHost" data-title="របាយការណ៍ប្រតិបត្តិ CEO & OBM"
+             data-subtitle="សង្ខេបប្រចាំថ្ងៃ · សប្តាហ៍ · ខែ · សំណើចំណាយប្រតិបត្តិការ (Cash Out) · ផែនការទីផ្សារ"></div>
+        <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
+            <div class="w-full space-y-5">
+
+                <!-- របារផ្ទាំងមុខងារទាំង 3 + កាលបរិច្ឆេទ + បោះពុម្ព -->
+                <div class="bg-white rounded-2xl p-2.5 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div id="mainTabs" class="flex flex-wrap gap-1.5"></div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div id="dateRange" class="flex items-center"></div>
+                        <button type="button" onclick="printObmExecutive()" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-1.5">
+                            <i class="fas fa-print text-slate-400"></i> បោះពុម្ពរបាយការណ៍ CEO
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 1: របាយការណ៍ប្រតិបត្តិ CEO & OBM (07_CEO_Report & 00_Guide) -->
+                <div id="tabReportWrap" class="space-y-5">
+                    <div id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up"></div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
+                        <!-- បំបែកចំណូល និងសាច់ប្រាក់តាមច្រកលក់ & ប្រេន -->
+                        <section class="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="sm-card-title text-slate-800">សង្ខេបចំណូលលក់ សាច់ប្រាក់ចូល និងចំណាយតាមប្រេន</h3>
+                                    <p class="sm-card-sub text-slate-500">បូកបញ្ចូលទាំងការលក់បញ្ជរ POS · ការកម្មង់ OBM/OCM · វិក្កយបត្រលក់ដុំ OWS</p>
+                                </div>
+                            </div>
+                            <div id="channelAndBrandTable" class="overflow-x-auto"></div>
+                        </section>
+
+                        <!-- បញ្ជីផ្ទៀងផ្ទាត់ប្រតិបត្តិការ OBM ប្រចាំថ្ងៃ · សប្តាហ៍ · ខែ -->
+                        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                            <div class="px-5 py-4 border-b border-slate-100">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="sm-card-title text-slate-800">បញ្ជីផ្ទៀងផ្ទាត់ OBM</h3>
+                                    <span id="routineProg" class="sm-badge px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-semibold sm-figure"></span>
+                                </div>
+                                <div id="routineCycleTabs" class="flex gap-1 mt-3"></div>
+                            </div>
+                            <div id="routineList" class="divide-y divide-slate-100"></div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- TAB 2: សំណើចំណាយប្រតិបត្តិការ (05_Cash_Out) -->
+                <div id="tabExpensesWrap" class="hidden space-y-5">
+                    <div id="expKpiRow" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up"></div>
+
+                    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <div id="expStatusTabs" class="flex flex-wrap gap-1.5"></div>
+                            <button type="button" onclick="openNewExpenseModal()" class="sm-badge h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2">
+                                <i class="fas fa-plus"></i> កត់សំណើចំណាយថ្មី (Cash Out)
+                            </button>
+                        </div>
+                        <div id="expTableHost" class="overflow-x-auto"></div>
+                    </section>
+                </div>
+
+                <!-- TAB 3: ផែនការទីផ្សារ និងយុទ្ធនាការ (06_Marketing_Plan) -->
+                <div id="tabMarketingWrap" class="hidden space-y-5">
+                    <div id="mktKpiRow" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up"></div>
+
+                    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 class="sm-card-title text-slate-800">ផែនការថវិកាទីផ្សារ ធៀបនឹងចំណាយបានអនុម័ត (06_Marketing_Plan)</h3>
+                                <p class="sm-card-sub text-slate-500">ផ្សារភ្ជាប់ស្វ័យប្រវត្តិជាមួយចំណាយប្រភេទ «ទីផ្សារ (Marketing)» ដែល CEO បានអនុម័ត</p>
+                            </div>
+                            <button type="button" onclick="openNewCampaignModal()" class="sm-badge h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2">
+                                <i class="fas fa-bullhorn"></i> បន្ថែមយុទ្ធនាការថ្មី
+                            </button>
+                        </div>
+                        <div id="mktTableHost" class="overflow-x-auto"></div>
+                    </section>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="../../shared/scripts/ui-components.js"></script>
+    <script src="../../shared/scripts/data.js"></script>
+    <script src="../../shared/scripts/manager-data.js"></script>
+    <script src="../../shared/scripts/admin-data.js"></script>
+    <script src="../../shared/scripts/ops-data.js"></script>
+    <script>
+        if (typeof SESSION !== 'undefined' && SESSION && typeof roleConfig === 'function') {
+            const pid = roleConfig(roleOf(SESSION.userId)).portal;
+            if (pid) document.body.id = pid;
+        }
+    </script>
+    <script src="../../shared/scripts/portal.js"></script>
+    <script>
+        const OBM_EXP_KEY = 'pos_obm_expenses';
+        const OBM_MKT_KEY = 'pos_obm_marketing';
+        const OBM_CHK_KEY = 'pos_obm_checklist';
+
+        const EXP_CATEGORIES = [
+            { id: 'Marketing', label: 'ទីផ្សារ និងផ្សព្វផ្សាយ (Marketing)' },
+            { id: 'Delivery', label: 'ដឹកជញ្ជូន និងបុងផ្ញើខេត្ត (Delivery)' },
+            { id: 'Rent', label: 'ឈ្នួលទីតាំង និងឃ្លាំង (Rent)' },
+            { id: 'Salary', label: 'បៀវត្សរ៍ និងកម្រៃជើងសារ (Salary)' },
+            { id: 'Utilities', label: 'ទឹក ភ្លើង និងអ៊ីនធឺណិត (Utilities)' },
+            { id: 'Stock Purchase', label: 'ទិញសម្ភារៈវេចខ្ចប់/ស្តុក (Stock Purchase)' },
+            { id: 'Admin', label: 'រដ្ឋបាល និងការិយាល័យ (Admin)' },
+            { id: 'Other', label: 'ចំណាយផ្សេងៗ (Other)' }
+        ];
+        const MKT_CHANNELS = ['Facebook Ads', 'TikTok Live & Ads', 'Telegram VIP', 'Referral / KOL', 'Event & Clinic Booth', 'Offline / Print'];
+
+        const ROUTINES = {
+            daily: {
+                label: 'ប្រចាំថ្ងៃ (Daily)',
+                items: [
+                    { id: 'd1', text: 'ផ្ទៀងផ្ទាត់សាច់ប្រាក់បិទវេន POS និងប្រាក់ផ្ទេរចូលទូដែក' },
+                    { id: 'd2', text: 'ពិនិត្យការកម្មង់ OBM/OCM និងលេខបុងដឹកជញ្ជូន VET / J&T / Capitol' },
+                    { id: 'd3', text: 'ផ្ទៀងផ្ទាត់ទឹកប្រាក់ចូលធនាគារ ABA · ACLEDA · Canadia · Wing' },
+                    { id: 'd4', text: 'កត់ត្រា និងស្នើសុំអនុម័តប័ណ្ណចំណាយប្រចាំថ្ងៃ (05_Cash_Out)' }
+                ]
+            },
+            weekly: {
+                label: 'ប្រចាំសប្តាហ៍ (Weekly)',
+                items: [
+                    { id: 'w1', text: 'តាមដានបំណុលអតិថិជនលក់ដុំ OWS (AR Aging) និងទារប្រាក់ដល់កំណត់' },
+                    { id: 'w2', text: 'រាប់ស្តុកវិលជុំ ABC និងពិនិត្យបញ្ជីទំនិញជិតផុតកំណត់ (≤60 ថ្ងៃ)' },
+                    { id: 'w3', text: 'វាយតម្លៃលទ្ធផលចំណាយទីផ្សារ (Facebook / TikTok ROAS) តាមប្រេន' }
+                ]
+            },
+            monthly: {
+                label: 'ប្រចាំខែ (Monthly)',
+                items: [
+                    { id: 'm1', text: 'បិទតារាងវត្តមានបុគ្គលិក 1–31 ថ្ងៃ និងអនុម័តបៀវត្សរ៍ (RHB / ABA)' },
+                    { id: 'm2', text: 'រាប់ស្តុកពេញប្រចាំខែនៅឃ្លាំងកណ្តាល សាខា H4 និងគ្លីនិក SP Clinic' },
+                    { id: 'm3', text: 'បិទរបាយការណ៍សាច់ប្រាក់សុទ្ធ (Net Cash) និងចំណេញ-ខាតជូនអគ្គនាយក (CEO)' }
+                ]
+            }
+        };
+
+        let activeTab = ['report', 'expenses', 'marketing'].includes(new URLSearchParams(location.search).get('tab'))
+            ? new URLSearchParams(location.search).get('tab') : 'report';
+        let expStatusFilter = 'all';
+        let routineCycle = 'daily';
+
+        function obmExpenses() {
+            let list = posRead(OBM_EXP_KEY, null);
+            if (!list) {
+                const td = isoDate(new Date());
+                const d1 = addDaysIso(-1), d2 = addDaysIso(-3), d4 = addDaysIso(-5);
+                list = [
+                    { id: 'EXP-2612-01', date: d4, category: 'Marketing', categoryLabel: 'ទីផ្សារ និងផ្សព្វផ្សាយ (Marketing)', brandId: 'fenna', brandName: 'FENNA', title: 'ប៊ូសផេក Facebook Ads ឈុត FENNA Advance', amountUSD: 280, payMethod: 'aba', payMethodLabel: 'ABA Bank', ref: 'ABA-882104', campaignId: 'CMP-01', note: 'យុទ្ធនាការប្រចាំសប្តាហ៍', by: 'FIN-01', at: d4 + 'T10:15:00', status: 'approved', decidedBy: 'ADM-01', decidedAt: d4 + 'T11:00:00' },
+                    { id: 'EXP-2612-02', date: d2, category: 'Delivery', categoryLabel: 'ដឹកជញ្ជូន និងបុងផ្ញើខេត្ត (Delivery)', brandId: 'sp_group', brandName: 'SP Group', title: 'ទូទាត់ថ្លៃបុងផ្ញើអីវ៉ាន់តាម VET & J&T ទៅខេត្ត', amountUSD: 94.5, payMethod: 'acleda', payMethodLabel: 'ACLEDA Bank', ref: 'AC-331908', campaignId: '', note: '47 កញ្ចប់ហ្វ្រីដឹកជូនភ្ញៀវ', by: 'MGR-01', at: d2 + 'T16:20:00', status: 'approved', decidedBy: 'ADM-01', decidedAt: d2 + 'T17:05:00' },
+                    { id: 'EXP-2612-03', date: d1, category: 'Marketing', categoryLabel: 'ទីផ្សារ និងផ្សព្វផ្សាយ (Marketing)', brandId: 'lumiglow', brandName: 'LUMIGLOW', title: 'ផលិតវីដេអូ និង TikTok Live ប្រូម៉ូសិន LUMIGLOW', amountUSD: 195, payMethod: 'aba', payMethodLabel: 'ABA Bank', ref: 'ABA-904512', campaignId: 'CMP-02', note: 'KOL 2 រូប', by: 'SLS-01', at: d1 + 'T14:00:00', status: 'approved', decidedBy: 'ADM-01', decidedAt: d1 + 'T15:30:00' },
+                    { id: 'EXP-2612-04', date: td, category: 'Stock Purchase', categoryLabel: 'ទិញសម្ភារៈវេចខ្ចប់/ស្តុក (Stock Purchase)', brandId: 'sp_group', brandName: 'SP Group', title: 'ទិញកេសក្រដាស ស្កុត និងស្ទីគ័រប្រយ័ត្នបែក 1,000 សន្លឹក', amountUSD: 145, payMethod: 'canadia', payMethodLabel: 'Canadia Bank', ref: 'CNB-11209', campaignId: '', note: 'សម្រាប់ឃ្លាំងកណ្តាល C42-C43', by: 'PUR-01', at: td + 'T09:10:00', status: 'pending' },
+                    { id: 'EXP-2612-05', date: td, category: 'Marketing', categoryLabel: 'ទីផ្សារ និងផ្សព្វផ្សាយ (Marketing)', brandId: 'sp_clinic', brandName: 'SP Clinic', title: 'ផ្សព្វផ្សាយកញ្ចប់ពិនិត្យសុខភាព SP Clinic & Prevention', amountUSD: 320, payMethod: 'aba', payMethodLabel: 'ABA Bank', ref: 'ABA-REQ-05', campaignId: 'CMP-03', note: 'រង់ចាំ CEO អនុម័តមុនបាញ់ប្រាក់', by: 'FIN-01', at: td + 'T10:30:00', status: 'pending' }
+                ];
+                posWrite(OBM_EXP_KEY, list);
+            }
+            return list;
+        }
+
+        function obmCampaigns() {
+            let list = posRead(OBM_MKT_KEY, null);
+            if (!list) {
+                const mStart = isoDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+                const mEnd = isoDate(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0));
+                list = [
+                    { id: 'CMP-01', name: 'យុទ្ធនាការថែទាំសុខភាពស្ត្រី FENNA (OCM Lead Gen)', brandId: 'fenna', brandName: 'FENNA', channel: 'Facebook Ads', budgetUSD: 800, targetOrders: 120, from: mStart, to: mEnd, owner: 'ឈុននី (OBM)', status: 'active' },
+                    { id: 'CMP-02', name: 'LUMIGLOW Skincare Set & Free Mask Promo', brandId: 'lumiglow', brandName: 'LUMIGLOW', channel: 'TikTok Live & Ads', budgetUSD: 600, targetOrders: 95, from: mStart, to: mEnd, owner: 'ពិសី (OCM)', status: 'active' },
+                    { id: 'CMP-03', name: 'SP Clinic & Prevention Wellness Checkup', brandId: 'sp_clinic', brandName: 'SP Clinic', channel: 'Telegram VIP', budgetUSD: 750, targetOrders: 60, from: mStart, to: mEnd, owner: 'វណ្ណោ (OSM)', status: 'active' },
+                    { id: 'CMP-04', name: 'THURA & VETRA Family Herbal Bundle', brandId: 'thura', brandName: 'THURA', channel: 'Referral / KOL', budgetUSD: 450, targetOrders: 80, from: mStart, to: mEnd, owner: 'សម្ផស្ស (OCM)', status: 'active' }
+                ];
+                posWrite(OBM_MKT_KEY, list);
+            }
+            return list;
+        }
+
+        function currentRangeBounds() {
+            const r = typeof getSelectedRange === 'function' ? getSelectedRange() : null;
+            const start = (r && r.start && toIsoDateStr(r.start)) || isoDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+            const end = (r && r.end && toIsoDateStr(r.end)) || isoDate(new Date());
+            const days = Math.max(1, Math.round((new Date(end + 'T12:00') - new Date(start + 'T12:00')) / 86400000) + 1);
+            return { start, end, days };
+        }
+
+        function computeObmMetrics() {
+            const { start, end, days } = currentRangeBounds();
+            const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+
+            // 1. POS Retail Sales (non-voided)
+            const posSales = mgrAllSales().filter(s => !isVoided(s) && s.time && s.time.slice(0, 10) >= start && s.time.slice(0, 10) <= end);
+            let posTotal = 0;
+            const byBrand = {};
+            const addBrandSale = (sku, amt) => {
+                const p = getProduct(sku);
+                const b = (typeof spgBrandOfProduct === 'function' && p) ? spgBrandOfProduct(p) : { id: 'sp_group', name: 'SP Group' };
+                const k = b ? b.id : 'sp_group';
+                byBrand[k] = byBrand[k] || { id: k, name: b ? b.name : 'SP Group', pos: 0, online: 0, wholesale: 0, expenses: 0 };
+                return byBrand[k];
+            };
+            posSales.forEach(s => {
+                if (s.register === 'ONLINE') return; // counted in online orders
+                const g = saleTotals(s.items, s.discountPercent).gross - returnedAmount(s);
+                posTotal += g;
+                const keep = 1 - (Number(s.discountPercent) || 0) / 100;
+                (s.items || []).forEach(l => {
+                    const q = Math.max(0, l.qty - returnedQty(s, l));
+                    addBrandSale(l.sku, linePrice(l) * q * keep).pos += linePrice(l) * q * keep;
+                });
+            });
+
+            // 2. OBM / OCM Consultative Online Orders
+            const onlOrders = (typeof opsOnlineOrders === 'function' ? opsOnlineOrders() : [])
+                .filter(o => o.status !== 'cancelled' && o.status !== 'returned' && !o.invoiceId && o.at && o.at.slice(0, 10) >= start && o.at.slice(0, 10) <= end);
+            let onlTotal = 0, onlCashIn = 0, onlAr = 0;
+            onlOrders.forEach(o => {
+                const tot = typeof opsOnlineTotal === 'function' ? opsOnlineTotal(o) : 0;
+                onlTotal += tot;
+                if (o.pay === 'paid' || o.status === 'delivered' || o.status === 'picked') onlCashIn += tot;
+                else if (o.pay === 'deposit') {
+                    const dep = Number(o.deposit) || 0;
+                    onlCashIn += dep;
+                    onlAr += Math.max(0, tot - dep);
+                } else if (o.pay === 'cod') {
+                    onlAr += tot;
+                }
+                (o.items || []).forEach(l => {
+                    addBrandSale(l.sku, (Number(l.price) || 0) * (Number(l.qty) || 0)).online += (Number(l.price) || 0) * (Number(l.qty) || 0);
+                });
+            });
+
+            // 3. OWS Wholesale Invoices & Payments
+            const allInvs = typeof opsInvoices === 'function' ? opsInvoices() : [];
+            const rangeInvs = allInvs.filter(i => i.status === 'confirmed' && i.date >= start && i.date <= end);
+            let wsTotal = 0, wsCashIn = 0;
+            rangeInvs.forEach(i => {
+                wsTotal += opsInvoiceTotal(i);
+                (i.items || []).forEach(l => {
+                    if (typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku)) return;
+                    const amt = (l.isGift ? 0 : (Number(l.price) || 0)) * (Number(l.qty) || 0);
+                    addBrandSale(l.sku, amt).wholesale += amt;
+                });
+            });
+            allInvs.filter(i => i.status === 'confirmed').forEach(i => {
+                (i.payments || []).filter(p => !p.voided && p.at && p.at.slice(0, 10) >= start && p.at.slice(0, 10) <= end)
+                    .forEach(p => { wsCashIn += Number(p.amount) || 0; });
+            });
+            const totalAr = r2(allInvs.filter(i => i.status === 'confirmed').reduce((n, i) => n + opsInvoiceBalance(i), 0) + onlAr);
+
+            // 4. Cash Out (ONLY Approved 05_Cash_Out + Supplier Bill Payments in range)
+            const exps = obmExpenses().filter(e => e.date >= start && e.date <= end);
+            const approvedExps = exps.filter(e => e.status === 'approved');
+            const pendingExps = exps.filter(e => e.status === 'pending');
+            let expApprovedTotal = 0, mktApprovedTotal = 0;
+            approvedExps.forEach(e => {
+                const amt = Number(e.amountUSD) || 0;
+                expApprovedTotal += amt;
+                if (e.category === 'Marketing') mktApprovedTotal += amt;
+                const bid = e.brandId || 'sp_group';
+                const bMeta = typeof spgBrandById === 'function' ? spgBrandById(bid) : { id: bid, name: e.brandName || 'SP Group' };
+                byBrand[bid] = byBrand[bid] || { id: bid, name: bMeta.name, pos: 0, online: 0, wholesale: 0, expenses: 0 };
+                byBrand[bid].expenses += amt;
+            });
+
+            let billPaidInRange = 0;
+            (typeof opsBills === 'function' ? opsBills() : []).filter(b => b.status !== 'cancelled').forEach(b => {
+                (b.payments || []).filter(p => !p.voided && p.at && p.at.slice(0, 10) >= start && p.at.slice(0, 10) <= end)
+                    .forEach(p => { billPaidInRange += Number(p.amount) || 0; });
+            });
+
+            // 5. Stock Value, Low Stock & Near Expiry
+            const lv = onHandLevels();
+            let stockCostVal = 0, stockRetailVal = 0, lowCount = 0;
+            stockItems().forEach(p => {
+                const q = Math.max(0, lv[p.sku] || 0);
+                stockCostVal += q * (typeof costOf === 'function' ? costOf(p.sku) : 0);
+                stockRetailVal += q * (Number(p.price) || 0);
+                if ((Number(p.minStock) || 0) > 0 && q <= Number(p.minStock)) lowCount += 1;
+            });
+            const expLots = typeof expiringLots === 'function' ? expiringLots(60) : [];
+
+            const salesTotal = r2(posTotal + onlTotal + wsTotal);
+            const cashIn = r2(posTotal + onlCashIn + wsCashIn);
+            const cashOut = r2(expApprovedTotal + billPaidInRange);
+            const netCash = r2(cashIn - cashOut);
+            const txCount = posSales.filter(s => s.register !== 'ONLINE').length + onlOrders.length + rangeInvs.length;
+
+            return {
+                start, end, days,
+                posTotal: r2(posTotal),
+                onlTotal: r2(onlTotal),
+                wsTotal: r2(wsTotal),
+                salesTotal,
+                txCount,
+                avgDailySales: r2(salesTotal / days),
+                cashIn,
+                expApprovedTotal: r2(expApprovedTotal),
+                billPaidInRange: r2(billPaidInRange),
+                cashOut,
+                netCash,
+                pendingExpCount: pendingExps.length,
+                pendingExpUSD: r2(pendingExps.reduce((n, e) => n + (Number(e.amountUSD) || 0), 0)),
+                totalAr,
+                mktApprovedTotal: r2(mktApprovedTotal),
+                stockCostVal: r2(stockCostVal),
+                stockRetailVal: r2(stockRetailVal),
+                lowCount,
+                nearExpiryCount: expLots.length,
+                byBrand: Object.values(byBrand).sort((a, b) => (b.pos + b.online + b.wholesale) - (a.pos + a.online + a.wholesale))
+            };
+        }
+
+        function setTab(t) {
+            activeTab = t;
+            history.replaceState(null, '', `?tab=${t}`);
+            renderAll();
+        }
+
+        function renderMainTabs(m) {
+            const pendExp = obmExpenses().filter(e => e.status === 'pending').length;
+            const tabs = [
+                { id: 'report', icon: 'fa-chart-line', label: 'របាយការណ៍ OBM & CEO' },
+                { id: 'expenses', icon: 'fa-money-bill-transfer', label: 'សំណើចំណាយ (05_Cash_Out)', badge: pendExp },
+                { id: 'marketing', icon: 'fa-bullhorn', label: 'ផែនការទីផ្សារ (06_Marketing_Plan)' }
+            ];
+            document.getElementById('mainTabs').innerHTML = tabs.map(t => {
+                const on = activeTab === t.id;
+                return `<button type="button" onclick="setTab('${t.id}')" class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-2 ${on ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+                    <i class="fas ${t.icon} text-xs"></i><span>${t.label}</span>
+                    ${t.badge ? `<span class="px-1.5 py-0.2 rounded-full text-[11px] font-bold sm-figure ${on ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'}">${t.badge}</span>` : ''}
+                </button>`;
+            }).join('');
+            document.getElementById('tabReportWrap').classList.toggle('hidden', activeTab !== 'report');
+            document.getElementById('tabExpensesWrap').classList.toggle('hidden', activeTab !== 'expenses');
+            document.getElementById('tabMarketingWrap').classList.toggle('hidden', activeTab !== 'marketing');
+        }
+
+        function renderReportTab(m) {
+            document.getElementById('kpiGrid').innerHTML = [
+                kpiCard('ចំណូលលក់សរុប (Sales Total)', fmtUSD(m.salesTotal), `${m.txCount} វិក្កយបត្រ · មធ្យម ${fmtUSD(m.avgDailySales)}/ថ្ងៃ`),
+                kpiCard('សាច់ប្រាក់ចូលពិត (Cash In)', fmtUSD(m.cashIn), `POS ${fmtUSD(m.posTotal)} · OBM ${fmtUSD(m.onlTotal)} · OWS ${fmtUSD(m.wsTotal)}`),
+                kpiCard('ចំណាយបានអនុម័ត (Cash Out)', fmtUSD(m.cashOut), `ប្រតិបត្តិការ ${fmtUSD(m.expApprovedTotal)} · អ្នកផ្គត់ផ្គង់ ${fmtUSD(m.billPaidInRange)}${m.pendingExpCount ? ` · រង់ចាំអនុម័ត ${m.pendingExpCount}` : ''}`, m.pendingExpCount ? 'text-amber-700' : ''),
+                kpiCard('សាច់ប្រាក់សុទ្ធ (Net Cash)', fmtUSD(m.netCash), 'Cash In − ចំណាយដែល CEO បានអនុម័តរួច', m.netCash < 0 ? 'text-rose-600' : ''),
+                kpiCard('បំណុលអតិថិជន (Outstanding AR)', fmtUSD(m.totalAr), 'វិក្កយបត្រលក់ដុំ OWS និង COD មិនទាន់ទូទាត់', m.totalAr > 2000 ? 'text-amber-700' : '', '../../manager/invoices/invoices.html'),
+                kpiCard('ចំណាយទីផ្សារ (Marketing)', fmtUSD(m.mktApprovedTotal), `ក្នុងចំណោមយុទ្ធនាការសកម្ម ${obmCampaigns().length} យុទ្ធនាការ`),
+                kpiCard('ជិតផុតកំណត់ & ជិតអស់ស្តុក', `${m.nearExpiryCount} / ${m.lowCount} មុខ`, `ជិតផុតកំណត់ ≤60 ថ្ងៃ (${m.nearExpiryCount}) · ជិតអស់ (${m.lowCount})`, (m.nearExpiryCount || m.lowCount) ? 'text-amber-700' : '', '../../manager/stock/stock.html#expiry'),
+                kpiCard('តម្លៃស្តុកសរុប (ថ្លៃដើម)', fmtUSD(m.stockCostVal), `តម្លៃលក់រាយសរុប ${fmtUSD(m.stockRetailVal)}`, '', 'stock-value.html')
+            ].join('');
+
+            const brandRows = m.byBrand.map(b => {
+                const tot = b.pos + b.online + b.wholesale;
+                return `<tr class="sm-td hover:bg-slate-50/60">
+                    <td class="py-2.5 px-5 font-semibold text-slate-800">${escapeText(b.name)}</td>
+                    <td class="py-2.5 px-3 text-right sm-figure">${fmtUSD(b.pos)}</td>
+                    <td class="py-2.5 px-3 text-right sm-figure">${fmtUSD(b.online)}</td>
+                    <td class="py-2.5 px-3 text-right sm-figure">${fmtUSD(b.wholesale)}</td>
+                    <td class="py-2.5 px-3 text-right sm-figure font-semibold text-slate-900">${fmtUSD(tot)}</td>
+                    <td class="py-2.5 px-5 text-right sm-figure ${b.expenses ? 'text-rose-700' : 'text-slate-400'}">${b.expenses ? '-' + fmtUSD(b.expenses) : '$0.00'}</td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('channelAndBrandTable').innerHTML = `<table class="w-full min-w-[640px]">
+                <thead><tr class="border-b border-slate-100 bg-slate-50/60 sm-th text-slate-500">
+                    <th class="py-2.5 px-5 text-left">ប្រេន / អង្គភាព</th>
+                    <th class="py-2.5 px-3 text-right">លក់បញ្ជរ POS</th>
+                    <th class="py-2.5 px-3 text-right">កម្មង់ OBM/OCM</th>
+                    <th class="py-2.5 px-3 text-right">លក់ដុំ OWS</th>
+                    <th class="py-2.5 px-3 text-right">ចំណូលសរុប</th>
+                    <th class="py-2.5 px-5 text-right">ចំណាយផ្ទាល់</th>
+                </tr></thead>
+                <tbody class="divide-y divide-slate-100">${brandRows || '<tr><td colspan="6" class="py-8 text-center sm-td-sub text-slate-400">មិនទាន់មានទិន្នន័យក្នុងចន្លោះនេះ</td></tr>'}</tbody>
+                <tfoot class="border-t-2 border-slate-200 bg-slate-50/80 font-semibold sm-td">
+                    <tr>
+                        <td class="py-2.5 px-5">សរុបរួម</td>
+                        <td class="py-2.5 px-3 text-right sm-figure">${fmtUSD(m.posTotal)}</td>
+                        <td class="py-2.5 px-3 text-right sm-figure">${fmtUSD(m.onlTotal)}</td>
+                        <td class="py-2.5 px-3 text-right sm-figure">${fmtUSD(m.wsTotal)}</td>
+                        <td class="py-2.5 px-3 text-right sm-figure text-slate-900">${fmtUSD(m.salesTotal)}</td>
+                        <td class="py-2.5 px-5 text-right sm-figure text-rose-700">-${fmtUSD(m.expApprovedTotal)}</td>
+                    </tr>
+                </tfoot>
+            </table>`;
+
+            renderRoutineChecklist();
+        }
+
+        function toggleRoutineItem(id) {
+            const store = posRead(OBM_CHK_KEY, {}) || {};
+            const key = `${isoDate(new Date())}|${id}`;
+            if (store[key]) delete store[key];
+            else store[key] = { by: sessionUserId(), at: isoLocal(new Date()) };
+            posWrite(OBM_CHK_KEY, store);
+            renderRoutineChecklist();
+        }
+
+        function renderRoutineChecklist() {
+            const store = posRead(OBM_CHK_KEY, {}) || {};
+            const today = isoDate(new Date());
+            document.getElementById('routineCycleTabs').innerHTML = Object.entries(ROUTINES).map(([k, r]) =>
+                `<button type="button" onclick="routineCycle='${k}'; renderRoutineChecklist()" class="sm-badge h-8 px-3 rounded-xl transition ${routineCycle === k ? 'bg-blue-600 text-white font-semibold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${r.label}</button>`
+            ).join('');
+            const items = ROUTINES[routineCycle].items;
+            const doneN = items.filter(it => store[`${today}|${it.id}`]).length;
+            document.getElementById('routineProg').textContent = `${doneN}/${items.length} រួចរាល់`;
+            document.getElementById('routineList').innerHTML = items.map(it => {
+                const hit = store[`${today}|${it.id}`];
+                return `<button type="button" onclick="toggleRoutineItem('${it.id}')" class="w-full text-left px-5 py-3.5 flex items-start gap-3 hover:bg-slate-50 transition">
+                    <span class="w-5 h-5 mt-0.5 rounded-md border flex items-center justify-center flex-shrink-0 ${hit ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 bg-white'}">${hit ? '<i class="fas fa-check text-[11px]"></i>' : ''}</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="sm-td block ${hit ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeText(it.text)}</span>
+                        ${hit ? `<span class="sm-td-sub text-slate-400">ផ្ទៀងផ្ទាត់ដោយ ${escapeText(personName(hit.by))} · ${fmtTime(hit.at)}</span>` : ''}
+                    </span>
+                </button>`;
+            }).join('');
+        }
+
+        /* ===== TAB 2: 05_Cash_Out Operational Expense Approval ===== */
+        function renderExpensesTab() {
+            const all = obmExpenses().slice().sort((a, b) => (b.at || b.date).localeCompare(a.at || a.date));
+            const sumOf = arr => arr.reduce((n, x) => n + (Number(x.amountUSD) || 0), 0);
+            const pend = all.filter(x => x.status === 'pending');
+            const appr = all.filter(x => x.status === 'approved');
+            const rej = all.filter(x => x.status === 'rejected');
+
+            document.getElementById('expKpiRow').innerHTML = [
+                kpiCard('ចំណាយបានអនុម័តសរុប', fmtUSD(sumOf(appr)), `${appr.length} ប័ណ្ណចំណាយ (បញ្ចូលក្នុង Cash Out)`),
+                kpiCard('រង់ចាំ CEO អនុម័ត', fmtUSD(sumOf(pend)), `${pend.length} សំណើ (មិនទាន់កាត់សាច់ប្រាក់សុទ្ធ)`, pend.length ? 'text-amber-700' : ''),
+                kpiCard('ចំណាយទីផ្សារបានអនុម័ត', fmtUSD(sumOf(appr.filter(x => x.category === 'Marketing'))), 'ផ្សារភ្ជាប់ទៅ 06_Marketing_Plan'),
+                kpiCard('បានបដិសេធ', fmtUSD(sumOf(rej)), `${rej.length} សំណើ`)
+            ].join('');
+
+            const stTabs = [
+                { id: 'all', label: 'ទាំងអស់', cnt: all.length },
+                { id: 'pending', label: 'រង់ចាំ CEO អនុម័ត', cnt: pend.length },
+                { id: 'approved', label: 'បានអនុម័ត', cnt: appr.length },
+                { id: 'rejected', label: 'បដិសេធ', cnt: rej.length }
+            ];
+            document.getElementById('expStatusTabs').innerHTML = stTabs.map(t =>
+                `<button type="button" onclick="expStatusFilter='${t.id}'; renderExpensesTab()" class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-1.5 ${expStatusFilter === t.id ? 'bg-blue-600 text-white font-semibold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${t.label} <span class="sm-figure text-xs opacity-80">${t.cnt}</span></button>`
+            ).join('');
+
+            const filtered = all.filter(x => expStatusFilter === 'all' || x.status === expStatusFilter);
+            const isCeo = typeof isOwnerId === 'function' && isOwnerId(sessionUserId());
+            document.getElementById('expTableHost').innerHTML = filtered.length ? `<table class="w-full min-w-[820px]">
+                <thead><tr class="border-b border-slate-100 bg-slate-50/60 sm-th text-slate-500">
+                    <th class="py-2.5 px-5 text-left">លេខប័ណ្ណ / ថ្ងៃ</th>
+                    <th class="py-2.5 px-3 text-left">ប្រភេទ & ប្រេន</th>
+                    <th class="py-2.5 px-3 text-left">បរិយាយចំណាយ</th>
+                    <th class="py-2.5 px-3 text-left">វិធីទូទាត់</th>
+                    <th class="py-2.5 px-3 text-right">ទឹកប្រាក់</th>
+                    <th class="py-2.5 px-3 text-center">ស្ថានភាព</th>
+                    <th class="py-2.5 px-5 text-right">សកម្មភាព</th>
+                </tr></thead>
+                <tbody class="divide-y divide-slate-100">${filtered.map(e => {
+                    const chipCls = e.status === 'approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : e.status === 'rejected' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200';
+                    const chipLbl = e.status === 'approved' ? 'CEO អនុម័តរួច' : e.status === 'rejected' ? 'បដិសេធ' : 'រង់ចាំ CEO អនុម័ត';
+                    return `<tr class="sm-td hover:bg-slate-50/60">
+                        <td class="py-3 px-5 whitespace-nowrap"><span class="font-semibold text-slate-800 sm-figure block">${escapeText(e.id)}</span><span class="sm-td-sub text-slate-400 sm-figure">${fmtDate(e.date)} · ${escapeText(personName(e.by))}</span></td>
+                        <td class="py-3 px-3"><span class="font-medium text-slate-800 block">${escapeText(e.categoryLabel || e.category)}</span><span class="sm-td-sub text-slate-500">${escapeText(e.brandName || 'SP Group')}</span></td>
+                        <td class="py-3 px-3"><span class="text-slate-800 block">${escapeText(e.title)}</span>${e.note ? `<span class="sm-td-sub text-slate-400">${escapeText(e.note)}</span>` : ''}${e.decisionNote ? `<span class="sm-td-sub text-amber-700 block">CEO: ${escapeText(e.decisionNote)}</span>` : ''}</td>
+                        <td class="py-3 px-3 whitespace-nowrap"><span class="text-slate-700 block">${escapeText(e.payMethodLabel || e.payMethod)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(e.ref || '—')}</span></td>
+                        <td class="py-3 px-3 text-right sm-figure font-bold text-slate-900">${fmtUSD(e.amountUSD)}</td>
+                        <td class="py-3 px-3 text-center whitespace-nowrap"><span class="sm-badge inline-flex px-2.5 py-0.5 rounded-full border font-semibold ${chipCls}">${chipLbl}</span></td>
+                        <td class="py-3 px-5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                ${e.status === 'pending' && isCeo ? `<button type="button" onclick="decideExpense('${e.id}', true)" class="sm-badge h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">អនុម័ត</button>
+                                <button type="button" onclick="decideExpense('${e.id}', false)" class="sm-badge h-8 px-2.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 font-semibold">បដិសេធ</button>` : ''}
+                                <button type="button" onclick="printExpenseVoucher('${e.id}')" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 inline-flex items-center justify-center" title="បោះពុម្ពប័ណ្ណចំណាយ"><i class="fas fa-print text-xs"></i></button>
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('')}</tbody>
+            </table>` : emptyState('fa-money-bill-transfer', 'គ្មានប័ណ្ណចំណាយក្នុងតម្រងនេះទេ', 'ចុច «កត់សំណើចំណាយថ្មី» ដើម្បីស្នើសុំការអនុម័តពី CEO');
+        }
+
+        async function openNewExpenseModal() {
+            const brands = typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'sp_group', name: 'SP Group' }];
+            const cat = await showOptionDialog({
+                title: 'ជ្រើសប្រភេទចំណាយប្រតិបត្តិការ (05_Cash_Out)',
+                options: EXP_CATEGORIES.map(c => ({ value: c.id, icon: 'fa-receipt', label: c.label }))
+            });
+            if (!cat) return;
+            const catMeta = EXP_CATEGORIES.find(c => c.id === cat) || EXP_CATEGORIES[0];
+            const brandId = await showOptionDialog({
+                title: 'ចំណាយសម្រាប់ប្រេន / អង្គភាពណា?',
+                options: brands.map(b => ({ value: b.id, icon: 'fa-tag', label: b.name, desc: b.sub || '' }))
+            });
+            if (!brandId) return;
+            const brandMeta = brands.find(b => b.id === brandId) || brands[0];
+            const method = await showOptionDialog({
+                title: 'ជ្រើសវិធីទូទាត់',
+                options: Object.entries(PAYMENT_METHODS).slice(0, 6).map(([k, m]) => ({ value: k, icon: m.icon, label: m.label }))
+            });
+            if (!method) return;
+            const isCeo = typeof isOwnerId === 'function' && isOwnerId(sessionUserId());
+            const v = await showFormDialog({
+                title: `កត់ចំណាយ · ${catMeta.label}`,
+                message: `${brandMeta.name} · ${PAYMENT_METHODS[method].label}${isCeo ? ' · អនុម័តភ្លាមដោយ CEO' : ' · រង់ចាំ CEO អនុម័តមុនកាត់សាច់ប្រាក់សុទ្ធ'}`,
+                confirmText: isCeo ? 'រក្សាទុក & អនុម័ត' : 'ផ្ញើសំណើទៅ CEO',
+                fields: [
+                    { key: 'title', label: 'បរិយាយចំណាយ', value: '' },
+                    { key: 'amountUSD', label: 'ទឹកប្រាក់ចំណាយ', value: '', type: 'number', prefix: '$' },
+                    { key: 'date', label: 'កាលបរិច្ឆេទ (YYYY-MM-DD)', value: isoDate(new Date()) },
+                    { key: 'ref', label: 'លេខយោងធនាគារ / វិក្កយបត្រ', value: '' },
+                    { key: 'note', label: 'កំណត់ចំណាំបន្ថែម', value: '' }
+                ],
+                validate: x => !String(x.title || '').trim() ? 'សូមបញ្ចូលបរិយាយចំណាយ' : !(Number(x.amountUSD) > 0) ? 'សូមបញ្ចូលទឹកប្រាក់ត្រឹមត្រូវ' : !/^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? 'ទម្រង់ថ្ងៃ YYYY-MM-DD' : ''
+            });
+            if (!v) return;
+            const list = obmExpenses();
+            const matchedCmp = cat === 'Marketing' ? (obmCampaigns().find(c => c.brandId === brandId) || {}).id || '' : '';
+            const rec = {
+                id: `EXP-${isoDate(new Date()).replace(/-/g, '').slice(2)}-${pad2(list.length + 1)}`,
+                date: v.date,
+                category: cat,
+                categoryLabel: catMeta.label,
+                brandId,
+                brandName: brandMeta.name,
+                title: v.title.trim(),
+                amountUSD: Math.round(Number(v.amountUSD) * 100) / 100,
+                payMethod: method,
+                payMethodLabel: PAYMENT_METHODS[method].label,
+                ref: (v.ref || '').trim(),
+                campaignId: matchedCmp,
+                note: (v.note || '').trim(),
+                branchId: ACTIVE_BRANCH_ID,
+                by: sessionUserId(),
+                at: isoLocal(new Date()),
+                status: isCeo ? 'approved' : 'pending',
+                decidedBy: isCeo ? sessionUserId() : '',
+                decidedAt: isCeo ? isoLocal(new Date()) : ''
+            };
+            list.push(rec);
+            posWrite(OBM_EXP_KEY, list);
+            showToast(isCeo ? `បានកត់ និងអនុម័តប័ណ្ណចំណាយ ${rec.id}` : `បានផ្ញើសំណើចំណាយ ${rec.id} ទៅ CEO អនុម័ត`, 'success');
+            renderAll();
+        }
+
+        async function decideExpense(id, approve) {
+            const list = obmExpenses();
+            const e = list.find(x => x.id === id);
+            if (!e || e.status !== 'pending') return;
+            let note = '';
+            if (!approve) {
+                note = await showReasonPrompt({ title: `បដិសេធសំណើចំណាយ ${e.id}`, reasons: ['លើសថវិកាផែនការខែនេះ', 'ខ្វះវិក្កយបត្រយោងច្បាស់លាស់', 'ពន្យារទៅខែក្រោយ'], danger: true, confirmText: 'បដិសេធ' });
+                if (!note) return;
+            }
+            const ok = await showPinConfirm({ title: approve ? 'អនុម័តប័ណ្ណចំណាយ (Cash Out)' : 'បដិសេធប័ណ្ណចំណាយ', message: `${escapeText(e.title)} · ${fmtUSD(e.amountUSD)}`, userId: sessionUserId(), confirmText: approve ? 'អនុម័ត' : 'បដិសេធ', danger: !approve });
+            if (!ok) return;
+            Object.assign(e, { status: approve ? 'approved' : 'rejected', decidedBy: sessionUserId(), decidedAt: isoLocal(new Date()), decisionNote: note || '' });
+            posWrite(OBM_EXP_KEY, list);
+            showToast(approve ? `បានអនុម័ត ${e.id} · បញ្ចូលក្នុង Cash Out រួចរាល់` : `បានបដិសេធ ${e.id}`, approve ? 'success' : 'info');
+            renderAll();
+        }
+
+        function printExpenseVoucher(id) {
+            const e = obmExpenses().find(x => x.id === id);
+            if (!e || typeof spgOpenPrintSheet !== 'function') return;
+            const esc = s => escapeText(s == null ? '' : String(s));
+            const html = `
+                ${spgFormHeaderHtml(e.brandId || 'sp_group', 'ប័ណ្ណស្នើសុំ និងបញ្ចេញសាច់ប្រាក់', 'CASH-OUT PAYMENT VOUCHER', e.id, fmtDate(e.date))}
+                <div class="meta-grid">
+                    <div class="meta-box">
+                        <div><span class="lbl">ប្រភេទចំណាយ / Category:</span> <strong>${esc(e.categoryLabel || e.category)}</strong></div>
+                        <div><span class="lbl">ប្រេន / Brand:</span> ${esc(e.brandName || 'SP Group')}</div>
+                        <div><span class="lbl">ស្នើសុំដោយ / Requested By:</span> ${esc(personName(e.by))}</div>
+                    </div>
+                    <div class="meta-box">
+                        <div><span class="lbl">វិធីទូទាត់ / Method:</span> <strong>${esc(e.payMethodLabel || e.payMethod)}</strong></div>
+                        <div><span class="lbl">លេខយោងធនាគារ / Ref:</span> ${esc(e.ref || '—')}</div>
+                        <div><span class="lbl">ស្ថានភាព / Status:</span> <strong>${e.status === 'approved' ? 'APPROVED BY CEO' : e.status === 'rejected' ? 'REJECTED' : 'PENDING CEO APPROVAL'}</strong></div>
+                    </div>
+                </div>
+                <table>
+                    <thead><tr><th>បរិយាយចំណាយលម្អិត / Description</th><th style="width:150px;text-align:right">ទឹកប្រាក់ (USD)</th></tr></thead>
+                    <tbody><tr><td><strong>${esc(e.title)}</strong>${e.note ? `<div style="font-size:11px;color:#555;margin-top:3px">${esc(e.note)}</div>` : ''}</td><td class="num"><strong style="font-size:14px">${fmtUSD(e.amountUSD)}</strong></td></tr></tbody>
+                </table>
+                <div class="sig-grid" style="grid-template-columns:1fr 1fr 1fr">
+                    <div><div class="sig-line">អ្នកស្នើសុំ / Requested By<br><span style="font-weight:400">${esc(personName(e.by))}</span></div></div>
+                    <div><div class="sig-line">ពិនិត្យដោយហិរញ្ញវត្ថុ / Finance</div></div>
+                    <div><div class="sig-line">អនុម័តដោយ CEO / Approved By<br><span style="font-weight:400">${esc(e.decidedBy ? personName(e.decidedBy) : 'ហេង ចាន់ថា')}</span></div></div>
+                </div>`;
+            spgOpenPrintSheet(`${e.id} · Cash-Out Voucher`, html, { size: 'A4 portrait' });
+        }
+
+        /* ===== TAB 3: 06_Marketing_Plan ===== */
+        function renderMarketingTab() {
+            const cmps = obmCampaigns();
+            const apprMkt = obmExpenses().filter(e => e.status === 'approved' && e.category === 'Marketing');
+            const totalBudget = cmps.reduce((n, c) => n + (Number(c.budgetUSD) || 0), 0);
+            const totalSpent = apprMkt.reduce((n, e) => n + (Number(e.amountUSD) || 0), 0);
+            const totalTarget = cmps.reduce((n, c) => n + (Number(c.targetOrders) || 0), 0);
+
+            document.getElementById('mktKpiRow').innerHTML = [
+                kpiCard('ថវិកាទីផ្សារសរុប (Budget)', fmtUSD(totalBudget), `${cmps.length} យុទ្ធនាការក្នុងផែនការ`),
+                kpiCard('ចំណាយបានអនុម័ត (Spent)', fmtUSD(totalSpent), `${totalBudget > 0 ? Math.round(totalSpent / totalBudget * 100) : 0}% នៃថវិកាផែនការ`),
+                kpiCard('ថវិកានៅសល់ (Remaining)', fmtUSD(Math.max(0, totalBudget - totalSpent)), totalSpent > totalBudget ? `លើសថវិកា ${fmtUSD(totalSpent - totalBudget)}` : 'ស្ថិតក្នុងដែនថវិកា', totalSpent > totalBudget ? 'text-rose-600' : ''),
+                kpiCard('គោលដៅការកម្មង់សរុប', `${totalTarget} ការកម្មង់`, `ថ្លៃដើមទីផ្សារមធ្យម ~${fmtUSD(totalTarget ? totalSpent / totalTarget : 0)}/កម្មង់`)
+            ].join('');
+
+            document.getElementById('mktTableHost').innerHTML = `<table class="w-full min-w-[780px]">
+                <thead><tr class="border-b border-slate-100 bg-slate-50/60 sm-th text-slate-500">
+                    <th class="py-2.5 px-5 text-left">យុទ្ធនាការ & អ្នកទទួលបន្ទុក</th>
+                    <th class="py-2.5 px-3 text-left">ប្រេន & បណ្តាញ</th>
+                    <th class="py-2.5 px-3 text-right">ថវិកាផែនការ</th>
+                    <th class="py-2.5 px-3 text-right">ចំណាយពិត (Approved)</th>
+                    <th class="py-2.5 px-3 text-right">នៅសល់</th>
+                    <th class="py-2.5 px-5 text-left w-44">ការប្រើប្រាស់ថវិកា</th>
+                </tr></thead>
+                <tbody class="divide-y divide-slate-100">${cmps.map(c => {
+                    const spent = apprMkt.filter(e => e.campaignId === c.id || (!e.campaignId && e.brandId === c.brandId)).reduce((n, e) => n + (Number(e.amountUSD) || 0), 0);
+                    const rem = (Number(c.budgetUSD) || 0) - spent;
+                    const pct = c.budgetUSD > 0 ? Math.min(100, Math.round(spent / c.budgetUSD * 100)) : 0;
+                    return `<tr class="sm-td hover:bg-slate-50/60">
+                        <td class="py-3 px-5"><span class="font-semibold text-slate-800 block">${escapeText(c.name)}</span><span class="sm-td-sub text-slate-400">${escapeText(c.owner)} · គោលដៅ ${c.targetOrders} កម្មង់ · ${fmtDate(c.from)}–${fmtDate(c.to)}</span></td>
+                        <td class="py-3 px-3"><span class="font-medium text-slate-800 block">${escapeText(c.brandName)}</span><span class="sm-td-sub text-slate-500">${escapeText(c.channel)}</span></td>
+                        <td class="py-3 px-3 text-right sm-figure font-semibold">${fmtUSD(c.budgetUSD)}</td>
+                        <td class="py-3 px-3 text-right sm-figure text-slate-800">${fmtUSD(spent)}</td>
+                        <td class="py-3 px-3 text-right sm-figure font-semibold ${rem < 0 ? 'text-rose-600' : 'text-slate-700'}">${fmtUSD(rem)}</td>
+                        <td class="py-3 px-5">
+                            <div class="flex items-center gap-2">
+                                <div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${rem < 0 ? 'bg-rose-600' : 'bg-blue-600'}" style="width:${pct}%"></div></div>
+                                <span class="sm-td-sub sm-figure text-slate-600 w-9 text-right">${pct}%</span>
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('')}</tbody>
+            </table>`;
+        }
+
+        async function openNewCampaignModal() {
+            const brands = typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'sp_group', name: 'SP Group' }];
+            const brandId = await showOptionDialog({
+                title: 'ជ្រើសប្រេនសម្រាប់យុទ្ធនាការទីផ្សារ',
+                options: brands.map(b => ({ value: b.id, icon: 'fa-tag', label: b.name }))
+            });
+            if (!brandId) return;
+            const bMeta = brands.find(b => b.id === brandId) || brands[0];
+            const channel = await showOptionDialog({
+                title: 'ជ្រើសបណ្តាញផ្សព្វផ្សាយ (Channel)',
+                options: MKT_CHANNELS.map(ch => ({ value: ch, icon: 'fa-bullhorn', label: ch }))
+            });
+            if (!channel) return;
+            const v = await showFormDialog({
+                title: `យុទ្ធនាការថ្មី · ${bMeta.name}`,
+                message: channel,
+                confirmText: 'រក្សាទុកផែនការ',
+                fields: [
+                    { key: 'name', label: 'ឈ្មោះយុទ្ធនាការ', value: '' },
+                    { key: 'budgetUSD', label: 'ថវិកាផែនការ (Budget USD)', value: '500', type: 'number', prefix: '$' },
+                    { key: 'targetOrders', label: 'គោលដៅចំនួនការកម្មង់', value: '80', type: 'number' },
+                    { key: 'owner', label: 'អ្នកទទួលបន្ទុក (OBM/OCM)', value: 'ឈុននី (OBM)' }
+                ],
+                validate: x => !String(x.name || '').trim() ? 'សូមបញ្ចូលឈ្មោះយុទ្ធនាការ' : !(Number(x.budgetUSD) > 0) ? 'សូមបញ្ចូលថវិកា' : ''
+            });
+            if (!v) return;
+            const list = obmCampaigns();
+            list.push({
+                id: `CMP-${pad2(list.length + 1)}`,
+                name: v.name.trim(),
+                brandId,
+                brandName: bMeta.name,
+                channel,
+                budgetUSD: Number(v.budgetUSD) || 0,
+                targetOrders: Number(v.targetOrders) || 0,
+                from: isoDate(new Date()),
+                to: addDaysIso(30),
+                owner: (v.owner || 'OBM').trim(),
+                status: 'active'
+            });
+            posWrite(OBM_MKT_KEY, list);
+            showToast('បានបន្ថែមផែនការយុទ្ធនាការទីផ្សារថ្មី', 'success');
+            renderAll();
+        }
+
+        function printObmExecutive() {
+            const m = computeObmMetrics();
+            if (typeof spgOpenPrintSheet !== 'function') { window.print(); return; }
+            const esc = s => escapeText(s == null ? '' : String(s));
+            const brandRows = m.byBrand.map((b, i) => `<tr>
+                <td class="num">${i + 1}</td>
+                <td><strong>${esc(b.name)}</strong></td>
+                <td class="num">${fmtUSD(b.pos)}</td>
+                <td class="num">${fmtUSD(b.online)}</td>
+                <td class="num">${fmtUSD(b.wholesale)}</td>
+                <td class="num"><strong>${fmtUSD(b.pos + b.online + b.wholesale)}</strong></td>
+                <td class="num">${fmtUSD(b.expenses)}</td>
+            </tr>`).join('');
+            const html = `
+                ${spgFormHeaderHtml('sp_group', 'របាយការណ៍ប្រតិបត្តិការសង្ខេបជូនអគ្គនាយក', 'CEO & OBM EXECUTIVE OPERATIONS REPORT', 'OBM-' + m.end.replace(/-/g, ''), `${fmtDate(m.start)} – ${fmtDate(m.end)}`)}
+                <div class="meta-grid">
+                    <div class="meta-box">
+                        <div><span class="lbl">ចំណូលលក់សរុប / Sales Total:</span> <strong>${fmtUSD(m.salesTotal)}</strong> (${m.txCount} វិក្កយបត្រ)</div>
+                        <div><span class="lbl">សាច់ប្រាក់ចូល / Cash In:</span> <strong>${fmtUSD(m.cashIn)}</strong></div>
+                        <div><span class="lbl">ចំណាយបានអនុម័ត / Approved Cash Out:</span> <strong>${fmtUSD(m.cashOut)}</strong></div>
+                        <div><span class="lbl">សាច់ប្រាក់សុទ្ធ / Net Cash:</span> <strong style="font-size:14px">${fmtUSD(m.netCash)}</strong></div>
+                    </div>
+                    <div class="meta-box">
+                        <div><span class="lbl">បំណុលអតិថិជននៅជំពាក់ / AR:</span> <strong>${fmtUSD(m.totalAr)}</strong></div>
+                        <div><span class="lbl">ចំណាយទីផ្សារ / Marketing Spend:</span> ${fmtUSD(m.mktApprovedTotal)}</div>
+                        <div><span class="lbl">តម្លៃស្តុកសរុប / Stock Cost Value:</span> ${fmtUSD(m.stockCostVal)}</div>
+                        <div><span class="lbl">ជិតផុតកំណត់ / ជិតអស់ស្តុក:</span> ${m.nearExpiryCount} មុខ / ${m.lowCount} មុខ</div>
+                    </div>
+                </div>
+                <table>
+                    <thead><tr>
+                        <th style="width:30px">#</th>
+                        <th>ប្រេន / Brand</th>
+                        <th style="text-align:right">លក់បញ្ជរ POS</th>
+                        <th style="text-align:right">កម្មង់ OBM/OCM</th>
+                        <th style="text-align:right">លក់ដុំ OWS</th>
+                        <th style="text-align:right">ចំណូលសរុប</th>
+                        <th style="text-align:right">ចំណាយផ្ទាល់</th>
+                    </tr></thead>
+                    <tbody>${brandRows}</tbody>
+                </table>
+                <div class="sig-grid" style="grid-template-columns:1fr 1fr 1fr">
+                    <div><div class="sig-line">រៀបចំដោយប្រធានប្រតិបត្តិការ / OBM</div></div>
+                    <div><div class="sig-line">ផ្ទៀងផ្ទាត់ដោយហិរញ្ញវត្ថុ / Finance</div></div>
+                    <div><div class="sig-line">ពិនិត្យ និងឯកភាពដោយ CEO<br><span style="font-weight:400">ហេង ចាន់ថា</span></div></div>
+                </div>`;
+            spgOpenPrintSheet(`OBM-CEO-Report-${m.end}`, html, { size: 'A4 portrait' });
+        }
+
+        function renderAll() {
+            const m = computeObmMetrics();
+            renderMainTabs(m);
+            if (activeTab === 'report') renderReportTab(m);
+            else if (activeTab === 'expenses') renderExpensesTab();
+            else renderMarketingTab();
+        }
+
+        window.onDateRangeApplied = renderAll;
+        window.onStoreChanged = renderAll;
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDateRangePicker('dateRange');
+            selectPreset('ខែនេះ');
+            renderAll();
+        });
+    </script>
+</body>
+</html>

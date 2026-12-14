@@ -163,8 +163,9 @@
         <div role="dialog" aria-modal="true" class="w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 p-5 sm:p-6 my-auto" onclick="event.stopPropagation()">
             <div>
                 <div class="min-w-0">
-                    <p class="sm-card-title text-slate-900">ស្នើប្រគល់ទំនិញវិញ</p>
+                    <p class="sm-card-title text-slate-900">ស្នើប្តូរទំនិញ ឬប្រគល់ទំនិញខូច</p>
                     <p id="returnSub" class="sm-td-sub text-slate-500 mt-0.5"></p>
+                    <div class="mt-2.5 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 sm-td-sub text-amber-800"><i class="fas fa-circle-info mr-1.5"></i>គោលការណ៍ SP Group៖ <strong>រាល់ការទិញផលិតផលហើយមិនអាចប្តូរយកលុយបានទេ</strong> (អនុញ្ញាតប្តូរទំនិញជំនួស · ការសងសាច់ប្រាក់ត្រូវការការអនុម័តពិសេសពីអ្នកគ្រប់គ្រង/ម្ចាស់ក្រុមហ៊ុន)</div>
                 </div>
             </div>
             <div id="returnLines" class="mt-4 divide-y divide-slate-100 border border-slate-200 rounded-lg"></div>
@@ -311,7 +312,9 @@
                 <div id="${menuId}" class="hidden bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 text-left">
                     <p class="px-3 pt-1.5 pb-2 mb-1 border-b border-slate-100 sm-td-sub text-slate-500 sm-figure">${s.id}</p>
                     ${item(`toggleDetail('${s.id}')`, isOpen ? 'fa-eye-slash' : 'fa-eye', 'bg-slate-100 text-slate-600', isOpen ? 'បិទព័ត៌មានលម្អិត' : 'មើលមុខទំនិញលម្អិត')}
-                    ${item(`reprint('${s.id}')`, 'fa-print', 'bg-blue-100 text-blue-700', 'បោះពុម្ពវិក្កយបត្រឡើងវិញ')}
+                    ${item(`reprint('${s.id}')`, 'fa-print', 'bg-blue-100 text-blue-700', 'បោះពុម្ពវិក្កយបត្រតូច (80mm)')}
+                    ${item(`closeAllFloatingDropdowns(); spgPrintSalesInvoiceA5(shiftSales().find(x => x.id === '${s.id}'))`, 'fa-file-invoice', 'bg-slate-100 text-slate-600', 'បោះពុម្ពវិក្កយបត្រ A5 SP Group')}
+                    ${item(`closeAllFloatingDropdowns(); printSaleSticker('${s.id}')`, 'fa-box', 'bg-slate-100 text-slate-600', 'បោះពុម្ពស្ទីគ័រដឹកជញ្ជូន')}
                     ${can && returnableLines(s).length ? item(`openReturn('${s.id}')`, 'fa-rotate-left', 'bg-amber-100 text-amber-700', 'ស្នើប្រគល់ទំនិញវិញ') : ''}
                     ${can && !(s.returns || []).length ? item(`requestVoid('${s.id}')`, 'fa-ban', 'bg-rose-100 text-rose-700', 'ស្នើលុបចោលវិក្កយបត្រ') : ''}
                 </div>`;
@@ -663,6 +666,13 @@
             if (!v) return;
             const r = check(v.no);
             if (r.sale) openReturn(r.sale.id, r.sale);
+        }
+
+        function printSaleSticker(id) {
+            const s = shiftSales().find(x => x.id === id);
+            if (!s) return;
+            const c = s.customerId && typeof opsCustomerById === 'function' ? opsCustomerById(s.customerId) : null;
+            spgPrintBoxSticker({ ref: s.id, advisor: s.advisor || personName(s.cashierId), customerName: c ? c.name : 'អតិថិជនទិញផ្ទាល់', phone: c ? c.phone : '', destination: c ? c.address : MERCHANT.branch, carrierId: 'own', codAmount: 0 });
         }
 
         function refreshAll() {

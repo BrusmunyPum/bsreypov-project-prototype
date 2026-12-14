@@ -29,31 +29,73 @@
     <div id="sidebarHost"></div>
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
-        <div id="headerHost" data-title="កាលវិភាគវេន"
-             data-subtitle="វេនប្រចាំ ការជំនួសវេន និងបញ្ជររបស់អ្នកគិតលុយ"></div>
+        <div id="headerHost" data-title="តារាងវត្តមានប្រចាំខែ និងកាលវិភាគវេន"
+             data-subtitle="តារាងវត្តមាន 1–31 ថ្ងៃគ្រប់ផ្នែក · ពាក្យសុំច្បាប់ 4 ជំហាន · កាលវិភាគវេនបញ្ជរ"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full flex flex-col gap-5">
-                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-2">
-                        <button onclick="shiftWeek(-7)" type="button" aria-label="សប្តាហ៍មុន" class="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600"><i class="fas fa-chevron-left text-xs"></i></button>
-                        <p id="weekLabel" class="sm-value text-slate-800 md:min-w-[200px] text-center whitespace-nowrap"></p>
-                        <button onclick="shiftWeek(7)" type="button" aria-label="សប្តាហ៍បន្ទាប់" class="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600"><i class="fas fa-chevron-right text-xs"></i></button>
-                        <button onclick="weekStart=startOfWeek(); render()" type="button" class="sm-badge h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold whitespace-nowrap">ថ្ងៃនេះ</button>
+                <!-- View Switcher Bar -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-2 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5" id="rosterModeTabs"></div>
+                    <div class="flex flex-wrap items-center gap-2" id="rosterTopActions"></div>
+                </div>
+
+                <!-- Monthly 1-31 Roster View (SP Group All-Staff Roster + 4-Step Leave Table) -->
+                <div id="monthlyViewWrap" class="space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <button onclick="shiftRosterMonth(-1)" type="button" aria-label="ខែមុន" class="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600"><i class="fas fa-chevron-left text-xs"></i></button>
+                            <p id="monthLabel" class="sm-value text-slate-800 min-w-[160px] text-center whitespace-nowrap"></p>
+                            <button onclick="shiftRosterMonth(1)" type="button" aria-label="ខែបន្ទាប់" class="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600"><i class="fas fa-chevron-right text-xs"></i></button>
+                            <button onclick="resetRosterMonth()" type="button" class="sm-badge h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold whitespace-nowrap">ខែនេះ</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div id="scopePills" class="flex items-center gap-1"></div>
+                            <button onclick="promptNewLeave()" type="button" class="sm-badge h-10 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5"><i class="fas fa-file-signature"></i> ដាក់ពាក្យសុំច្បាប់</button>
+                            <button onclick="printMonthlySheet()" type="button" class="sm-badge h-10 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-1.5"><i class="fas fa-print text-slate-400"></i> បោះពុម្ព A4 (1–31)</button>
+                        </div>
                     </div>
-                    <div id="autoFillBar" class="flex items-center gap-2"></div>
+
+                    <div id="codeLegend" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm px-4 py-3 flex flex-wrap items-center gap-2"></div>
+
+                    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
+                        <table class="w-full min-w-[1120px] text-xs" id="monthlyGrid"></table>
+                    </section>
+
+                    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="sm-card-title text-slate-800">ពាក្យសុំច្បាប់ឈប់សម្រាក និងការអនុម័ត 4 ជំហាន</h3>
+                                <p class="sm-card-sub text-slate-500">ស្នើសុំ → ប្រធានផ្នែក → រដ្ឋបាល/HR → អគ្គនាយក (CEO) · ចុចបោះពុម្ពដើម្បីចេញទម្រង់ផ្លូវការ</p>
+                            </div>
+                        </div>
+                        <div id="leaveListHost" class="divide-y divide-slate-100"></div>
+                    </section>
                 </div>
 
-                <div id="hoursCard" class="max-md:order-last"></div>
+                <!-- Weekly Till Shift View -->
+                <div id="weeklyViewWrap" class="hidden flex flex-col gap-5">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <button onclick="shiftWeek(-7)" type="button" aria-label="សប្តាហ៍មុន" class="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600"><i class="fas fa-chevron-left text-xs"></i></button>
+                            <p id="weekLabel" class="sm-value text-slate-800 md:min-w-[200px] text-center whitespace-nowrap"></p>
+                            <button onclick="shiftWeek(7)" type="button" aria-label="សប្តាហ៍បន្ទាប់" class="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600"><i class="fas fa-chevron-right text-xs"></i></button>
+                            <button onclick="weekStart=startOfWeek(); render()" type="button" class="sm-badge h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold whitespace-nowrap">ថ្ងៃនេះ</button>
+                        </div>
+                        <div id="autoFillBar" class="flex items-center gap-2"></div>
+                    </div>
 
-                <!-- Desktop Grid View (Visible on desktop >= 768px) -->
-                <div class="max-md:hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
-                    <table class="w-full table-fixed min-w-[880px]" id="grid"></table>
-                </div>
+                    <div id="hoursCard" class="max-md:order-last"></div>
 
-                <!-- Mobile Phone Day View (S12, Visible on mobile < 768px) -->
-                <div class="md:hidden space-y-4" id="mobileDayContainer">
-                    <div id="mobileDayPills" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
-                    <div id="mobileDayCards" class="space-y-3"></div>
+                    <!-- Desktop Grid View (Visible on desktop >= 768px) -->
+                    <div class="max-md:hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
+                        <table class="w-full table-fixed min-w-[880px]" id="grid"></table>
+                    </div>
+
+                    <!-- Mobile Phone Day View (S12, Visible on mobile < 768px) -->
+                    <div class="md:hidden space-y-4" id="mobileDayContainer">
+                        <div id="mobileDayPills" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+                        <div id="mobileDayCards" class="space-y-3"></div>
+                    </div>
                 </div>
             </div>
         </main>
@@ -93,6 +135,18 @@
 
         const DOW_KH = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
         const DOW_SHORT = ['អា', 'ច', 'អ', 'ពុ', 'ព្រ', 'សុ', 'ស'];
+
+        /* ច្បាប់ក្នុងសប្តាហ៍នេះ (ពីបញ្ជីច្បាប់រួម) · UL = rose ព្រោះកាត់ប្រាក់ខែ */
+        function weekLeaveHtml(personId) {
+            const from = isoDate(weekStart), to = isoDate(addDays(weekStart, 6));
+            const lv = leaveDaysFor(personId, from, to);
+            const codes = Object.entries(lv.byCode);
+            if (!codes.length) return '';
+            return `<div class="flex flex-wrap gap-1 mt-2">${codes.map(([c, n]) => {
+                const t = leaveType(c);
+                return `<span class="sm-badge inline-flex items-center px-2 py-0.5 rounded-md border ${t.paid ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-rose-50 text-rose-700 border-rose-200'}" title="${t.label}">${c} · ${t.label} ${n} ថ្ងៃ</span>`;
+            }).join('')}</div>`;
+        }
 
         /* វេនប្រចាំ + ម៉ោងក្នុងសប្តាហ៍ */
         function renderHours() {
@@ -136,6 +190,7 @@
                         </div>
                         <p class="sm-td-sub mt-2 ${t ? 'text-blue-700' : 'text-slate-400'}"><i class="fas fa-calendar-day mr-1"></i>${t ? `${t.name} <span class="sm-figure">${t.start}–${t.end}</span>` : 'គ្មានវេនប្រចាំ'}</p>
                         <p class="sm-td-sub text-slate-400"><i class="fas fa-bed mr-1"></i>ឈប់ថ្ងៃ${DOW_KH[d.dayOff != null ? d.dayOff : 0]}</p>
+                        ${weekLeaveHtml(p.id)}
                     </div>`;
                 }).join('')}</div>`;
         }
@@ -531,30 +586,17 @@
         }
 
         /* S11: កត់ត្រាការឈប់សម្រាក */
+        /* កត់ត្រាច្បាប់ (AL R SL ML PL CL V H UL) ក្នុងបញ្ជីច្បាប់រួម → បៀវត្សរ៍ប្រើវា · ដកចេញពីវេនក្នុងថ្ងៃទាំងនោះ ហើយរកអ្នកជំនួស */
         async function recordLeave(personId) {
-            const today = isoDate(new Date());
-            const vals = await showFormDialog({
-                title: `កត់ត្រាការឈប់សម្រាក · ${personName(personId)}`,
-                message: 'ដកបុគ្គលិកចេញពីកាលវិភាគសម្រាប់កាលបរិច្ឆេទដែលបានជ្រើសរើស',
-                fields: [
-                    { key: 'from', label: 'ចាប់ពីថ្ងៃ (YYYY-MM-DD)', value: today, type: 'text' },
-                    { key: 'to', label: 'ដល់ថ្ងៃ (YYYY-MM-DD)', value: isoDate(addDays(new Date(), 2)), type: 'text' },
-                    { key: 'reason', label: 'មូលហេតុ', value: 'ឈប់សម្រាក', type: 'text' }
-                ],
-                confirmText: 'កត់ត្រា និងពិនិត្យអ្នកជំនួស'
-            });
-            if (!vals || !vals.from || !vals.to) return;
-
-            const fromDate = new Date(vals.from + 'T12:00');
-            const toDate = new Date(vals.to + 'T12:00');
-            if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime()) || fromDate > toDate) {
-                showToast('កាលបរិច្ឆេទមិនត្រឹមត្រូវ', 'error');
-                return;
-            }
+            const leave = await askStaffLeave(personId);
+            if (!leave) return;
+            const fromDate = new Date(leave.from + 'T12:00');
+            const toDate = new Date(leave.to + 'T12:00');
 
             let cur = fromDate;
             const gapsCreated = [];
-            while (cur <= toDate) {
+            // R = កន្លះថ្ងៃ៖ នៅក្នុងវេនដដែល (អ្នកគ្រប់គ្រងកែម៉ោងបើត្រូវការ)
+            while (leaveType(leave.code).days >= 1 && cur <= toDate) {
                 const dStr = isoDate(cur);
                 shiftTemplates().forEach(t => {
                     const list = rosterFor(dStr, t.code);
@@ -567,7 +609,7 @@
             }
 
             render();
-            showToast(`បានកត់ត្រាការឈប់សម្រាករបស់ ${personName(personId)}`, 'success');
+            showToast(`បានកត់ត្រាច្បាប់ ${leave.code} · ${personName(personId)} · ${fmtDate(leave.from)}${leave.to !== leave.from ? `–${fmtDate(leave.to)}` : ''} (${leave.id})`, 'success');
 
             if (gapsCreated.length > 0) {
                 reviewLeaveGaps(gapsCreated);
@@ -722,10 +764,258 @@
             }
         }
 
-        window.onStoreChanged = render;
+        /* ===== តារាងវត្តមានប្រចាំខែ 1–31 ថ្ងៃ (SP Group Monthly Staff Roster) ===== */
+        const KH_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+        const hasTillHere = typeof featureOn === 'function' ? featureOn('till') : true;
+        let rosterMode = (!hasTillHere || new URLSearchParams(location.search).get('view') === 'monthly' || !new URLSearchParams(location.search).get('template')) ? 'monthly' : 'weekly';
+        let rosterYear = new Date().getFullYear();
+        let rosterMonth = new Date().getMonth();
+        let rosterScope = (typeof isOwnerId === 'function' && isOwnerId(sessionUserId())) ? 'all' : 'branch';
+
+        function monthlyStaffList() {
+            const all = loadStaff().filter(p => p.active && p.role !== 'admin');
+            if (rosterScope === 'all') return all;
+            return all.filter(p => {
+                const r = roleOfPerson(p);
+                if (r && r.scope === 'all') return true;
+                return branchesOf(p).includes(ACTIVE_BRANCH_ID);
+            });
+        }
+
+        function setRosterMode(m) {
+            rosterMode = m;
+            renderAllViews();
+        }
+        function shiftRosterMonth(delta) {
+            const d = new Date(rosterYear, rosterMonth + delta, 1);
+            rosterYear = d.getFullYear();
+            rosterMonth = d.getMonth();
+            renderMonthlyView();
+        }
+        function resetRosterMonth() {
+            rosterYear = new Date().getFullYear();
+            rosterMonth = new Date().getMonth();
+            renderMonthlyView();
+        }
+        function printMonthlySheet() {
+            const list = monthlyStaffList();
+            const lbl = rosterScope === 'all' ? 'ក្រុមហ៊ុន SP Group ទាំងមូល' : branchName(ACTIVE_BRANCH_ID);
+            spgPrintMonthlyRoster(rosterYear, rosterMonth, list, lbl);
+        }
+
+        async function promptNewLeave(preStaffId, preDate) {
+            const list = monthlyStaffList();
+            let sid = preStaffId || '';
+            if (!sid) {
+                sid = await showOptionDialog({
+                    title: 'ដាក់ពាក្យសុំច្បាប់ឈប់សម្រាក',
+                    message: 'ជ្រើសបុគ្គលិកដែលស្នើសុំច្បាប់ឈប់សម្រាក',
+                    options: list.map(p => {
+                        const bal = annualLeaveBalance(p.id, rosterYear);
+                        return { value: p.id, icon: 'fa-user', label: p.name, desc: `${roleNameOf(p)} · សល់ច្បាប់ AL ${bal.remaining}/${bal.quota} ថ្ងៃ` };
+                    })
+                });
+            }
+            if (!sid) return;
+            const lv = await askStaffLeave(sid, preDate);
+            if (!lv) return;
+            showToast(`បានកត់ពាក្យសុំច្បាប់ ${lv.code} · ${personName(sid)} (${lv.id})`, 'success');
+            renderAllViews();
+        }
+
+        async function clickMonthlyCell(staffId, dateStr) {
+            const existingLv = staffLeaves(staffId).find(l => l.status !== 'rejected' && l.from <= dateStr && l.to >= dateStr);
+            if (existingLv) {
+                const st = LEAVE_STAGES[existingLv.stage || 'approved'] || LEAVE_STAGES.approved;
+                const opts = [
+                    { value: 'print', icon: 'fa-print', label: 'បោះពុម្ពពាក្យសុំច្បាប់ផ្លូវការ', desc: `${existingLv.id} · ${existingLv.code} (${st.label})` }
+                ];
+                if (st.next && (isOwnerId(sessionUserId()) || existingLv.stage !== 'hr_ok')) {
+                    opts.push({ value: 'advance', icon: 'fa-circle-check', label: st.nextAction || 'អនុម័តជំហានបន្ទាប់', desc: 'បញ្ជូនបន្តក្នុងដំណើរការ 4 ជំហាន' });
+                }
+                opts.push({ value: 'delete', icon: 'fa-trash', label: 'លុបកំណត់ត្រាច្បាប់នេះ', desc: `${fmtDate(existingLv.from)}–${fmtDate(existingLv.to)}` });
+                const act = await showOptionDialog({
+                    title: `${personName(staffId)} · ${fmtDate(dateStr)}`,
+                    message: `ច្បាប់ ${existingLv.code} (${leaveType(existingLv.code).label})${existingLv.handoverPersonId ? ' · ជំនួសដោយ ' + personName(existingLv.handoverPersonId) : ''}`,
+                    options: opts
+                });
+                if (act === 'print') spgPrintLeaveForm(existingLv);
+                else if (act === 'advance') {
+                    const r = advanceStaffLeaveStage(existingLv.id, true, '');
+                    if (r && r.error) showToast(r.error, 'warning');
+                    else { showToast('បានអនុម័តជំហានបន្ទាប់', 'success'); renderAllViews(); }
+                } else if (act === 'delete') {
+                    removeStaffLeave(existingLv.id);
+                    showToast('បានលុបកំណត់ត្រាច្បាប់', 'info');
+                    renderAllViews();
+                }
+                return;
+            }
+            const cur = monthlyDayCodeFor(staffId, dateStr);
+            const pick = await showOptionDialog({
+                title: `${personName(staffId)} · ${fmtDate(dateStr)}`,
+                message: `ស្ថានភាពបច្ចុប្បន្ន៖ ${cur} (${rosterCodeMeta(cur).label})`,
+                options: [
+                    { value: 'W', icon: 'fa-briefcase', label: 'W · ធ្វើការពេញថ្ងៃ', desc: 'រាប់ 1 ថ្ងៃធ្វើការ និងថ្លៃបាយ $1.25' },
+                    { value: 'OFF', icon: 'fa-couch', label: 'OFF · ថ្ងៃឈប់សម្រាកប្រចាំសប្តាហ៍', desc: 'ថ្ងៃសម្រាកធម្មតា' },
+                    { value: 'OT', icon: 'fa-bolt', label: 'OT · ធ្វើការថែមម៉ោង / ថ្ងៃឈប់', desc: 'គិតប្រាក់ថែមម៉ោងថ្ងៃឈប់ក្នុងតារាងបៀវត្សរ៍' },
+                    { value: 'H', icon: 'fa-calendar-day', label: 'H · ថ្ងៃបុណ្យជាតិ', desc: 'ថ្ងៃឈប់បុណ្យមានប្រាក់ខែ' },
+                    { value: 'LEAVE', icon: 'fa-file-signature', label: 'ដាក់ពាក្យសុំច្បាប់ឈប់សម្រាក (AL/R/SL/ML/UL…)', desc: 'បង្កើតពាក្យសុំច្បាប់ 4 ជំហាន មានអ្នកជំនួស' },
+                    { value: 'RESET', icon: 'fa-rotate-left', label: 'កំណត់តាមលំនាំដើមវិញ', desc: '' }
+                ]
+            });
+            if (!pick) return;
+            if (pick === 'LEAVE') return promptNewLeave(staffId, dateStr);
+            setMonthlyDayCode(staffId, dateStr, pick === 'RESET' ? '' : pick);
+            renderMonthlyView();
+        }
+
+        async function stepLeave(id, approve) {
+            let note = '';
+            if (!approve) {
+                note = await showReasonPrompt({ title: 'បដិសេធពាក្យសុំច្បាប់', reasons: ['ខ្វះអ្នកជំនួសការងារ', 'ហួសកូតាច្បាប់ប្រចាំឆ្នាំ', 'សូមប្តូរថ្ងៃផ្សេង'], danger: true, confirmText: 'បដិសេធ' });
+                if (!note) return;
+            }
+            const r = advanceStaffLeaveStage(id, approve, note);
+            if (r && r.error) return showToast(r.error, 'warning');
+            showToast(approve ? 'បានអនុម័តពាក្យសុំច្បាប់' : 'បានបដិសេធពាក្យសុំច្បាប់', approve ? 'success' : 'info');
+            renderAllViews();
+        }
+
+        function renderMonthlyView() {
+            const ym = `${rosterYear}-${pad2(rosterMonth + 1)}`;
+            const daysInMonth = new Date(rosterYear, rosterMonth + 1, 0).getDate();
+            const dayNums = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+            const today = isoDate(new Date());
+            document.getElementById('monthLabel').textContent = `ខែ${KH_MONTHS[rosterMonth]} ${rosterYear}`;
+
+            const canAll = (typeof isOwnerId === 'function' && isOwnerId(sessionUserId())) || (myRole() && myRole().scope === 'all');
+            document.getElementById('scopePills').innerHTML = canAll ? [
+                { id: 'all', label: 'គ្រប់ផ្នែកទាំងអស់' },
+                { id: 'branch', label: branchShortName(ACTIVE_BRANCH_ID) }
+            ].map(s => `<button type="button" onclick="rosterScope='${s.id}'; renderMonthlyView()" class="sm-badge h-9 px-3 rounded-xl border transition ${rosterScope === s.id ? 'bg-slate-800 text-white border-slate-800 font-semibold' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${escapeText(s.label)}</button>`).join('') : '';
+
+            document.getElementById('codeLegend').innerHTML = ROSTER_DAY_CODES.map(c =>
+                `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[11.5px] ${c.cls}"><strong>${c.code}</strong><span>${escapeText(c.label)}</span></span>`
+            ).join('');
+
+            const staffList = monthlyStaffList();
+            const dailyWork = dayNums.map(() => 0);
+
+            const headHtml = `<thead><tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <th class="py-2.5 px-2 text-center w-8">#</th>
+                <th class="py-2.5 px-3 text-left min-w-[165px] sticky left-0 bg-slate-50 z-10">បុគ្គលិក & តួនាទី</th>
+                <th class="py-2.5 px-2 text-left min-w-[105px]">អ្នកជំនួស</th>
+                ${dayNums.map(d => {
+                    const dStr = `${ym}-${pad2(d)}`;
+                    const dow = new Date(dStr + 'T12:00').getDay();
+                    const isToday = dStr === today;
+                    return `<th class="py-1.5 px-0.5 text-center w-7 border-l border-slate-100 ${isToday ? 'bg-blue-50 text-blue-700 font-bold' : dow === 0 ? 'text-rose-600 bg-rose-50/30' : ''}">
+                        <span class="block text-[10px] opacity-75">${DOW_SHORT[dow]}</span>
+                        <span class="sm-figure">${d}</span>
+                    </th>`;
+                }).join('')}
+                <th class="py-2.5 px-2 text-right w-12 border-l border-slate-200">W</th>
+                <th class="py-2.5 px-2 text-right w-11">OT</th>
+                <th class="py-2.5 px-2 text-right w-12">ច្បាប់</th>
+                <th class="py-2.5 px-2 text-right w-14">សល់ AL</th>
+            </tr></thead>`;
+
+            const bodyHtml = staffList.map((p, idx) => {
+                let wCount = 0, otCount = 0, lvCount = 0;
+                const cells = dayNums.map((d, di) => {
+                    const dStr = `${ym}-${pad2(d)}`;
+                    const code = monthlyDayCodeFor(p.id, dStr);
+                    const meta = rosterCodeMeta(code);
+                    if (code === 'W') { wCount += 1; dailyWork[di] += 1; }
+                    else if (code === 'OT') { wCount += 1; otCount += 1; dailyWork[di] += 1; }
+                    else if (code === 'R') { wCount += 0.5; lvCount += 0.5; dailyWork[di] += 0.5; }
+                    else if (code !== 'OFF') { lvCount += 1; }
+                    return `<td onclick="clickMonthlyCell('${p.id}', '${dStr}')" title="${escapeText(p.name)} · ${dStr} · ${meta.label}" class="py-1.5 px-0.5 text-center border-l border-slate-100 cursor-pointer hover:ring-1 hover:ring-blue-500 transition ${meta.cls} text-[11px] sm-figure">${code}</td>`;
+                }).join('');
+                const monthLv = staffLeaves(p.id).filter(l => l.status !== 'rejected' && l.from.slice(0, 7) <= ym && l.to.slice(0, 7) >= ym);
+                const hoNames = [...new Set(monthLv.map(l => l.handoverPersonId && personName(l.handoverPersonId)).filter(Boolean))].join(', ');
+                const bal = annualLeaveBalance(p.id, rosterYear);
+                return `<tr class="border-b border-slate-100 hover:bg-slate-50/40">
+                    <td class="py-2 px-2 text-center text-slate-400 sm-figure">${idx + 1}</td>
+                    <td class="py-2 px-3 sticky left-0 bg-white z-10 border-r border-slate-100">
+                        <div class="flex items-center gap-2 min-w-0">
+                            ${avatarHtml(p.id, 'w-7 h-7')}
+                            <div class="min-w-0">
+                                <p class="font-semibold text-slate-800 truncate text-[13px]">${escapeText(p.name)}</p>
+                                <p class="text-[11px] text-slate-400 truncate">${escapeText(roleNameOf(p))}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-2 px-2 text-slate-600 truncate max-w-[115px]">${hoNames ? escapeText(hoNames) : '<span class="text-slate-300">—</span>'}</td>
+                    ${cells}
+                    <td class="py-2 px-2 text-right font-bold text-slate-800 sm-figure border-l border-slate-200">${wCount}</td>
+                    <td class="py-2 px-2 text-right font-semibold ${otCount ? 'text-blue-700' : 'text-slate-300'} sm-figure">${otCount || '—'}</td>
+                    <td class="py-2 px-2 text-right font-semibold ${lvCount ? 'text-amber-700' : 'text-slate-300'} sm-figure">${lvCount || '—'}</td>
+                    <td class="py-2 px-2 text-right sm-figure text-slate-600">${bal.remaining}/${bal.quota}</td>
+                </tr>`;
+            }).join('');
+
+            const footHtml = `<tfoot class="bg-slate-50 border-t-2 border-slate-200 font-semibold text-slate-700"><tr>
+                <td colspan="3" class="py-2.5 px-3 text-left">ចំនួនបុគ្គលិកធ្វើការប្រចាំថ្ងៃ (Daily Manpower)</td>
+                ${dailyWork.map(n => `<td class="py-2 px-0.5 text-center border-l border-slate-200 sm-figure">${n}</td>`).join('')}
+                <td colspan="4" class="py-2 px-2"></td>
+            </tr></tfoot>`;
+
+            document.getElementById('monthlyGrid').innerHTML = headHtml + `<tbody>${bodyHtml}</tbody>` + footHtml;
+
+            // Leave Requests List for this month
+            const visibleIds = new Set(staffList.map(p => p.id));
+            const monthLeaves = staffLeaves().filter(l => visibleIds.has(l.staffId) && l.from.slice(0, 7) <= ym && l.to.slice(0, 7) >= ym)
+                .sort((a, b) => (b.at || b.from).localeCompare(a.at || a.from));
+            const lvHost = document.getElementById('leaveListHost');
+            lvHost.innerHTML = monthLeaves.length ? monthLeaves.map(l => {
+                const st = LEAVE_STAGES[l.stage || 'approved'] || LEAVE_STAGES.approved;
+                const t = leaveType(l.code);
+                const daySpan = l.code === 'R' || l.halfPeriod ? 0.5 : Math.max(1, Math.round((new Date(l.to + 'T12:00') - new Date(l.from + 'T12:00')) / 86400000) + 1);
+                const stCls = st.tone === 'rose' ? 'bg-rose-50 text-rose-700 border-rose-200' : st.tone === 'amber' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                const canStep = st.next && (isOwnerId(sessionUserId()) || l.stage !== 'hr_ok');
+                return `<div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        ${avatarHtml(l.staffId, 'w-9 h-9')}
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="sm-td font-semibold text-slate-800">${escapeText(personName(l.staffId))}</span>
+                                <span class="sm-badge px-2 py-0.5 rounded-md border bg-slate-100 text-slate-700 border-slate-200 font-semibold">${l.code} · ${escapeText(t.label)}</span>
+                                <span class="sm-badge px-2.5 py-0.5 rounded-full border ${stCls} font-semibold">${escapeText(st.label)}</span>
+                            </div>
+                            <p class="sm-td-sub text-slate-500 mt-0.5"><span class="sm-figure font-medium text-slate-700">${fmtDate(l.from)}${l.to !== l.from ? ' – ' + fmtDate(l.to) : ''} (${daySpan} ថ្ងៃ${l.halfPeriod === 'morning' ? ' · ព្រឹក' : l.halfPeriod === 'afternoon' ? ' · រសៀល' : ''})</span>${l.handoverPersonId ? ` · អ្នកជំនួស៖ <strong class="text-slate-700">${escapeText(personName(l.handoverPersonId))}</strong>` : ''}${l.note ? ` · ${escapeText(l.note)}` : ''}</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        ${canStep ? `<button type="button" onclick="stepLeave('${l.id}', true)" class="sm-badge h-9 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5"><i class="fas fa-check text-xs"></i> ${escapeText(st.nextAction)}</button>
+                        <button type="button" onclick="stepLeave('${l.id}', false)" class="sm-badge h-9 px-3 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 font-semibold">បដិសេធ</button>` : ''}
+                        <button type="button" onclick="spgPrintLeaveForm(staffLeaves().find(x => x.id === '${l.id}'))" class="sm-badge h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-1.5"><i class="fas fa-print text-slate-400"></i> បោះពុម្ពពាក្យសុំច្បាប់</button>
+                    </div>
+                </div>`;
+            }).join('') : `<p class="px-5 py-8 text-center sm-td-sub text-slate-400">មិនទាន់មានពាក្យសុំច្បាប់ឈប់សម្រាកក្នុងខែនេះទេ</p>`;
+        }
+
+        function renderModeBar() {
+            const tabs = [
+                { id: 'monthly', icon: 'fa-table-cells', label: 'តារាងវត្តមានប្រចាំខែ (1–31 ថ្ងៃ)' }
+            ];
+            if (hasTillHere) tabs.push({ id: 'weekly', icon: 'fa-cash-register', label: 'កាលវិភាគវេនបញ្ជរប្រចាំសប្តាហ៍' });
+            document.getElementById('rosterModeTabs').innerHTML = tabs.map(t => `<button type="button" onclick="setRosterMode('${t.id}')" class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-2 ${rosterMode === t.id ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100'}"><i class="fas ${t.icon} text-xs"></i>${t.label}</button>`).join('');
+            document.getElementById('monthlyViewWrap').classList.toggle('hidden', rosterMode !== 'monthly');
+            document.getElementById('weeklyViewWrap').classList.toggle('hidden', rosterMode !== 'weekly');
+        }
+
+        function renderAllViews() {
+            renderModeBar();
+            if (rosterMode === 'monthly') renderMonthlyView();
+            else render();
+        }
+
+        window.onStoreChanged = renderAllViews;
         document.addEventListener('DOMContentLoaded', () => {
-            render();
-            checkUrlParams();
+            renderAllViews();
+            if (rosterMode === 'weekly') checkUrlParams();
         });
     </script>
 </body>

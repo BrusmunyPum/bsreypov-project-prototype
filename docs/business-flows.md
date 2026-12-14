@@ -166,11 +166,47 @@ Statuses: new → assigned → out → delivered | failed → retry | failed →
   - reset password or PIN, suspend.
   - Each person needs their own PIN.
 - **Roles** (`admin/roles/`): edit permissions, scope and limits. Owner-only permissions cannot be given away.
-- **Roster** (`manager/roster/`): shift schedule per branch.
-- **Payroll** (`admin/reports/payroll.html`): the owner is not on payroll.
+- **Roster** (`manager/roster/`): shift schedule per branch. The staff menu **កត់ត្រាការឈប់សម្រាក** records leave with SP Group's codes:
+  - **Codes:** AL annual · R half annual · SL sick · ML maternity · PL paternity · CL compassionate · V vacation · H holiday · UL unpaid.
+  - **Where it's stored:** one company-wide leave list (`pos_staff_leave`). Two leaves for the same person can't overlap.
+  - **Shifts:** full-day leave takes the person off their shifts and offers a cover; a half day (R) keeps the shift.
+  - **On the staff card:** this week's leave shows as a chip, with UL in red.
+- **Payroll** (`admin/reports/payroll.html`): the owner is not on payroll. The monthly sheet follows the client's salary sheet:
+  - **Base pay:** the monthly basic salary. One day's pay = basic ÷ 26.
+  - **Days paid:** 26 minus absences and unpaid leave.
+  - **Deductions:**
+    - absence (till staff only; a day with leave is never an absence);
+    - **unpaid leave (UL)** = days × one day's pay;
+    - **advances** (ប្រាក់បុរេប្រទាន, `pos_payroll_advances`), recorded by finance or the owner from the row menu and kept in the audit log;
+    - **tax/NSSF**, a fixed monthly amount set per person in their pay settings.
+  - **Paid leave** (AL, SL, …) costs nothing.
+  - **Attendance bonus:** lost with any absence, any unpaid leave, or more than 3 late arrivals.
+  - **Row menu:** finance and the owner can also record leave from there, for staff who aren't on a till roster (finance, purchaser, sales, warehouse).
+
+## Consultative OBM / OCM orders & 3rd-party couriers (`ops/online/`, `ops/delivery/`)
+
+1. **Create order** (`ops/online/create-order.html`): select Channel (`OCM`, `OBM`, `OSM`, `Facebook`, `TikTok`, `Telegram`, `Phone`), Brand, Advisor, Customer, and Carrier (`VET`, `J&T`, `Capitol`, `Taxi`, `Own Rider`, `Other`), toggle `$0` Free Gift lines or Free Delivery, and record `Paid`, `Deposit (កក់មុន)`, `COD`, or `100% Gift`.
+2. **Print & pack** (`ops/online/view-order.html`): 1-click **A5 3-ply Sales Invoice**, **9-brand Delivery Note**, and **Box Delivery Sticker** (`ប្រយ័ត្ន បែក & សើម`).
+3. **Dispatch & line-level completion** (`ops/delivery/delivery.html`):
+   - External couriers (`VET / J&T / Capitol / Taxi`) capture a `Tracking No.` (`បុងដឹក`) and settle via bank/courier transfer rather than internal rider COD.
+   - Completing a delivery records **`Complete`**, **`Partial`**, or **`Refused`** per line; unaccepted units automatically restock via `delivery_return`.
+
+## SP Group HR, 1–31 Roster, Multi-Company Payroll & RHB Letter
+
+- **Monthly 1–31 Roster** (`manager/roster/roster.html`): available on all sites (including Warehouse/HQ). Covers every active employee across days `1..31` with SP Group's 12 codes (`W, OFF, OT, AL, R, SL, ML, PL, CL, UL, V, H`), Handover Person, Daily Manpower totals, 18-day Annual Leave quota, 4-step Leave Request approval (`Employee → Manager → HR → CEO`), A4 Landscape Roster print, and 4-signature Leave Request Form print.
+- **Multi-Company Payroll** (`admin/reports/payroll.html`):
+  - Entity tabs for **`SP HQ` (`SP-HQ`)**, **`SP Clinic` (`SP-VS`)**, and **`SP Prevention` (`SP-PVT`)**, plus Payout Channel filters (`RHB Bank`, `ABA Bank`, `Cash`).
+  - Computes daily rate via **`÷26` or `÷22`**, **`$1.25 × actualWorkingDays`** lunch allowance, **`50%` Maternity Leave (`ML`)** with `$0` lunch, join-date proration, separate `Allowance` and `Good Performance`, and subtracts all deductions.
+  - Supports per-company **Payroll Request for Approval** with CEO `Approve / Hold (ពន្យារ) / Reject`, 4-signature Monthly Payroll Summary Sheet, bank CSV export, and formal English **RHB Bank Debit Authorization Letter**.
+
+## CEO & OBM Executive Report, Cash-Out & Marketing Plan (`admin/reports/obm-report.html`)
+
+- **OBM Executive Report (`07_CEO_Report` & `00_Guide`):** Daily / Weekly / Monthly KPIs (`Sales Total`, `Cash In`, `Approved Cash Out`, `Net Cash`, `Outstanding AR`, `Marketing Spend`, `Near-Expiry / Low Stock`, `Stock Value`), brand breakdown, interactive Daily/Weekly/Monthly closing checklists, and printable CEO report.
+- **Cash-Out Expenses (`05_Cash_Out`):** Submit operational expenses across 8 categories (`Marketing, Delivery, Rent, Salary, Utilities, Stock Purchase, Admin, Other`); only CEO PIN-approved vouchers reduce `Net Cash`.
+- **Marketing Plan (`06_Marketing_Plan`):** Tracks campaign budgets by brand and channel (`Facebook, TikTok, Telegram, Referral, Event, Offline`) against approved Marketing Cash-Out spend.
 
 ## Reports and Telegram
 
-- **Owner reports** (របាយការណ៍ hub): profit, sales, stock value, shrinkage, stock by place, daily variance, payroll.
+- **Owner reports** (របាយការណ៍ hub): OBM Executive Report, profit, sales, wholesale, stock value, shrinkage, stock by place, daily variance, payroll.
 - **Manager:** sales report and stock by place for their own site.
 - **Telegram** (`admin/telegram/`): the owner's daily summary message. It includes items not counted at the daily close.

@@ -288,9 +288,9 @@ const MERCHANT = {
     nameKh: 'SP Group Business',
     name: 'SP GROUP BUSINESS',
     logo: 'shared/assets/spg-logo-mark.png',   // SP Group Business · សញ្ញាបេះដូង (កាត់ពី spg-logo.PNG) · ឡូហ្គោពេញ = spg-logo-512.png
-    branch: 'ម៉ាត សាខាកណ្តាល ភ្នំពេញ',
+    branch: 'ហាង SP Group កណ្តាល',
     tin: 'K001-901234567',
-    phone: '023 999 888',
+    phone: '098 263 330',   // លេខលើវិក្កយបត្រ និងស្ទីគ័រដឹកជញ្ជូនរបស់អតិថិជន
     account: 'spgroup@aclb',
     city: 'PHNOM PENH'
 };
@@ -513,9 +513,9 @@ function shopBranches(shopId) {
     const sh = shopById(shop) || {};
     // ហាងគំរូ DIGITECHKH មានបីសាខា (6 បញ្ជរ)
     if (shop === 'SHOP-01') return [
-        { id: 'BR-01', name: sh.branch || 'ម៉ាត សាខាកណ្តាល ភ្នំពេញ', address: 'ផ្លូវ 271 សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ', phone: sh.phone || '023 999 888', registers: 3 },
-        { id: 'BR-02', name: 'ម៉ាត សាខាទួលគោក', address: 'ផ្លូវ 516 សង្កាត់បឹងកក់ 1 ខណ្ឌទួលគោក', phone: '023 999 777', registers: 2, shiftCodes: ['A', 'B'] },
-        { id: 'BR-03', name: 'ម៉ាត សាខាសែនសុខ', address: 'ផ្លូវ 1986 សង្កាត់ភ្នំពេញថ្មី ខណ្ឌសែនសុខ', phone: '023 999 666', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-MART' }
+        { id: 'BR-01', name: sh.branch || 'ហាង SP Group កណ្តាល (OBM/OCM)', address: 'ផ្លូវបេតុង ផ្ទះលេខ C42-C43 សង្កាត់ស្រះចក ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ', phone: sh.phone || '098 263 330', registers: 3 },
+        { id: 'BR-02', name: 'ហាង SP Group ទួលគោក', address: 'ផ្លូវ 516 សង្កាត់បឹងកក់ 1 ខណ្ឌទួលគោក', phone: '023 999 777', registers: 2, shiftCodes: ['A', 'B'] },
+        { id: 'BR-03', name: 'H4 Shop និងសុខភាព សែនសុខ', address: 'ផ្លូវ 1986 សង្កាត់ភ្នំពេញថ្មី ខណ្ឌសែនសុខ', phone: '023 999 666', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-MART' }
     ].map(b => Object.assign({ businessId: 'BIZ-MART' }, b)).concat(EXTRA_BRANCH_SEED.map(b => Object.assign({}, b)));
     return [{ id: 'BR-01', name: sh.branch || 'សាខាទី 1', address: '', phone: sh.phone || '', businessId: shopBusinesses(shop)[0].id,
         registers: shop === 'SHOP-01' ? 3 : Math.max(1, shopSetup(shop).registers || 1) }];
@@ -558,18 +558,22 @@ function branchRegisters(branchId) {
 const BUSINESSES_KEY = 'pos_businesses';
 const BUSINESS_SEED = {
     'SHOP-01': [
-        { id: 'BIZ-MART', name: 'SP Group ម៉ាត', type: 'mart', delivery: true },
-        { id: 'BIZ-REST', name: 'ភោជនីយដ្ឋាន និងកាហ្វេ SP Group', type: 'restaurant', delivery: true },
+        { id: 'BIZ-MART', name: 'SP Group ផលិតផលសុខភាព និងសម្រស់', type: 'mart', delivery: true },
+        { id: 'BIZ-CLINIC', name: 'គ្លីនិក SP Clinic និង SP Prevention', type: 'clinic', delivery: true },
+        { id: 'BIZ-REST', name: 'H4 ម្ហូបអាហារ និងកាហ្វេ', type: 'restaurant', delivery: true },
         { id: 'BIZ-WH', name: 'ឃ្លាំងកណ្តាល SP Group', type: 'warehouse', delivery: false }
-        // ប្រភេទ «online» នៅតែកំណត់ (BUSINESS_TYPES · FEATURE_PRESETS) សម្រាប់ហាងអនឡាញពេលក្រោយ
     ]
 };
-/* សាខាថ្មីរបស់អាជីវកម្មផ្សេងៗរបស់ DIGITECHKH (បន្ថែមលើបីសាខាម៉ាត) */
+/* សាខាបន្ថែមរបស់អាជីវកម្ម SP Group (គ្លីនិក · H4 ភោជនីយដ្ឋាន · ឃ្លាំងកណ្តាល) */
 const EXTRA_BRANCH_SEED = [
-    { id: 'BR-04', name: 'ភោជនីយដ្ឋាន បឹងកេងកង', address: 'ផ្លូវ 57 សង្កាត់បឹងកេងកង 1 ខណ្ឌបឹងកេងកង', phone: '023 999 555', registers: 2, shiftCodes: ['A', 'B'], businessId: 'BIZ-REST',
+    { id: 'BR-04', name: 'H4 ភោជនីយដ្ឋាន បឹងកេងកង', address: 'ផ្លូវ 57 សង្កាត់បឹងកេងកង 1 ខណ្ឌបឹងកេងកង', phone: '023 999 555', registers: 2, shiftCodes: ['A', 'B'], businessId: 'BIZ-REST',
         locations: [{ id: 'kitchen', name: 'ផ្ទះបាយ' }, { id: 'bar', name: 'បារភេសជ្ជៈ' }, { id: 'dry', name: 'បន្ទប់ស្តុកស្ងួត' }] },
     { id: 'BR-06', name: 'ឃ្លាំងកណ្តាល ចោមចៅ', address: 'ផ្លូវជាតិលេខ 4 សង្កាត់ចោមចៅ ខណ្ឌពោធិ៍សែនជ័យ', phone: '023 999 333', registers: 0, till: false, businessId: 'BIZ-WH',
-        locations: [{ id: 'main', name: 'បន្ទប់ស្តុកស្ងួត' }, { id: 'cold', name: 'បន្ទប់ត្រជាក់' }] }
+        locations: [{ id: 'main', name: 'បន្ទប់ស្តុកស្ងួត' }, { id: 'cold', name: 'បន្ទប់ត្រជាក់' }] },
+    { id: 'BR-07', name: 'គ្លីនិក SP Clinic (SP-VS)', address: 'មហាវិថីសហព័ន្ធរុស្ស៊ី រាជធានីភ្នំពេញ', phone: '070 567 719', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-CLINIC',
+        locations: [{ id: 'dispensary', name: 'បន្ទប់ឱសថស្ថាន និងផ្តល់ថ្នាំ' }, { id: 'store', name: 'បន្ទប់ស្តុកគ្លីនិក' }] },
+    { id: 'BR-08', name: 'មណ្ឌលការពារសុខភាព SP Prevention (SP-PVT)', address: 'សង្កាត់ទួលគោក រាជធានីភ្នំពេញ', phone: '086 882 920', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-CLINIC',
+        locations: [{ id: 'dispensary', name: 'ផ្នែកប្រឹក្សា និងឱសថ' }, { id: 'store', name: 'បន្ទប់ស្តុក' }] }
 ];
 
 function shopBusinesses(shopId) {
@@ -611,7 +615,7 @@ function siteCountText(list) {
 const PERMISSIONS = [
     { group: 'លក់នៅបញ្ជរ', items: [['sale.sell', 'លក់ និងទទួលប្រាក់នៅបញ្ជរ'], ['sale.discount', 'បញ្ចុះតម្លៃលើវិក្កយបត្រ (ក្នុងដែនកំណត់)'], ['sale.request', 'ស្នើលុបចោល ឬប្រគល់ទំនិញវិញ'], ['sale.approve', 'អនុម័តសំណើ (លុបចោល ប្រគល់ប្រាក់ កែស្តុក)'], ['sale.negativeStock', 'លក់ពេលស្តុកបង្ហាញ 0'], ['discount.manage', 'កំណត់ការបញ្ចុះតម្លៃទំនិញ'], ['shift.review', 'ពិនិត្យ និងបិទវេនអ្នកគិតលុយ'], ['review.mark', 'ពិនិត្យការងារអ្នកគ្រប់គ្រងនៅបញ្ជរ (ម្ចាស់ក្រុមហ៊ុន · អ្នកគ្រប់គ្រងតំបន់)'], ['cash.manage', 'ចលនាសាច់ប្រាក់ និងទូដែក']] },
     { group: 'តុ និងផ្ទះបាយ', items: [['table.serve', 'បើកតុ និងបញ្ជូនម្ហូប'], ['table.cancel', 'លុបម្ហូបដែលបានបញ្ជូនទៅផ្ទះបាយ'], ['kitchen.view', 'មើលអេក្រង់ផ្ទះបាយ'], ['kitchen.waste', 'កត់ត្រាម្ហូប និងគ្រឿងផ្សំខូច']] },
-    { group: 'អនឡាញ និងដឹកជញ្ជូន', items: [['online.view', 'មើលការកម្មង់អនឡាញ (ហាងអនឡាញ · ពេលក្រោយ)'], ['online.accept', 'ទទួល ឬបដិសេធការកម្មង់អនឡាញ (ពេលក្រោយ)'], ['delivery.create', 'បង្កើតការដឹកជូនភ្ញៀវ (ពីបញ្ជរ ឬអ្នកលក់)'], ['delivery.assign', 'ចាត់អ្នកដឹក'], ['delivery.deliver', 'ដឹកការងារដែលចាត់ឱ្យខ្លួន និងប្រមូលប្រាក់ពីភ្ញៀវ'], ['cod.settle', 'ទទួលប្រាក់ពីអ្នកដឹក']] },
+    { group: 'អនឡាញ និងដឹកជញ្ជូន', items: [['online.view', 'មើលការកម្មង់ពីផេក ទូរស័ព្ទ និងអ្នកផ្តល់ប្រឹក្សា (OBM/OCM/OSM)'], ['online.accept', 'បញ្ចូល និងទទួលការកម្មង់ OBM/OCM/OSM'], ['delivery.create', 'បង្កើតការដឹកជូនភ្ញៀវ (ពីបញ្ជរ ឬអ្នកលក់)'], ['delivery.assign', 'ចាត់អ្នកដឹក'], ['delivery.deliver', 'ដឹកការងារដែលចាត់ឱ្យខ្លួន និងប្រមូលប្រាក់ពីភ្ញៀវ'], ['cod.settle', 'ទទួលប្រាក់ពីអ្នកដឹក']] },
     // វិក្កយបត្រលក់ដុំ៖ អ្នកលក់ធ្វើ (ទីតាំងដែលបានចាត់ · មុខងារ invoices) · អ្នកគ្រប់គ្រងលែងធ្វើលក់ដុំ (v13) · អនុម័តលើសដែន លុបចោលវិក្កយបត្របានបញ្ជាក់ និងលុបការបង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
     { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់ដុំ'], ['invoice.confirm', 'បញ្ជាក់វិក្កយបត្រ (ក្នុងដែនកំណត់ជំពាក់)'], ['customer.manage', 'បន្ថែម និងកែអតិថិជន'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['invoice.overCredit', 'អនុម័តវិក្កយបត្រលើសដែនកំណត់ជំពាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['invoice.cancel', 'លុបចោលវិក្កយបត្រដែលបានបញ្ជាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស (ម្ចាស់ក្រុមហ៊ុន)'], ['bill.create', 'កត់វិក្កយបត្រអ្នកផ្គត់ផ្គង់'], ['supplier.pay', 'កត់ការទូទាត់អ្នកផ្គត់ផ្គង់ (ក្នុងដែនកំណត់ · លើសដែន = ម្ចាស់ក្រុមហ៊ុន)'], ['bill.pay', 'អនុម័ត និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ (ម្ចាស់ក្រុមហ៊ុន)']] },
     { group: 'ស្តុក និងការទិញ', items: [['stock.view', 'មើលចំនួនស្តុក'], ['stock.receive', 'ទទួលទំនិញ'], ['stock.adjust', 'កែតម្រូវស្តុក'], ['stock.count', 'រាប់ស្តុក និងបិទស្តុកប្រចាំថ្ងៃ'], ['stock.transfer', 'ផ្ទេរស្តុករវាងទីតាំង'], ['stock.request', 'ស្នើសុំស្តុកពីឃ្លាំងកណ្តាល'], ['stock.request.approve', 'អនុម័ត រៀបចំ និងផ្ញើសំណើស្តុក (ឃ្លាំងកណ្តាល)'], ['po.create', 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់'], ['cost.view', 'មើលថ្លៃដើម និងប្រាក់ចំណេញ']] },
@@ -647,7 +651,7 @@ const LEGACY_ROLE_IDS = { admin: 'owner', owner: 'owner', manager: 'branch_manag
 
 /* តួនាទីគំរូ · limits៖ null = គ្មានដែនកំណត់ · 0 = មិនអនុញ្ញាត · ចំនួន = អតិបរមា
    discount = % បញ្ចុះលើវិក្កយបត្រ · refund = $ ប្រគល់ប្រាក់ដែលអាចអនុម័ត · adjust = $ តម្លៃកែស្តុកក្នុងមួយដង */
-const DELIVERY_ROLE_PERMS = { branch_manager: 'delivery.create delivery.assign cod.settle', area_manager: 'delivery.create delivery.assign cod.settle', cashier: 'delivery.create', sales: 'delivery.create', finance: 'cod.settle' };
+const DELIVERY_ROLE_PERMS = { branch_manager: 'online.view online.accept delivery.create delivery.assign cod.settle', area_manager: 'online.view online.accept delivery.create delivery.assign cod.settle', cashier: 'online.view online.accept delivery.create', sales: 'online.view online.accept delivery.create', finance: 'cod.settle' };
 /* English role names for the KH | EN toggle (i18n.js). Khmer stays in `name`. */
 const ROLE_NAME_EN = {
     owner: 'Owner', branch_manager: 'Branch manager', warehouse_manager: 'Central warehouse manager',
@@ -956,6 +960,18 @@ SCHEMA_MIGRATIONS[13] = function migrateV13() {
         lsSet(key, roles);
     });
 };
+/* v14៖ ទិន្នន័យគំរូ = ផលិតផលពិតរបស់ SP Group (client-docs) · ទំនិញម៉ាតគំរូ (885xxxx) → លេខកូដ SPG-xxx · ប្តូរឈ្មោះអាជីវកម្ម និងសាខា
+   ការលក់ ស្តុក វិក្កយបត្រ និងការអនុម័តចាស់ទាំងអស់យោងទំនិញដែលលែងមាន → លុបទិន្នន័យគំរូ ហើយបង្កើតឡើងវិញ
+   រក្សាវគ្គចូលប្រើ ឧបករណ៍បញ្ជរ និងការកែបុគ្គលិក/លេខសម្ងាត់ */
+const V14_KEEP = ['pos_session', 'pos_devices', 'pos_device', 'pos_bms_login_v1', 'pos_login_guard', 'pos_last_login', 'pos_last_shop', 'pos_last_branch',
+    'pos_recent_branches', 'pos_staff', 'pos_pins', 'pos_passwords', SCHEMA_KEY];
+SCHEMA_MIGRATIONS[14] = function migrateV14() {
+    Object.keys(localStorage).filter(k => k.startsWith('pos_') && !V14_KEEP.includes(k)).forEach(k => localStorage.removeItem(k));
+};
+/* v15៖ បំពេញផលិតផល SP Group ទាំង 89 មុខ (SPG-001…SPG-089) · គ្លីនិក SP Clinic/SP Prevention · បើកលំហូរកម្មង់ OBM/OCM/OSM · ក្រុមហ៊ុនដឹកជញ្ជូន · ដែនកំណត់អនុម័ត និងរូបមន្តប្រាក់ខែពិត */
+SCHEMA_MIGRATIONS[15] = function migrateV15() {
+    Object.keys(localStorage).filter(k => k.startsWith('pos_') && !V14_KEEP.includes(k)).forEach(k => localStorage.removeItem(k));
+};
 function runSchemaMigrations() {
     const from = Number(lsGet(SCHEMA_KEY, 0)) || 0;
     /* បរាជ័យ → ឈប់ត្រង់នោះ ហើយរក្សាកំណែចុងក្រោយដែលជោគជ័យ (migration ដែលខូចនឹងរត់ម្តងទៀតពេលផ្ទុកលើកក្រោយ) */
@@ -1073,6 +1089,7 @@ const PAGE_PERMS = {
     'admin/stock/': ['cost.view'],
     'admin/audit/': ['audit.view'],
     'admin/reports/payroll.html': ['payroll.view'],
+    'admin/reports/obm-report.html': ['cost.view', 'dashboard.owner'],
     'admin/reports/': ['cost.view'],
     'manager/dashboard/': ['dashboard.branch'],
     'manager/approvals/': ['sale.approve'],
@@ -1152,18 +1169,16 @@ const FEATURE_TAGS = {
     cycleCount: 'រាប់ស្តុកតាមកាលវិភាគ',
     stockRequest: 'ស្នើសុំស្តុកពីឃ្លាំងកណ្តាល',
     warehouse: 'ឃ្លាំងកណ្តាល (អនុម័តសំណើ រៀបចំ វេចខ្ចប់ ផ្ញើ)',
-    online: 'ការកម្មង់តាម Telegram Mini App',
-    delivery: 'ដឹកជញ្ជូន និងប្រមូលប្រាក់ពេលដឹកដល់ (COD)'
+    online: 'ការកម្មង់ពីផេក ទូរស័ព្ទ និងអ្នកផ្តល់ប្រឹក្សា (OBM/OCM/OSM)',
+    delivery: 'ដឹកជញ្ជូន ក្រុមហ៊ុនបញ្ញើ (VET/J&T/កាពីតូល) និង COD'
 };
-/* មុខងារ «ពេលក្រោយ»៖ ហាងអនឡាញ អ្នកដឹក និង COD បិទគ្រប់សាខា (កូដនៅដដែល · ម្ចាស់ក្រុមហ៊ុនមិនទាន់បើកបាន) */
-const LATER_FEATURES = ['online'];   // v10៖ «delivery» ម្ចាស់ក្រុមហ៊ុនបើក/បិទបានរាល់ទីតាំង (ហាងអនឡាញនៅ «ពេលក្រោយ»)
+const LATER_FEATURES = [];
 const FEATURE_PRESETS = {
-    // invoices (លក់ដុំ)៖ ម៉ាត = បើក · ភោជនីយដ្ឋាន = បិទ · ឃ្លាំងកណ្តាល = ជម្រើស (បិទជាលំនាំដើម) · ម្ចាស់ក្រុមហ៊ុនប្តូរតាមទីតាំង
-    mart: { till: true, tables: false, kitchen: false, recipe: false, markdown: true, invoices: true, cycleCount: true, stockRequest: true, warehouse: false, online: false, delivery: false },
-    restaurant: { till: true, tables: true, kitchen: true, recipe: true, markdown: false, invoices: false, cycleCount: false, stockRequest: true, warehouse: false, online: false, delivery: false },
+    mart: { till: true, tables: false, kitchen: false, recipe: false, markdown: true, invoices: true, cycleCount: true, stockRequest: true, warehouse: false, online: true, delivery: true },
+    clinic: { till: true, tables: false, kitchen: false, recipe: false, markdown: true, invoices: true, cycleCount: true, stockRequest: true, warehouse: false, online: true, delivery: true },
+    restaurant: { till: true, tables: true, kitchen: true, recipe: true, markdown: false, invoices: false, cycleCount: false, stockRequest: true, warehouse: false, online: false, delivery: true },
     warehouse: { till: false, tables: false, kitchen: false, recipe: false, markdown: false, invoices: false, cycleCount: true, stockRequest: false, warehouse: true, online: false, delivery: false },
-    // ពេលក្រោយ៖ ហាងអនឡាញ (មិនទាន់ប្រើក្នុងទិន្នន័យគំរូ)
-    online: { till: false, tables: false, kitchen: false, recipe: false, markdown: true, invoices: false, cycleCount: true, stockRequest: true, warehouse: false, online: false, delivery: false }
+    online: { till: false, tables: false, kitchen: false, recipe: false, markdown: true, invoices: false, cycleCount: true, stockRequest: true, warehouse: false, online: true, delivery: true }
 };
 const BRANCH_CFG_KEY = 'pos_ops_branch_cfg';
 function branchTypeOf(branchId) {
@@ -1197,7 +1212,7 @@ const PAGE_FEATURES = {
     'cashier/terminal/': 'till', 'cashier/shift/': 'till', 'cashier/receipts/': 'till',
     'manager/shifts/': 'till', 'manager/cash/': 'till', 'manager/exceptions/': 'till',
     // កាលវិភាគវេនបញ្ជរ និងរបាយការណ៍ចំណូលពីការលក់ · មិនមាននៅឃ្លាំងកណ្តាល (គ្មានបញ្ជរ)
-    'manager/roster/': 'till', 'admin/reports/profit-report.html': 'till', 'admin/discounts/': 'markdown',
+    'admin/reports/profit-report.html': 'till', 'admin/discounts/': 'markdown',
     // សំណើលុប/ប្រគល់ពីអ្នកគិតលុយ និងរបាយការណ៍លក់តាមបញ្ជរ · ម៉ាស៊ីនមេពិតក៏ត្រូវបដិសេធនៅសាខាគ្មានបញ្ជរដែរ
     'manager/approvals/': 'till', 'manager/reports/sales-report.html': 'till',
     'cashier/tables/': 'tables', 'cashier/table/': 'tables',
@@ -1495,10 +1510,13 @@ function currentActorId() {
    ហាងជ្រើសគណនីទទួលប្រាក់នៅការកំណត់ → អ្នកគិតលុយជ្រើសធនាគារពេលបង្ហាញកូដ · ការលក់រក្សា pay.bank
    short = អក្សរកាត់ (ពេលគ្មានឡូហ្គោ) · logo = រូបការ៉េក្នុង shared/assets · ការលក់ចាស់គ្មាន bank → «បាគង» */
 const PAY_BANKS = {
-    aba: { name: 'ABA', short: 'ABA', logo: 'shared/assets/ABA.png' },
-    acleda: { name: 'ACLEDA', short: 'AC', logo: 'shared/assets/AC.png' },
+    aba: { name: 'ABA Bank', short: 'ABA', logo: 'shared/assets/ABA.png' },
+    acleda: { name: 'ACLEDA Bank', short: 'AC', logo: 'shared/assets/AC.png' },
+    canadia: { name: 'Canadia Bank', short: 'CB' },
     wing: { name: 'Wing', short: 'W' },
-    canadia: { name: 'Canadia', short: 'CB' },
+    truemoney: { name: 'TrueMoney', short: 'TM' },
+    emoney: { name: 'eMoney', short: 'eM' },
+    rhb: { name: 'RHB Bank', short: 'RHB' },
     prince: { name: 'Prince', short: 'PB' },
     sathapana: { name: 'Sathapana', short: 'SB' },
     chipmong: { name: 'Chip Mong', short: 'CM' }
@@ -1518,8 +1536,11 @@ const POS_SETTINGS_DEFAULTS = {
     payBanks: [
         { id: 'aba', account: 'spgroup@abaa', on: true },
         { id: 'acleda', account: 'spgroup@aclb', on: true },
-        { id: 'wing', account: '', on: false },
-        { id: 'canadia', account: '', on: false },
+        { id: 'canadia', account: 'spgroup@cnba', on: true },
+        { id: 'wing', account: '098 263 330', on: true },
+        { id: 'truemoney', account: '098 263 330', on: true },
+        { id: 'emoney', account: '', on: false },
+        { id: 'rhb', account: 'spgroup@rhbb', on: false },
         { id: 'prince', account: '', on: false },
         { id: 'sathapana', account: '', on: false },
         { id: 'chipmong', account: '', on: false }
@@ -1533,7 +1554,7 @@ const POS_SETTINGS_DEFAULTS = {
     /* អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញបានដល់ % នេះ · លើសនេះ ឬទាបជាងថ្លៃដើម ម្ចាស់ក្រុមហ៊ុនអនុម័ត */
     managerDiscountLimit: 30,
     /* ច្បាប់អនុម័ត (ម្ចាស់ក្រុមហ៊ុនកែ)៖ លើសចំនួននេះ = ទៅម្ចាស់ក្រុមហ៊ុន · cashAutoUSD = ប្រាក់ខុសតិចជាងនេះទទួលដោយស្វ័យប្រវត្តិ */
-    approvalRules: { discountPct: 10, voidUSD: 20, refundUSD: 20, dishCancelUSD: 20, cashAutoUSD: 1, cashOwnerUSD: 10, payoutUSD: 50, adjustUSD: 20, countUSD: 20, transferUSD: 20, poUSD: 200, markdownPct: 30, supplierPayUSD: 500 },
+    approvalRules: { discountPct: 30, voidUSD: 100, refundUSD: 50, dishCancelUSD: 25, cashAutoUSD: 1, cashOwnerUSD: 10, payoutUSD: 50, adjustUSD: 100, countUSD: 100, transferUSD: 100, poUSD: 1000, markdownPct: 30, supplierPayUSD: 1000 },
     /* វេនព្រឹក រសៀល យប់ — ហាងបើក 24 ម៉ោង · ចំនួនវេន = ម៉ោងបើកហាង ÷ ប្រមាណ 8 ម៉ោង (ស្រាវជ្រាវ §11) */
     shiftTemplates: [
         { code: 'A', name: 'វេនព្រឹក', start: '06:00', end: '14:00' },
@@ -1549,7 +1570,7 @@ const POS_SETTINGS_DEFAULTS = {
         cover: ['ឈប់សម្រាក', 'ឈឺ', 'ប្តូរវេនគ្នា', 'ពេលមមាញឹក', 'ផ្សេងៗ']
     },
     shiftCodeSeq: 4,
-    quickKeys: ['8860001', '8860004', '8850001', '8850002', '8860002', '8880002'],
+    quickKeys: ['SPG-006', 'SPG-003', 'SPG-078', 'SPG-038', 'SPG-016', 'SPG-077'],
     /* ស្តុក៖ លក់បានទោះប្រព័ន្ធបង្ហាញថាអស់ (កត់ត្រាជាករណីមិនប្រក្រតី) · ការកែតម្រូវលើសដែនកំណត់
        ណាមួយ (ចំនួនឯកតា ឬតម្លៃលក់រាយ) ត្រូវបានកត់ត្រា · ការរាប់ស្តុកប្រចាំសប្តាហ៍ ឬប្រចាំខែ */
     allowNegativeStock: true,
@@ -1800,11 +1821,12 @@ function capFor(personId, dateStr, startTime) {
    ប្រព័ន្ធពិត៖ តារាង items · business_items · branch_items · ម៉ាស៊ីនមេគណនាតម្លៃ (មិនទុកចិត្តតម្លៃដែលកម្មវិធីផ្ញើមក) */
 
 const MART_CATEGORIES = [
-    { id: 'drink', label: 'ភេសជ្ជៈ', icon: 'fa-bottle-water' },
-    { id: 'snack', label: 'អាហារសម្រន់', icon: 'fa-cookie-bite' },
-    { id: 'household', label: 'របស់ប្រើប្រាស់', icon: 'fa-basket-shopping' },
-    { id: 'stationery', label: 'សម្ភារសិក្សា', icon: 'fa-pen-ruler' },
-    { id: 'electronic', label: 'អេឡិចត្រូនិក', icon: 'fa-plug' }
+    { id: 'fenna', label: 'FENNA និង SP', icon: 'fa-pump-medical' },
+    { id: 'lumiglow', label: 'LUMIGLOW', icon: 'fa-spa' },
+    { id: 'nutraglow', label: 'NUTRAGLOW', icon: 'fa-pump-soap' },
+    { id: 'thura', label: 'THURA', icon: 'fa-leaf' },
+    { id: 'vetra', label: 'VETRA', icon: 'fa-seedling' },
+    { id: 'accessory', label: 'ខ្សែដៃថាមពល', icon: 'fa-ring' }
 ];
 const CATEGORIES = [{ id: 'all', label: 'ទាំងអស់', icon: 'fa-border-all' }];
 const PRODUCTS = [];
@@ -1813,62 +1835,94 @@ const FASHION_CATEGORY = { id: 'fashion', label: 'សម្លៀកបំពា
 
 /* ទំនិញម៉ាត (ស្តុកបើក = សាខាកណ្តាល) */
 const MART_SEED = [
-    { sku: '8850001', barcode: '8850001', name: 'ទឹកសុទ្ធ វិតាល 500 មីលីលីត្រ', category: 'drink', price: 0.50, unit: 'ដប', opening: 240, icon: 'fa-bottle-water', tone: 'sky' },
-    { sku: '8850002', barcode: '8850002', name: 'កាហ្វេកំប៉ុង នេស្ការ្វេ', category: 'drink', price: 1.25, unit: 'កំប៉ុង', opening: 96, icon: 'fa-mug-hot', tone: 'amber' },
-    { sku: '8850003', barcode: '8850003', name: 'ទឹកក្រូច មីរិនដា 1.5 លីត្រ', category: 'drink', price: 1.75, unit: 'ដប', opening: 64, icon: 'fa-wine-bottle', tone: 'orange' },
-    { sku: '8850004', barcode: '8850004', name: 'ទឹកដោះគោ ដាច់ឡាក់', category: 'drink', price: 2.10, unit: 'ប្រអប់', opening: 9, icon: 'fa-glass-water', tone: 'blue' },
-    { sku: '8850005', barcode: '8850005', name: 'ភេសជ្ជៈកូកា-កូឡា កំប៉ុង 330 មីលីលីត្រ', category: 'drink', price: 0.65, unit: 'កំប៉ុង', opening: 180, icon: 'fa-bottle-water', tone: 'rose' },
-    { sku: '8850006', barcode: '8850006', name: 'ភេសជ្ជៈប៉ូវកម្លាំង ការ៉ាបាវ', category: 'drink', price: 0.60, unit: 'កំប៉ុង', opening: 150, icon: 'fa-bolt', tone: 'yellow' },
-    { sku: '8850007', barcode: '8850007', name: 'តែបៃតង អូអ៊ីស៊ី 500 មីលីលីត្រ', category: 'drink', price: 0.90, unit: 'ដប', opening: 90, icon: 'fa-leaf', tone: 'emerald' },
-    { sku: '8850008', barcode: '8850008', name: 'ទឹកដូង 350 មីលីលីត្រ', category: 'drink', price: 1.00, unit: 'ដប', opening: 60, icon: 'fa-glass-water', tone: 'lime' },
-    { sku: '8850009', barcode: '8850009', name: 'ភេសជ្ជៈស្ព្រាយ កំប៉ុង 330 មីលីលីត្រ', category: 'drink', price: 0.65, unit: 'កំប៉ុង', opening: 160, icon: 'fa-bottle-water', tone: 'slate' },
-    { sku: '8850010', barcode: '8850010', name: 'ភេសជ្ជៈប៉ូវកម្លាំង រេដប៊ុល 250 មីលីលីត្រ', category: 'drink', price: 1.20, unit: 'កំប៉ុង', opening: 72, icon: 'fa-bolt', tone: 'slate' },
-    { sku: '8850011', barcode: '8850011', name: 'ទឹកដោះគោជូរ យ៉ាគុលត៍ 80 មីលីលីត្រ', category: 'drink', price: 0.35, unit: 'ដប', opening: 120, icon: 'fa-bottle-droplet', tone: 'slate' },
-    { sku: '8850012', barcode: '8850012', name: 'ទឹកដោះគោ មីឡូ 180 មីលីលីត្រ', category: 'drink', price: 0.70, unit: 'ប្រអប់', opening: 144, icon: 'fa-glass-water', tone: 'slate' },
-
-    { sku: '8860001', barcode: '8860001', name: 'នំប៉័ង សាំងវិច', category: 'snack', price: 1.50, unit: 'ដុំ', opening: 12, icon: 'fa-bread-slice', tone: 'amber' },
-    { sku: '8860002', barcode: '8860002', name: 'ដំឡូងបំពង លេយ៍', category: 'snack', price: 1.20, unit: 'កញ្ចប់', opening: 120, icon: 'fa-cookie-bite', tone: 'yellow' },
-    { sku: '8860003', barcode: '8860003', name: 'សូកូឡា ស្នីកគ័រ', category: 'snack', price: 0.95, unit: 'ដុំ', opening: 150, icon: 'fa-candy-cane', tone: 'rose' },
-    { sku: '8860004', barcode: '8860004', name: 'នំខេក ចម្រុះរសជាតិ', category: 'snack', price: 2.50, unit: 'ប្រអប់', opening: 28, icon: 'fa-cake-candles', tone: 'pink' },
-    { sku: '8860005', barcode: '8860005', name: 'មីកញ្ចប់ មាម៉ា', category: 'snack', price: 0.40, unit: 'កញ្ចប់', opening: 300, icon: 'fa-bowl-food', tone: 'orange' },
-    { sku: '8860006', barcode: '8860006', name: 'នំខូឃី អូរីអូ', category: 'snack', price: 1.10, unit: 'កញ្ចប់', opening: 80, icon: 'fa-cookie', tone: 'slate' },
-    { sku: '8860007', barcode: '8860007', name: 'ស្ករគ្រាប់ មេនតូស', category: 'snack', price: 0.50, unit: 'បំពង់', opening: 140, icon: 'fa-candy-cane', tone: 'sky' },
-    { sku: '8860008', barcode: '8860008', name: 'គ្រាប់ស្វាយចន្ទីលីង 100 ក្រាម', category: 'snack', price: 2.80, unit: 'កញ្ចប់', opening: 36, icon: 'fa-seedling', tone: 'amber' },
-    { sku: '8860009', barcode: '8860009', name: 'សូកូឡា ឃីតខេត', category: 'snack', price: 0.90, unit: 'ដុំ', opening: 110, icon: 'fa-candy-cane', tone: 'slate' },
-    { sku: '8860010', barcode: '8860010', name: 'ដំឡូងបំពង ព្រីងហ្គលស៍ 107 ក្រាម', category: 'snack', price: 2.50, unit: 'កំប៉ុង', opening: 30, icon: 'fa-cookie-bite', tone: 'slate' },
-    { sku: '8860011', barcode: '8860011', name: 'នំឆូកូប៉ៃ អូរីយ៉ុន ប្រអប់ 6', category: 'snack', price: 2.20, unit: 'ប្រអប់', opening: 40, icon: 'fa-cookie', tone: 'slate' },
-    { sku: '8860012', barcode: '8860012', name: 'ស្ករកៅស៊ូ ហារីបូ 80 ក្រាម', category: 'snack', price: 1.20, unit: 'កញ្ចប់', opening: 6, icon: 'fa-candy-cane', tone: 'slate' },
-
-    { sku: '8870001', barcode: '8870001', name: 'សាប៊ូបោកខោអាវ 1 គីឡូក្រាម', category: 'household', price: 3.40, unit: 'កញ្ចប់', opening: 52, icon: 'fa-soap', tone: 'emerald' },
-    { sku: '8870002', barcode: '8870002', name: 'ក្រដាសអនាម័យ 10 ដុំ', category: 'household', price: 4.20, unit: 'កញ្ចប់', opening: 40, icon: 'fa-toilet-paper', tone: 'slate' },
-    { sku: '8870003', barcode: '8870003', name: 'ថ្នាំដុសធ្មេញ ខូលហ្គេត', category: 'household', price: 1.80, unit: 'ដប', opening: 88, icon: 'fa-tooth', tone: 'cyan' },
-    { sku: '8870004', barcode: '8870004', name: 'សាប៊ូងូតទឹក ឡាក់ស៍', category: 'household', price: 2.75, unit: 'ដប', opening: 60, icon: 'fa-pump-soap', tone: 'purple' },
-    { sku: '8870005', barcode: '8870005', name: 'ទឹកលាងចាន ស៊ុនឡាយ 750 មីលីលីត្រ', category: 'household', price: 1.95, unit: 'ដប', opening: 56, icon: 'fa-hand-sparkles', tone: 'lime' },
-    { sku: '8870006', barcode: '8870006', name: 'ច្រាសដុសធ្មេញ ទន់', category: 'household', price: 1.10, unit: 'ដើម', opening: 70, icon: 'fa-tooth', tone: 'sky' },
-    { sku: '8870007', barcode: '8870007', name: 'ក្រដាសជូតមុខ ហោប៉ៅ កញ្ចប់ 10', category: 'household', price: 1.30, unit: 'កញ្ចប់', opening: 90, icon: 'fa-box-tissue', tone: 'pink' },
-    { sku: '8870008', barcode: '8870008', name: 'សាប៊ូកក់សក់ 340 មីលីលីត្រ', category: 'household', price: 3.20, unit: 'ដប', opening: 36, icon: 'fa-pump-soap', tone: 'slate' },
-    { sku: '8870009', barcode: '8870009', name: 'ទឹកបោកខោអាវ 2 លីត្រ', category: 'household', price: 4.80, unit: 'ដប', opening: 24, icon: 'fa-bottle-droplet', tone: 'slate' },
-    { sku: '8870010', barcode: '8870010', name: 'ថង់សំរាម រមូរ 20 សន្លឹក', category: 'household', price: 1.50, unit: 'រមូរ', opening: 48, icon: 'fa-trash-can', tone: 'slate' },
-
-    { sku: '8880001', barcode: '8880001', name: 'សៀវភៅសរសេរ 100 ទំព័រ', category: 'stationery', price: 0.75, unit: 'ក្បាល', opening: 200, icon: 'fa-book', tone: 'blue' },
-    { sku: '8880002', barcode: '8880002', name: 'ប៊ិច ខៀវ ដំណក់', category: 'stationery', price: 0.35, unit: 'ដើម', opening: 320, icon: 'fa-pen', tone: 'indigo' },
-    { sku: '8880003', barcode: '8880003', name: 'ខ្មៅដៃខ្មៅ កញ្ចប់ 12 ដើម', category: 'stationery', price: 1.60, unit: 'កញ្ចប់', opening: 75, icon: 'fa-pencil', tone: 'amber' },
-    { sku: '8880004', barcode: '8880004', name: 'ជ័រលុប', category: 'stationery', price: 0.25, unit: 'ដុំ', opening: 260, icon: 'fa-eraser', tone: 'pink' },
-    { sku: '8880005', barcode: '8880005', name: 'បន្ទាត់ 30 សង់ទីម៉ែត្រ', category: 'stationery', price: 0.40, unit: 'ដើម', opening: 150, icon: 'fa-ruler', tone: 'cyan' },
-    { sku: '8880006', barcode: '8880006', name: 'កាវបិទក្រដាស', category: 'stationery', price: 0.80, unit: 'ដើម', opening: 90, icon: 'fa-paste', tone: 'violet' },
-    { sku: '8880007', barcode: '8880007', name: 'កន្ត្រៃ', category: 'stationery', price: 0.90, unit: 'ដើម', opening: 60, icon: 'fa-scissors', tone: 'slate' },
-    { sku: '8880008', barcode: '8880008', name: 'ប៊ិចហ្វឺតពណ៌លឿង', category: 'stationery', price: 0.60, unit: 'ដើម', opening: 100, icon: 'fa-highlighter', tone: 'slate' },
-    { sku: '8880009', barcode: '8880009', name: 'ម៉ាស៊ីនកិបក្រដាស', category: 'stationery', price: 2.50, unit: 'គ្រឿង', opening: 18, icon: 'fa-paperclip', tone: 'slate' },
-
-    { sku: '8890001', barcode: '8890001', name: 'ថ្មពិល ទំហំតូច កញ្ចប់ 4', category: 'electronic', price: 2.40, unit: 'កញ្ចប់', opening: 66, icon: 'fa-battery-full', tone: 'lime' },
-    { sku: '8890002', barcode: '8890002', name: 'ខ្សែសាកទូរស័ព្ទ 1 ម៉ែត្រ', category: 'electronic', price: 3.90, unit: 'ខ្សែ', opening: 44, icon: 'fa-plug', tone: 'violet' },
-    { sku: '8890003', barcode: '8890003', name: 'អំពូលបំភ្លឺ 9 វ៉ាត់', category: 'electronic', price: 2.20, unit: 'គ្រាប់', opening: 58, icon: 'fa-lightbulb', tone: 'yellow' },
-    { sku: '8890004', barcode: '8890004', name: 'កាសស្តាប់ចម្រៀង', category: 'electronic', price: 4.50, unit: 'គ្រឿង', opening: 0, icon: 'fa-headphones', tone: 'slate' },
-    { sku: '8890005', barcode: '8890005', name: 'ក្បាលសាកទូរស័ព្ទ 20 វ៉ាត់', category: 'electronic', price: 6.50, unit: 'គ្រឿង', opening: 20, icon: 'fa-plug-circle-bolt', tone: 'indigo' },
-    { sku: '8890006', barcode: '8890006', name: 'ពិលដៃ សាកបាន', category: 'electronic', price: 3.20, unit: 'ដើម', opening: 30, icon: 'fa-lightbulb', tone: 'amber' },
-    { sku: '8890007', barcode: '8890007', name: 'ថ្មសាកបម្រុង 10000 មីលីអំពែរម៉ោង', category: 'electronic', price: 12.00, unit: 'គ្រឿង', opening: 12, icon: 'fa-battery-half', tone: 'slate' },
-    { sku: '8890008', barcode: '8890008', name: 'ព្រីភ្លើង 8 រន្ធ', category: 'electronic', price: 6.50, unit: 'គ្រឿង', opening: 15, icon: 'fa-plug', tone: 'slate' },
-    { sku: '8890009', barcode: '8890009', name: 'ឧបករណ៍ផ្ទុកទិន្នន័យ 32 ជីកាបៃ', category: 'electronic', price: 6.00, unit: 'គ្រឿង', opening: 20, icon: 'fa-hard-drive', tone: 'slate' }
+    { sku: "SPG-078", barcode: "SPG-078", name: "FENNA Advance Wash ទឹកអនាម័យស្ត្រី", brandId: "fenna", category: "fenna", price: 33.00, wholesalePrice: 24.75, unit: "ដប", opening: 1768, expiryDate: "2029-11-30", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-038", barcode: "SPG-038", name: "SP Hormonal Care Big វីតាមីនជំនួយអរម៉ូនស្ត្រី", brandId: "sp_clinic", category: "fenna", price: 85.00, wholesalePrice: 63.75, unit: "ប្រអប់", opening: 185, expiryDate: "2028-09-30", unpackTo: { sku: "SPG-070", qty: 2 }, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-088", barcode: "SPG-088", name: "FENNA Advance Serum សេរ៉ូមស្ត្រី", brandId: "fenna", category: "fenna", price: 38.00, wholesalePrice: 28.50, unit: "ដប", opening: 850, expiryDate: "2029-11-11", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-042", barcode: "SPG-042", name: "SP Fertility Care Big វីតាមីនជំនួយស្ត្រីមានកូន", brandId: "sp_clinic", category: "fenna", price: 80.00, wholesalePrice: 60.00, unit: "ប្រអប់", opening: 157, expiryDate: "2027-01-31", unpackTo: { sku: "SPG-073", qty: 3 }, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-026", barcode: "SPG-026", name: "THURA Grape Balm 15g ប្រេងកូឡាសម្រាប់មនុស្សចាស់", brandId: "thura", category: "thura", price: 5.00, wholesalePrice: 3.75, unit: "ដប", opening: 481, icon: "fa-leaf", tone: "orange" },
+    { sku: "SPG-025", barcode: "SPG-025", name: "THURA Orange Balm 20g ប្រេងកូឡាសម្រាប់វ័យកណ្តាល", brandId: "thura", category: "thura", price: 6.00, wholesalePrice: 4.50, unit: "ដប", opening: 418, icon: "fa-leaf", tone: "orange" },
+    { sku: "SPG-024", barcode: "SPG-024", name: "THURA Apple Balm 30g ប្រេងកូឡាសម្រាប់កូនក្មេង", brandId: "thura", category: "thura", price: 8.00, wholesalePrice: 6.00, unit: "ដប", opening: 165, icon: "fa-leaf", tone: "orange" },
+    { sku: "SPG-022", barcode: "SPG-022", name: "THURA Thosral Herbal Tea 0.5Kg តែធូរស្រាលកញ្ចប់តូច", brandId: "thura", category: "thura", price: 12.00, wholesalePrice: 9.00, unit: "កញ្ចប់", opening: 129, icon: "fa-leaf", tone: "orange" },
+    { sku: "SPG-023", barcode: "SPG-023", name: "THURA Thosral Herbal Tea 1Kg តែធូរស្រាលកញ្ចប់ធំ", brandId: "thura", category: "thura", price: 23.00, wholesalePrice: 17.25, unit: "កញ្ចប់", opening: 160, icon: "fa-leaf", tone: "orange" },
+    { sku: "SPG-030", barcode: "SPG-030", name: "THURA Relaxon Organic Oil 20ml ប្រេងរិត", brandId: "thura", category: "thura", price: 20.00, wholesalePrice: 15.00, unit: "ដប", opening: 78, expiryDate: "2027-11-30", icon: "fa-leaf", tone: "orange" },
+    { sku: "SPG-027", barcode: "SPG-027", name: "THURA Relax Aroma ស្ពុងបំបាត់ស្ត្រេស", brandId: "thura", category: "thura", price: 15.00, wholesalePrice: 11.25, unit: "កញ្ចប់", opening: 120, icon: "fa-leaf", tone: "orange" },
+    { sku: "SPG-001", barcode: "SPG-001", name: "LUMIGLOW Radiant Essence Serum សេរ៉ូមព្យាបាល", brandId: "lumiglow", category: "lumiglow", price: 39.00, wholesalePrice: 29.25, unit: "ប្រអប់", opening: 678, expiryDate: "2027-05-31", icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-006", barcode: "SPG-006", name: "LUMIGLOW Radiant 02 Cleansing Gel ហ្វូមលាងមុខ", brandId: "lumiglow", category: "lumiglow", price: 33.00, wholesalePrice: 24.75, unit: "ប្រអប់", opening: 1100, expiryDate: "2028-06-15", icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-016", barcode: "SPG-016", name: "NUTRAGLOW Scalp Refresh 3in1 សាប៊ូកក់សក់ព្យាបាល", brandId: "nutraglow", category: "nutraglow", price: 19.00, wholesalePrice: 14.25, unit: "ដប", opening: 803, expiryDate: "2028-06-15", icon: "fa-pump-soap", tone: "amber" },
+    { sku: "SPG-002", barcode: "SPG-002", name: "LUMIGLOW Radiant Brightening Cream គ្រីមយប់ធំ", brandId: "lumiglow", category: "lumiglow", price: 39.00, wholesalePrice: 29.25, unit: "ប្រអប់", opening: 184, expiryDate: "2028-07-31", icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-003", barcode: "SPG-003", name: "LUMIGLOW Radiant Moisturising Cream គ្រីមថ្ងៃធំ", brandId: "lumiglow", category: "lumiglow", price: 39.00, wholesalePrice: 29.25, unit: "ប្រអប់", opening: 163, expiryDate: "2028-07-31", icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-031", barcode: "SPG-031", name: "SP Daily Wash ទឹកអនាម័យការពារតូច", brandId: "sp_clinic", category: "fenna", price: 11.00, wholesalePrice: 8.25, unit: "ដប", opening: 300, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-057", barcode: "SPG-057", name: "FENNA សំឡីអនាម័យស្រួលខ្លួន", brandId: "fenna", category: "fenna", price: 11.00, wholesalePrice: 8.25, unit: "កញ្ចប់", opening: 80, expiryDate: "2029-04-19", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-004", barcode: "SPG-004", name: "LUMIGLOW Radiant Brightening Cream គ្រីមយប់តូច", brandId: "lumiglow", category: "lumiglow", price: 13.25, wholesalePrice: 9.94, unit: "ប្រអប់", opening: 140, expiryDate: "2028-07-31", icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-005", barcode: "SPG-005", name: "LUMIGLOW Radiant Moisturising Cream គ្រីមថ្ងៃតូច", brandId: "lumiglow", category: "lumiglow", price: 13.25, wholesalePrice: 9.94, unit: "ប្រអប់", opening: 36, expiryDate: "2028-07-31", icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-007", barcode: "SPG-007", name: "LUMIGLOW Collagen No Sebum Foundation ម្សៅផាត់មុខ", brandId: "lumiglow", category: "lumiglow", price: 39.00, wholesalePrice: 29.25, unit: "ប្រអប់", opening: 110, expiryDate: "2028-04-06", icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-009", barcode: "SPG-009", name: "LUMIGLOW Golden Cocoon Mask Pack ម៉ាសសូត្រមាស", brandId: "lumiglow", category: "lumiglow", price: 33.00, wholesalePrice: 24.75, unit: "ប្រអប់", opening: 36, unpackTo: { sku: "SPG-081", qty: 10 }, icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-080", barcode: "SPG-080", name: "LUMIGLOW Purifying Detox Face Mask ម៉ាសបឺតជាតិពុល", brandId: "lumiglow", category: "lumiglow", price: 28.00, wholesalePrice: 21.00, unit: "ប្រអប់", opening: 93, expiryDate: "2029-09-09", icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-017", barcode: "SPG-017", name: "NUTRAGLOW VeraSilk Shampoo សាប៊ូកក់សក់ទូទៅ", brandId: "nutraglow", category: "nutraglow", price: 20.00, wholesalePrice: 15.00, unit: "ដប", opening: 119, expiryDate: "2028-07-22", icon: "fa-pump-soap", tone: "amber" },
+    { sku: "SPG-018", barcode: "SPG-018", name: "NUTRAGLOW Aloe Avocado Hair Spa ស្ពាសក់", brandId: "nutraglow", category: "nutraglow", price: 25.00, wholesalePrice: 18.75, unit: "ដប", opening: 106, expiryDate: "2028-07-22", icon: "fa-pump-soap", tone: "amber" },
+    { sku: "SPG-089", barcode: "SPG-089", name: "NUTRAGLOW Veltor Gel ជេលលាបសក់", brandId: "nutraglow", category: "nutraglow", price: 17.00, wholesalePrice: 12.75, unit: "ដប", opening: 42, expiryDate: "2029-08-01", icon: "fa-pump-soap", tone: "amber" },
+    { sku: "SPG-019", barcode: "SPG-019", name: "NUTRAGLOW Money Baby Soap Boy សាប៊ូក្មេងប្រុស", brandId: "nutraglow", category: "nutraglow", price: 10.00, wholesalePrice: 7.50, unit: "ដប", opening: 149, expiryDate: "2029-02-18", icon: "fa-pump-soap", tone: "amber" },
+    { sku: "SPG-020", barcode: "SPG-020", name: "NUTRAGLOW Money Baby Soap Girl សាប៊ូក្មេងស្រី", brandId: "nutraglow", category: "nutraglow", price: 10.00, wholesalePrice: 7.50, unit: "ដប", opening: 157, expiryDate: "2029-02-18", icon: "fa-pump-soap", tone: "amber" },
+    { sku: "SPG-021", barcode: "SPG-021", name: "VETRA Luna Blend ម្សៅរមៀតជំនួយការគេង", brandId: "vetra", category: "vetra", price: 20.00, wholesalePrice: 15.00, unit: "កញ្ចប់", opening: 80, expiryDate: "2028-07-27", icon: "fa-seedling", tone: "lime" },
+    { sku: "SPG-028", barcode: "SPG-028", name: "THURA Woman Care ស្ពុងធូរស្រាលស្ត្រីក្រោយសម្រាល", brandId: "thura", category: "thura", price: 15.00, wholesalePrice: 11.25, unit: "កញ្ចប់", opening: 70, icon: "fa-leaf", tone: "orange" },
+    { sku: "SPG-029", barcode: "SPG-029", name: "THURA Detox Heat ស្ពុងកំដៅរាង្គកាយ", brandId: "thura", category: "thura", price: 15.00, wholesalePrice: 11.25, unit: "កញ្ចប់", opening: 90, icon: "fa-leaf", tone: "orange" },
+    { sku: "SPG-071", barcode: "SPG-071", name: "FENNA Intimate Gel ជែលរំអិលស្ត្រី", brandId: "fenna", category: "fenna", price: 33.00, wholesalePrice: 24.75, unit: "ដប", opening: 69, expiryDate: "2029-11-30", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-068", barcode: "SPG-068", name: "FENNA Luby Flow សេរ៉ូមស៊ុល", brandId: "fenna", category: "fenna", price: 33.00, wholesalePrice: 24.75, unit: "ដប", opening: 36, expiryDate: "2028-07-15", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-072", barcode: "SPG-072", name: "FENNA Expert Wash ទឹកអនាម័យបុរស", brandId: "fenna", category: "fenna", price: 33.00, wholesalePrice: 24.75, unit: "ដប", opening: 210, expiryDate: "2029-11-30", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-076", barcode: "SPG-076", name: "FENNA Expert Gel ជែលបុរស", brandId: "fenna", category: "fenna", price: 33.00, wholesalePrice: 24.75, unit: "ដប", opening: 200, expiryDate: "2029-11-30", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-077", barcode: "SPG-077", name: "FENNA Y-Bal Powder ម្សៅផៅដ័រ", brandId: "fenna", category: "fenna", price: 33.00, wholesalePrice: 24.75, unit: "ប្រអប់", opening: 320, expiryDate: "2029-07-05", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-047", barcode: "SPG-047", name: "SP Fertile Max Big វីតាមីនជំនួយមេជីវិតបុរស", brandId: "sp_clinic", category: "fenna", price: 75.00, wholesalePrice: 56.25, unit: "ប្រអប់", opening: 182, expiryDate: "2027-11-30", unpackTo: { sku: "SPG-074", qty: 3 }, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-053", barcode: "SPG-053", name: "SP Kalara Max Big វីតាមីនជំនួយអរម៉ូនបុរស", brandId: "sp_clinic", category: "fenna", price: 77.00, wholesalePrice: 57.75, unit: "ប្រអប់", opening: 260, expiryDate: "2027-11-30", unpackTo: { sku: "SPG-054", qty: 3 }, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-055", barcode: "SPG-055", name: "SP Sperm Test តេស្តបុរស", brandId: "sp_clinic", category: "fenna", price: 30.00, wholesalePrice: 22.50, unit: "ប្រអប់", opening: 150, expiryDate: "2027-05-31", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-056", barcode: "SPG-056", name: "SP LH Test តេស្តស្ត្រី", brandId: "sp_clinic", category: "fenna", price: 20.00, wholesalePrice: 15.00, unit: "ប្រអប់", opening: 90, expiryDate: "2027-06-13", unpackTo: { sku: "SPG-083", qty: 50 }, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-039", barcode: "SPG-039", name: "SP Evaran Big", brandId: "sp_clinic", category: "fenna", price: 85.00, wholesalePrice: 63.75, unit: "ប្រអប់", opening: 60, unpackTo: { sku: "SPG-041", qty: 4 }, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-043", barcode: "SPG-043", name: "SP Maxicare Big", brandId: "sp_clinic", category: "fenna", price: 80.00, wholesalePrice: 60.00, unit: "ប្រអប់", opening: 100, unpackTo: { sku: "SPG-044", qty: 2 }, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-049", barcode: "SPG-049", name: "SP Oysterra Big", brandId: "sp_clinic", category: "fenna", price: 75.00, wholesalePrice: 56.25, unit: "ប្រអប់", opening: 114, unpackTo: { sku: "SPG-050", qty: 2 }, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-052", barcode: "SPG-052", name: "SP Alpha Max Big", brandId: "sp_clinic", category: "fenna", price: 77.00, wholesalePrice: 57.75, unit: "ប្រអប់", opening: 66, unpackTo: { sku: "SPG-075", qty: 3 }, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-032", barcode: "SPG-032", name: "SP Natural Performance Gel ជេលបុរស", brandId: "sp_clinic", category: "fenna", price: 35.00, wholesalePrice: 26.25, unit: "ដប", opening: 72, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-035", barcode: "SPG-035", name: "SP Hydra Vital Gel ជែលរំអិលស្ត្រីតូច", brandId: "sp_clinic", category: "fenna", price: 17.00, wholesalePrice: 12.75, unit: "ដប", opening: 79, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-079", barcode: "SPG-079", name: "SP Origin 15 គ្រាប់", brandId: "sp_clinic", category: "fenna", price: 13.12, wholesalePrice: 9.84, unit: "ប្រអប់", opening: 100, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-061", barcode: "SPG-061", name: "ខ្សែដៃថាមពលលុយ", brandId: "spg", category: "accessory", price: 66.00, wholesalePrice: 49.50, unit: "ខ្សែ", opening: 100, icon: "fa-ring", tone: "violet" },
+    { sku: "SPG-060", barcode: "SPG-060", name: "ខ្សែដៃថាមពលក្តីស្រឡាញ់", brandId: "spg", category: "accessory", price: 33.00, wholesalePrice: 24.75, unit: "ខ្សែ", opening: 100, icon: "fa-ring", tone: "violet" },
+    { sku: "SPG-066", barcode: "SPG-066", name: "ខ្សែចក្រាទាំង 7", brandId: "spg", category: "accessory", price: 55.00, wholesalePrice: 41.25, unit: "ខ្សែ", opening: 100, icon: "fa-ring", tone: "violet" },
+    { sku: "SPG-065", barcode: "SPG-065", name: "ខ្សែដៃថាមពលនៃសន្តិភាព", brandId: "spg", category: "accessory", price: 44.00, wholesalePrice: 33.00, unit: "ខ្សែ", opening: 100, icon: "fa-ring", tone: "violet" },
+    { sku: "SPG-064", barcode: "SPG-064", name: "ខ្សែដៃថាមពលនៃញាណ", brandId: "spg", category: "accessory", price: 66.00, wholesalePrice: 49.50, unit: "ខ្សែ", opening: 100, icon: "fa-ring", tone: "violet" },
+    { sku: "SPG-008", barcode: "SPG-008", name: "COLLAGEN NO SEBUM FOUNDATION ខ្លង", brandId: "lumiglow", category: "lumiglow", price: 13.25, wholesalePrice: 9.94, unit: "ប្រអប់", opening: 45, icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-010", barcode: "SPG-010", name: "Nadyon Embracell Aqua Brightening Cream", brandId: "lumiglow", category: "lumiglow", price: 25.00, wholesalePrice: 18.75, unit: "ប្រអប់", opening: 45, icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-011", barcode: "SPG-011", name: "Embracell Golden Cocoon Water Suncream", brandId: "lumiglow", category: "lumiglow", price: 25.00, wholesalePrice: 18.75, unit: "ប្រអប់", opening: 45, icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-012", barcode: "SPG-012", name: "Embracell Golden Cocoon Ampoule (សេរ៉ូមសូត្រមាស)", brandId: "lumiglow", category: "lumiglow", price: 25.00, wholesalePrice: 18.75, unit: "ប្រអប់", opening: 45, icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-013", barcode: "SPG-013", name: "BB Moisturizing Blemish Balm SPF50+PA+++", brandId: "lumiglow", category: "lumiglow", price: 25.00, wholesalePrice: 18.75, unit: "ប្រអប់", opening: 45, icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-014", barcode: "SPG-014", name: "Embracell Golden Cocoon Capsule Cream", brandId: "lumiglow", category: "lumiglow", price: 25.00, wholesalePrice: 18.75, unit: "ប្រអប់", opening: 45, icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-015", barcode: "SPG-015", name: "Embracell Golden Cocoon Sleeping Mask Pack", brandId: "lumiglow", category: "lumiglow", price: 25.00, wholesalePrice: 18.75, unit: "ប្រអប់", opening: 45, icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-033", barcode: "SPG-033", name: "SP Natural Expert Wash ទឹកអនាម័យបុរស", brandId: "sp_clinic", category: "fenna", price: 30.00, wholesalePrice: 22.50, unit: "ដប", opening: 45, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-034", barcode: "SPG-034", name: "SP Hydra Vital Gel ជែលរំអិលស្រ្តីធំ", brandId: "sp_clinic", category: "fenna", price: 37.00, wholesalePrice: 27.75, unit: "ដប", opening: 45, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-036", barcode: "SPG-036", name: "SP Oring Old", brandId: "sp_clinic", category: "fenna", price: 35.00, wholesalePrice: 26.25, unit: "ប្រអប់", opening: 121, expiryDate: "2027-03-31", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-037", barcode: "SPG-037", name: "SP Oring New", brandId: "sp_clinic", category: "fenna", price: 35.00, wholesalePrice: 26.25, unit: "ប្រអប់", opening: 45, expiryDate: "2027-06-30", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-040", barcode: "SPG-040", name: "Evaran Small 40Cap", brandId: "sp_clinic", category: "fenna", price: 25.00, wholesalePrice: 18.75, unit: "កំប៉ុង", opening: 100, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-041", barcode: "SPG-041", name: "Evaran Small 30Cap", brandId: "sp_clinic", category: "fenna", price: 17.50, wholesalePrice: 13.12, unit: "កំប៉ុង", opening: 100, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-044", barcode: "SPG-044", name: "SP Maxicare Small 60Cap", brandId: "sp_clinic", category: "fenna", price: 50.00, wholesalePrice: 37.50, unit: "កំប៉ុង", opening: 45, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-045", barcode: "SPG-045", name: "SP Maxicare Small 40Cap", brandId: "sp_clinic", category: "fenna", price: 35.00, wholesalePrice: 26.25, unit: "កំប៉ុង", opening: 45, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-046", barcode: "SPG-046", name: "kalara Max Small 40Cap", brandId: "sp_clinic", category: "fenna", price: 35.00, wholesalePrice: 26.25, unit: "កំប៉ុង", opening: 45, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-048", barcode: "SPG-048", name: "SP Fertile Max Big គ្រាប់ខៀវ", brandId: "sp_clinic", category: "fenna", price: 75.00, wholesalePrice: 56.25, unit: "កំប៉ុង", opening: 91, expiryDate: "2027-11-30", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-050", barcode: "SPG-050", name: "Oysterra Small 60Cap", brandId: "sp_clinic", category: "fenna", price: 45.00, wholesalePrice: 33.75, unit: "កំប៉ុង", opening: 45, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-051", barcode: "SPG-051", name: "Oysterra Small 40Cap", brandId: "sp_clinic", category: "fenna", price: 32.00, wholesalePrice: 24.00, unit: "កំប៉ុង", opening: 45, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-054", barcode: "SPG-054", name: "kalara Max Small 30Cap", brandId: "sp_clinic", category: "fenna", price: 30.00, wholesalePrice: 22.50, unit: "កំប៉ុង", opening: 54, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-058", barcode: "SPG-058", name: "Service Delivery សេវាដឹកជញ្ជូន", brandId: "spg", category: "fenna", kind: "service", price: 2.00, wholesalePrice: 2.00, unit: "ដង", opening: 0, icon: "fa-truck-fast", tone: "slate" },
+    { sku: "SPG-059", barcode: "SPG-059", name: "ខ្សែដៃរីករាយសុភមង្គល ជោគជ័យ(កម្រិតស្រាល)", brandId: "spg", category: "accessory", price: 44.00, wholesalePrice: 33.00, unit: "ខ្សែ", opening: 100, icon: "fa-ring", tone: "violet" },
+    { sku: "SPG-062", barcode: "SPG-062", name: "ខ្សែដៃថាមពលជោគជ័យ កម្រិតធ្ងន់សម្រេចបំណងប្រាថ្នា", brandId: "spg", category: "accessory", price: 44.00, wholesalePrice: 33.00, unit: "ខ្សែ", opening: 100, icon: "fa-ring", tone: "violet" },
+    { sku: "SPG-067", barcode: "SPG-067", name: "ខ្សែដៃថាមពលនៃក្លា ងានជំនឿរឹងមាំ", brandId: "spg", category: "accessory", price: 44.00, wholesalePrice: 33.00, unit: "ខ្សែ", opening: 100, icon: "fa-ring", tone: "violet" },
+    { sku: "SPG-069", barcode: "SPG-069", name: "SP LH Test បន្ទះ (25បន្ទះ កន្លះប្រអប់)", brandId: "sp_clinic", category: "fenna", price: 1.00, wholesalePrice: 0.75, unit: "បន្ទះ", opening: 45, expiryDate: "2027-06-13", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-070", barcode: "SPG-070", name: "SP Hormonal Care big 75 គ្រាប់", brandId: "sp_clinic", category: "fenna", price: 31.88, wholesalePrice: 23.91, unit: "កំប៉ុង", opening: 45, expiryDate: "2028-09-30", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-073", barcode: "SPG-073", name: "SP Fertility Care big 50 គ្រាប់", brandId: "sp_clinic", category: "fenna", price: 30.00, wholesalePrice: 22.50, unit: "កំប៉ុង", opening: 45, expiryDate: "2027-01-31", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-074", barcode: "SPG-074", name: "SP Fertile Max 50 គ្រាប់", brandId: "sp_clinic", category: "fenna", price: 28.13, wholesalePrice: 21.10, unit: "កំប៉ុង", opening: 45, expiryDate: "2027-11-30", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-075", barcode: "SPG-075", name: "SP Alpha Max 45 គ្រាប់", brandId: "sp_clinic", category: "fenna", price: 28.88, wholesalePrice: 21.66, unit: "កំប៉ុង", opening: 45, expiryDate: "2028-05-31", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-081", barcode: "SPG-081", name: "Golden Cocoon Water Brightening Mask Pack (ម៉ាសសូត្រមាសរាយ) Free 100%", brandId: "lumiglow", category: "lumiglow", price: 3.30, wholesalePrice: 2.47, unit: "សន្លឹក", opening: 100, icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-082", barcode: "SPG-082", name: "SP Homonal Care Big", brandId: "sp_clinic", category: "fenna", price: 77.00, wholesalePrice: 57.75, unit: "ប្រអប់", opening: 45, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-083", barcode: "SPG-083", name: "SP LH Test បន្ទះរាយ", brandId: "sp_clinic", category: "fenna", price: 1.00, wholesalePrice: 0.75, unit: "បន្ទះ", opening: 100, expiryDate: "2027-06-13", icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-084", barcode: "SPG-084", name: "Mask ម៉ាស់បិទមុខ LumiGlow ថែមជូន", brandId: "lumiglow", category: "lumiglow", price: 0.00, wholesalePrice: 0.00, unit: "សន្លឹក", opening: 100, isGiftSku: true, icon: "fa-spa", tone: "rose" },
+    { sku: "SPG-085", barcode: "SPG-085", name: "SP Fertility Care វីតាមីនជំនួយស្បូន ថែមជូនហ្វ្រី 50 គ្រាប់", brandId: "sp_clinic", category: "fenna", price: 0.00, wholesalePrice: 0.00, unit: "កំប៉ុង", opening: 100, expiryDate: "2027-01-31", isGiftSku: true, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-086", barcode: "SPG-086", name: "ថែម fertility care ជាគ្រាប់", brandId: "sp_clinic", category: "fenna", price: 0.00, wholesalePrice: 0.00, unit: "កំប៉ុង", opening: 100, isGiftSku: true, icon: "fa-pump-medical", tone: "emerald" },
+    { sku: "SPG-087", barcode: "SPG-087", name: "FENNA - LUBY-FLOW សេរ៉ូមជែលស៊ុល", brandId: "fenna", category: "fenna", price: 17.00, wholesalePrice: 12.75, unit: "ដប", opening: 100, icon: "fa-pump-medical", tone: "emerald" }
 ];
 
 /* ហាងអនឡាញ៖ អាវយឺត (ប្រភេទរងទំហំ S M L) · គ្រឿងអេឡិចត្រូនិកប្រើមុខទំនិញដដែលនឹងម៉ាត */
@@ -1877,24 +1931,24 @@ const ONLINE_SEED = [
     { sku: '8900102', barcode: '8900102', name: 'អាវយឺត SP Group ទំហំ M', category: 'fashion', price: 6.50, unit: 'អាវ', opening: 40, icon: 'fa-shirt', tone: 'slate', group: 'TSHIRT', groupName: 'អាវយឺត SP Group', variant: 'M', cost: 3.20 },
     { sku: '8900103', barcode: '8900103', name: 'អាវយឺត SP Group ទំហំ L', category: 'fashion', price: 7.00, unit: 'អាវ', opening: 30, icon: 'fa-shirt', tone: 'slate', group: 'TSHIRT', groupName: 'អាវយឺត SP Group', variant: 'L', cost: 3.40 }
 ];
-const ONLINE_ELECTRONICS = ['8890002', '8890004', '8890005', '8890007', '8890009'];
+const ONLINE_ELECTRONICS = ['SPG-032', 'SPG-079', 'SPG-061', 'SPG-066', 'SPG-064'];
 /* ថ្លៃដឹកជញ្ជូន = ទំនិញប្រភេទសេវា (មិនតាមដានស្តុក · មិនបង្ហាញលើក្រឡាលក់) */
 const DELIVERY_SKU = 'SVC-DELIVERY';
-const DELIVERY_FEE_DEFAULT = 1;
+const DELIVERY_FEE_DEFAULT = 2;
 
 /* ទម្ងន់លក់ដាច់របស់ទំនិញនីមួយៗ (ទិន្នន័យគំរូ និងកម្រិតស្តុកលំនាំដើម) */
 const PRODUCT_WEIGHT = {
-    '8850001': 10, '8850002': 7, '8850003': 3, '8850004': 3,
-    '8860001': 4, '8860002': 5, '8860003': 4, '8860004': 1.5,
-    '8870001': 1.2, '8870002': 1.5, '8870003': 1.2, '8870004': 0.8,
-    '8880001': 2.5, '8880002': 3, '8880003': 0.8,
-    '8890001': 1, '8890002': 0.5, '8890003': 0.6,
-    '8850005': 6, '8850006': 5, '8850007': 3, '8850008': 1.5, '8860005': 5, '8860006': 2.5,
-    '8860007': 2, '8860008': 0.8, '8870005': 1, '8870006': 0.8, '8870007': 1.5, '8880004': 1.5,
-    '8880005': 1, '8880006': 0.7, '8890004': 0.3, '8890005': 0.3, '8890006': 0.3,
-    '8850009': 4, '8850010': 2, '8850011': 3, '8850012': 4, '8860009': 2.5, '8860010': 1,
-    '8860011': 1.2, '8860012': 1, '8870008': 0.8, '8870009': 0.5, '8870010': 1, '8880007': 0.6,
-    '8880008': 1, '8880009': 0.3, '8890007': 0.2, '8890008': 0.2, '8890009': 0.25,
+    'SPG-078': 10, 'SPG-038': 7, 'SPG-088': 3, 'SPG-042': 3,
+    'SPG-006': 4, 'SPG-016': 5, 'SPG-002': 4, 'SPG-003': 1.5,
+    'SPG-018': 1.2, 'SPG-089': 1.5, 'SPG-019': 1.2, 'SPG-020': 0.8,
+    'SPG-076': 2.5, 'SPG-077': 3, 'SPG-047': 0.8,
+    'SPG-052': 1, 'SPG-032': 0.5, 'SPG-035': 0.6,
+    'SPG-026': 6, 'SPG-025': 5, 'SPG-024': 3, 'SPG-022': 1.5, 'SPG-031': 5, 'SPG-057': 2.5,
+    'SPG-004': 2, 'SPG-005': 0.8, 'SPG-021': 1, 'SPG-028': 0.8, 'SPG-029': 1.5, 'SPG-053': 1.5,
+    'SPG-055': 1, 'SPG-056': 0.7, 'SPG-079': 0.3, 'SPG-061': 0.3, 'SPG-060': 0.3,
+    'SPG-023': 4, 'SPG-030': 2, 'SPG-027': 3, 'SPG-001': 4, 'SPG-007': 2.5, 'SPG-009': 1,
+    'SPG-080': 1.2, 'SPG-017': 1, 'SPG-071': 0.8, 'SPG-068': 0.5, 'SPG-072': 1, 'SPG-039': 0.6,
+    'SPG-043': 1, 'SPG-049': 0.3, 'SPG-066': 0.2, 'SPG-065': 0.2, 'SPG-064': 0.25,
     '8900101': 2, '8900102': 3, '8900103': 2.5
 };
 
@@ -1905,7 +1959,7 @@ const CATALOG_KEY = 'pos_catalog';
 const PRODUCTS_KEY = 'pos_products';
 
 /* ភោជនីយដ្ឋាន និងកាហ្វេ៖ កាតាឡុកអាជីវកម្មភោជនីយដ្ឋានរបស់ DIGITECHKH (BR-04)
-   ក្នុង DIGITECHKH ទឹកសុទ្ធ 1301 = មុខទំនិញក្រុមហ៊ុន 8850001 (មិនបង្កើតពីរដង) */
+   ទឹកសុទ្ធ 1301 ជាទំនិញរបស់ភោជនីយដ្ឋានផ្ទាល់ (ហាងផលិតផល SP Group មិនលក់ភេសជ្ជៈ) */
 const RESTO_SEED = {
     categories: [
         { id: 'food', label: 'ម្ហូប', icon: 'fa-bowl-food' },
@@ -1990,28 +2044,208 @@ const RESTO_SEED = {
         '1406': [['2015', 300], ['2022', 200], ['2021', 10]]
     }
 };
-function restoSku(shopId, sku) { return shopId === 'SHOP-01' && sku === '1301' ? '8850001' : sku; }
+function restoSku(shopId, sku) { return sku; }
 // ថ្លៃដើមគំរូនៃទំនិញដែលមិនមាននៅ COST_SEED (admin-data.js បញ្ចូល)
 const SHOP_COST_SEED = {};
 // ភេសជ្ជៈមានរូបមន្ត ជិតអស់ពេលគ្រឿងផ្សំធ្វើបានតែប៉ុណ្ណេះកែវ
 const RECIPE_LOW_CUPS = 10;
 /* កេសគំរូ sku → [ឈ្មោះកេស, ចំនួនក្នុងកេស] · ទំនិញស្រស់ និងគ្រឿងអេឡិចត្រូនិកទិញរាយ */
 const PACK_SEED = {
-    '8850001': ['កេស', 24], '8850002': ['កេស', 24], '8850003': ['កេស', 6], '8850004': ['កេស', 12],
-    '8850005': ['កេស', 24], '8850006': ['កេស', 24], '8850007': ['កេស', 24], '8850008': ['កេស', 24],
-    '8850009': ['កេស', 24], '8850010': ['កេស', 24], '8850011': ['កញ្ចប់', 5], '8850012': ['កេស', 24],
-    '8860002': ['កេស', 24], '8860003': ['ប្រអប់', 24], '8860005': ['កេស', 30], '8860006': ['កេស', 24],
-    '8860007': ['ប្រអប់', 20], '8860009': ['ប្រអប់', 24], '8860010': ['កេស', 12], '8860011': ['កេស', 12],
-    '8860012': ['កេស', 12], '8870001': ['កេស', 10], '8870002': ['បាច់', 6], '8870003': ['ប្រអប់', 12],
-    '8870004': ['ប្រអប់', 12], '8870005': ['កេស', 12], '8870006': ['ប្រអប់', 12], '8870007': ['កេស', 24],
-    '8870008': ['កេស', 12], '8870009': ['កេស', 6], '8870010': ['បាច់', 10], '8880001': ['បាច់', 10],
-    '8880002': ['ប្រអប់', 12], '8880004': ['ប្រអប់', 20], '8880008': ['ប្រអប់', 12], '1301': ['កេស', 24]
+    'SPG-078': ['កេស', 24], 'SPG-038': ['កេស', 24], 'SPG-088': ['កេស', 6], 'SPG-042': ['កេស', 12],
+    'SPG-026': ['កេស', 24], 'SPG-025': ['កេស', 24], 'SPG-024': ['កេស', 24], 'SPG-022': ['កេស', 24],
+    'SPG-023': ['កេស', 24], 'SPG-030': ['កេស', 24], 'SPG-027': ['កញ្ចប់', 5], 'SPG-001': ['កេស', 24],
+    'SPG-016': ['កេស', 24], 'SPG-002': ['ប្រអប់', 24], 'SPG-031': ['កេស', 30], 'SPG-057': ['កេស', 24],
+    'SPG-004': ['ប្រអប់', 20], 'SPG-007': ['ប្រអប់', 24], 'SPG-009': ['កេស', 12], 'SPG-080': ['កេស', 12],
+    'SPG-017': ['កេស', 12], 'SPG-018': ['កេស', 10], 'SPG-089': ['បាច់', 6], 'SPG-019': ['ប្រអប់', 12],
+    'SPG-020': ['ប្រអប់', 12], 'SPG-021': ['កេស', 12], 'SPG-028': ['ប្រអប់', 12], 'SPG-029': ['កេស', 24],
+    'SPG-071': ['កេស', 12], 'SPG-068': ['កេស', 6], 'SPG-072': ['បាច់', 10], 'SPG-076': ['បាច់', 10],
+    'SPG-077': ['ប្រអប់', 12], 'SPG-053': ['ប្រអប់', 20], 'SPG-043': ['ប្រអប់', 12], '1301': ['កេស', 24]
 };
 
 /* ទំនិញក្នុងស្រុករបស់សាខាតែមួយ (គំរូ)៖ មាននៅកាតាឡុកម៉ាត តែបើកលក់តែសាខាសែនសុខ (branches) */
 const LOCAL_ITEM_SEED = [
-    { sku: '8895001', barcode: '8895001', name: 'ទឹកអំពៅស្រស់ (ផលិតក្នុងស្រុក)', category: 'drink', price: 1.00, unit: 'ដប', opening: 30, icon: 'fa-glass-water', tone: 'lime', cost: 0.45 }
+    { sku: "SPG-063", barcode: "SPG-063", name: "ខ្សែដៃថាមពលនៃរលូន សម្រេចបំណងប្រាថ្នា", brandId: "spg", category: "accessory", price: 55.00, wholesalePrice: 41.25, unit: "ខ្សែ", opening: 36, icon: "fa-ring", tone: "violet" }
 ];
+
+/* ===== ម៉ាកទាំង 9 របស់ SP Group · អ្នកផ្តល់ប្រឹក្សា (OBM/OCM/OSM) · ក្រុមហ៊ុនដឹកជញ្ជូន · គំរូបោះពុម្ពផ្លូវការ ===== */
+const SPG_BRANDS = [
+    { id: 'spg', name: 'SP GROUP BUSINESS', kh: 'អេសភី គ្រុប ប៊ីសនេស', tagline: 'Business Ecosystem · Better Life · Natural Flow', logo: 'shared/assets/brands/sp-group.png', cat: 'accessory' },
+    { id: 'fenna', name: 'FENNA', kh: 'ហ្វេនណា · ថែទាំសុខភាពស្ត្រី និងគ្រួសារ', tagline: 'Life & Love', logo: 'shared/assets/brands/fenna.png', cat: 'fenna' },
+    { id: 'sp_clinic', name: 'SP CLINIC', kh: 'គ្លីនិក អេសភី · ថែទាំសុខភាពបន្តពូជធម្មជាតិ', tagline: 'Mother of Natural Fertility Care', logo: 'shared/assets/brands/sp-clinic.png', cat: 'fenna' },
+    { id: 'lumiglow', name: 'LUMIGLOW', kh: 'លូមីក្លូ · ផលិតផលថែរក្សាស្បែកមុខ', tagline: 'Radiant Skin Care', logo: 'shared/assets/brands/lumiglow.png', cat: 'lumiglow' },
+    { id: 'nutraglow', name: 'NUTRA GLOW', kh: 'នូត្រាក្លូ · សាប៊ូថែរក្សាសក់ និងកុមារ', tagline: 'Natural Hair & Baby Care', logo: 'shared/assets/brands/nutraglow.png', cat: 'nutraglow' },
+    { id: 'thura', name: 'THURA', kh: 'ធូរ៉ា · ឱសថបុរាណ និងតែធម្មជាតិ', tagline: 'Traditional Herbal Care', logo: 'shared/assets/brands/thura.png', cat: 'thura' },
+    { id: 'vetra', name: 'VETRA', kh: 'វេត្រា · អាហារបំប៉នជំនួយដំណេក', tagline: 'Natural Sleep & Wellness', logo: 'shared/assets/brands/vetra.png', cat: 'vetra' },
+    { id: 'h4_shop', name: 'H4 SHOP', kh: 'ហាងអាហារ H4 · រៀបអាហារជូនអ្នកចំអិន', tagline: 'Head · Heart · Hand · Health', logo: 'shared/assets/brands/h4-shop.png', cat: 'food' },
+    { id: 'h4_rest', name: 'H4 RESTAURANT', kh: 'ភោជនីយដ្ឋាន H4 · ចម្អិនអាហារជូនអ្នក', tagline: 'Head · Heart · Hand · Health', logo: 'shared/assets/brands/h4-restaurant.png', cat: 'food' }
+];
+function spgBrandById(id) { return SPG_BRANDS.find(b => b.id === id) || SPG_BRANDS[0]; }
+function spgBrandOfProduct(pOrSku) {
+    const p = typeof pOrSku === 'string' ? (typeof getProduct === 'function' ? getProduct(pOrSku) : null) : pOrSku;
+    if (!p) return SPG_BRANDS[0];
+    if (p.brandId) return spgBrandById(p.brandId);
+    const map = { fenna: 'fenna', lumiglow: 'lumiglow', nutraglow: 'nutraglow', thura: 'thura', vetra: 'vetra', food: 'h4_rest', coffee: 'h4_rest', tea: 'h4_rest' };
+    return spgBrandById(map[p.category] || 'spg');
+}
+function spgAssetUrl(relPath) {
+    if (!relPath) return '';
+    if (/^(https?:|data:|blob:)/.test(relPath)) return relPath;
+    const root = (typeof document !== 'undefined' && document.body && document.body.dataset && document.body.dataset.roleRoot) || '../..';
+    try { return new URL(`${root.replace(/\/$/, '')}/${relPath.replace(/^\//, '')}`, location.href).href; }
+    catch (e) { return `${root}/${relPath}`; }
+}
+
+const SPG_ADVISORS = [
+    { id: 'ADV-OCM-01', name: 'ណាវី', team: 'OCM', label: 'ណាវី (OCM)' },
+    { id: 'ADV-OCM-02', name: 'សម្ផស្ស', team: 'OCM', label: 'សម្ផស្ស (OCM)' },
+    { id: 'ADV-OCM-03', name: 'មុន្នី', team: 'OCM', label: 'មុន្នី (OCM)' },
+    { id: 'ADV-OCM-04', name: 'ពិសី', team: 'OCM', label: 'ពិសី (OCM)' },
+    { id: 'ADV-OCM-05', name: 'សុភី', team: 'OCM', label: 'សុភី (OCM)' },
+    { id: 'ADV-OBM-01', name: 'ឈុននី', team: 'OBM', label: 'ឈុននី (OBM)' },
+    { id: 'ADV-OBM-02', name: 'សុខហៀង', team: 'OBM', label: 'សុខហៀង (OBM)' },
+    { id: 'ADV-OSM-01', name: 'វណ្ណោ', team: 'OSM', label: 'វណ្ណោ (OSM)' },
+    { id: 'ADV-OSM-02', name: 'សាន់នី', team: 'OSM', label: 'សាន់នី (OSM)' }
+];
+
+const SPG_CARRIERS = [
+    { id: 'vet', name: 'វីរៈប៊ុនថាំ (VET)', short: 'VET', thirdParty: true, icon: 'fa-truck' },
+    { id: 'jnt', name: 'J&T Express', short: 'J&T', thirdParty: true, icon: 'fa-box' },
+    { id: 'capitol', name: 'កាពីតូល (Capitol)', short: 'កាពីតូល', thirdParty: true, icon: 'fa-bus' },
+    { id: 'taxi', name: 'តាក់ស៊ី / ដាក់ឡាន', short: 'Taxi', thirdParty: true, icon: 'fa-taxi' },
+    { id: 'own', name: 'ដឹកផ្ទាល់ (អ្នកដឹកក្រុមហ៊ុន)', short: 'ដឹកផ្ទាល់', thirdParty: false, icon: 'fa-motorcycle' },
+    { id: 'other', name: 'ផ្សេងៗ', short: 'Other', thirdParty: true, icon: 'fa-truck-arrow-right' }
+];
+function spgCarrierById(id) { return SPG_CARRIERS.find(c => c.id === id) || SPG_CARRIERS[0]; }
+
+const SPG_NO_REFUND_NOTE = 'រាល់ការទិញផលិតផលហើយមិនអាចប្តូរយកលុយបានទេ · ផ្លូវបេតុង ផ្ទះលេខ C42-C43 សង្កាត់ស្រះចក ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ (070 567 719 / 086 882 920 / 089 551 467)';
+const SPG_DISCREET_GOODS_NOTE = 'ប្រយ័ត្ន បែក & សើម';
+
+function wholesalePriceOf(pOrSku) {
+    const p = typeof pOrSku === 'string' ? (typeof getProduct === 'function' ? getProduct(pOrSku) : null) : pOrSku;
+    if (!p) return 0;
+    if (p.wholesalePrice != null && p.wholesalePrice !== '') return Number(p.wholesalePrice) || 0;
+    return Math.round((Number(p.price) || 0) * 0.75 * 100) / 100;
+}
+
+function expiryStatusOf(dateStr, alertDays) {
+    if (!dateStr) return '';
+    const exp = new Date(String(dateStr).slice(0, 10) + 'T12:00:00');
+    if (isNaN(exp.getTime())) return '';
+    const diffDays = Math.ceil((exp - new Date()) / 86400000);
+    if (diffDays < 0) return 'expired';
+    if (diffDays <= (Number(alertDays) || 60)) return 'near';
+    return 'ok';
+}
+
+function nearExpiryItems(alertDays) {
+    const lv = typeof onHandLevels === 'function' ? onHandLevels() : {};
+    return (typeof sellableProducts === 'function' ? sellableProducts() : []).filter(p => {
+        const st = expiryStatusOf(p.expiryDate, alertDays || p.expireAlertDays || 60);
+        return (st === 'near' || st === 'expired') && (lv[p.sku] || 0) > 0;
+    });
+}
+
+function unpackProductBox(parentSku, boxQty, note) {
+    const p = typeof getProduct === 'function' ? getProduct(parentSku) : null;
+    const n = Math.max(1, Math.floor(Number(boxQty) || 0));
+    if (!p || !p.unpackTo || !p.unpackTo.sku || !(p.unpackTo.qty > 0)) return { error: 'ទំនិញនេះមិនមានការកំណត់បំបែកប្រអប់ទៅឯកតារាយទេ' };
+    const child = getProduct(p.unpackTo.sku);
+    if (!child) return { error: 'រកមិនឃើញទំនិញឯកតារាយ (' + p.unpackTo.sku + ')' };
+    const lv = typeof onHandLevels === 'function' ? onHandLevels() : {};
+    if ((lv[p.sku] || 0) < n) return { error: `ស្តុក ${p.name} មានតែ ${lv[p.sku] || 0} ${p.unit} មិនគ្រប់សម្រាប់បំបែក ${n} ${p.unit}` };
+    const unitsOut = n * Number(p.unpackTo.qty);
+    const ref = newId('UNP');
+    const reason = note || `បំបែក ${n} ${p.unit} (${p.sku}) → ${unitsOut} ${child.unit} (${child.sku})`;
+    saveStockMoves([
+        stockMove({ type: 'adjust', sku: p.sku, qty: -n, ref, reason }),
+        stockMove({ type: 'adjust', sku: child.sku, qty: unitsOut, ref, reason })
+    ]);
+    logPosEvent('stock_unpack', { ref, sku: p.sku, amount: 0, note: reason });
+    return { ref, parent: p, child, boxes: n, units: unitsOut };
+}
+
+/* បើកផ្ទាំងបោះពុម្ពផ្លូវការរបស់ SP Group (A4 / A4 Landscape / A5 / ស្ទីគ័រកេសដឹកជញ្ជូន) */
+function spgOpenPrintSheet(title, bodyHtml, opts) {
+    const o = opts || {};
+    const pageSize = o.size || 'A4 portrait';
+    const w = window.open('', '_blank', 'width=960,height=780');
+    if (!w) { if (typeof showToast === 'function') showToast('សូមអនុញ្ញាតផ្ទាំងផុសឡើង (Pop-up) ដើម្បីបោះពុម្ពឯកសារ', 'warning'); return; }
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    w.document.write(`<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>${esc(title)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: ${pageSize}; margin: ${o.margin || '10mm'}; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Kantumruy Pro', sans-serif; color: #171717; margin: 0; padding: 16px; background: #f4f4f4; font-size: 12.5px; line-height: 1.45; }
+  .print-bar { max-width: ${o.maxWidth || '840px'}; margin: 0 auto 12px; display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px 16px; border-radius: 12px; border: 1px solid #e5e5e5; }
+  .print-btn { background: #047857; color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; font: 600 13px 'Kantumruy Pro', sans-serif; cursor: pointer; }
+  .close-btn { background: #fff; color: #404040; border: 1px solid #d4d4d4; border-radius: 10px; padding: 8px 14px; font: 600 13px 'Kantumruy Pro', sans-serif; cursor: pointer; margin-left: 8px; }
+  .sheet { max-width: ${o.maxWidth || '840px'}; margin: 0 auto; background: #fff; padding: ${o.pad || '22px 26px'}; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  table.doc-tbl { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  table.doc-tbl th, table.doc-tbl td { border: 1px solid #404040; padding: 5px 7px; font-size: 11.5px; vertical-align: middle; }
+  table.doc-tbl th { background: #ecfdf5; font-weight: 700; text-align: left; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .chk { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font-size: 11.5px; }
+  .box { display: inline-block; width: 13px; height: 13px; border: 1.3px solid #171717; text-align: center; line-height: 11px; font-size: 10px; font-weight: 700; }
+  .sig-grid { display: grid; gap: 18px; margin-top: 22px; text-align: center; }
+  .sig-line { border-top: 1px dotted #525252; margin-top: 46px; padding-top: 5px; font-size: 11.5px; }
+  @media print { body { background: #fff; padding: 0; } .print-bar { display: none !important; } .sheet { box-shadow: none; border-radius: 0; max-width: none; padding: 0; } }
+  ${o.css || ''}
+</style></head><body>
+<div class="print-bar"><strong>${esc(title)}</strong><div><button class="print-btn" onclick="window.print()">បោះពុម្ព / Print</button><button class="close-btn" onclick="window.close()">បិទ</button></div></div>
+<div class="sheet">${bodyHtml}</div>
+</body></html>`);
+    w.document.close();
+}
+
+function spgFormHeaderHtml(brandId, khTitle, enTitle, docNo, docDate) {
+    const spg = spgBrandById('spg');
+    const br = spgBrandById(brandId || 'spg');
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const rightLogo = br.id !== 'spg' ? `<div style="text-align:right;display:flex;align-items:center;gap:10px"><div><div style="font-weight:700;font-size:14px;color:#065f46">${esc(br.name)}</div><div style="font-size:10.5px;color:#525252">${esc(br.tagline)}</div></div><img src="${spgAssetUrl(br.logo)}" alt="${esc(br.name)}" style="height:48px;width:auto;object-fit:contain"></div>`
+        : `<div style="text-align:right;font-size:11px;color:#525252"><div>Telegram: 010 660 108</div><div>Tel: 098 263 330 / 070 567 719</div></div>`;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #047857;padding-bottom:10px;margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:10px"><img src="${spgAssetUrl(spg.logo)}" alt="SP Group" style="height:50px;width:auto;object-fit:contain">
+            <div><div style="font-weight:700;font-size:15px;letter-spacing:.02em">SP GROUP BUSINESS</div><div style="font-size:11px;color:#525252">ផ្ទះលេខ C42-C43 សង្កាត់ស្រះចក ខណ្ឌដូនពេញ ភ្នំពេញ</div></div></div>
+        ${rightLogo}
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px">
+        <div><div style="font-size:17px;font-weight:700;color:#065f46">${esc(khTitle)}</div><div style="font-size:12px;font-weight:600;color:#525252;letter-spacing:.04em">${esc(enTitle)}</div></div>
+        <div style="text-align:right;font-size:12px">${docNo ? `<div><strong>លេខ / No.:</strong> ${esc(docNo)}</div>` : ''}${docDate ? `<div><strong>កាលបរិច្ឆេទ / Date:</strong> ${esc(docDate)}</div>` : ''}</div>
+    </div>`;
+}
+
+/* បោះពុម្ពស្ទីគ័រដឹកជញ្ជូនលើកេស (SP GROUP BUSINESS CENTER Delivery Sticker) */
+function spgPrintBoxSticker(info) {
+    const d = info || {};
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const cid = String(d.carrierId || 'vet').toLowerCase();
+    const ck = k => `<span class="chk"><span class="box">${cid === k ? '✓' : ''}</span>${esc({ jnt: 'J&T', taxi: 'Taxi', capitol: 'កាពីតូ', vet: 'VET', other: 'OTHER' }[k])}</span>`;
+    const feeTxt = d.freeDelivery ? 'ហ្វ្រីដឹក ($0.00)' : (d.fee != null ? fmtUSD(Number(d.fee) || 0) : '—');
+    const codTxt = d.codAmount != null && Number(d.codAmount) > 0 ? fmtUSD(Number(d.codAmount)) : 'បង់រួច (Prepaid)';
+    const html = `<div style="border:2.2px solid #047857;border-radius:12px;padding:14px 16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1.8px solid #047857;padding-bottom:8px;margin-bottom:10px">
+            <div style="display:flex;align-items:center;gap:10px"><img src="${spgAssetUrl('shared/assets/brands/sp-group.png')}" style="height:42px;width:auto" alt="SPG">
+                <div><div style="font-weight:700;font-size:14.5px;color:#065f46">SP GROUP BUSINESS CENTER</div><div style="font-size:10.5px;color:#525252">ប័ណ្ណបិទកេសដឹកជញ្ជូន · Tel: 098 263 330 / 010 660 108</div></div></div>
+            ${d.ref ? `<div style="font-size:11.5px;font-weight:700;background:#ecfdf5;color:#065f46;padding:3px 9px;border-radius:6px;border:1px solid #a7f3d0">${esc(d.ref)}</div>` : ''}
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+            <tr><td style="padding:4px 0;width:155px;color:#525252">ឈ្មោះអ្នកផ្តល់ប្រឹក្សា :</td><td style="padding:4px 0;font-weight:700;border-bottom:1px dotted #a3a3a3">${esc(d.advisor || 'OCM')}</td></tr>
+            <tr><td style="padding:4px 0;color:#525252">ឈ្មោះអតិថិជន :</td><td style="padding:4px 0;font-weight:700;font-size:13.5px;border-bottom:1px dotted #a3a3a3">${esc(d.customerName || '—')}</td></tr>
+            <tr><td style="padding:4px 0;color:#525252">លេខអ្នកទទួល :</td><td style="padding:4px 0;font-weight:700;font-size:14px;border-bottom:1px dotted #a3a3a3">${esc(d.phone || '—')}</td></tr>
+            <tr><td style="padding:4px 0;color:#525252">ទីតាំងទទួល :</td><td style="padding:4px 0;font-weight:600;border-bottom:1px dotted #a3a3a3">${esc(d.destination || '—')}${d.trackingNo ? ` · លេខបញ្ញើ: ${esc(d.trackingNo)}` : ''}</td></tr>
+            <tr><td style="padding:4px 0;color:#525252">ប្រភេទទំនិញ :</td><td style="padding:4px 0;font-weight:700;color:#b91c1c;border-bottom:1px dotted #a3a3a3">${esc(d.handlingNote || SPG_DISCREET_GOODS_NOTE)}</td></tr>
+            <tr><td style="padding:4px 0;color:#525252">សេវាដឹក / តម្លៃសរុប :</td><td style="padding:4px 0;font-weight:700;border-bottom:1px dotted #a3a3a3">សេវាដឹក: ${esc(feeTxt)} &nbsp;·&nbsp; ប្រមូល (COD): ${esc(codTxt)}</td></tr>
+            ${d.packingNote ? `<tr><td style="padding:4px 0;color:#525252">ចំណាំវេចខ្ចប់ :</td><td style="padding:4px 0;color:#065f46;font-weight:600">${esc(d.packingNote)}</td></tr>` : ''}
+        </table>
+        <div style="margin-top:10px;padding:7px 10px;background:#fafafa;border:1px solid #d4d4d4;border-radius:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px">
+            <div><strong>ក្រុមហ៊ុនដឹក :</strong> &nbsp;${ck('jnt')}${ck('taxi')}${ck('capitol')}${ck('vet')}${ck('other')}</div>
+            <div style="font-size:10.5px;color:#525252">ABA KHQR: <strong>SP GROUP BUSINESS</strong> · Wing/TM: <strong>098 263 330</strong></div>
+        </div>
+    </div>`;
+    spgOpenPrintSheet(`ស្ទីគ័រដឹកជញ្ជូន · ${d.customerName || d.ref || ''}`, html, { size: 'A5 landscape', maxWidth: '560px', pad: '10px', margin: '6mm' });
+}
 
 /* ស្រទាប់ទី 1 (គំរូ)៖ ទំនិញក្រុមហ៊ុន */
 function companyItemSeed(shopId) {
@@ -2055,18 +2289,20 @@ function bizCatalogSeed(shopId) {
     if (shopId !== 'SHOP-01') return {};
     const mart = {};
     MART_SEED.forEach(p => { mart[p.sku] = { price: p.price, category: p.category, opening: p.opening }; });
-    mart['8850005'].price = 0.60;
     // ទំនិញក្នុងស្រុក៖ បើកលក់តែសាខាដែលបានជ្រើស · សាខាផ្សេងឃើញ «មិនលក់»
     LOCAL_ITEM_SEED.forEach(p => { mart[p.sku] = { price: p.price, category: p.category, opening: p.opening, branches: ['BR-03'] }; });
     mart[DELIVERY_SKU] = { price: DELIVERY_FEE_DEFAULT };
     const rest = restoItems('SHOP-01');
-    rest['8850005'] = { price: 1.00, category: 'bottle', name: 'កូកា-កូឡា កំប៉ុង', opening: 72 };
     // ឃ្លាំងមិនលក់ (តម្លៃ = តម្លៃម៉ាត សម្រាប់តែតម្លៃស្តុកតាមតម្លៃលក់) · ទទួលពីអ្នកផ្គត់ផ្គង់ ហើយផ្ទេរទៅសាខា
     const wh = {};
     MART_SEED.forEach(p => { wh[p.sku] = { price: p.price, category: p.category, opening: p.opening * 3 }; });
     (R.ingredients || []).filter(x => !FRESH_SKUS.includes(x[0])).forEach(x => { wh[x[0]] = { price: 0, category: 'ingredient', opening: x[3] * 2 }; });
+    const clinic = {};
+    MART_SEED.forEach(p => { clinic[p.sku] = { price: p.price, category: p.category, opening: Math.max(20, Math.round(p.opening * 0.4)) }; });
+    clinic[DELIVERY_SKU] = { price: DELIVERY_FEE_DEFAULT };
     return {
         'BIZ-MART': { categories: MART_CATEGORIES, items: mart },
+        'BIZ-CLINIC': { categories: MART_CATEGORIES.slice(), items: clinic },
         'BIZ-REST': { categories: R.categories, items: rest },
         'BIZ-WH': { categories: MART_CATEGORIES.slice(), items: wh }
     };
@@ -2246,12 +2482,12 @@ function branchPriceError(sku, price, branchId) {
     return price < lo - 1e-9 || price > hi + 1e-9 ? `តម្លៃត្រូវនៅចន្លោះ ${fmtUSD(lo)} – ${fmtUSD(hi)} (±${PRICE_OVERRIDE_PCT}%)` : '';
 }
 
-/* ការកំណត់សាខាគំរូ (ម្តង)៖ សាខាទួលគោកបិទ 3 មុខ ហើយតម្លៃកូកា-កូឡា $0.65 (±10%) · សាខាសែនសុខលក់ទំនិញក្នុងស្រុក (ទិញផ្ទាល់)
+/* ការកំណត់សាខាគំរូ (ម្តង)៖ សាខាទួលគោកបិទ 3 មុខ ហើយតម្លៃ THURA Grape Balm $5.50 (±10%) · សាខាសែនសុខលក់ទំនិញក្នុងស្រុក (ទិញផ្ទាល់)
    សរសេរចូល pos_branch_items ដូច្នេះម្ចាស់ក្រុមហ៊ុនកែ ឬបើកវិញបានធម្មតា */
 const ASSORT_SEED_KEY = 'pos_assort_seed';
 const BRANCH_ITEMS_DEMO = {
-    'BR-02': { '8880003': { active: false }, '8880004': { active: false }, '8890002': { active: false }, '8850005': { price: 0.65 } },
-    'BR-03': { '8895001': { active: true, buyDirect: true } }
+    'BR-02': { 'SPG-047': { active: false }, 'SPG-053': { active: false }, 'SPG-032': { active: false }, 'SPG-026': { price: 5.50 } },
+    'BR-03': { 'SPG-063': { active: true, buyDirect: true } }
 };
 (function seedDemoAssortment() {
     const flag = storeKey(ASSORT_SEED_KEY, 'BR-01', 'SHOP-01');
@@ -2398,28 +2634,24 @@ function categoryLabel(id) {
    (មិនស្នើរូបភាពដែលគ្មាន ដូច្នេះគ្មានកំហុស 404)។ ពេលបន្ថែមរូបថត ត្រូវបន្ថែមលេខកូដក្នុងបញ្ជីខាងក្រោម។ */
 
 const PRODUCT_PHOTOS = [
-    '8850001', '8850002', '8850003', '8850004', '8850005', '8850006', '8850007', '8850008',
-    '8850009', '8850010', '8850011', '8850012', '8860001', '8860002', '8860003', '8860004',
-    '8860005', '8860006', '8860007', '8860008', '8860009', '8860010', '8860011', '8860012',
-    '8870001', '8870002', '8870003', '8870004', '8870005', '8870006', '8870007', '8870008',
-    '8870009', '8870010', '8880001', '8880002', '8880003', '8880004', '8880005', '8880006',
-    '8880007', '8880008', '8880009', '8890001', '8890002', '8890003', '8890004', '8890005',
-    '8890006', '8890007', '8890008', '8890009'
+    // រូបថតផលិតផលពិតមិនទាន់មាន · ពេលមាន ដាក់ shared/assets/products/<sku>.png ហើយបន្ថែមលេខកូដនៅទីនេះ
 ];
 const PRODUCT_SHORT = {
-    '8870001': 'សាប៊ូម្សៅ', '8870002': 'ក្រដាស', '8870003': 'ថ្នាំដុស', '8870004': 'សាប៊ូ',
-    '8880001': 'សៀវភៅ', '8880002': 'ប៊ិច', '8880003': 'ខ្មៅដៃ',
-    '8890001': 'ថ្មពិល', '8890002': 'ខ្សែសាក', '8890003': 'អំពូល',
-    '8850005': 'កូកា', '8850006': 'ប៉ូវកម្លាំង', '8850007': 'តែបៃតង', '8850008': 'ទឹកដូង',
-    '8860005': 'មីកញ្ចប់', '8860006': 'ខូឃី', '8860007': 'ស្ករគ្រាប់', '8860008': 'ស្វាយចន្ទី',
-    '8870005': 'ទឹកលាងចាន', '8870006': 'ច្រាសធ្មេញ', '8870007': 'ក្រដាសជូត', '8880004': 'ជ័រលុប',
-    '8880005': 'បន្ទាត់', '8880006': 'កាវ', '8890004': 'កាស', '8890005': 'ក្បាលសាក',
-    '8890006': 'ពិលដៃ',
-    '8850009': 'ស្ព្រាយ', '8850010': 'រេដប៊ុល', '8850011': 'យ៉ាគុលត៍', '8850012': 'មីឡូ', '8860009': 'ឃីតខេត', '8860010': 'ព្រីងហ្គលស៍',
-    '8860011': 'ឆូកូប៉ៃ', '8860012': 'ហារីបូ', '8870008': 'សាប៊ូកក់', '8870009': 'ទឹកបោកខោអាវ', '8870010': 'ថង់សំរាម', '8880007': 'កន្ត្រៃ',
-    '8880008': 'ហ្វឺត', '8880009': 'ម៉ាស៊ីនកិប', '8890007': 'ថ្មបម្រុង', '8890008': 'ព្រីភ្លើង', '8890009': 'ផ្ទុកទិន្នន័យ'
+    'SPG-078': 'Advance Wash', 'SPG-038': 'Hormonal Care', 'SPG-088': 'Advance Serum', 'SPG-042': 'Fertility Care',
+    'SPG-026': 'Grape Balm', 'SPG-025': 'Orange Balm', 'SPG-024': 'Apple Balm', 'SPG-022': 'តែធូរស្រាលតូច',
+    'SPG-023': 'តែធូរស្រាលធំ', 'SPG-030': 'Relaxon Oil', 'SPG-027': 'Relax Aroma', 'SPG-001': 'Essence Serum',
+    'SPG-006': 'Cleansing Gel', 'SPG-016': 'Scalp Refresh', 'SPG-002': 'គ្រីមយប់ធំ', 'SPG-003': 'គ្រីមថ្ងៃធំ',
+    'SPG-031': 'Daily Wash', 'SPG-057': 'សំឡីអនាម័យ', 'SPG-004': 'គ្រីមយប់តូច', 'SPG-005': 'គ្រីមថ្ងៃតូច',
+    'SPG-007': 'Foundation', 'SPG-009': 'ម៉ាសសូត្រមាស', 'SPG-080': 'Detox Mask', 'SPG-017': 'VeraSilk',
+    'SPG-018': 'Hair Spa', 'SPG-089': 'Veltor Gel', 'SPG-019': 'សាប៊ូក្មេងប្រុស', 'SPG-020': 'សាប៊ូក្មេងស្រី',
+    'SPG-021': 'Luna Blend', 'SPG-028': 'Woman Care', 'SPG-029': 'Detox Heat', 'SPG-071': 'Intimate Gel',
+    'SPG-068': 'Luby Flow', 'SPG-072': 'Expert Wash', 'SPG-076': 'Expert Gel', 'SPG-077': 'Y-Bal Powder',
+    'SPG-047': 'Fertile Max', 'SPG-053': 'Kalara Max', 'SPG-055': 'Sperm Test', 'SPG-056': 'LH Test',
+    'SPG-039': 'Evaran', 'SPG-043': 'Maxicare', 'SPG-049': 'Oysterra', 'SPG-052': 'Alpha Max',
+    'SPG-032': 'Performance Gel', 'SPG-035': 'Hydra Vital Gel', 'SPG-079': 'Origin 15', 'SPG-061': 'ខ្សែដៃលុយ',
+    'SPG-060': 'ខ្សែដៃស្នេហ៍', 'SPG-066': 'ចក្រាទាំង 7', 'SPG-065': 'ខ្សែដៃសន្តិភាព', 'SPG-064': 'ខ្សែដៃញាណ'
 };
-const CATEGORY_TILE = { drink: '#3f6f8f', snack: '#9a6a3a', household: '#4f7a68', stationery: '#5a6690', electronic: '#7a5f80',
+const CATEGORY_TILE = { fenna: '#2f7a5f', lumiglow: '#9a5a6e', nutraglow: '#9a7a3a', thura: '#b0622f', vetra: '#4f7a3a', accessory: '#6a5a90',
     coffee: '#6b4f3a', tea: '#4f7a68', bakery: '#9a6a3a', bottle: '#3f6f8f' };
 RESTO_SEED.products.forEach(x => { PRODUCT_SHORT[x[0]] = x[7]; });
 CATEGORY_TILE.fashion = '#5a6690';
@@ -2759,13 +2991,13 @@ function ensureDemoMarkdowns() {
     const mk = (no, x) => Object.assign({ id: `MD-SEED-${no}`, no, code: `MD${String(no).padStart(4, '0')}`, note: '',
         listPrice: (getProduct(x.sku) || {}).price || 0 }, x);
     posWrite(MARKDOWN_KEY, [
-        mk(1, { kind: 'date', sku: '8860006', type: 'pct', value: 20, from: day(-12), to: day(-6), reason: 'លក់យឺត',
+        mk(1, { kind: 'date', sku: 'SPG-057', type: 'pct', value: 20, from: day(-12), to: day(-6), reason: 'លក់យឺត',
             status: 'active', by: 'MGR-01', at: at(-12, 8) }),
-        mk(2, { kind: 'date', sku: '8850007', type: 'pct', value: 15, from: day(-2), to: day(4), reason: 'ការផ្សព្វផ្សាយ',
+        mk(2, { kind: 'date', sku: 'SPG-024', type: 'pct', value: 15, from: day(-2), to: day(4), reason: 'ការផ្សព្វផ្សាយ',
             status: 'active', by: 'MGR-02', at: at(-2, 7) }),
-        mk(3, { kind: 'sticker', sku: '8860001', type: 'price', value: 0.75, qty: 6, from: day(0), to: day(1), reason: 'ទំនិញជិតផុតកំណត់',
+        mk(3, { kind: 'sticker', sku: 'SPG-006', type: 'price', value: 25, qty: 6, from: day(0), to: day(1), reason: 'ទំនិញជិតផុតកំណត់',
             status: 'active', by: 'MGR-01', at: at(0, 7), decidedBy: 'ADM-01', decidedAt: at(0, 7), printedAt: at(0, 7) }),
-        mk(4, { kind: 'date', sku: '8860004', type: 'pct', value: 40, from: day(0), to: day(3), reason: 'ទំនិញជិតផុតកំណត់',
+        mk(4, { kind: 'date', sku: 'SPG-003', type: 'pct', value: 40, from: day(0), to: day(3), reason: 'ទំនិញជិតផុតកំណត់',
             note: 'នំខេកនៅសល់ច្រើន ផុតកំណត់ថ្ងៃសៅរ៍', status: 'pending', by: 'MGR-01', at: at(0, 8) })
     ]);
 }
@@ -3988,10 +4220,10 @@ function ensureDemoTransfers() {
     const trId = days => `TR-${isoDate(new Date(at(days, 9))).replace(/-/g, '').slice(2)}-01`;
     const list = [
         { id: trId(2), from: 'BR-01', to: 'BR-02', status: 'received', note: 'ទំនិញលក់ដាច់សម្រាប់ចុងសប្តាហ៍',
-            lines: [{ sku: '8850001', qty: 48, received: 48 }, { sku: '8850005', qty: 24, received: 24 }, { sku: '8860005', qty: 30, received: 28 }],
+            lines: [{ sku: 'SPG-078', qty: 48, received: 48 }, { sku: 'SPG-026', qty: 24, received: 24 }, { sku: 'SPG-031', qty: 30, received: 28 }],
             sentBy: 'MGR-01', sentAt: at(2, 9), receivedBy: 'MGR-04', receivedAt: at(2, 14), receiveNote: 'កញ្ចប់មីបែក 2' },
         { id: trId(0), from: 'BR-01', to: 'BR-03', status: 'sent', note: '',
-            lines: [{ sku: '8860002', qty: 12 }, { sku: '8860003', qty: 12 }, { sku: '8850002', qty: 12 }],
+            lines: [{ sku: 'SPG-016', qty: 12 }, { sku: 'SPG-002', qty: 12 }, { sku: 'SPG-038', qty: 12 }],
             sentBy: 'MGR-02', sentAt: at(0, 8) }
     ];
     const write = (branchId, moves) => {
@@ -4032,12 +4264,12 @@ function ensureDemoOps() {
     // ការផ្ទេរពីឃ្លាំង៖ មួយកំពុងដឹកទៅភោជនីយដ្ឋាន · ពីរទទួលរួច (ប្រវត្តិអត្រាបំពេញសំណើ)
     const transfers = [
         { id: `TR-${ymd(0)}-91`, from: wh, to: 'BR-04', status: 'sent', note: `សំណើ SR-${ymd(0)}-85`, driver: 'សុខ ពិសិដ្ឋ', requestId: `SR-${ymd(0)}-85`,
-            lines: [L('2004', 500), L('2017', 180), L('8850005', 48)], sentBy: 'STK-01', sentAt: ago(50) },
+            lines: [L('2004', 500), L('2017', 180), L('2023', 200)], sentBy: 'STK-01', sentAt: ago(50) },
         { id: `TR-${ymd(2)}-91`, from: wh, to: 'BR-02', status: 'received', note: `សំណើ SR-${ymd(3)}-86`, driver: 'សុខ ពិសិដ្ឋ', requestId: `SR-${ymd(3)}-86`,
-            lines: [L('8850001', 96, { received: 96 }), L('8850005', 48, { received: 48 }), L('8860001', 24, { received: 24 })],
+            lines: [L('SPG-078', 96, { received: 96 }), L('SPG-026', 48, { received: 48 }), L('SPG-006', 24, { received: 24 })],
             sentBy: 'STK-01', sentAt: at(2, 9, 20), receivedBy: 'MGR-04', receivedAt: at(2, 11, 5) },
         { id: `TR-${ymd(4)}-91`, from: wh, to: 'BR-03', status: 'received', note: `សំណើ SR-${ymd(5)}-87`, driver: 'ម៉ៅ រិទ្ធី', requestId: `SR-${ymd(5)}-87`,
-            lines: [L('8850002', 48, { received: 48 }), L('8850007', 24, { received: 24 })],
+            lines: [L('SPG-038', 48, { received: 48 }), L('SPG-024', 24, { received: 24 })],
             sentBy: 'STK-01', sentAt: at(4, 8, 40), receivedBy: 'MGR-05', receivedAt: at(4, 10, 30) }
     ];
     transfers.forEach(t => {
@@ -4055,19 +4287,19 @@ function ensureDemoOps() {
         { id: `SR-${ymd(0)}-81`, from: 'BR-04', to: wh, status: 'requested', note: 'កាហ្វេ និងកែវសម្រាប់ចុងសប្តាហ៍',
             lines: [L('2001', 4000), L('2003', 1560), L('2004', 500), L('2010', 2000)], requestedBy: 'MGR-07', requestedAt: ago(35) },
         { id: `SR-${ymd(0)}-82`, from: 'BR-02', to: wh, status: 'requested', note: '',
-            lines: [L('8850001', 48), L('8850005', 48), L('8850002', 24)], requestedBy: 'MGR-04', requestedAt: ago(80) },
+            lines: [L('SPG-078', 48), L('SPG-026', 48), L('SPG-038', 24)], requestedBy: 'MGR-04', requestedAt: ago(80) },
         { id: `SR-${ymd(0)}-83`, from: 'BR-03', to: wh, status: 'approved', note: '',
-            lines: [ok('8850003', 24), ok('8850007', 24)], requestedBy: 'MGR-05', requestedAt: ago(190), decidedBy: 'MGR-09', decidedAt: ago(120), decisionNote: '' },
+            lines: [ok('SPG-088', 24), ok('SPG-024', 24)], requestedBy: 'MGR-05', requestedAt: ago(190), decidedBy: 'MGR-09', decidedAt: ago(120), decisionNote: '' },
         { id: `SR-${ymd(0)}-84`, from: 'BR-01', to: wh, status: 'picking', note: 'ទំនិញលក់ដាច់',
-            lines: [ok('8850006', 48), ok('8850010', 24)], requestedBy: 'MGR-01', requestedAt: ago(240), decidedBy: 'MGR-09', decidedAt: ago(150), pickedBy: 'STK-01', pickStartedAt: ago(25) },
+            lines: [ok('SPG-025', 48), ok('SPG-030', 24)], requestedBy: 'MGR-01', requestedAt: ago(240), decidedBy: 'MGR-09', decidedAt: ago(150), pickedBy: 'STK-01', pickStartedAt: ago(25) },
         { id: `SR-${ymd(0)}-85`, from: 'BR-04', to: wh, status: 'in_transit', note: '', transferId: transfers[0].id, driver: 'សុខ ពិសិដ្ឋ',
-            lines: [sent('2004', 500), sent('2017', 180), sent('8850005', 48)], requestedBy: 'MGR-07', requestedAt: at(1, 16, 30),
+            lines: [sent('2004', 500), sent('2017', 180), sent('2023', 200)], requestedBy: 'MGR-07', requestedAt: at(1, 16, 30),
             decidedBy: 'MGR-09', decidedAt: at(1, 17, 10), pickedBy: 'STK-01', sentBy: 'STK-01', sentAt: transfers[0].sentAt },
         { id: `SR-${ymd(3)}-86`, from: 'BR-02', to: wh, status: 'in_transit', note: '', transferId: transfers[1].id, driver: 'សុខ ពិសិដ្ឋ',
-            lines: [sent('8850001', 96), sent('8850005', 48), sent('8860001', 24)], requestedBy: 'MGR-04', requestedAt: at(3, 15, 0),
+            lines: [sent('SPG-078', 96), sent('SPG-026', 48), sent('SPG-006', 24)], requestedBy: 'MGR-04', requestedAt: at(3, 15, 0),
             decidedBy: 'MGR-09', decidedAt: at(3, 16, 0), pickedBy: 'STK-01', sentBy: 'STK-01', sentAt: transfers[1].sentAt },
         { id: `SR-${ymd(5)}-87`, from: 'BR-03', to: wh, status: 'in_transit', note: '', transferId: transfers[2].id, driver: 'ម៉ៅ រិទ្ធី',
-            lines: [sent('8850002', 48), sent('8850007', 24)], requestedBy: 'MGR-05', requestedAt: at(5, 14, 0),
+            lines: [sent('SPG-038', 48), sent('SPG-024', 24)], requestedBy: 'MGR-05', requestedAt: at(5, 14, 0),
             decidedBy: 'MGR-09', decidedAt: at(5, 15, 30), pickedBy: 'STK-01', sentBy: 'STK-01', sentAt: transfers[2].sentAt }
     ];
     posWrite(STOCK_REQUESTS_KEY, (posRead(STOCK_REQUESTS_KEY, []) || []).concat(requests));
@@ -4076,10 +4308,10 @@ function ensureDemoOps() {
     const po = (id, sup, daysAgo, expectIn, lines, extra) => Object.assign({ id, supplierId: sup, expectedOn: isoDate(new Date(Date.now() + expectIn * 86400000)), note: '',
         lines: lines.map(([sku, qty, received]) => ({ sku, qty, received: received || 0 })), status: 'ordered', createdBy: 'MGR-09', createdAt: at(daysAgo, 10, 15), receipts: [] }, extra || {});
     const pos = [
-        po(`PO-${ymd(1)}-81`, 'SUP-02', 1, 0, [['8850001', 2400], ['8850008', 480]]),
+        po(`PO-${ymd(1)}-81`, 'SUP-02', 1, 0, [['SPG-078', 1200], ['SPG-071', 240]]),
         po(`PO-${ymd(5)}-81`, 'SUP-07', 5, -2, [['2001', 20000]]),
-        po(`PO-${ymd(3)}-81`, 'SUP-01', 3, 1, [['8850005', 480, 240], ['8850009', 240, 240]], { status: 'partial',
-            receipts: [{ at: at(1, 14, 30), by: 'STK-01', invoice: 'KB-21904', lines: [{ sku: '8850005', qty: 240, extra: 0 }, { sku: '8850009', qty: 240, extra: 0 }] }] }),
+        po(`PO-${ymd(3)}-81`, 'SUP-01', 3, 1, [['SPG-026', 480, 240], ['SPG-023', 240, 240]], { status: 'partial',
+            receipts: [{ at: at(1, 14, 30), by: 'STK-01', invoice: 'KB-21904', lines: [{ sku: 'SPG-026', qty: 240, extra: 0 }, { sku: 'SPG-023', qty: 240, extra: 0 }] }] }),
         po(`PO-${ymd(7)}-81`, 'SUP-08', 7, -5, [['2003', 7800, 7800], ['2004', 2000, 2000]], { status: 'received',
             receipts: [{ at: at(5, 9, 45), by: 'STK-01', invoice: 'SK-0412', lines: [{ sku: '2003', qty: 7800, extra: 0 }, { sku: '2004', qty: 2000, extra: 0 }] }] })
     ];
@@ -4094,7 +4326,7 @@ function ensureDemoOps() {
     ]);
     posWrite(DEMO_OPS_KEY, { at: isoLocal(new Date()) });
 }
-const SUPPLIER_SEED_NAMES = { 'SUP-01': 'ក្រុមហ៊ុន ភេសជ្ជៈកម្ពុជា', 'SUP-02': 'ក្រុមហ៊ុន ទឹកសុទ្ធ វីតាល់', 'SUP-07': 'រោងកិនកាហ្វេ មណ្ឌលគិរី', 'SUP-08': 'ហាងលក់ដុំ តែ និងទឹកដោះគោ សុខា' };
+const SUPPLIER_SEED_NAMES = { 'SUP-01': 'រោងចក្រផលិត THURA និង VETRA', 'SUP-02': 'រោងចក្រផលិត FENNA', 'SUP-07': 'រោងកិនកាហ្វេ មណ្ឌលគិរី', 'SUP-08': 'ហាងលក់ដុំ តែ និងទឹកដោះគោ សុខា' };
 
 function transferShort(t) {
     return transferReceived(t) ? t.lines.reduce((n, l) => n + Math.max(0, l.qty - (l.received || 0)), 0) : 0;
@@ -4296,7 +4528,7 @@ function receiptHtml(sale, options) {
                     <span>${+Number(l.qty).toFixed(2)} ${p.unit} × ${fmtUSD(linePrice(l))}${back ? ` · ប្រគល់វិញ ${back}` : ''}</span>
                     <span>${fmtUSD(lineTotal(l))}</span>
                 </div>
-                ${off ? `<div style="color:#545454;">${l.codes && l.codes.length ? 'ស្លាកបញ្ចុះតម្លៃ' : 'បញ្ចុះតម្លៃ'} · តម្លៃដើម ${fmtUSD(lineListPrice(l))}</div>` : ''}
+                ${l.isGift || linePrice(l) === 0 ? `<div style="color:#047857;font-weight:600;">ថែមជូនដោយឥតគិតថ្លៃ (Free Gift)</div>` : off ? `<div style="color:#545454;">${l.codes && l.codes.length ? 'ស្លាកបញ្ចុះតម្លៃ' : 'បញ្ចុះតម្លៃ'} · តម្លៃដើម ${fmtUSD(lineListPrice(l))}</div>` : ''}
             </div>`;
     }).join('');
 
@@ -4331,6 +4563,8 @@ function receiptHtml(sale, options) {
                 ${row('ម៉ោង', fmtTime(sale.time))}
                 ${row('អ្នកគិតលុយ', personName(sale.cashierId))}
                 ${row('ម៉ាស៊ីន', sale.register || MY_REGISTER)}
+                ${sale.advisor ? row('អ្នកផ្តល់ប្រឹក្សា', escapeText(sale.advisor)) : ''}
+                ${sale.advisor ? row('អ្នកផ្តល់ប្រឹក្សា', escapeText(sale.advisor)) : ''}
                 ${customer ? row('អតិថិជន', customer.name) : ''}
                 ${taxInvoice ? row('លេខអត្តសញ្ញាណកម្មអាករអតិថិជន', customer.vattin) : ''}
                 ${taxInvoice ? `<div style="color:#545454;">${customer.address}</div>` : ''}
@@ -4354,7 +4588,8 @@ function receiptHtml(sale, options) {
             <div style="text-align:center;padding-top:10px;color:#545454;">
                 <div>អត្រាប្តូរប្រាក់ 1 ដុល្លារ = ${rate.toLocaleString('en-US')} ៛</div>
                 ${t.discount > 0.005 ? `<div style="margin-top:6px;font-weight:600;color:#171717;">អ្នកសន្សំបាន ${fmtUSD(t.discount)}</div>` : ''}
-                <div style="margin-top:6px;font-weight:600;color:#171717;">សូមអរគុណ · ជួបគ្នាពេលក្រោយ</div>
+                <div style="margin-top:6px;font-size:11px;font-weight:700;color:#b91c1c;">រាល់ការទិញផលិតផលហើយមិនអាចប្តូរយកលុយបានទេ</div>
+                <div style="margin-top:4px;font-weight:600;color:#171717;">សូមអរគុណ · ជួបគ្នាពេលក្រោយ</div>
                 ${opts.reprint ? '<div style="margin-top:6px;font-weight:600;">-- បោះពុម្ពឡើងវិញ --</div>' : ''}
             </div>
         </div>`;
@@ -4816,7 +5051,8 @@ function pickWeighted(rng, list, weightOf) {
 }
 
 const HOUR_WEIGHT = [0.35, 0.2, 0.12, 0.08, 0.1, 0.35, 0.8, 1.3, 1.2, 0.9, 0.85, 1.2, 1.4, 1.0, 0.8, 0.85, 1.0, 1.4, 1.6, 1.5, 1.2, 0.9, 0.7, 0.5];
-const SALES_PER_HOUR = 5.5;
+// ហាង SP Group លក់តិចដង តែទឹកប្រាក់ធំ (ឯកសារ CEO ថ្ងៃ 1 ធ្នូ 2026៖ 33 វិក្កយបត្រ · $1,885 ទូទាំងក្រុមហ៊ុន) · ភោជនីយដ្ឋានលក់ញឹកជាង
+const SALES_PER_HOUR = activeBusinessType() === 'mart' ? 1.5 : 5.5;
 
 /* ម៉ោងលក់ចន្លោះ fromMs–toMs តាមទម្រង់ម៉ោងមមាញឹក (dayFactor៖ ចុងសប្តាហ៍ ឬថ្ងៃស្ងាត់) */
 function genSaleTimes(rng, fromMs, toMs, dayFactor) {
@@ -4842,7 +5078,7 @@ function genBasket(rng) {
         if (lines.some(l => l.sku === p.sku)) continue;
         const qr = rng();
         let qty = qr < 0.8 ? 1 : qr < 0.95 ? 2 : 3;
-        if (p.category === 'stationery' && rng() < 0.25) qty = 2 + Math.floor(rng() * 9); // សិស្សទិញប៊ិច សៀវភៅ ជាឡូ
+        if (p.category === 'thura' && rng() < 0.25) qty = 2 + Math.floor(rng() * 4); // ប្រេងកូឡា និងតែ ទិញម្តងច្រើន
         lines.push({ sku: p.sku, qty, price: p.basePrice });
     }
     return lines;
@@ -5030,6 +5266,7 @@ function posSwitchBranch(branchId) {
 const BIZ_IDENTITY = {
     all: { label: 'ទាំងអស់', short: 'ទាំងអស់', icon: 'mdi:domain', fa: 'fa-building', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', strip: 'bg-emerald-700', dot: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
     mart: { label: 'ម៉ាត', short: 'ម៉ាត', icon: 'mdi:cart-outline', fa: 'fa-cart-shopping', bg: 'bg-sky-50', text: 'text-sky-700', border: 'border-sky-200', strip: 'bg-sky-600', dot: 'bg-sky-500', pill: 'bg-sky-50 text-sky-700 border-sky-200' },
+    clinic: { label: 'គ្លីនិក', short: 'គ្លីនិក', icon: 'mdi:hospital-box-outline', fa: 'fa-hospital', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', strip: 'bg-emerald-600', dot: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
     restaurant: { label: 'ភោជនីយដ្ឋាន', short: 'ភោជនីយដ្ឋាន', icon: 'mdi:bowl-mix-outline', fa: 'fa-bowl-food', bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200', strip: 'bg-orange-600', dot: 'bg-orange-500', pill: 'bg-orange-50 text-orange-700 border-orange-200' },
     warehouse: { label: 'ឃ្លាំងកណ្តាល', short: 'ឃ្លាំងកណ្តាល', icon: 'mdi:package-variant-closed', fa: 'fa-box-open', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300', strip: 'bg-slate-600', dot: 'bg-slate-500', pill: 'bg-slate-100 text-slate-700 border-slate-300' },
     online: { label: 'អនឡាញ', short: 'អនឡាញ', icon: 'mdi:send-outline', fa: 'fa-paper-plane', bg: 'bg-violet-50', text: 'text-violet-700', border: 'border-violet-200', strip: 'bg-violet-600', dot: 'bg-violet-500', pill: 'bg-violet-50 text-violet-700 border-violet-200' }
@@ -5352,12 +5589,403 @@ function payrollRequests() { return posRead(PAYROLL_REQUESTS_KEY, []) || []; }
 /* រង់ចាំ = មិនទាន់សម្រេច ហើយនៅមានបុគ្គលិកម្នាក់មិនទាន់បានបើក (ម្ចាស់ក្រុមហ៊ុនបើកផ្ទាល់រួចអស់ → លែងរង់ចាំ) */
 function pendingPayrollRequests() {
     const paid = typeof getPayrollDisbursements === 'function' ? getPayrollDisbursements() : [];
-    return payrollRequests().filter(r => r.status === 'pending'
+    return payrollRequests().filter(r => (r.status === 'pending' || r.status === 'hold')
         && (r.items || []).some(i => !paid.some(d => d.staffId === i.staffId && d.periodKey === r.periodKey)));
 }
 /* សំណើរង់ចាំដែលគ្របដណ្ដប់បុគ្គលិកម្នាក់ក្នុងអំឡុងនោះ (បង្ហាញ «រង់ចាំម្ចាស់អនុម័ត» ហើយការពារស្នើស្ទួន) */
 function pendingPayrollRequestFor(staffId, periodKey) {
     return pendingPayrollRequests().find(r => r.periodKey === periodKey && (r.items || []).some(i => i.staffId === staffId)) || null;
+}
+
+/* ===== ការឈប់សម្រាករបស់បុគ្គលិក (ទម្រង់ Monthly Staff Roster របស់ SP Group) =====
+   បញ្ជីតែមួយទូទាំងក្រុមហ៊ុន៖ { id, staffId, code, from, to, note, by, at } · from/to = YYYY-MM-DD (រាប់ទាំងពីរថ្ងៃ)
+   កូដដូចតារាងវេនរបស់អតិថិជន · paid = គិតប្រាក់ខែពេញ · days = ចំនួនថ្ងៃក្នុងមួយថ្ងៃប្រតិទិន (R = កន្លះថ្ងៃ)
+   បៀវត្សរ៍៖ ច្បាប់គ្មានប្រាក់ខែ (UL) កាត់ = ថ្ងៃ × ប្រាក់ខែគោល ÷ 26 · ថ្ងៃមានច្បាប់មិនរាប់ជាអវត្តមាន
+   ប្រព័ន្ធពិត៖ តារាង staff_leave · ម្ចាស់ក្រុមហ៊ុនកំណត់ប្រភេទណាបានប្រាក់ខែ និងចំនួនថ្ងៃច្បាប់ប្រចាំឆ្នាំ */
+const STAFF_LEAVE_KEY = 'pos_staff_leave';
+const LEAVE_TYPES = [
+    { code: 'AL', label: 'ច្បាប់ប្រចាំឆ្នាំ', en: 'Annual leave', paid: true, days: 1, icon: 'fa-umbrella-beach' },
+    { code: 'R', label: 'ច្បាប់ប្រចាំឆ្នាំ កន្លះថ្ងៃ', en: 'Half annual leave', paid: true, days: 0.5, icon: 'fa-circle-half-stroke' },
+    { code: 'SL', label: 'ច្បាប់ឈឺ', en: 'Sick leave', paid: true, days: 1, icon: 'fa-notes-medical' },
+    { code: 'ML', label: 'ច្បាប់សម្រាលកូន (50%)', en: 'Maternity leave (50%)', paid: true, payRate: 0.5, noLunch: true, days: 1, icon: 'fa-baby' },
+    { code: 'PL', label: 'ច្បាប់ឪពុក (ប្រពន្ធសម្រាលកូន)', en: 'Paternity leave', paid: true, days: 1, icon: 'fa-baby-carriage' },
+    { code: 'CL', label: 'ច្បាប់កិច្ចការគ្រួសារ', en: 'Compassionate leave', paid: true, days: 1, icon: 'fa-hand-holding-heart' },
+    { code: 'V', label: 'វិស្សមកាល', en: 'Vacation', paid: true, days: 1, icon: 'fa-plane' },
+    { code: 'H', label: 'ថ្ងៃបុណ្យ', en: 'Holiday', paid: true, days: 1, icon: 'fa-calendar-day' },
+    { code: 'UL', label: 'ច្បាប់គ្មានប្រាក់ខែ', en: 'Unpaid leave', paid: false, days: 1, icon: 'fa-user-clock' }
+];
+function leaveType(code) { return LEAVE_TYPES.find(t => t.code === code) || LEAVE_TYPES[0]; }
+const ANNUAL_LEAVE_QUOTA = 18;
+const MONTHLY_ATTENDANCE_KEY = 'pos_monthly_attendance';
+
+const LEAVE_STAGES = {
+    requested: { label: '1. ស្នើសុំ', next: 'manager_ok', nextAction: 'ប្រធានផ្នែកឯកភាព', tone: 'amber' },
+    manager_ok: { label: '2. ប្រធានផ្នែកឯកភាព', next: 'hr_ok', nextAction: 'រដ្ឋបាល/HR ផ្ទៀងផ្ទាត់', tone: 'amber' },
+    hr_ok: { label: '3. រដ្ឋបាល/HR ពិនិត្យរួច', next: 'approved', nextAction: 'CEO អនុម័តចុងក្រោយ', tone: 'amber' },
+    approved: { label: '4. CEO អនុម័តរួច', next: '', nextAction: '', tone: 'emerald' },
+    rejected: { label: 'បដិសេធ', next: '', nextAction: '', tone: 'rose' }
+};
+
+const ROSTER_DAY_CODES = [
+    { code: 'W', label: 'ធ្វើការពេញថ្ងៃ', en: 'Working', work: 1, cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+    { code: 'OFF', label: 'ថ្ងៃឈប់ប្រចាំសប្តាហ៍', en: 'Day Off', work: 0, cls: 'bg-slate-100 text-slate-500 border-slate-200' },
+    { code: 'OT', label: 'ធ្វើការថែមម៉ោង/ថ្ងៃឈប់', en: 'Overtime', work: 1, ot: 1, cls: 'bg-blue-50 text-blue-800 border-blue-200 font-bold' },
+    { code: 'AL', label: 'ច្បាប់ប្រចាំឆ្នាំ', en: 'Annual Leave', work: 0, cls: 'bg-sky-50 text-sky-800 border-sky-200 font-semibold' },
+    { code: 'R', label: 'ច្បាប់កន្លះថ្ងៃ', en: 'Half Day', work: 0.5, cls: 'bg-sky-50 text-sky-700 border-sky-200 font-semibold' },
+    { code: 'SL', label: 'ច្បាប់ឈឺ', en: 'Sick Leave', work: 0, cls: 'bg-amber-50 text-amber-800 border-amber-200 font-semibold' },
+    { code: 'ML', label: 'ច្បាប់សម្រាលកូន (50%)', en: 'Maternity 50%', work: 0, cls: 'bg-pink-50 text-pink-800 border-pink-200 font-semibold' },
+    { code: 'PL', label: 'ច្បាប់ឪពុក', en: 'Paternity', work: 0, cls: 'bg-indigo-50 text-indigo-800 border-indigo-200 font-semibold' },
+    { code: 'CL', label: 'ច្បាប់កិច្ចការគ្រួសារ', en: 'Compassionate', work: 0, cls: 'bg-purple-50 text-purple-800 border-purple-200 font-semibold' },
+    { code: 'UL', label: 'ច្បាប់គ្មានប្រាក់ខែ', en: 'Unpaid Leave', work: 0, cls: 'bg-rose-50 text-rose-800 border-rose-200 font-bold' },
+    { code: 'V', label: 'វិស្សមកាល', en: 'Vacation', work: 0, cls: 'bg-teal-50 text-teal-800 border-teal-200 font-semibold' },
+    { code: 'H', label: 'ថ្ងៃបុណ្យជាតិ', en: 'Public Holiday', work: 0, cls: 'bg-amber-100/80 text-amber-900 border-amber-300 font-semibold' }
+];
+function rosterCodeMeta(code) { return ROSTER_DAY_CODES.find(c => c.code === code) || ROSTER_DAY_CODES[0]; }
+
+function staffLeaveSeed() {
+    if (ACTIVE_SHOP_ID !== 'SHOP-01') return [];
+    const now = new Date();
+    const maxD = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const d = n => isoDate(new Date(now.getFullYear(), now.getMonth(), Math.min(n, maxD)));
+    const at = isoLocal(new Date(now.getFullYear(), now.getMonth(), 1, 9, 0));
+    const mk = (i, staffId, code, from, to, note, extra) => Object.assign({
+        id: `LV-${String(i).padStart(3, '0')}`, staffId, code, from, to, note,
+        handoverPersonId: '', halfPeriod: '', stage: 'approved', status: 'approved',
+        managerBy: 'MGR-01', hrBy: 'FIN-01', ceoBy: 'ADM-01',
+        by: 'MGR-01', at, seeded: true, seedVer: 2
+    }, extra || {});
+    return [
+        mk(1, 'MGR-02', 'AL', d(4), d(5), 'ទៅលេងស្រុកកំណើត', { handoverPersonId: 'MGR-01' }),
+        mk(2, 'SLS-01', 'UL', d(8), d(8), 'កិច្ចការផ្ទាល់ខ្លួនបន្ទាន់', { handoverPersonId: 'MGR-01' }),
+        mk(3, 'FIN-01', 'R', d(10), d(10), 'ទៅធនាគារពេលព្រឹក', { halfPeriod: 'morning', handoverPersonId: 'PUR-01' }),
+        mk(4, 'PUR-01', 'SL', d(2), d(3), 'គ្រុនក្តៅ · មានលិខិតបញ្ជាក់ពេទ្យ', { handoverPersonId: 'STK-01' }),
+        mk(5, 'CAS-04', 'ML', d(12), d(17), 'ច្បាប់សម្រាលកូន (ទទួលប្រាក់ខែ 50% · គ្មានថ្លៃបាយ)', { handoverPersonId: 'CAS-01' }),
+        mk(6, 'CAS-02', 'AL', d(22), d(23), 'ចូលរួមពិធីមង្គលការបងប្អូន', { handoverPersonId: 'CAS-03', stage: 'hr_ok', status: 'pending', ceoBy: '' })
+    ];
+}
+
+function staffLeaves(staffId) {
+    let list = posRead(STAFF_LEAVE_KEY, null);
+    if (!list || (list.length && list.every(x => x.seeded && !x.seedVer))) {
+        list = staffLeaveSeed();
+        posWrite(STAFF_LEAVE_KEY, list);
+    }
+    return staffId ? list.filter(l => l.staffId === staffId) : list;
+}
+
+function annualLeaveBalance(staffId, year) {
+    const yr = String(year || new Date().getFullYear());
+    let used = 0;
+    staffLeaves(staffId).forEach(l => {
+        if (l.status === 'rejected' || !['AL', 'R'].includes(l.code)) return;
+        const step = l.code === 'R' || l.halfPeriod ? 0.5 : 1;
+        for (let x = new Date(l.from + 'T12:00'); isoDate(x) <= l.to; x.setDate(x.getDate() + 1)) {
+            if (isoDate(x).startsWith(yr)) used += step;
+        }
+    });
+    return { quota: ANNUAL_LEAVE_QUOTA, used, remaining: Math.max(0, ANNUAL_LEAVE_QUOTA - used) };
+}
+
+function addStaffLeave(entry) {
+    const list = staffLeaves();
+    const me = sessionUserId();
+    const isCeo = isOwnerId(me);
+    const defaultStage = entry.stage || (isCeo ? 'approved' : 'manager_ok');
+    const rec = Object.assign({
+        id: newId('LV'),
+        note: '',
+        handoverPersonId: '',
+        halfPeriod: '',
+        stage: defaultStage,
+        status: defaultStage === 'approved' ? 'approved' : 'pending',
+        managerBy: defaultStage !== 'requested' ? me : '',
+        hrBy: defaultStage === 'approved' ? me : '',
+        ceoBy: defaultStage === 'approved' ? me : '',
+        by: me,
+        at: isoLocal(new Date()),
+        seedVer: 2
+    }, entry);
+    posWrite(STAFF_LEAVE_KEY, list.concat(rec));
+    return rec;
+}
+
+function removeStaffLeave(id) {
+    posWrite(STAFF_LEAVE_KEY, staffLeaves().filter(l => l.id !== id));
+}
+
+function advanceStaffLeaveStage(id, approve, note) {
+    const list = staffLeaves();
+    const rec = list.find(l => l.id === id);
+    if (!rec || rec.status === 'rejected' || rec.stage === 'approved') return { error: 'បានសម្រេចរួចហើយ' };
+    const me = sessionUserId();
+    if (!approve) {
+        Object.assign(rec, { stage: 'rejected', status: 'rejected', rejectedBy: me, rejectNote: note || '', decidedAt: isoLocal(new Date()) });
+        posWrite(STAFF_LEAVE_KEY, list);
+        return rec;
+    }
+    if (isOwnerId(me)) {
+        Object.assign(rec, { stage: 'approved', status: 'approved', managerBy: rec.managerBy || me, hrBy: rec.hrBy || me, ceoBy: me, approvalNote: note || '', decidedAt: isoLocal(new Date()) });
+    } else if (rec.stage === 'requested') {
+        Object.assign(rec, { stage: 'manager_ok', managerBy: me, approvalNote: note || '' });
+    } else if (rec.stage === 'manager_ok') {
+        Object.assign(rec, { stage: 'hr_ok', hrBy: me, approvalNote: note || '' });
+    } else {
+        return { error: 'ត្រូវការអគ្គនាយក (CEO) អនុម័តជំហានចុងក្រោយ' };
+    }
+    posWrite(STAFF_LEAVE_KEY, list);
+    return rec;
+}
+
+function monthlyAttendanceOverrides() { return posRead(MONTHLY_ATTENDANCE_KEY, {}) || {}; }
+function setMonthlyDayCode(staffId, dateStr, code) {
+    const map = monthlyAttendanceOverrides();
+    const k = `${staffId}|${dateStr}`;
+    if (!code) delete map[k];
+    else map[k] = code;
+    posWrite(MONTHLY_ATTENDANCE_KEY, map);
+}
+function monthlyDayCodeFor(staffId, dateStr) {
+    // 1. ច្បាប់ឈប់សម្រាកដែលមិនត្រូវបានបដិសេធ
+    const lv = staffLeaves(staffId).find(l => l.status !== 'rejected' && l.from <= dateStr && l.to >= dateStr);
+    if (lv) return lv.code;
+    // 2. ការកំណត់ផ្ទាល់លើតារាង 1–31
+    const ov = monthlyAttendanceOverrides()[`${staffId}|${dateStr}`];
+    if (ov) return ov;
+    // 3. តាមថ្ងៃឈប់សម្រាកប្រចាំសប្តាហ៍របស់បុគ្គលិក (លំនាំដើម៖ អាទិត្យ = OFF · ថ្ងៃផ្សេង = W)
+    const defs = (posSettings().staffDefaults || {})[staffId] || {};
+    const dayOff = defs.dayOff != null && defs.dayOff !== '' ? Number(defs.dayOff) : 0;
+    const dow = new Date(dateStr + 'T12:00').getDay();
+    return dow === dayOff ? 'OFF' : 'W';
+}
+
+/* ផ្ទាំងដាក់ពាក្យសុំច្បាប់ឈប់សម្រាក 4 ដំណាក់កាល (មានកូតា 18 ថ្ងៃ/ឆ្នាំ · អ្នកទទួលបន្ទុកជំនួស · កន្លះថ្ងៃព្រឹក/រសៀល) */
+async function askStaffLeave(personId, prefillDate) {
+    const name = personName(personId);
+    const bal = annualLeaveBalance(personId);
+    const code = await showOptionDialog({
+        title: `ពាក្យសុំច្បាប់ឈប់សម្រាក · ${name}`,
+        message: `កូតាច្បាប់ប្រចាំឆ្នាំ (AL)៖ ${bal.quota} ថ្ងៃ/ឆ្នាំ · បានប្រើ ${bal.used} ថ្ងៃ · នៅសល់ ${bal.remaining} ថ្ងៃ`,
+        options: LEAVE_TYPES.map(t => ({
+            value: t.code,
+            icon: t.icon,
+            label: `${t.code} · ${t.label}`,
+            desc: t.payRate === 0.5 ? 'បានប្រាក់ខែ 50% · គ្មានប្រាក់ឧបត្ថម្ភថ្លៃបាយថ្ងៃឈប់' : t.paid ? (t.days < 1 ? 'បានប្រាក់ខែ · រាប់កន្លះថ្ងៃ (ព្រឹក ឬ រសៀល)' : 'បានប្រាក់ខែពេញ 100%') : 'កាត់ប្រាក់ខែតាមអត្រាប្រចាំថ្ងៃ (÷26 ឬ ÷22)'
+        }))
+    });
+    if (!code) return null;
+    const t = leaveType(code);
+    const today = prefillDate || isoDate(new Date());
+    let halfPeriod = '';
+    if (t.days < 1) {
+        halfPeriod = await showOptionDialog({
+            title: `ជ្រើសវេនឈប់កន្លះថ្ងៃ · ${name}`,
+            options: [
+                { value: 'morning', icon: 'fa-sun', label: 'ពេលព្រឹក (08:00 – 12:00)', desc: 'ធ្វើការពេលរសៀលធម្មតា' },
+                { value: 'afternoon', icon: 'fa-cloud-sun', label: 'ពេលរសៀល (13:00 – 17:00)', desc: 'ធ្វើការពេលព្រឹកធម្មតា' }
+            ]
+        });
+        if (!halfPeriod) return null;
+    }
+    const colleagues = loadStaff().filter(p => p.active && p.id !== personId && p.role !== 'admin');
+    const handoverId = colleagues.length ? await showOptionDialog({
+        title: `អ្នកទទួលបន្ទុកការងារជំនួស (Handover)`,
+        message: `ជ្រើសសហសេវិកដែលទទួលបន្ទុកជំនួស ${name} ពេលឈប់សម្រាក`,
+        options: colleagues.slice(0, 12).map(c => ({ value: c.id, icon: 'fa-user-check', label: c.name, desc: roleNameOf(c) }))
+            .concat([{ value: 'NONE', icon: 'fa-minus', label: 'មិនចាំបាច់មានអ្នកជំនួស', desc: '' }])
+    }) : 'NONE';
+    if (!handoverId) return null;
+
+    const fields = [{ key: 'from', label: t.days < 1 ? 'ថ្ងៃឈប់ (YYYY-MM-DD)' : 'ចាប់ពីថ្ងៃ (YYYY-MM-DD)', value: today, type: 'text' }];
+    if (t.days >= 1) fields.push({ key: 'to', label: 'ដល់ថ្ងៃ (YYYY-MM-DD)', value: today, type: 'text' });
+    fields.push({ key: 'note', label: 'មូលហេតុលម្អិត', value: '', type: 'text' });
+    const okDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(new Date(s + 'T12:00').getTime());
+    const vals = await showFormDialog({
+        title: `${t.code} · ${t.label} · ${name}`,
+        message: `${handoverId !== 'NONE' ? `អ្នកជំនួស៖ ${personName(handoverId)} · ` : ''}ដំណើរការអនុម័ត 4 ជំហាន (ស្នើសុំ → ប្រធានផ្នែក → រដ្ឋបាល/HR → CEO)`,
+        fields,
+        confirmText: 'ដាក់ពាក្យសុំច្បាប់',
+        validate: v => {
+            const to = t.days < 1 ? v.from : v.to;
+            if (!okDate(v.from) || !okDate(to)) return 'សូមវាយកាលបរិច្ឆេទជា YYYY-MM-DD ឧ. ' + today;
+            if (to < v.from) return '«ដល់ថ្ងៃ» ត្រូវនៅក្រោយ «ចាប់ពីថ្ងៃ»';
+            const clash = staffLeaves(personId).find(l => l.status !== 'rejected' && l.from <= to && l.to >= v.from);
+            return clash ? `មានច្បាប់ ${clash.code} រួចហើយ ${fmtDate(clash.from)}–${fmtDate(clash.to)}` : '';
+        }
+    });
+    if (!vals) return null;
+    return addStaffLeave({
+        staffId: personId,
+        code,
+        from: vals.from,
+        to: t.days < 1 ? vals.from : vals.to,
+        halfPeriod,
+        handoverPersonId: handoverId === 'NONE' ? '' : handoverId,
+        note: (vals.note || '').trim()
+    });
+}
+
+/* បោះពុម្ពពាក្យសុំច្បាប់ឈប់សម្រាកផ្លូវការ 4 ហត្ថលេខា (Evidence Aug 2026.pdf pages 2–7) */
+function spgPrintLeaveForm(leave) {
+    if (!leave || typeof spgOpenPrintSheet !== 'function') return;
+    const p = personById(leave.staffId) || { name: leave.staffId };
+    const t = leaveType(leave.code);
+    const esc = s => escapeText(s == null ? '' : String(s));
+    const bal = annualLeaveBalance(leave.staffId, leave.from ? leave.from.slice(0, 4) : undefined);
+    const daySpan = Math.max(1, Math.round((new Date(leave.to + 'T12:00') - new Date(leave.from + 'T12:00')) / 86400000) + 1);
+    const totalDays = leave.code === 'R' || leave.halfPeriod ? 0.5 : daySpan;
+    const halfTxt = leave.halfPeriod === 'morning' ? 'កន្លះថ្ងៃ (ពេលព្រឹក 08:00–12:00)' : leave.halfPeriod === 'afternoon' ? 'កន្លះថ្ងៃ (ពេលរសៀល 13:00–17:00)' : 'ពេញថ្ងៃ (Full Day)';
+    const handoverName = leave.handoverPersonId ? personName(leave.handoverPersonId) : '—';
+    const st = LEAVE_STAGES[leave.stage || 'approved'] || LEAVE_STAGES.approved;
+    const checks = LEAVE_TYPES.map(lt => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;margin-bottom:4px;font-size:11.5px"><span style="display:inline-block;width:13px;height:13px;border:1px solid #222;text-align:center;line-height:12px;font-weight:700">${lt.code === leave.code ? '✓' : ''}</span>${esc(lt.code)} · ${esc(lt.label)}</span>`).join('');
+    const html = `
+        ${spgFormHeaderHtml('sp_group', 'ពាក្យសុំច្បាប់ឈប់សម្រាក', 'STAFF LEAVE REQUEST FORM', leave.id, fmtDate(leave.at || leave.from))}
+        <div class="meta-grid">
+            <div class="meta-box">
+                <div><span class="lbl">ឈ្មោះបុគ្គលិក / Employee:</span> <strong>${esc(p.name)}</strong></div>
+                <div><span class="lbl">អត្តលេខ / Staff ID:</span> ${esc(leave.staffId)}</div>
+                <div><span class="lbl">តួនាទី / Position:</span> ${esc(roleNameOf(p))}</div>
+                <div><span class="lbl">អ្នកទទួលបន្ទុកជំនួស / Handover:</span> <strong>${esc(handoverName)}</strong></div>
+            </div>
+            <div class="meta-box">
+                <div><span class="lbl">កូតាច្បាប់ប្រចាំឆ្នាំ / Annual Quota:</span> <strong>${bal.quota} ថ្ងៃ/ឆ្នាំ</strong></div>
+                <div><span class="lbl">បានប្រើប្រាស់រួច / Used (YTD):</span> ${bal.used} ថ្ងៃ</div>
+                <div><span class="lbl">សមតុល្យនៅសល់ / Remaining AL:</span> <strong>${bal.remaining} ថ្ងៃ</strong></div>
+                <div><span class="lbl">ស្ថានភាពអនុម័ត / Status:</span> <strong>${esc(st.label)}</strong></div>
+            </div>
+        </div>
+        <div style="border:1px solid #222;border-radius:8px;padding:10px 12px;margin-bottom:10px">
+            <div style="font-weight:700;font-size:12px;margin-bottom:6px">ប្រភេទច្បាប់ឈប់សម្រាក / Type of Leave:</div>
+            <div>${checks}</div>
+        </div>
+        <table>
+            <thead><tr>
+                <th>ចាប់ពីថ្ងៃ / From Date</th>
+                <th>ដល់ថ្ងៃ / To Date</th>
+                <th>វេនឈប់ / Session</th>
+                <th style="text-align:right">ចំនួនថ្ងៃសរុប / Total Days</th>
+                <th>លក្ខខណ្ឌប្រាក់ខែ / Pay Rule</th>
+            </tr></thead>
+            <tbody>
+                <tr>
+                    <td><strong>${esc(fmtDate(leave.from))}</strong></td>
+                    <td><strong>${esc(fmtDate(leave.to))}</strong></td>
+                    <td>${esc(halfTxt)}</td>
+                    <td class="num"><strong>${totalDays} ថ្ងៃ</strong></td>
+                    <td>${leave.code === 'ML' ? 'ប្រាក់ខែ 50% (គ្មានថ្លៃបាយ)' : t.paid ? 'មានប្រាក់ខែ 100%' : 'កាត់ប្រាក់ខែតាមថ្ងៃ (UL)'}</td>
+                </tr>
+            </tbody>
+        </table>
+        <div style="border:1px solid #ccc;border-radius:8px;padding:10px 12px;margin-top:10px;min-height:52px;font-size:12px">
+            <strong>មូលហេតុនៃការសុំច្បាប់ / Reason for Leave:</strong>
+            <div style="margin-top:4px">${esc(leave.note || '—')}</div>
+        </div>
+        <div class="sig-grid" style="grid-template-columns:repeat(4,1fr);margin-top:34px">
+            <div><div class="sig-line">1. បុគ្គលិកស្នើសុំ / Employee<br><span style="font-weight:400">${esc(p.name)}</span></div></div>
+            <div><div class="sig-line">2. ប្រធានផ្នែក / Line Manager<br><span style="font-weight:400">${esc(leave.managerBy ? personName(leave.managerBy) : '................')}</span></div></div>
+            <div><div class="sig-line">3. រដ្ឋបាល & HR / Admin & HR<br><span style="font-weight:400">${esc(leave.hrBy ? personName(leave.hrBy) : '................')}</span></div></div>
+            <div><div class="sig-line">4. អនុម័តដោយអគ្គនាយក / CEO<br><span style="font-weight:400">${esc(leave.ceoBy ? personName(leave.ceoBy) : 'ហេង ចាន់ថា')}</span></div></div>
+        </div>`;
+    spgOpenPrintSheet(`${leave.id} · ${p.name}`, html, { size: 'A4 portrait' });
+}
+
+/* បោះពុម្ពតារាងវត្តមានបុគ្គលិកប្រចាំខែ 1–31 ថ្ងៃ A4 Landscape (12-SPG - HQ-SPG team Dec.xlsx) */
+function spgPrintMonthlyRoster(year, month0, staffList, scopeLabel) {
+    if (typeof spgOpenPrintSheet !== 'function') return;
+    const daysInMonth = new Date(year, month0 + 1, 0).getDate();
+    const esc = s => escapeText(s == null ? '' : String(s));
+    const ym = `${year}-${pad2(month0 + 1)}`;
+    const dayNums = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+    const dailyWork = dayNums.map(() => 0);
+    const rows = (staffList || []).map((p, idx) => {
+        let wCount = 0, otCount = 0, lvCount = 0;
+        const cells = dayNums.map((d, di) => {
+            const dStr = `${ym}-${pad2(d)}`;
+            const code = monthlyDayCodeFor(p.id, dStr);
+            if (code === 'W') { wCount += 1; dailyWork[di] += 1; }
+            else if (code === 'OT') { wCount += 1; otCount += 1; dailyWork[di] += 1; }
+            else if (code === 'R') { wCount += 0.5; lvCount += 0.5; dailyWork[di] += 0.5; }
+            else if (code !== 'OFF') { lvCount += 1; }
+            const bg = code === 'OFF' ? '#f4f4f4;color:#777' : code === 'OT' ? '#dcfce7;font-weight:700' : code === 'UL' ? '#ffe4e6;color:#9f1239;font-weight:700' : code !== 'W' ? '#fef3c7;font-weight:700' : '#fff';
+            return `<td style="text-align:center;padding:3px 1px;font-size:9px;background:${bg}">${esc(code)}</td>`;
+        }).join('');
+        const lastLv = staffLeaves(p.id).filter(l => l.status !== 'rejected' && l.from.startsWith(ym)).pop();
+        const ho = lastLv && lastLv.handoverPersonId ? personName(lastLv.handoverPersonId) : '—';
+        return `<tr>
+            <td class="num" style="font-size:9.5px;padding:3px 4px">${idx + 1}</td>
+            <td style="font-size:10px;padding:3px 5px;white-space:nowrap"><strong>${esc(p.name)}</strong><div style="font-size:8.5px;color:#555">${esc(roleNameOf(p))}</div></td>
+            <td style="font-size:9px;padding:3px 4px;white-space:nowrap">${esc(ho)}</td>
+            ${cells}
+            <td class="num" style="font-size:9.5px;padding:3px 4px;font-weight:700">${wCount}</td>
+            <td class="num" style="font-size:9.5px;padding:3px 4px">${otCount || '—'}</td>
+            <td class="num" style="font-size:9.5px;padding:3px 4px">${lvCount || '—'}</td>
+        </tr>`;
+    }).join('');
+    const footCells = dailyWork.map(n => `<td style="text-align:center;padding:3px 1px;font-size:9px;font-weight:700;background:#f4f4f4">${n}</td>`).join('');
+    const legend = ROSTER_DAY_CODES.map(c => `<span style="margin-right:10px"><strong>${c.code}</strong>=${esc(c.label)}</span>`).join('');
+    const html = `
+        ${spgFormHeaderHtml('sp_group', 'តារាងវត្តមានបុគ្គលិកប្រចាំខែ (1–' + daysInMonth + ')', 'MONTHLY STAFF ATTENDANCE ROSTER', 'ROSTER-' + ym, ym)}
+        <div style="font-size:10.5px;margin-bottom:6px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <span><strong>វិសាលភាព៖</strong> ${esc(scopeLabel || MERCHANT.nameKh)} · បុគ្គលិកសរុប ${(staffList || []).length} នាក់</span>
+            <span>${legend}</span>
+        </div>
+        <table>
+            <thead><tr>
+                <th style="width:22px;padding:3px">#</th>
+                <th style="min-width:115px;padding:3px 5px">បុគ្គលិក / Staff</th>
+                <th style="min-width:75px;padding:3px 4px">អ្នកជំនួស</th>
+                ${dayNums.map(d => `<th style="width:20px;text-align:center;padding:3px 1px;font-size:9px">${d}</th>`).join('')}
+                <th style="width:32px;text-align:right;padding:3px">W</th>
+                <th style="width:28px;text-align:right;padding:3px">OT</th>
+                <th style="width:30px;text-align:right;padding:3px">ច្បាប់</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+            <tfoot><tr>
+                <td colspan="3" style="padding:4px 6px;font-size:9.5px;font-weight:700;background:#f4f4f4">ចំនួនបុគ្គលិកធ្វើការប្រចាំថ្ងៃ (Daily Manpower)</td>
+                ${footCells}
+                <td colspan="3" style="background:#f4f4f4"></td>
+            </tr></tfoot>
+        </table>
+        <div class="sig-grid" style="grid-template-columns:1fr 1fr 1fr;margin-top:22px">
+            <div><div class="sig-line">រៀបចំដោយ រដ្ឋបាល & HR / Prepared By</div></div>
+            <div><div class="sig-line">ផ្ទៀងផ្ទាត់ដោយ ប្រធានផ្នែក / Verified By</div></div>
+            <div><div class="sig-line">អនុម័តដោយ អគ្គនាយក / Approved By CEO</div></div>
+        </div>`;
+    spgOpenPrintSheet(`Roster-${ym}`, html, { size: 'A4 landscape' });
+}
+/* ថ្ងៃច្បាប់របស់បុគ្គលិកម្នាក់ក្នុងចន្លោះ start…end → { days: { 'YYYY-MM-DD': code }, paid, unpaid, byCode: { AL: 2, … } } */
+function leaveDaysFor(staffId, start, end) {
+    const out = { days: {}, paid: 0, unpaid: 0, maternity: 0, byCode: {} };
+    staffLeaves(staffId).forEach(l => {
+        if (l.status === 'rejected') return;
+        const t = leaveType(l.code);
+        const step = l.halfPeriod ? 0.5 : t.days;
+        for (let x = new Date(l.from + 'T12:00'); isoDate(x) <= l.to; x.setDate(x.getDate() + 1)) {
+            const day = isoDate(x);
+            if (day < start || day > end || out.days[day]) continue;
+            out.days[day] = t.code;
+            out.byCode[t.code] = (out.byCode[t.code] || 0) + step;
+            if (t.payRate === 0.5) out.maternity += step;
+            else if (t.paid) out.paid += step;
+            else out.unpaid += step;
+        }
+    });
+    const ovMap = monthlyAttendanceOverrides();
+    const prefix = `${staffId}|`;
+    Object.keys(ovMap).forEach(k => {
+        if (!k.startsWith(prefix)) return;
+        const day = k.slice(prefix.length);
+        if (day < start || day > end || out.days[day]) return;
+        const code = ovMap[k];
+        if (!LEAVE_TYPES.some(x => x.code === code)) return;
+        const t = leaveType(code);
+        const step = t.days;
+        out.days[day] = t.code;
+        out.byCode[t.code] = (out.byCode[t.code] || 0) + step;
+        if (t.payRate === 0.5) out.maternity += step;
+        else if (t.paid) out.paid += step;
+        else out.unpaid += step;
+    });
+    return out;
 }
 
 /* ប្រមូលសំណើ «ត្រូវអនុម័ត» ទាំង 6 ប្រភេទពីគ្រប់សាខាក្នុងវិសាលភាព · តម្រៀប៖ ទឹកប្រាក់ធំមុន រួចចាស់មុន */
@@ -5651,6 +6279,53 @@ function inboxApprovalItems(branchIds, personId) {
         });
     });
 
+    // 12. ពាក្យសុំច្បាប់ឈប់សម្រាក 4 ដំណាក់កាល (pos_staff_leave stage != approved/rejected)
+    staffLeaves().filter(l => l.status !== 'rejected' && l.stage && l.stage !== 'approved').forEach(l => {
+        const emp = personById(l.staffId);
+        const bid = (emp && emp.branchId) || 'BR-01';
+        if (!idSet.has(bid) && !owner) return;
+        const st = LEAVE_STAGES[l.stage] || LEAVE_STAGES.requested;
+        const t = leaveType(l.code);
+        const daySpan = l.code === 'R' || l.halfPeriod ? 0.5 : Math.max(1, Math.round((new Date(l.to + 'T12:00') - new Date(l.from + 'T12:00')) / 86400000) + 1);
+        const needOwner = l.stage === 'hr_ok';
+        const selfBlocked = !owner && (l.staffId === me || l.by === me);
+        out.push({
+            uid: `lv:${l.id}`, source: 'leave_request', id: l.id, branchId: bid,
+            category: 'payroll', type: 'leave_request', typeLabel: `ពាក្យសុំច្បាប់ (${st.label})`, icon: t.icon || 'fa-bed',
+            title: `${emp ? emp.name : l.staffId} · ${l.code} (${t.label}) · ${fmtDate(l.from)}${l.to !== l.from ? '–' + fmtDate(l.to) : ''}`,
+            requesterId: l.staffId, requesterName: emp ? emp.name : l.staffId,
+            amount: 0, amountLabel: `${daySpan} ថ្ងៃ`,
+            reason: `${l.note || ''}${l.handoverPersonId ? ` · ជំនួសដោយ ${personName(l.handoverPersonId)}` : ''}`,
+            at: l.at || l.from,
+            selfBlocked, overLimit: needOwner && !owner,
+            blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : (needOwner && !owner ? 'រង់ចាំ CEO អនុម័តចុងក្រោយ' : ''),
+            canDecide: owner || (!needOwner && !selfBlocked),
+            detailHref: 'manager/roster/roster.html?view=monthly',
+            raw: l
+        });
+    });
+
+    // 13. សំណើចំណាយប្រតិបត្តិការ OBM (pos_obm_expenses status=pending) · CEO អនុម័ត
+    (posRead('pos_obm_expenses', []) || []).filter(e => e.status === 'pending' && (owner || e.by === me)).forEach(e => {
+        const bid = e.branchId && idSet.has(e.branchId) ? e.branchId : ids[0];
+        if (!bid) return;
+        const selfBlocked = !owner && e.by === me;
+        out.push({
+            uid: `exp:${e.id}`, source: 'cash_out', id: e.id, branchId: bid,
+            category: 'cash', type: 'cash_out', typeLabel: 'សំណើចំណាយប្រតិបត្តិការ (Cash Out)', icon: 'fa-Wallet' in {} ? 'fa-wallet' : 'fa-money-bill-transfer',
+            title: `${e.categoryLabel || e.category} · ${e.title || e.id}`,
+            requesterId: e.by || '', requesterName: personName(e.by),
+            amount: Number(e.amountUSD) || 0, amountLabel: fmtUSD(e.amountUSD || 0),
+            reason: [e.brandName || '', e.payMethodLabel || '', e.note || ''].filter(Boolean).join(' · '),
+            at: e.at || e.date || '',
+            selfBlocked, overLimit: !owner,
+            blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំម្ចាស់ក្រុមហ៊ុន' : (!owner ? 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' : ''),
+            canDecide: owner,
+            detailHref: 'admin/reports/obm-report.html?tab=expenses',
+            raw: e
+        });
+    });
+
     // តម្រៀបលំនាំដើម៖ ទឹកប្រាក់ធំមុន រួចចាស់មុន
     return out.sort((a, b) => (b.amount - a.amount) || (a.at || '').localeCompare(b.at || ''));
 }
@@ -5867,7 +6542,7 @@ function ensureDemoOverviewAttention() {
     if (!br2Aprs.some(a => a.id === 'REQ-DEMO-BR02-REF')) {
         br2Aprs.push({
             id: 'REQ-DEMO-BR02-REF', type: 'return', saleId: `RCP-04-${ymd(0)}-0003`, branchId: 'BR-02',
-            lines: [{ sku: '8850004', qty: 2 }], amount: 4.20, method: 'usdCash',
+            lines: [{ sku: 'SPG-042', qty: 2 }], amount: 160.00, method: 'usdCash',
             reason: 'ទំនិញខូច ឬមានបញ្ហា', shiftId: '', register: 'POS-04', cashierId: 'CAS-07',
             raisedAt: ago(18), status: 'pending', approvalMode: 'gate', mode: 'remote'
         });
@@ -5888,7 +6563,7 @@ function ensureDemoOverviewAttention() {
     if (!br1Aprs.some(a => a.status === 'pending')) {
         br1Aprs.push({
             id: 'REQ-DEMO-BR01-REF', type: 'return', saleId: `RCP-01-${ymd(0)}-0002`, branchId: 'BR-01',
-            lines: [{ sku: '8860004', qty: 1 }], amount: 2.50, method: 'usdCash',
+            lines: [{ sku: 'SPG-003', qty: 1 }], amount: 39.00, method: 'usdCash',
             reason: 'អតិថិជនប្តូរចិត្ត', shiftId: '', register: 'POS-01', cashierId: 'CAS-01',
             raisedAt: ago(12), status: 'pending', approvalMode: 'gate', mode: 'remote'
         });
@@ -5920,10 +6595,10 @@ function ensureDemoOverviewAttention() {
         trs.push({
             id: `TR-${ymd(1)}-99`, from: 'BR-06', to: 'BR-03', status: 'received_diff',
             note: 'ខ្វះពេលទទួលនៅសាខាសែនសុខ', driver: 'សុខ ពិសិដ្ឋ',
-            lines: [{ sku: '8850001', qty: 48, received: 46, cost: 0.30, reason: 'ខូចតាមផ្លូវ' }],
+            lines: [{ sku: 'SPG-078', qty: 48, received: 46, cost: 5, reason: 'ខូចតាមផ្លូវ' }],
             sentBy: 'STK-01', sentAt: ago(1440), receivedBy: 'MGR-05', receivedAt: ago(1200),
             receiveNote: 'បែក 2 ដបពេលដឹក',
-            variance: { status: 'pending', raisedAt: ago(1200), raisedBy: 'MGR-05', lines: [{ sku: '8850001', sent: 48, received: 46, diff: -2, reason: 'ខូចតាមផ្លូវ', cost: 0.30 }] }
+            variance: { status: 'pending', raisedAt: ago(1200), raisedBy: 'MGR-05', lines: [{ sku: 'SPG-078', sent: 48, received: 46, diff: -2, reason: 'ខូចតាមផ្លូវ', cost: 5 }] }
         });
         posWrite(TRANSFERS_KEY, trs);
     }
@@ -5935,8 +6610,8 @@ function ensureDemoOverviewAttention() {
             id: 'BILL-DEMO-MISMATCH', supplierId: 'SUP-01', supplierName: 'ក្រុមហ៊ុន ភេសជ្ជៈកម្ពុជា',
             poId: 'PO-DEMO-WH', supplierInvoice: 'KB-99210', branchId: 'BR-06',
             date: addDaysIso(-1), due: addDaysIso(13), status: 'open', seeded: true,
-            lines: [{ sku: '8850005', qty: 120, cost: 0.48 }], payments: [],
-            check: { status: 'pending', flags: [{ sku: '8850005', kind: 'price', billed: 0.48, expected: 0.42, extra: 7.20 }], at: ago(95) }
+            lines: [{ sku: 'SPG-026', qty: 120, cost: 1.20 }], payments: [],
+            check: { status: 'pending', flags: [{ sku: 'SPG-026', kind: 'price', billed: 1.20, expected: 1.00, extra: 24.00 }], at: ago(95) }
         });
         posWrite('pos_ops_bills', bills);
     }

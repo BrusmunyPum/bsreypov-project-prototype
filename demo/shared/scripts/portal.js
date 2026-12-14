@@ -52,7 +52,7 @@ const PORTAL_CONFIGS = {
         nav: [
             { id: 'pos', label: 'ផ្ទាំងគិតលុយ', icon: 'mdi:point-of-sale', href: 'cashier/terminal/pos-terminal.html' },
             { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', ops: 'tables', badgeFn: 'opsTablesBadge', badgeTone: 'amber' },
-            { id: 'online', label: 'ការកម្មង់អនឡាញ', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
+            { id: 'online', label: 'ការកម្មង់ OBM/OCM', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
             { id: 'delivery-new', label: 'ដឹកជូនភ្ញៀវ', icon: 'mdi:moped-outline', href: 'ops/delivery/new-delivery.html', ops: 'delivery' },
             { id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', ops: 'kitchen', badgeFn: 'opsKitchenBadge' },
             { id: 'receipts', label: 'វិក្កយបត្រក្នុងវេន', icon: 'mdi:receipt-text-outline', href: 'cashier/receipts/receipts.html', badge: true },
@@ -75,7 +75,8 @@ const PORTAL_CONFIGS = {
             { id: 'approvals', label: 'សំណើ និងការពិនិត្យ', icon: 'mdi:shield-check-outline', href: 'manager/approvals/inbox.html', badgeFn: 'inboxBadgeCount', badgeTone: 'red' },
             { id: 'shifts', label: 'វេន និងបញ្ជរគិតលុយ', icon: 'mdi:cash-register', href: 'manager/shifts/shifts.html', badgeFn: 'mgrAwaitingReviewCount', badgeTone: 'amber' },
             { id: 'cash', label: 'ចលនាសាច់ប្រាក់', icon: 'mdi:safe', href: 'manager/cash/cash.html', badgeFn: 'mgrPendingDropCount', badgeTone: 'amber' },
-            { group: 'ដឹកជញ្ជូន', id: 'delivery-new', label: 'ដឹកជូនភ្ញៀវ', icon: 'mdi:moped-outline', href: 'ops/delivery/new-delivery.html', ops: 'delivery' },
+            { group: 'កម្មង់ និងដឹកជញ្ជូន', id: 'online', label: 'ការកម្មង់ OBM/OCM', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
+            { id: 'delivery-new', label: 'ដឹកជូនភ្ញៀវ', icon: 'mdi:moped-outline', href: 'ops/delivery/new-delivery.html', ops: 'delivery' },
             { id: 'delivery', label: 'ចាត់អ្នកដឹក និងប្រាក់ COD', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
             { group: 'ភោជនីយដ្ឋាន', id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', ops: 'kitchen', badgeFn: 'opsKitchenBadge' },
             { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', ops: 'tables', badgeFn: 'opsTablesBadge', badgeTone: 'amber' },
@@ -111,8 +112,10 @@ const PORTAL_CONFIGS = {
         nav: [
             { group: 'អាជីវកម្ម', id: 'dashboard', label: 'ទិដ្ឋភាពរួម', icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html' },
             { id: 'approvals', label: 'សំណើ និងការពិនិត្យ', icon: 'mdi:shield-check-outline', href: 'manager/approvals/inbox.html', badgeFn: 'inboxBadgeCount', badgeTone: 'red' },
+            { id: 'obm-report', label: 'របាយការណ៍ប្រតិបត្តិ OBM', icon: 'mdi:clipboard-pulse-outline', href: 'admin/reports/obm-report.html' },
             { id: 'reports', label: 'ចំណូល និងប្រាក់ចំណេញ', icon: 'mdi:finance', href: 'admin/reports/profit-report.html', ops: 'till' },
-            { group: 'ប្រតិបត្តិការ', id: 'delivery', label: 'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
+            { group: 'ប្រតិបត្តិការ', id: 'online', label: 'ការកម្មង់ OBM/OCM', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
+            { id: 'delivery', label: 'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
             { id: 'bills', label: 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់', icon: 'mdi:file-document-multiple-outline', href: 'admin/bills/bills.html', badgeFn: 'opsBillDueCount', badgeTone: 'amber' },
             { group: 'ស្តុក', id: 'stock-in', label: 'បញ្ជាក់ថ្លៃដើមស្តុកចូល', icon: 'mdi:truck-delivery-outline', href: 'admin/stock/stock-in.html', badgeFn: 'unconfirmedStockInCount', badgeTone: 'amber' },
             { id: 'stock-value', label: 'តម្លៃស្តុកសរុប', icon: 'mdi:chart-pie', href: 'admin/reports/stock-value.html' },
@@ -158,7 +161,8 @@ const PORTAL_CONFIGS = {
         userRole: 'អ្នកលក់',
         policyNote: 'វិក្កយបត្រលក់ដុំ អតិថិជន និងទទួលប្រាក់ពីអតិថិជន នៅទីតាំងដែលបានជ្រើស · លើសដែនជំពាក់ ឬលុបចោលវិក្កយបត្របានបញ្ជាក់ = ម្ចាស់ក្រុមហ៊ុនអនុម័ត · មិនលុបការបង់។',
         nav: [
-            { group: 'លក់ដុំ', id: 'invoices', label: 'វិក្កយបត្រលក់ដុំ', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
+            { group: 'លក់ដុំ និងប្រឹក្សា', id: 'invoices', label: 'វិក្កយបត្រលក់ដុំ', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
+            { id: 'online', label: 'ការកម្មង់ OBM/OCM', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
             { id: 'customers', label: 'អតិថិជន', icon: 'mdi:account-box-outline', href: 'manager/customers/customers.html' },
             { id: 'stock', label: 'ស្តុក', icon: 'mdi:package-variant-closed', href: 'manager/stock/stock.html' },
             { id: 'my-report', label: 'របាយការណ៍លក់របស់ខ្ញុំ', icon: 'mdi:chart-box-outline', href: 'manager/invoices/my-report.html' }
@@ -192,6 +196,7 @@ const PORTAL_CONFIGS = {
             { group: 'ហិរញ្ញវត្ថុ', id: 'bills', label: 'វិក្កយបត្រអ្នកផ្គត់ផ្គង់', icon: 'mdi:file-document-multiple-outline', href: 'admin/bills/bills.html', badgeFn: 'opsBillDueCount', badgeTone: 'amber' },
             { id: 'payments', label: 'ការទូទាត់', icon: 'mdi:cash-check', href: 'admin/bills/payments.html' },
             { id: 'delivery', label: 'ទូទាត់ COD', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
+            { id: 'obm-report', label: 'របាយការណ៍ OBM & ចំណាយ', icon: 'mdi:clipboard-pulse-outline', href: 'admin/reports/obm-report.html' },
             { id: 'reports', label: 'របាយការណ៍ចំណេញ', icon: 'mdi:finance', href: 'admin/reports/profit-report.html', ops: 'till' },
             { group: 'ផ្សេងទៀត', id: 'invoices', label: 'ការបង់លើវិក្កយបត្រលក់ដុំ', icon: 'mdi:file-document-outline', href: 'manager/invoices/invoices.html', ops: 'invoices', badgeFn: 'opsOverdueInvoiceCount', badgeTone: 'amber' },
             { id: 'payroll', label: 'ប្រាក់ខែបុគ្គលិក', icon: 'mdi:cash-multiple', href: 'admin/reports/payroll.html' },
@@ -754,6 +759,7 @@ function ownerHubs() {
     const firstBiz = bizTabs[0];
     return [
         { id: 'reports', label: 'របាយការណ៍', icon: 'mdi:chart-box-outline', tabs: [
+            { label: 'ប្រតិបត្តិការ OBM', href: 'admin/reports/obm-report.html' },
             { label: 'ចំណេញ', href: 'admin/reports/profit-report.html' },
             { label: 'ការលក់', href: 'manager/reports/sales-report.html' },
             { label: 'លក់ដុំ', href: 'manager/invoices/invoices.html', also: ['manager/invoices/view-invoice.html', 'manager/invoices/create-invoice.html', 'manager/customers/customers.html', 'manager/customers/view-customer.html', 'manager/customers/create-customer.html'] },
