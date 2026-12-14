@@ -119,7 +119,7 @@ Numeric sizes used: `numeric(12,2)` USD amounts and prices, `numeric(14,0)` KHR 
 | System | [idempotency_key](#idempotency_key) | The browser sends one key per tap. The same key twice returns the first answer, so a double tap never sells or pays twice. |
 | System | [number_sequence](#number_sequence) | The next receipt, invoice and PO number. Locked while in use, so there are no gaps and no doubles. |
 | Products | [item_category](#item_category) | Drink, snack, coffee... Each business has its own list. |
-| Products | [brand](#brand) | SP Group portfolio brands (SP Group, FENNA, SP Clinic, NUTRAGLOW, LUMIGLOW, VETRA, THURA, H4 Shop, H4 Restaurant) printed on official headers. |
+| Products | [brand](#brand) | Main parent company SP GROUP BUSINESS (code spg) and its 8 operating sub-brands (FENNA, SP CLINIC, LUMIGLOW, NUTRA GLOW, THURA, VETRA, H4 SHOP, H4 RESTAURANT) printed on official headers. |
 | Products | [item](#item) | Layer 1. Everything the company buys or sells, one time only, for all sites. |
 | Products | [item_pack](#item_pack) | Case sizes: 1 case = 24 cans. Stock is always counted in the small unit. |
 | Products | [item_barcode](#item_barcode) | Every barcode in one place, for single items and for packs. One code finds exactly one thing, so a scan can never match two products. |
@@ -957,7 +957,7 @@ Used by: [business_item](#business_item).`category_id`, [stock_count](#stock_cou
 
 ### brand
 
-SP Group portfolio brands (SP Group, FENNA, SP Clinic, NUTRAGLOW, LUMIGLOW, VETRA, THURA, H4 Shop, H4 Restaurant) printed on official headers.
+Main parent company SP GROUP BUSINESS (code spg) and its 8 operating sub-brands (FENNA, SP CLINIC, LUMIGLOW, NUTRA GLOW, THURA, VETRA, H4 SHOP, H4 RESTAURANT) printed on official headers.
 
 Primary key: `id` · [schema.sql line 458](schema.sql#L458)
 

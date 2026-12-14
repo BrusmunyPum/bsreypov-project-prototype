@@ -103,7 +103,7 @@
             const host = document.getElementById('page');
             if (!po) { host.innerHTML = notFoundCard('fa-cart-arrow-down', 'រកមិនឃើញការបញ្ជាទិញនេះ', '', 'purchase-orders.html', 'ទៅបញ្ជីបញ្ជាទិញ'); return; }
             const sup = supplierById(po.supplierId) || { name: '—' };
-            const brand = typeof spgBrandById === 'function' ? spgBrandById(po.brandId || 'sp_group') : { name: 'SP Group' };
+            const brand = typeof spgBrandById === 'function' ? spgBrandById(po.brandId || 'spg') : { name: 'SP GROUP BUSINESS' };
             markRecordViewed(po.id);
             setPortalTitle(sup.name);
             setPortalSubtitle(`${po.id} · ${brand.name} · បញ្ជាទិញ ${fmtDate(po.createdAt)} · ត្រូវមកដល់ ${fmtDate(po.expectedOn)}${po.paymentTerms ? ' · ' + po.paymentTerms : ''}`);

@@ -8,7 +8,7 @@
 begin;
 set local session_replication_role = replica;
 
-insert into company (id, name_kh) values (1, 'SP Group');
+insert into company (id, name_kh) values (1, 'SP GROUP BUSINESS');
 insert into business (id, company_id, code, name, type) values (1,1,'BIZ-MART','Mart','mart'), (2,1,'BIZ-REST','Restaurant','restaurant'), (3,1,'BIZ-WH','Warehouse','warehouse');
 insert into branch (id, business_id, code, name) values (1,1,'BR-01','A'), (2,1,'BR-02','B'), (3,1,'BR-03','C'), (4,2,'BR-04','D'), (5,1,'BR-05','E'), (6,3,'BR-06','Warehouse');
 insert into till (id, branch_id, code) select g, (g - 1) / 3 + 1, 'POS-' || lpad(g::text, 2, '0') from generate_series(1, 15) g;

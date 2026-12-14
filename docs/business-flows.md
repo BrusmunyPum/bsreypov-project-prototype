@@ -191,11 +191,11 @@ Statuses: new → assigned → out → delivered | failed → retry | failed →
    - External couriers (`VET / J&T / Capitol / Taxi`) capture a `Tracking No.` (`បុងដឹក`) and settle via bank/courier transfer rather than internal rider COD.
    - Completing a delivery records **`Complete`**, **`Partial`**, or **`Refused`** per line; unaccepted units automatically restock via `delivery_return`.
 
-## SP Group HR, 1–31 Roster, Multi-Company Payroll & RHB Letter
+## SP GROUP BUSINESS HR, 1–31 Roster, Multi-Company Payroll & RHB Letter
 
-- **Monthly 1–31 Roster** (`manager/roster/roster.html`): available on all sites (including Warehouse/HQ). Covers every active employee across days `1..31` with SP Group's 12 codes (`W, OFF, OT, AL, R, SL, ML, PL, CL, UL, V, H`), Handover Person, Daily Manpower totals, 18-day Annual Leave quota, 4-step Leave Request approval (`Employee → Manager → HR → CEO`), A4 Landscape Roster print, and 4-signature Leave Request Form print.
+- **Monthly 1–31 Roster** (`manager/roster/roster.html`): available on all sites (including Warehouse/HQ). Covers every active employee across days `1..31` with SP GROUP BUSINESS's 12 codes (`W, OFF, OT, AL, R, SL, ML, PL, CL, UL, V, H`), Handover Person, Daily Manpower totals, 18-day Annual Leave quota, 4-step Leave Request approval (`Employee → Manager → HR → CEO`), A4 Landscape Roster print, and 4-signature Leave Request Form print.
 - **Multi-Company Payroll** (`admin/reports/payroll.html`):
-  - Entity tabs for **`SP HQ` (`SP-HQ`)**, **`SP Clinic` (`SP-VS`)**, and **`SP Prevention` (`SP-PVT`)**, plus Payout Channel filters (`RHB Bank`, `ABA Bank`, `Cash`).
+  - Entity tabs for **`SP GROUP BUSINESS` (`SP-HQ`, main company)**, **`SP Clinic` (`SP-VS`)**, and **`SP Prevention` (`SP-PVT`)**, plus Payout Channel filters (`RHB Bank`, `ABA Bank`, `Cash`).
   - Computes daily rate via **`÷26` or `÷22`**, **`$1.25 × actualWorkingDays`** lunch allowance, **`50%` Maternity Leave (`ML`)** with `$0` lunch, join-date proration, separate `Allowance` and `Good Performance`, and subtracts all deductions.
   - Supports per-company **Payroll Request for Approval** with CEO `Approve / Hold (ពន្យារ) / Reject`, 4-signature Monthly Payroll Summary Sheet, bank CSV export, and formal English **RHB Bank Debit Authorization Letter**.
 

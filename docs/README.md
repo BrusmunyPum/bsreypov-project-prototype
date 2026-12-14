@@ -24,16 +24,16 @@ This repository is a **clickable prototype**: static HTML pages, Tailwind from a
 
 ## The demo company
 
-**SP Group:** one company, 4 businesses, 6 operating branches and 1 central warehouse.
+**SP GROUP BUSINESS (main parent company):** one company, 4 businesses, 6 operating branches and 1 central warehouse.
 
 | Business | Type | Sites |
 |---|---|---|
-| SP Group ផលិតផលសុខភាព និងសម្រស់ | Retail shop (`mart` type) | BR-01 ហាង SP Group កណ្តាល, house C42–C43, Phnom Penh (3 tills) · BR-02 ហាង SP Group ទួលគោក (2) · BR-03 ហាង SP Group សែនសុខ (1) |
-| SP Clinic និងមជ្ឈមណ្ឌលបង្ការជំងឺ | Clinic & wellness (`clinic` type) | BR-07 SP Clinic វេជ្ជសាស្ត្រ (`SP-VS`, 1 till) · BR-08 SP Prevention មជ្ឈមណ្ឌលបង្ការជំងឺ (`SP-PVT`, 1 till) |
+| SP GROUP BUSINESS · ផលិតផលសុខភាព និងសម្រស់ | Retail shop (`mart` type) | BR-01 ហាង SP GROUP BUSINESS កណ្តាល, house C42–C43, Phnom Penh (3 tills) · BR-02 ហាង SP GROUP BUSINESS ទួលគោក (2) · BR-03 H4 Shop និងសុខភាព សែនសុខ (1) |
+| គ្លីនិក SP Clinic និង SP Prevention | Clinic & wellness (`clinic` type) | BR-07 SP Clinic (`SP-VS`, 1 till) · BR-08 SP Prevention (`SP-PVT`, 1 till) |
 | H4 ម្ហូបអាហារ និងកាហ្វេ | Restaurant & café | BR-04 H4 ភោជនីយដ្ឋាន បឹងកេងកង (2 tills, tables, kitchen and bar screens) |
-| ឃ្លាំងកណ្តាល SP Group | Central warehouse | BR-06 ឃ្លាំងកណ្តាល ចោមចៅ (no till; supplies the branches) |
+| ឃ្លាំងកណ្តាល SP GROUP BUSINESS | Central warehouse | BR-06 ឃ្លាំងកណ្តាល ចោមចៅ (no till; supplies the branches) |
 
-Since migration v15 the system runs SP Group's **9 official brands** (`SP Group`, `FENNA`, `SP Clinic`, `NUTRAGLOW`, `LUMIGLOW`, `VETRA`, `THURA`, `H4 Shop`, `H4 Restaurant`) with official brand logos and **89 real SKUs** (`SPG-001`–`SPG-089`) from `client-docs/` (including 75% OWS wholesale pricing, 10 box-to-unit unpack mappings, 60-day near-expiry alerts, and $0 gift SKUs). Full alignment details are documented in [client-situation.md](client-situation.md).
+Since migration v16 the system runs **SP GROUP BUSINESS** as the main parent company alongside its **8 operating sub-brands** (`FENNA`, `SP CLINIC`, `LUMIGLOW`, `NUTRA GLOW`, `THURA`, `VETRA`, `H4 SHOP`, `H4 RESTAURANT` — 9 official brand logos total) and **89 real SKUs** (`SPG-001`–`SPG-089`) from `client-docs/` (including 75% OWS wholesale pricing, 10 box-to-unit unpack mappings, 60-day near-expiry alerts, and $0 gift SKUs). Full alignment details are documented in [client-situation.md](client-situation.md).
 
 ## Scope
 

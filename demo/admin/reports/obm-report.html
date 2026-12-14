@@ -181,9 +181,9 @@
                 const d1 = addDaysIso(-1), d2 = addDaysIso(-3), d4 = addDaysIso(-5);
                 list = [
                     { id: 'EXP-2612-01', date: d4, category: 'Marketing', categoryLabel: 'ទីផ្សារ និងផ្សព្វផ្សាយ (Marketing)', brandId: 'fenna', brandName: 'FENNA', title: 'ប៊ូសផេក Facebook Ads ឈុត FENNA Advance', amountUSD: 280, payMethod: 'aba', payMethodLabel: 'ABA Bank', ref: 'ABA-882104', campaignId: 'CMP-01', note: 'យុទ្ធនាការប្រចាំសប្តាហ៍', by: 'FIN-01', at: d4 + 'T10:15:00', status: 'approved', decidedBy: 'ADM-01', decidedAt: d4 + 'T11:00:00' },
-                    { id: 'EXP-2612-02', date: d2, category: 'Delivery', categoryLabel: 'ដឹកជញ្ជូន និងបុងផ្ញើខេត្ត (Delivery)', brandId: 'sp_group', brandName: 'SP Group', title: 'ទូទាត់ថ្លៃបុងផ្ញើអីវ៉ាន់តាម VET & J&T ទៅខេត្ត', amountUSD: 94.5, payMethod: 'acleda', payMethodLabel: 'ACLEDA Bank', ref: 'AC-331908', campaignId: '', note: '47 កញ្ចប់ហ្វ្រីដឹកជូនភ្ញៀវ', by: 'MGR-01', at: d2 + 'T16:20:00', status: 'approved', decidedBy: 'ADM-01', decidedAt: d2 + 'T17:05:00' },
+                    { id: 'EXP-2612-02', date: d2, category: 'Delivery', categoryLabel: 'ដឹកជញ្ជូន និងបុងផ្ញើខេត្ត (Delivery)', brandId: 'spg', brandName: 'SP GROUP BUSINESS', title: 'ទូទាត់ថ្លៃបុងផ្ញើអីវ៉ាន់តាម VET & J&T ទៅខេត្ត', amountUSD: 94.5, payMethod: 'acleda', payMethodLabel: 'ACLEDA Bank', ref: 'AC-331908', campaignId: '', note: '47 កញ្ចប់ហ្វ្រីដឹកជូនភ្ញៀវ', by: 'MGR-01', at: d2 + 'T16:20:00', status: 'approved', decidedBy: 'ADM-01', decidedAt: d2 + 'T17:05:00' },
                     { id: 'EXP-2612-03', date: d1, category: 'Marketing', categoryLabel: 'ទីផ្សារ និងផ្សព្វផ្សាយ (Marketing)', brandId: 'lumiglow', brandName: 'LUMIGLOW', title: 'ផលិតវីដេអូ និង TikTok Live ប្រូម៉ូសិន LUMIGLOW', amountUSD: 195, payMethod: 'aba', payMethodLabel: 'ABA Bank', ref: 'ABA-904512', campaignId: 'CMP-02', note: 'KOL 2 រូប', by: 'SLS-01', at: d1 + 'T14:00:00', status: 'approved', decidedBy: 'ADM-01', decidedAt: d1 + 'T15:30:00' },
-                    { id: 'EXP-2612-04', date: td, category: 'Stock Purchase', categoryLabel: 'ទិញសម្ភារៈវេចខ្ចប់/ស្តុក (Stock Purchase)', brandId: 'sp_group', brandName: 'SP Group', title: 'ទិញកេសក្រដាស ស្កុត និងស្ទីគ័រប្រយ័ត្នបែក 1,000 សន្លឹក', amountUSD: 145, payMethod: 'canadia', payMethodLabel: 'Canadia Bank', ref: 'CNB-11209', campaignId: '', note: 'សម្រាប់ឃ្លាំងកណ្តាល C42-C43', by: 'PUR-01', at: td + 'T09:10:00', status: 'pending' },
+                    { id: 'EXP-2612-04', date: td, category: 'Stock Purchase', categoryLabel: 'ទិញសម្ភារៈវេចខ្ចប់/ស្តុក (Stock Purchase)', brandId: 'spg', brandName: 'SP GROUP BUSINESS', title: 'ទិញកេសក្រដាស ស្កុត និងស្ទីគ័រប្រយ័ត្នបែក 1,000 សន្លឹក', amountUSD: 145, payMethod: 'canadia', payMethodLabel: 'Canadia Bank', ref: 'CNB-11209', campaignId: '', note: 'សម្រាប់ឃ្លាំងកណ្តាល C42-C43', by: 'PUR-01', at: td + 'T09:10:00', status: 'pending' },
                     { id: 'EXP-2612-05', date: td, category: 'Marketing', categoryLabel: 'ទីផ្សារ និងផ្សព្វផ្សាយ (Marketing)', brandId: 'sp_clinic', brandName: 'SP Clinic', title: 'ផ្សព្វផ្សាយកញ្ចប់ពិនិត្យសុខភាព SP Clinic & Prevention', amountUSD: 320, payMethod: 'aba', payMethodLabel: 'ABA Bank', ref: 'ABA-REQ-05', campaignId: 'CMP-03', note: 'រង់ចាំ CEO អនុម័តមុនបាញ់ប្រាក់', by: 'FIN-01', at: td + 'T10:30:00', status: 'pending' }
                 ];
                 posWrite(OBM_EXP_KEY, list);
@@ -225,9 +225,9 @@
             const byBrand = {};
             const addBrandSale = (sku, amt) => {
                 const p = getProduct(sku);
-                const b = (typeof spgBrandOfProduct === 'function' && p) ? spgBrandOfProduct(p) : { id: 'sp_group', name: 'SP Group' };
-                const k = b ? b.id : 'sp_group';
-                byBrand[k] = byBrand[k] || { id: k, name: b ? b.name : 'SP Group', pos: 0, online: 0, wholesale: 0, expenses: 0 };
+                const b = (typeof spgBrandOfProduct === 'function' && p) ? spgBrandOfProduct(p) : { id: 'spg', name: 'SP GROUP BUSINESS' };
+                const k = b ? b.id : 'spg';
+                byBrand[k] = byBrand[k] || { id: k, name: b ? b.name : 'SP GROUP BUSINESS', pos: 0, online: 0, wholesale: 0, expenses: 0 };
                 return byBrand[k];
             };
             posSales.forEach(s => {
@@ -288,8 +288,8 @@
                 const amt = Number(e.amountUSD) || 0;
                 expApprovedTotal += amt;
                 if (e.category === 'Marketing') mktApprovedTotal += amt;
-                const bid = e.brandId || 'sp_group';
-                const bMeta = typeof spgBrandById === 'function' ? spgBrandById(bid) : { id: bid, name: e.brandName || 'SP Group' };
+                const bid = (e.brandId === 'sp_group' || !e.brandId) ? 'spg' : e.brandId;
+                const bMeta = typeof spgBrandById === 'function' ? spgBrandById(bid) : { id: bid, name: e.brandName || 'SP GROUP BUSINESS' };
                 byBrand[bid] = byBrand[bid] || { id: bid, name: bMeta.name, pos: 0, online: 0, wholesale: 0, expenses: 0 };
                 byBrand[bid].expenses += amt;
             });
@@ -488,7 +488,7 @@
                     const chipLbl = e.status === 'approved' ? 'CEO អនុម័តរួច' : e.status === 'rejected' ? 'បដិសេធ' : 'រង់ចាំ CEO អនុម័ត';
                     return `<tr class="sm-td hover:bg-slate-50/60">
                         <td class="py-3 px-5 whitespace-nowrap"><span class="font-semibold text-slate-800 sm-figure block">${escapeText(e.id)}</span><span class="sm-td-sub text-slate-400 sm-figure">${fmtDate(e.date)} · ${escapeText(personName(e.by))}</span></td>
-                        <td class="py-3 px-3"><span class="font-medium text-slate-800 block">${escapeText(e.categoryLabel || e.category)}</span><span class="sm-td-sub text-slate-500">${escapeText(e.brandName || 'SP Group')}</span></td>
+                        <td class="py-3 px-3"><span class="font-medium text-slate-800 block">${escapeText(e.categoryLabel || e.category)}</span><span class="sm-td-sub text-slate-500">${escapeText(!e.brandName || e.brandName === 'SP Group' ? 'SP GROUP BUSINESS' : e.brandName)}</span></td>
                         <td class="py-3 px-3"><span class="text-slate-800 block">${escapeText(e.title)}</span>${e.note ? `<span class="sm-td-sub text-slate-400">${escapeText(e.note)}</span>` : ''}${e.decisionNote ? `<span class="sm-td-sub text-amber-700 block">CEO: ${escapeText(e.decisionNote)}</span>` : ''}</td>
                         <td class="py-3 px-3 whitespace-nowrap"><span class="text-slate-700 block">${escapeText(e.payMethodLabel || e.payMethod)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(e.ref || '—')}</span></td>
                         <td class="py-3 px-3 text-right sm-figure font-bold text-slate-900">${fmtUSD(e.amountUSD)}</td>
@@ -506,7 +506,7 @@
         }
 
         async function openNewExpenseModal() {
-            const brands = typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'sp_group', name: 'SP Group' }];
+            const brands = typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'spg', name: 'SP GROUP BUSINESS' }];
             const cat = await showOptionDialog({
                 title: 'ជ្រើសប្រភេទចំណាយប្រតិបត្តិការ (05_Cash_Out)',
                 options: EXP_CATEGORIES.map(c => ({ value: c.id, icon: 'fa-receipt', label: c.label }))
@@ -590,11 +590,11 @@
             if (!e || typeof spgOpenPrintSheet !== 'function') return;
             const esc = s => escapeText(s == null ? '' : String(s));
             const html = `
-                ${spgFormHeaderHtml(e.brandId || 'sp_group', 'ប័ណ្ណស្នើសុំ និងបញ្ចេញសាច់ប្រាក់', 'CASH-OUT PAYMENT VOUCHER', e.id, fmtDate(e.date))}
+                ${spgFormHeaderHtml(e.brandId || 'spg', 'ប័ណ្ណស្នើសុំ និងបញ្ចេញសាច់ប្រាក់', 'CASH-OUT PAYMENT VOUCHER', e.id, fmtDate(e.date))}
                 <div class="meta-grid">
                     <div class="meta-box">
                         <div><span class="lbl">ប្រភេទចំណាយ / Category:</span> <strong>${esc(e.categoryLabel || e.category)}</strong></div>
-                        <div><span class="lbl">ប្រេន / Brand:</span> ${esc(e.brandName || 'SP Group')}</div>
+                        <div><span class="lbl">ប្រេន / Brand:</span> ${esc(!e.brandName || e.brandName === 'SP Group' ? 'SP GROUP BUSINESS' : e.brandName)}</div>
                         <div><span class="lbl">ស្នើសុំដោយ / Requested By:</span> ${esc(personName(e.by))}</div>
                     </div>
                     <div class="meta-box">
@@ -661,7 +661,7 @@
         }
 
         async function openNewCampaignModal() {
-            const brands = typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'sp_group', name: 'SP Group' }];
+            const brands = typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'spg', name: 'SP GROUP BUSINESS' }];
             const brandId = await showOptionDialog({
                 title: 'ជ្រើសប្រេនសម្រាប់យុទ្ធនាការទីផ្សារ',
                 options: brands.map(b => ({ value: b.id, icon: 'fa-tag', label: b.name }))
@@ -719,7 +719,7 @@
                 <td class="num">${fmtUSD(b.expenses)}</td>
             </tr>`).join('');
             const html = `
-                ${spgFormHeaderHtml('sp_group', 'របាយការណ៍ប្រតិបត្តិការសង្ខេបជូនអគ្គនាយក', 'CEO & OBM EXECUTIVE OPERATIONS REPORT', 'OBM-' + m.end.replace(/-/g, ''), `${fmtDate(m.start)} – ${fmtDate(m.end)}`)}
+                ${spgFormHeaderHtml('spg', 'របាយការណ៍ប្រតិបត្តិការសង្ខេបជូនអគ្គនាយក', 'CEO & OBM EXECUTIVE OPERATIONS REPORT', 'OBM-' + m.end.replace(/-/g, ''), `${fmtDate(m.start)} – ${fmtDate(m.end)}`)}
                 <div class="meta-grid">
                     <div class="meta-box">
                         <div><span class="lbl">ចំណូលលក់សរុប / Sales Total:</span> <strong>${fmtUSD(m.salesTotal)}</strong> (${m.txCount} វិក្កយបត្រ)</div>

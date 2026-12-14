@@ -83,7 +83,12 @@
         'ចំណូល និងប្រាក់ចំណេញ': 'Revenue & Profit',
         'បុគ្គលិក និងតួនាទី': 'Staff & Roles',
         'ទំនិញ និងតម្លៃ': 'Products & Pricing',
-        'កំណត់ហេតុសវនកម្ម': 'Audit Log'
+        'កំណត់ហេតុសវនកម្ម': 'Audit Log',
+        'អេសភី គ្រុប ប៊ីសនេស (ក្រុមហ៊ុនមេ)': 'SP GROUP BUSINESS (Main Company)',
+        'SP GROUP BUSINESS · ផលិតផលសុខភាព និងសម្រស់': 'SP GROUP BUSINESS · Health & Beauty',
+        'ឃ្លាំងកណ្តាល SP GROUP BUSINESS': 'SP GROUP BUSINESS Central Warehouse',
+        'ហាង SP GROUP BUSINESS កណ្តាល': 'SP GROUP BUSINESS Central Store',
+        'ហាង SP GROUP BUSINESS ទួលគោក': 'SP GROUP BUSINESS Toul Kork'
     };
 
     function getLang() { return lang; }

@@ -1,14 +1,14 @@
 # The client's real situation (from `client-docs/`)
 
-What SP Group's 51 client documents show and how the BMS prototype (`demo/`, migration `v15`) and PostgreSQL schema (`docs/database/schema.sql`) now cover every operational workflow. Source files in `client-docs/` hold real customer names, phone numbers, and HR records, so `client-docs/` remains gitignored.
+What SP GROUP BUSINESS's 51 client documents show and how the BMS prototype (`demo/`, migration `v16`) and PostgreSQL schema (`docs/database/schema.sql`) now cover every operational workflow. Source files in `client-docs/` hold real customer names, phone numbers, and HR records, so `client-docs/` remains gitignored.
 
 ## Who the client is
 
-SP GROUP BUSINESS (`SP Group Co., Ltd.`) is a Cambodian multi-brand group operating across health care, feminine care, beauty, nutrition, herbal wellness, clinical fertility/prevention services, and H4 retail & food. Vision **3V** (Business Ecosystem, Better Life, Natural Flow), mission **3MP** (Quality, Effectiveness, Safety), values **3S** (Save Time, Save Money, Stay Safe).
+**SP GROUP BUSINESS** is the main parent company operating across health care, feminine care, beauty, nutrition, herbal wellness, clinical fertility/prevention services, and H4 retail & food. Vision **3V** (Business Ecosystem, Better Life, Natural Flow), mission **3MP** (Quality, Effectiveness, Safety), values **3S** (Save Time, Save Money, Stay Safe).
 
-| Brand ID | Brand | What it sells / operates | Official Logo Asset |
+| Brand ID | Brand / Entity | Role under SP GROUP BUSINESS | Official Logo Asset |
 |---|---|---|---|
-| `sp_group` | SP Group Business | Group headquarters, corporate forms, multi-brand OWS | `demo/shared/assets/brands/sp-group.png` |
+| `spg` | **SP GROUP BUSINESS** (Main Company) | Main parent company, group headquarters (`SP-HQ`), corporate forms, multi-brand OWS | `demo/shared/assets/brands/sp-group.png` |
 | `fenna` | FENNA ("Life & Love") | Intimate hygiene & SP supplements (Hormonal Care, Fertility Care, Fertile Max, Kalara Max, Oysterra…) | `demo/shared/assets/brands/fenna.png` |
 | `sp_clinic` | SP Clinic & SP Prevention | Clinical consultations, fertility care (`SP-VS`), and health prevention (`SP-PVT`) | `demo/shared/assets/brands/sp-clinic.png` |
 | `lumiglow` | LUMIGLOW | Skincare: serums, creams, cleansing gels, masks, foundations | `demo/shared/assets/brands/lumiglow.png` |
@@ -18,17 +18,17 @@ SP GROUP BUSINESS (`SP Group Co., Ltd.`) is a Cambodian multi-brand group operat
 | `h4_shop` | H4 Shop | Health & wellness retail branches | `demo/shared/assets/brands/h4-shop.png` |
 | `h4_restaurant` | H4 Restaurant & Café | Healthy food & beverages ("Cooking for you") | `demo/shared/assets/brands/h4-restaurant.png` |
 
-## What the demo implements now (Migration v15)
+## What the demo implements now (Migration v16)
 
 1. **Full 89-SKU SP Group Catalog (`SPG-001` … `SPG-089`):**
    - All **89 real SKUs** (88 company items + `SPG-063` local item, including `SPG-089` Veltor Gel and `$0` promotional gift SKUs `SPG-084`, `SPG-085`, `SPG-086`) are seeded with official `brandId`, retail `price`, **75% `wholesalePrice`**, batch `expiryDate` (including near-expiry alerts ≤60 days), and **`unpackTo` box-to-sub-unit conversion** across 10 multi-unit parent boxes.
    - Unit costs remain strictly isolated inside `COST_SEED` (`admin-data.js`) so cashiers and branch managers never see cost or margin.
    - **Smart Excel/CSV Importer (`admin/products/import-products.html`):** directly auto-maps columns, categories, and dates pasted or uploaded from `SP GROUP B PRODUCT 3.xlsx` and `01_Product_Master`.
-2. **4 Lines of Business & 7 Sites (`SHOP-01`):**
-   - `BIZ-MART`: `SP Group ផលិតផលសុខភាព និងសម្រស់` (`BR-01` HQ C42–C43 Borey Peng Huoth Boeung Snor, `BR-02` Toul Kork, `BR-03` H4 Shop Sen Sok).
+2. **4 Lines of Business & 7 Sites under `SP GROUP BUSINESS` (`SHOP-01`):**
+   - `BIZ-MART`: `SP GROUP BUSINESS · ផលិតផលសុខភាព និងសម្រស់` (`BR-01` HQ C42–C43 Srah Chak / Daun Penh, `BR-02` Toul Kork, `BR-03` H4 Shop Sen Sok).
    - `BIZ-CLINIC`: `គ្លីនិក SP Clinic និង SP Prevention` (`BR-07` SP Clinic `SP-VS`, `BR-08` SP Prevention `SP-PVT`).
    - `BIZ-REST`: `H4 ម្ហូបអាហារ និងកាហ្វេ` (`BR-04` Boeung Keng Kang).
-   - `BIZ-WH`: `ឃ្លាំងកណ្តាល SP Group` (`BR-06` Chom Chao Central Warehouse).
+   - `BIZ-WH`: `ឃ្លាំងកណ្តាល SP GROUP BUSINESS` (`BR-06` Chom Chao Central Warehouse).
 3. **Consultative OBM / OCM / OSM Orders & POS Free Gifts:**
    - `online` feature unlocked across Mart and Clinic branches (`ops/online/create-order.html`, `online-orders.html`, `view-order.html`).
    - Captures Channel (`OCM`, `OBM`, `OSM`, `Facebook`, `TikTok`, `Telegram`, `Phone`), Brand, Advisor, 3rd-party Carrier (`VET`, `J&T`, `Capitol`, `Taxi`, `Own Rider`, `Other`), Free Delivery toggle, `Paid / Deposit (កក់មុន) / COD / 100% Free Gift`, `$0` per-line promotional gifts, and discreet handling note (`ប្រយ័ត្ន បែក & សើម`).
@@ -41,7 +41,7 @@ SP GROUP BUSINESS (`SP Group Co., Ltd.`) is a Cambodian multi-brand group operat
    - **Wholesale OWS (`manager/invoices/`):** defaults to **`75%` wholesale pricing (`wholesalePriceOf`)** with `75% / 70% / 100%` tier selector, `$0` gift lines, and 3 official printouts: **OWS Multi-Brand Wholesale Invoice**, **Official Payment Receipt (`OR-...`)** with true monetary columns, and **Box Delivery Sticker**.
 6. **1–31 Monthly All-Staff Roster, 4-Step Leave Form, Multi-Company Payroll & RHB Bank Letter:**
    - **Monthly 1–31 Roster (`manager/roster/roster.html`):** accessible at every site (including Warehouse/HQ), covering all staff roles with SP Group's 12 codes (`W, OFF, OT, AL, R, SL, ML, PL, CL, UL, V, H`), Handover Person, Daily Manpower totals, 4-step Leave Request approval (`Employee → Line Manager → HR → CEO`), 18-day Annual Leave quota tracking, and printable A4 Landscape Roster + 4-signature Leave Form.
-   - **Multi-Company Payroll (`admin/reports/payroll.html`):** groups staff by **`SP HQ` (`SP-HQ`)**, **`SP Clinic` (`SP-VS`)**, and **`SP Prevention` (`SP-PVT`)**; supports **`÷26` and `÷22`** workday divisors, **`$1.25 × actualWorkingDays`** lunch allowance, **`50%` Maternity Leave (`ML`)** with `$0` lunch, join-date proration, separate `Allowance` & `Good Performance`, full deduction subtraction, CEO `Approve / Hold (ពន្យារ) / Reject`, 4-signature Summary Sheet, per-bank CSV export, and formal English **RHB Bank Debit Authorization Letter**.
+   - **Multi-Company Payroll (`admin/reports/payroll.html`):** groups staff by **`SP GROUP BUSINESS` (`SP-HQ`)**, **`SP Clinic` (`SP-VS`)**, and **`SP Prevention` (`SP-PVT`)**; supports **`÷26` and `÷22`** workday divisors, **`$1.25 × actualWorkingDays`** lunch allowance, **`50%` Maternity Leave (`ML`)** with `$0` lunch, join-date proration, separate `Allowance` & `Good Performance`, full deduction subtraction, CEO `Approve / Hold (ពន្យារ) / Reject`, 4-signature Summary Sheet, per-bank CSV export, and formal English **RHB Bank Debit Authorization Letter** issued by **SP GROUP BUSINESS**.
 7. **CEO & OBM Executive Report, Cash-Out Expenses & Marketing Plan (`admin/reports/obm-report.html`):**
    - Daily / Weekly / Monthly executive KPIs (`Sales Total`, `Cash In`, `Approved Cash Out`, `Net Cash`, `Outstanding AR`, `Marketing Spend`, `Near-Expiry / Low Stock`, `Stock Value`), operational closing checklists, CEO PIN-approved `05_Cash_Out` expense vouchers, and `06_Marketing_Plan` campaign budget vs. actual approved spend.
 

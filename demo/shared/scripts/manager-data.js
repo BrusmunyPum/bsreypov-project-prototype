@@ -650,7 +650,7 @@ function createPO(supplierId, lines, expectedOn, note, extra) {
         supplierId,
         expectedOn,
         note: note || '',
-        brandId: ex.brandId || 'sp_group',
+        brandId: ex.brandId || 'spg',
         paymentTerms: ex.paymentTerms || 'បង់ក្នុង 15 ថ្ងៃ',
         quoteRef: ex.quoteRef || '',
         shipTo: ex.shipTo || (typeof branchName === 'function' ? branchName(ACTIVE_BRANCH_ID) : ''),
@@ -802,7 +802,7 @@ function spgPrintPurchaseOrder(po) {
         </tr>`;
     }).join('');
     const html = `
-        ${spgFormHeaderHtml(po.brandId || 'sp_group', 'ប័ណ្ណបញ្ជាទិញ', 'PURCHASE ORDER (PO)', po.id, fmtDate(po.createdAt))}
+        ${spgFormHeaderHtml(po.brandId || 'spg', 'ប័ណ្ណបញ្ជាទិញ', 'PURCHASE ORDER (PO)', po.id, fmtDate(po.createdAt))}
         <div class="meta-grid">
             <div class="meta-box">
                 <div><span class="lbl">អ្នកផ្គត់ផ្គង់ / Supplier:</span> <strong>${esc(sup.name)}</strong></div>
@@ -877,7 +877,7 @@ function spgPrintGRR(po, receiptIdx) {
         </tr>`;
     }).join('');
     const html = `
-        ${spgFormHeaderHtml(po.brandId || 'sp_group', 'បង្កាន់ដៃទទួលទំនិញ', 'GOODS RECEIVED RECEIPT (GRR)', grrNo, fmtDate(r.at))}
+        ${spgFormHeaderHtml(po.brandId || 'spg', 'បង្កាន់ដៃទទួលទំនិញ', 'GOODS RECEIVED RECEIPT (GRR)', grrNo, fmtDate(r.at))}
         <div class="meta-grid">
             <div class="meta-box">
                 <div><span class="lbl">អ្នកផ្គត់ផ្គង់ / Supplier:</span> <strong>${esc(sup.name)}</strong></div>

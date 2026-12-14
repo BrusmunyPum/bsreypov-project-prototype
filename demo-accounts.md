@@ -84,7 +84,7 @@ Rules that always apply:
 
 **Manager on the till** (`vanna` on a register): actions within the manager's limits happen at once with no self-approval popup, flagged `manager_on_till`. They appear in the owner's inbox **សំណើ និងការពិនិត្យ** → «ត្រូវពិនិត្យ» (Reviewed / Ask why, grouped by branch and day, "Reviewed" for a whole day). The manager can't mark their own items reviewed. Anything over the manager's limit still waits for the owner. **Owner never uses the POS:** the till pages (POS, open/close shift, shift receipts) are blocked for `chantha` with a Khmer message, and no POS tile appears in the sidebar «បើកកម្មវិធី» row, the apps home or the header. The owner sees every sale, shift and cash movement in the overview, the reports and the branch tools; shift pages are read-only for the owner (no countersign, no reopen). On the tables screen the owner can follow tables but payment is taken by a cashier. Owner decisions elsewhere need no approval and are recorded as `by_owner` in the audit log. **Remote approval:** with no approver on duty the popup offers **ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង**. The sale goes on hold as «រង់ចាំអនុម័ត», the cashier serves the next customer, and taps the held sale once it is approved. Every approver page shows the red **សំណើរង់ចាំ** count in the header. **Area manager (template / later):** not an active role for this client and not in the login quick-pick. The seeded account `area.manager` / `111111` (MGR-06, BR-01 + BR-02) can still be signed in by typing it, and the owner can give the role «អ្នកគ្រប់គ្រងតំបន់» to any staff member later from the staff page. They can switch between those branches, approve in both and review manager-on-till items, but never their own.
 
-**One company only (v3):** the demo has one company, SP Group. The restaurant is a business inside it, not a second company. The old second company "សុគន្ធា" (SHOP-02) and its data were removed (migration v5 clears stored copies). The code still supports many companies.
+**One main parent company (`SHOP-01`):** the system has one main parent company, **SP GROUP BUSINESS**, which owns all sub-brands (`FENNA`, `SP CLINIC`, `LUMIGLOW`, `NUTRA GLOW`, `THURA`, `VETRA`, `H4 SHOP`, `H4 RESTAURANT`) and businesses inside it (Retail & OBM/OCM, SP Clinic & Prevention, H4 Restaurant & Café, Central Warehouse). The old second company "សុគន្ធា" (SHOP-02) and its data were removed (migration v5 clears stored copies). The code still supports many companies.
 
 > **Built now:** Mart, Restaurant & Café, Central stock center (warehouse).
 > **Delivery and COD:** the owner can switch `delivery` on or off per site in Locations (on at BR-01 in the demo, off elsewhere). **Later:** the online shop. The code is kept, but `online` is off for every branch, so its menus, tiles, dashboard cards and pages are hidden. Its switch in Locations is disabled and labelled "later".
@@ -99,14 +99,14 @@ Rules that always apply:
 | Multi-app switcher | Multi-module roles (Owner, Manager, Cashier, Sales) keep an optional **កម្មវិធី (Apps)** button in the header (`apps/home/home.html`). Dedicated roles (Kitchen, stock center staff) stay focused in their own dashboard. |
 | Wrong password 5 times | The form locks for 60 seconds. |
 
-## Company: SP Group (one company, 4 businesses, 6 operational branches · 1 central warehouse)
+## Main Company: SP GROUP BUSINESS (one parent company, 4 businesses, 6 operational branches · 1 central warehouse)
 
 | Business | Type | Branches |
 |---|---|---|
-| SP Group ផលិតផលសុខភាព និងសម្រស់ | Retail & OBM/OCM (`mart`) | BR-01 ការិយាល័យកណ្តាល C42–C43 បឹងស្នោ (POS-01..03) · BR-02 សាខាទួលគោក (POS-04..05) · BR-03 H4 Shop សែនសុខ (POS-06) |
+| SP GROUP BUSINESS · ផលិតផលសុខភាព និងសម្រស់ | Retail & OBM/OCM (`mart`) | BR-01 ហាង SP GROUP BUSINESS កណ្តាល C42–C43 (POS-01..03) · BR-02 ហាង SP GROUP BUSINESS ទួលគោក (POS-04..05) · BR-03 H4 Shop សែនសុខ (POS-06) |
 | គ្លីនិក SP Clinic និង SP Prevention | Clinic (`clinic`) | BR-07 គ្លីនិក SP Clinic (`SP-VS`) · BR-08 មណ្ឌលការពារសុខភាព SP Prevention (`SP-PVT`) |
 | H4 ម្ហូបអាហារ និងកាហ្វេ | Restaurant (`restaurant`) | BR-04 ភោជនីយដ្ឋាន H4 បឹងកេងកង (2 tills, tables, kitchen screen) |
-| ឃ្លាំងកណ្តាល SP Group | Central stock center (`warehouse`) | BR-06 ឃ្លាំងកណ្តាល ចោមចៅ (no till) · receives GRR lots/expiry, unpacks boxes, sends stock to branches |
+| ឃ្លាំងកណ្តាល SP GROUP BUSINESS | Central stock center (`warehouse`) | BR-06 ឃ្លាំងកណ្តាល ចោមចៅ (no till) · receives GRR lots/expiry, unpacks boxes, sends stock to branches |
 
 The online shop business (BR-05) is *later*: it was removed from the demo data (a stored copy is removed by migration v3).
 

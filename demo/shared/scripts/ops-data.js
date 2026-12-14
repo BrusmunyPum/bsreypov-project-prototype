@@ -1352,7 +1352,7 @@ function spgPrintSupplierBill(b) {
         `<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0"><span>${esc(p.at.slice(0, 10))} · ${esc((PAYMENT_METHODS[p.method] || {}).label || p.method)}${p.ref ? ' (' + esc(p.ref) + ')' : ''}</span><strong>${fmtUSD(p.amount)}</strong></div>`
     ).join('');
     const html = `
-        ${spgFormHeaderHtml(b.brandId || 'sp_group', 'ប័ណ្ណវិក្កយបត្រអ្នកផ្គត់ផ្គង់', 'SUPPLIER INVOICE VOUCHER', b.supplierInvoice || b.id, fmtDate(b.date))}
+        ${spgFormHeaderHtml(b.brandId || 'spg', 'ប័ណ្ណវិក្កយបត្រអ្នកផ្គត់ផ្គង់', 'SUPPLIER INVOICE VOUCHER', b.supplierInvoice || b.id, fmtDate(b.date))}
         <div class="meta-grid">
             <div class="meta-box">
                 <div><span class="lbl">អ្នកផ្គត់ផ្គង់ / Supplier:</span> <strong>${esc(b.supplierName || sup.name)}</strong></div>
@@ -1417,7 +1417,7 @@ function spgPrintWholesaleInvoice(inv) {
         const b = typeof spgBrandOfProduct === 'function' ? spgBrandOfProduct(getProduct(l.sku)) : null;
         if (b && !brandsUsed.some(x => x.id === b.id)) brandsUsed.push(b);
     });
-    const headerBrand = inv.brandId || (brandsUsed.length === 1 ? brandsUsed[0].id : 'sp_group');
+    const headerBrand = inv.brandId || (brandsUsed.length === 1 ? brandsUsed[0].id : 'spg');
     const brandStrip = brandsUsed.length > 1 ? `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 10px;border:1px solid #e5e5e5;border-radius:8px;margin-bottom:10px;background:#fafafa">
         <span style="font-size:11px;color:#555;font-weight:700">ប្រេនក្នុងវិក្កយបត្រនេះ (Multi-Brand OWS):</span>
         ${brandsUsed.map(b => `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid #ddd;background:#fff"><img src="${spgAssetUrl(b.logo)}" alt="" style="height:16px;width:auto;object-fit:contain">${esc(b.name)}</span>`).join('')}
@@ -1425,12 +1425,12 @@ function spgPrintWholesaleInvoice(inv) {
     const tierLabel = { wholesale75: 'លក់ដុំ OWS (75%)', distributor70: 'តំណាងចែកចាយ (70%)', retail100: 'តម្លៃរាយ (100%)' }[inv.pricingTier || 'wholesale75'] || 'លក់ដុំ OWS';
     const rows = itemLines.map((l, idx) => {
         const p = getProduct(l.sku) || { name: l.name || l.sku, unit: l.unit || '', price: l.price || 0 };
-        const b = typeof spgBrandOfProduct === 'function' ? spgBrandOfProduct(p) : { name: 'SP Group' };
+        const b = typeof spgBrandOfProduct === 'function' ? spgBrandOfProduct(p) : { name: 'SP GROUP BUSINESS' };
         const retail = Number(l.listPrice != null ? l.listPrice : p.price) || 0;
         const unitP = l.isGift ? 0 : (Number(l.price) || 0);
         return `<tr>
             <td class="num">${idx + 1}</td>
-            <td><strong>${esc(b ? b.name : 'SP Group')}</strong></td>
+            <td><strong>${esc(b ? b.name : 'SP GROUP BUSINESS')}</strong></td>
             <td>${esc(l.sku)}</td>
             <td><strong>${esc(l.name || p.name)}</strong>${l.isGift ? ` <span style="font-size:10.5px;padding:1px 6px;border:1px solid #047857;border-radius:999px;color:#047857;font-weight:700">ថែមជូន / FREE GIFT</span>` : ''}</td>
             <td style="text-align:center">${esc(l.unit || p.unit || '')}</td>
@@ -1518,7 +1518,7 @@ function spgPrintPaymentReceipt(inv, payId) {
     const recDate = target ? fmtDate(target.at.slice(0, 10)) : fmtDate(inv.date);
     const methodLbl = target ? ((PAYMENT_METHODS[target.method] || {}).label || target.method) : 'មិនទាន់ទូទាត់';
     const html = `
-        ${spgFormHeaderHtml(inv.brandId || 'sp_group', 'បង្កាន់ដៃទទួលប្រាក់', 'OFFICIAL PAYMENT RECEIPT', recNo, recDate)}
+        ${spgFormHeaderHtml(inv.brandId || 'spg', 'បង្កាន់ដៃទទួលប្រាក់', 'OFFICIAL PAYMENT RECEIPT', recNo, recDate)}
         <div class="meta-grid">
             <div class="meta-box">
                 <div><span class="lbl">ទទួលប្រាក់ពី / Received From:</span> <strong>${esc(c.name)}</strong></div>
@@ -1876,7 +1876,7 @@ function seedOpsShop() {
         const SUP_BRANDS = { 'SUP-01': 'thura', 'SUP-02': 'fenna', 'SUP-03': 'lumiglow' };
         const sup = id => SUP_NAMES[id] || '';
         const costs = { 'SPG-078': 8.5, 'SPG-026': 1.2, 'SPG-023': 6.5, 'SPG-006': 11, 'SPG-089': 6 };
-        const bl = (id, sid, inv, daysAgo, terms, lines, payments, grrRef) => ({ id, supplierId: sid, supplierName: sup(sid), brandId: SUP_BRANDS[sid] || 'sp_group', supplierTin: 'K004-90112034', grrRef: grrRef || '', poId: '', supplierInvoice: inv, date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms), lines, payments: payments || [], status: 'open', seeded: true });
+        const bl = (id, sid, inv, daysAgo, terms, lines, payments, grrRef) => ({ id, supplierId: sid, supplierName: sup(sid), brandId: SUP_BRANDS[sid] || 'spg', supplierTin: 'K004-90112034', grrRef: grrRef || '', poId: '', supplierInvoice: inv, date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms), lines, payments: payments || [], status: 'open', seeded: true });
         posWrite(OPS_KEYS.bills, [
             bl('BILL-01', 'SUP-02', 'FN-55120', 20, 14, [{ sku: 'SPG-078', qty: 240, cost: costs['SPG-078'] }], [{ id: newId('PAY'), at: opsDaysAgo(9, '10:00'), amount: 2040, method: 'aba', ref: 'ABA 992104', by: 'ADM-01' }], 'GRR-2611-01'),
             bl('BILL-02', 'SUP-01', 'TH-20871', 9, 7, [{ sku: 'SPG-026', qty: 240, cost: costs['SPG-026'] }, { sku: 'SPG-023', qty: 96, cost: costs['SPG-023'] }], [{ id: newId('PAY'), at: opsDaysAgo(4, '10:00'), amount: 400, method: 'acleda', ref: 'AC 998812', by: 'ADM-01' }], 'GRR-2612-01'),

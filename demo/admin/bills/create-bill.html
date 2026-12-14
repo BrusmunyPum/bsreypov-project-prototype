@@ -142,7 +142,7 @@
                 id: newId('BILL'),
                 supplierId: supId,
                 supplierName: supplierById(supId).name,
-                brandId: bmsGetSelect('billBrand') || (PO && PO.brandId) || 'sp_group',
+                brandId: bmsGetSelect('billBrand') || (PO && PO.brandId) || 'spg',
                 supplierTin: document.getElementById('supTin').value.trim(),
                 grrRef: document.getElementById('grrRef').value.trim(),
                 taxUSD: billTax(),
@@ -159,7 +159,7 @@
             location.href = `view-bill.html?id=${b.id}`;
         }
         document.addEventListener('DOMContentLoaded', () => {
-            bmsSetSelectOptions('billBrand', (typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'sp_group', name: 'SP Group' }]).map(b => ({ value: b.id, label: b.name })), (PO && PO.brandId) || 'sp_group');
+            bmsSetSelectOptions('billBrand', (typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'spg', name: 'SP GROUP BUSINESS' }]).map(b => ({ value: b.id, label: b.name })), (PO && PO.brandId) || 'spg');
             if (PO && (PO.receipts || []).length) {
                 const lastR = PO.receipts[PO.receipts.length - 1];
                 document.getElementById('grrRef').value = PO.receipts.map(r => r.grrNo).filter(Boolean).join(', ');

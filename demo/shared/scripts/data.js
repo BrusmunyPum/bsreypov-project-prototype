@@ -285,10 +285,10 @@ window.addEventListener('storage', e => {
    nameKh បង្ហាញលើអេក្រង់ វិក្កយបត្រ និងរបាយការណ៍ · name (អក្សរឡាតាំង) សម្រាប់ KHQR តាមស្តង់ដារធនាគារ
    Rv-Tech Consultant & Solution = ក្រុមអ្នកអភិវឌ្ឍប្រព័ន្ធ មិនមែនក្រុមហ៊ុនអតិថិជនទេ (បង្ហាញតែជា «អភិវឌ្ឍដោយ») */
 const MERCHANT = {
-    nameKh: 'SP Group Business',
+    nameKh: 'SP GROUP BUSINESS',
     name: 'SP GROUP BUSINESS',
-    logo: 'shared/assets/spg-logo-mark.png',   // SP Group Business · សញ្ញាបេះដូង (កាត់ពី spg-logo.PNG) · ឡូហ្គោពេញ = spg-logo-512.png
-    branch: 'ហាង SP Group កណ្តាល',
+    logo: 'shared/assets/spg-logo-mark.png',   // SP GROUP BUSINESS (ក្រុមហ៊ុនមេ) · សញ្ញាបេះដូង (កាត់ពី spg-logo.PNG) · ឡូហ្គោពេញ = spg-logo-512.png
+    branch: 'ហាង SP GROUP BUSINESS កណ្តាល',
     tin: 'K001-901234567',
     phone: '098 263 330',   // លេខលើវិក្កយបត្រ និងស្ទីគ័រដឹកជញ្ជូនរបស់អតិថិជន
     account: 'spgroup@aclb',
@@ -513,8 +513,8 @@ function shopBranches(shopId) {
     const sh = shopById(shop) || {};
     // ហាងគំរូ DIGITECHKH មានបីសាខា (6 បញ្ជរ)
     if (shop === 'SHOP-01') return [
-        { id: 'BR-01', name: sh.branch || 'ហាង SP Group កណ្តាល (OBM/OCM)', address: 'ផ្លូវបេតុង ផ្ទះលេខ C42-C43 សង្កាត់ស្រះចក ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ', phone: sh.phone || '098 263 330', registers: 3 },
-        { id: 'BR-02', name: 'ហាង SP Group ទួលគោក', address: 'ផ្លូវ 516 សង្កាត់បឹងកក់ 1 ខណ្ឌទួលគោក', phone: '023 999 777', registers: 2, shiftCodes: ['A', 'B'] },
+        { id: 'BR-01', name: sh.branch || 'ហាង SP GROUP BUSINESS កណ្តាល (OBM/OCM)', address: 'ផ្លូវបេតុង ផ្ទះលេខ C42-C43 សង្កាត់ស្រះចក ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ', phone: sh.phone || '098 263 330', registers: 3 },
+        { id: 'BR-02', name: 'ហាង SP GROUP BUSINESS ទួលគោក', address: 'ផ្លូវ 516 សង្កាត់បឹងកក់ 1 ខណ្ឌទួលគោក', phone: '023 999 777', registers: 2, shiftCodes: ['A', 'B'] },
         { id: 'BR-03', name: 'H4 Shop និងសុខភាព សែនសុខ', address: 'ផ្លូវ 1986 សង្កាត់ភ្នំពេញថ្មី ខណ្ឌសែនសុខ', phone: '023 999 666', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-MART' }
     ].map(b => Object.assign({ businessId: 'BIZ-MART' }, b)).concat(EXTRA_BRANCH_SEED.map(b => Object.assign({}, b)));
     return [{ id: 'BR-01', name: sh.branch || 'សាខាទី 1', address: '', phone: sh.phone || '', businessId: shopBusinesses(shop)[0].id,
@@ -558,10 +558,10 @@ function branchRegisters(branchId) {
 const BUSINESSES_KEY = 'pos_businesses';
 const BUSINESS_SEED = {
     'SHOP-01': [
-        { id: 'BIZ-MART', name: 'SP Group ផលិតផលសុខភាព និងសម្រស់', type: 'mart', delivery: true },
+        { id: 'BIZ-MART', name: 'SP GROUP BUSINESS · ផលិតផលសុខភាព និងសម្រស់', type: 'mart', delivery: true },
         { id: 'BIZ-CLINIC', name: 'គ្លីនិក SP Clinic និង SP Prevention', type: 'clinic', delivery: true },
         { id: 'BIZ-REST', name: 'H4 ម្ហូបអាហារ និងកាហ្វេ', type: 'restaurant', delivery: true },
-        { id: 'BIZ-WH', name: 'ឃ្លាំងកណ្តាល SP Group', type: 'warehouse', delivery: false }
+        { id: 'BIZ-WH', name: 'ឃ្លាំងកណ្តាល SP GROUP BUSINESS', type: 'warehouse', delivery: false }
     ]
 };
 /* សាខាបន្ថែមរបស់អាជីវកម្ម SP Group (គ្លីនិក · H4 ភោជនីយដ្ឋាន · ឃ្លាំងកណ្តាល) */
@@ -971,6 +971,17 @@ SCHEMA_MIGRATIONS[14] = function migrateV14() {
 /* v15៖ បំពេញផលិតផល SP Group ទាំង 89 មុខ (SPG-001…SPG-089) · គ្លីនិក SP Clinic/SP Prevention · បើកលំហូរកម្មង់ OBM/OCM/OSM · ក្រុមហ៊ុនដឹកជញ្ជូន · ដែនកំណត់អនុម័ត និងរូបមន្តប្រាក់ខែពិត */
 SCHEMA_MIGRATIONS[15] = function migrateV15() {
     Object.keys(localStorage).filter(k => k.startsWith('pos_') && !V14_KEEP.includes(k)).forEach(k => localStorage.removeItem(k));
+};
+/* v16៖ ធ្វើឱ្យឈ្មោះក្រុមហ៊ុនមេផ្លូវការ «SP GROUP BUSINESS» និង brandId មេ «spg» ស៊ីសង្វាក់គ្នាគ្រប់ទីតាំង */
+SCHEMA_MIGRATIONS[16] = function migrateV16() {
+    const prof = lsGet('pos_shop_profile', null);
+    if (prof && prof['SHOP-01']) {
+        if (!prof['SHOP-01'].nameKh || prof['SHOP-01'].nameKh === 'SP Group Business' || prof['SHOP-01'].nameKh === 'SP Group') prof['SHOP-01'].nameKh = 'SP GROUP BUSINESS';
+        if (!prof['SHOP-01'].name || prof['SHOP-01'].name === 'SP Group') prof['SHOP-01'].name = 'SP GROUP BUSINESS';
+        lsSet('pos_shop_profile', prof);
+    }
+    localStorage.removeItem('pos_businesses');
+    localStorage.removeItem('pos_branches');
 };
 function runSchemaMigrations() {
     const from = Number(lsGet(SCHEMA_KEY, 0)) || 0;
@@ -2067,9 +2078,10 @@ const LOCAL_ITEM_SEED = [
     { sku: "SPG-063", barcode: "SPG-063", name: "ខ្សែដៃថាមពលនៃរលូន សម្រេចបំណងប្រាថ្នា", brandId: "spg", category: "accessory", price: 55.00, wholesalePrice: 41.25, unit: "ខ្សែ", opening: 36, icon: "fa-ring", tone: "violet" }
 ];
 
-/* ===== ម៉ាកទាំង 9 របស់ SP Group · អ្នកផ្តល់ប្រឹក្សា (OBM/OCM/OSM) · ក្រុមហ៊ុនដឹកជញ្ជូន · គំរូបោះពុម្ពផ្លូវការ ===== */
+/* ===== ក្រុមហ៊ុនមេ SP GROUP BUSINESS និងម៉ាកអាជីវកម្មក្រោមចំណុះទាំង 8 (សរុប 9 ឡូហ្គោ) · អ្នកផ្តល់ប្រឹក្សា · ក្រុមហ៊ុនដឹកជញ្ជូន · គំរូបោះពុម្ព ===== */
+const SPG_MAIN_COMPANY = 'SP GROUP BUSINESS';
 const SPG_BRANDS = [
-    { id: 'spg', name: 'SP GROUP BUSINESS', kh: 'អេសភី គ្រុប ប៊ីសនេស', tagline: 'Business Ecosystem · Better Life · Natural Flow', logo: 'shared/assets/brands/sp-group.png', cat: 'accessory' },
+    { id: 'spg', name: 'SP GROUP BUSINESS', kh: 'អេសភី គ្រុប ប៊ីសនេស (ក្រុមហ៊ុនមេ)', isMainCompany: true, tagline: 'Main Company · Business Ecosystem · Better Life · Natural Flow', logo: 'shared/assets/brands/sp-group.png', cat: 'accessory' },
     { id: 'fenna', name: 'FENNA', kh: 'ហ្វេនណា · ថែទាំសុខភាពស្ត្រី និងគ្រួសារ', tagline: 'Life & Love', logo: 'shared/assets/brands/fenna.png', cat: 'fenna' },
     { id: 'sp_clinic', name: 'SP CLINIC', kh: 'គ្លីនិក អេសភី · ថែទាំសុខភាពបន្តពូជធម្មជាតិ', tagline: 'Mother of Natural Fertility Care', logo: 'shared/assets/brands/sp-clinic.png', cat: 'fenna' },
     { id: 'lumiglow', name: 'LUMIGLOW', kh: 'លូមីក្លូ · ផលិតផលថែរក្សាស្បែកមុខ', tagline: 'Radiant Skin Care', logo: 'shared/assets/brands/lumiglow.png', cat: 'lumiglow' },
@@ -2079,7 +2091,10 @@ const SPG_BRANDS = [
     { id: 'h4_shop', name: 'H4 SHOP', kh: 'ហាងអាហារ H4 · រៀបអាហារជូនអ្នកចំអិន', tagline: 'Head · Heart · Hand · Health', logo: 'shared/assets/brands/h4-shop.png', cat: 'food' },
     { id: 'h4_rest', name: 'H4 RESTAURANT', kh: 'ភោជនីយដ្ឋាន H4 · ចម្អិនអាហារជូនអ្នក', tagline: 'Head · Heart · Hand · Health', logo: 'shared/assets/brands/h4-restaurant.png', cat: 'food' }
 ];
-function spgBrandById(id) { return SPG_BRANDS.find(b => b.id === id) || SPG_BRANDS[0]; }
+function spgBrandById(id) {
+    const norm = id === 'sp_group' ? 'spg' : id;
+    return SPG_BRANDS.find(b => b.id === norm) || SPG_BRANDS[0];
+}
 function spgBrandOfProduct(pOrSku) {
     const p = typeof pOrSku === 'string' ? (typeof getProduct === 'function' ? getProduct(pOrSku) : null) : pOrSku;
     if (!p) return SPG_BRANDS[0];
@@ -2206,8 +2221,8 @@ function spgFormHeaderHtml(brandId, khTitle, enTitle, docNo, docDate) {
     const rightLogo = br.id !== 'spg' ? `<div style="text-align:right;display:flex;align-items:center;gap:10px"><div><div style="font-weight:700;font-size:14px;color:#065f46">${esc(br.name)}</div><div style="font-size:10.5px;color:#525252">${esc(br.tagline)}</div></div><img src="${spgAssetUrl(br.logo)}" alt="${esc(br.name)}" style="height:48px;width:auto;object-fit:contain"></div>`
         : `<div style="text-align:right;font-size:11px;color:#525252"><div>Telegram: 010 660 108</div><div>Tel: 098 263 330 / 070 567 719</div></div>`;
     return `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #047857;padding-bottom:10px;margin-bottom:12px">
-        <div style="display:flex;align-items:center;gap:10px"><img src="${spgAssetUrl(spg.logo)}" alt="SP Group" style="height:50px;width:auto;object-fit:contain">
-            <div><div style="font-weight:700;font-size:15px;letter-spacing:.02em">SP GROUP BUSINESS</div><div style="font-size:11px;color:#525252">ផ្ទះលេខ C42-C43 សង្កាត់ស្រះចក ខណ្ឌដូនពេញ ភ្នំពេញ</div></div></div>
+        <div style="display:flex;align-items:center;gap:10px"><img src="${spgAssetUrl(spg.logo)}" alt="SP GROUP BUSINESS" style="height:50px;width:auto;object-fit:contain">
+            <div><div style="font-weight:700;font-size:15px;letter-spacing:.02em">SP GROUP BUSINESS</div><div style="font-size:11px;color:#525252">ក្រុមហ៊ុនមេ · ផ្ទះលេខ C42-C43 សង្កាត់ស្រះចក ខណ្ឌដូនពេញ ភ្នំពេញ</div></div></div>
         ${rightLogo}
     </div>
     <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px">
@@ -5838,7 +5853,7 @@ function spgPrintLeaveForm(leave) {
     const st = LEAVE_STAGES[leave.stage || 'approved'] || LEAVE_STAGES.approved;
     const checks = LEAVE_TYPES.map(lt => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;margin-bottom:4px;font-size:11.5px"><span style="display:inline-block;width:13px;height:13px;border:1px solid #222;text-align:center;line-height:12px;font-weight:700">${lt.code === leave.code ? '✓' : ''}</span>${esc(lt.code)} · ${esc(lt.label)}</span>`).join('');
     const html = `
-        ${spgFormHeaderHtml('sp_group', 'ពាក្យសុំច្បាប់ឈប់សម្រាក', 'STAFF LEAVE REQUEST FORM', leave.id, fmtDate(leave.at || leave.from))}
+        ${spgFormHeaderHtml('spg', 'ពាក្យសុំច្បាប់ឈប់សម្រាក', 'STAFF LEAVE REQUEST FORM', leave.id, fmtDate(leave.at || leave.from))}
         <div class="meta-grid">
             <div class="meta-box">
                 <div><span class="lbl">ឈ្មោះបុគ្គលិក / Employee:</span> <strong>${esc(p.name)}</strong></div>
@@ -5923,7 +5938,7 @@ function spgPrintMonthlyRoster(year, month0, staffList, scopeLabel) {
     const footCells = dailyWork.map(n => `<td style="text-align:center;padding:3px 1px;font-size:9px;font-weight:700;background:#f4f4f4">${n}</td>`).join('');
     const legend = ROSTER_DAY_CODES.map(c => `<span style="margin-right:10px"><strong>${c.code}</strong>=${esc(c.label)}</span>`).join('');
     const html = `
-        ${spgFormHeaderHtml('sp_group', 'តារាងវត្តមានបុគ្គលិកប្រចាំខែ (1–' + daysInMonth + ')', 'MONTHLY STAFF ATTENDANCE ROSTER', 'ROSTER-' + ym, ym)}
+        ${spgFormHeaderHtml('spg', 'តារាងវត្តមានបុគ្គលិកប្រចាំខែ (1–' + daysInMonth + ')', 'MONTHLY STAFF ATTENDANCE ROSTER', 'ROSTER-' + ym, ym)}
         <div style="font-size:10.5px;margin-bottom:6px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
             <span><strong>វិសាលភាព៖</strong> ${esc(scopeLabel || MERCHANT.nameKh)} · បុគ្គលិកសរុប ${(staffList || []).length} នាក់</span>
             <span>${legend}</span>

@@ -748,7 +748,7 @@ const COMPENSATION_KEY = 'pos_staff_compensation';
 const PAYROLL_DISBURSEMENTS_KEY = 'pos_payroll_disbursements';
 
 const SPG_PAYROLL_ENTITIES = [
-    { id: 'SP-HQ', label: 'SP HQ', fullName: 'SP Group Co., Ltd. (SP-HQ)', brandId: 'sp_group' },
+    { id: 'SP-HQ', label: 'SP GROUP BUSINESS (SP-HQ)', fullName: 'SP GROUP BUSINESS (SP-HQ)', brandId: 'spg' },
     { id: 'SP-VS', label: 'SP Clinic (SP-VS)', fullName: 'SP Clinic & Aesthetic (SP-VS)', brandId: 'sp_clinic' },
     { id: 'SP-PVT', label: 'SP Prevention (SP-PVT)', fullName: 'SP Health Prevention Center (SP-PVT)', brandId: 'sp_clinic' }
 ];
@@ -1584,7 +1584,7 @@ function spgExportPayrollCsv(list, channel, periodKey) {
 function spgPrintPayrollSummary(list, summary, entityFilter) {
     if (typeof spgOpenPrintSheet !== 'function') return;
     const esc = s => escapeText(s == null ? '' : String(s));
-    const ent = entityFilter && entityFilter !== 'all' ? spgEntityMeta(entityFilter) : { fullName: 'SP GROUP (SP HQ · SP Clinic · SP Prevention)', brandId: 'sp_group', label: 'ALL' };
+    const ent = entityFilter && entityFilter !== 'all' ? spgEntityMeta(entityFilter) : { fullName: 'SP GROUP BUSINESS (SP-HQ · SP Clinic · SP Prevention)', brandId: 'spg', label: 'ALL' };
     const sum = fn => (list || []).reduce((n, x) => n + fn(x), 0);
     const rows = (list || []).map((p, i) => `<tr>
         <td class="num">${i + 1}</td>
@@ -1604,7 +1604,7 @@ function spgPrintPayrollSummary(list, summary, entityFilter) {
     </tr>`).join('');
     const totalNet = sum(x => x.netUSD);
     const html = `
-        ${spgFormHeaderHtml(ent.brandId || 'sp_group', 'តារាងសង្ខេបប្រាក់បៀវត្សរ៍ប្រចាំខែ', 'MONTHLY PAYROLL SUMMARY SHEET', 'PAY-' + (summary.periodKey || ''), summary.periodLabel || '')}
+        ${spgFormHeaderHtml(ent.brandId || 'spg', 'តារាងសង្ខេបប្រាក់បៀវត្សរ៍ប្រចាំខែ', 'MONTHLY PAYROLL SUMMARY SHEET', 'PAY-' + (summary.periodKey || ''), summary.periodLabel || '')}
         <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:8px">
             <span><strong>ក្រុមហ៊ុន / Entity:</strong> ${esc(ent.fullName)} · បុគ្គលិក ${(list || []).length} នាក់</span>
             <span><strong>សរុបត្រូវបើកពិតប្រាកដ (Total Net Pay):</strong> ${fmtUSD(totalNet)} (${esc(numberToEnglishWordsUSD(totalNet))})</span>
@@ -1660,10 +1660,10 @@ function spgPrintPayrollRequest(req) {
     });
     const stLbl = req.status === 'approved' ? 'APPROVED / អនុម័តរួច' : req.status === 'hold' ? 'ON HOLD / ពន្យារបណ្តោះអាសន្ន' : req.status === 'rejected' ? 'REJECTED / បដិសេធ' : 'PENDING CEO APPROVAL';
     const html = `
-        ${spgFormHeaderHtml('sp_group', 'សំណើសុំអនុម័តបើកប្រាក់បៀវត្សរ៍', 'PAYROLL REQUEST FOR APPROVAL', req.id, fmtDate(req.requestedAt))}
+        ${spgFormHeaderHtml('spg', 'សំណើសុំអនុម័តបើកប្រាក់បៀវត្សរ៍', 'PAYROLL REQUEST FOR APPROVAL', req.id, fmtDate(req.requestedAt))}
         <div class="meta-grid">
             <div class="meta-box">
-                <div><span class="lbl">ក្រុមហ៊ុន / Company Entity:</span> <strong>${esc(req.payrollEntity === 'ALL' ? 'SP HQ · SP Clinic · SP Prevention' : req.payrollEntity || 'SP-HQ')}</strong></div>
+                <div><span class="lbl">ក្រុមហ៊ុន / Company Entity:</span> <strong>${esc(req.payrollEntity === 'ALL' ? 'SP GROUP BUSINESS (SP-HQ · SP Clinic · SP Prevention)' : req.payrollEntity || 'SP GROUP BUSINESS (SP-HQ)')}</strong></div>
                 <div><span class="lbl">ការិយបរិច្ឆេទបៀវត្សរ៍ / Period:</span> <strong>${esc(req.periodLabel)}</strong></div>
                 <div><span class="lbl">ចំនួនបុគ្គលិកសរុប / Headcount:</span> ${(req.items || []).length} នាក់</div>
                 <div><span class="lbl">ស្នើសុំដោយ / Requested By:</span> ${esc(personName(req.requestedBy))}</div>
@@ -1725,12 +1725,12 @@ function spgPrintRhbBankLetter(list, summary) {
         <td class="num"><strong>${fmtUSD(p.netUSD)}</strong></td>
     </tr>`).join('');
     const html = `
-        ${spgFormHeaderHtml('sp_group', 'លិខិតបញ្ជាផ្ទេរប្រាក់បៀវត្សរ៍ធនាគារ RHB', 'BANK DEBIT & PAYROLL TRANSFER AUTHORIZATION', refNo, todayEn)}
+        ${spgFormHeaderHtml('spg', 'លិខិតបញ្ជាផ្ទេរប្រាក់បៀវត្សរ៍ធនាគារ RHB', 'BANK DEBIT & PAYROLL TRANSFER AUTHORIZATION', refNo, todayEn)}
         <div style="font-size:12.5px;line-height:1.55;margin-bottom:12px">
             <div><strong>To:</strong> The Branch Manager, <strong>RHB Bank (Cambodia) Plc.</strong>, Phnom Penh, Cambodia</div>
             <div style="margin-top:6px"><strong>Subject:</strong> <u>Authorization to Debit Corporate Account for Monthly Staff Payroll Disbursement (${esc(summary.periodLabel || '')})</u></div>
             <p style="margin:8px 0">Dear Sir / Madam,</p>
-            <p style="margin:6px 0">We, <strong>SP GROUP Co., Ltd.</strong>, hereby authorize <strong>RHB Bank (Cambodia) Plc.</strong> to debit our Corporate USD Account No. <strong>105-00-00988-0 (SP GROUP CO., LTD.)</strong> for the total sum of <strong>${fmtUSD(totalUSD)}</strong> (<em>${esc(words)}</em>) and credit the respective RHB Bank accounts of our <strong>${rhbStaff.length}</strong> employees as detailed in the schedule below:</p>
+            <p style="margin:6px 0">We, <strong>SP GROUP BUSINESS</strong>, hereby authorize <strong>RHB Bank (Cambodia) Plc.</strong> to debit our Corporate USD Account No. <strong>105-00-00988-0 (SP GROUP BUSINESS)</strong> for the total sum of <strong>${fmtUSD(totalUSD)}</strong> (<em>${esc(words)}</em>) and credit the respective RHB Bank accounts of our <strong>${rhbStaff.length}</strong> employees as detailed in the schedule below:</p>
         </div>
         <table>
             <thead><tr>
@@ -1750,7 +1750,7 @@ function spgPrintRhbBankLetter(list, summary) {
         <div style="margin-top:10px;font-size:12px"><strong>Amount in Words:</strong> ${esc(words)}</div>
         <p style="margin-top:10px;font-size:12px">Please process this payroll transfer at your earliest convenience and debit any applicable bank charges from our corporate account above. Thank you for your continued cooperation.</p>
         <div class="sig-grid" style="grid-template-columns:1fr 1fr;margin-top:38px">
-            <div><div class="sig-line">Prepared & Verified By<br><span style="font-weight:400">Finance & HR Department · SP GROUP Co., Ltd.</span></div></div>
+            <div><div class="sig-line">Prepared & Verified By<br><span style="font-weight:400">Finance & HR Department · SP GROUP BUSINESS</span></div></div>
             <div><div class="sig-line">Authorized Signatory & Company Stamp<br><span style="font-weight:400">HENG CHANTHA · Chief Executive Officer (CEO)</span></div></div>
         </div>`;
     spgOpenPrintSheet(`RHB-Payroll-Letter-${isoDate(new Date())}`, html, { size: 'A4 portrait' });

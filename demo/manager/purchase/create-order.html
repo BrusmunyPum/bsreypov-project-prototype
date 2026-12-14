@@ -183,7 +183,7 @@
             const ok = lines.filter(l => l.qty > 0);
             if (!ok.length) { showToast('សូមបន្ថែមទំនិញយ៉ាងហោចណាស់ 1 មុខ', 'warning'); document.getElementById('search').focus(); return false; }
             const po = createPO(supId, ok, expected(), document.getElementById('note').value.trim(), {
-                brandId: bmsGetSelect('poBrand') || 'sp_group',
+                brandId: bmsGetSelect('poBrand') || 'spg',
                 paymentTerms: bmsGetSelect('poTerms') || 'បង់ក្នុង 15 ថ្ងៃ',
                 quoteRef: document.getElementById('quoteRef').value.trim(),
                 shipTo: document.getElementById('shipTo').value.trim(),
@@ -196,7 +196,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            bmsSetSelectOptions('poBrand', (typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'sp_group', name: 'SP Group' }]).map(b => ({ value: b.id, label: b.name })), 'sp_group');
+            bmsSetSelectOptions('poBrand', (typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'spg', name: 'SP GROUP BUSINESS' }]).map(b => ({ value: b.id, label: b.name })), 'spg');
             bmsSetSelectOptions('poTerms', [
                 { value: 'បង់ភ្លាម (COD)', label: 'បង់ភ្លាម (COD)' },
                 { value: 'បង់ក្នុង 7 ថ្ងៃ', label: 'បង់ក្នុង 7 ថ្ងៃ' },

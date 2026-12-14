@@ -51,7 +51,7 @@
             const c = opsCustomerById(i.customerId) || {};
             const bal = opsInvoiceBalance(i);
             spgPrintBoxSticker({
-                brandId: i.brandId || 'sp_group',
+                brandId: i.brandId || 'spg',
                 orderNo: i.no,
                 date: fmtDate(i.date),
                 receiverName: c.name || '—',

@@ -32,7 +32,7 @@ $$;
 -- People: 1 owner, 11 + 12 managers BR-01, 21 + 22 cashiers BR-01, 31 manager BR-04, 32 cashier BR-04, 41 warehouse manager, 51 + 52 riders, 61 finance
 -- Items: 1 cola, 2 coffee beans, 3 milk, 4 latte, 5 delivery fee, 6 local juice
 -- ---------------------------------------------------------------------------
-insert into company (id, name_kh) values (1, 'SP Group');
+insert into company (id, name_kh) values (1, 'SP GROUP BUSINESS');
 insert into business (id, company_id, code, name, type) values (1,1,'BIZ-MART','Mart','mart'), (2,1,'BIZ-REST','Restaurant','restaurant'), (3,1,'BIZ-WH','Warehouse','warehouse');
 insert into branch (id, business_id, code, name) values (1,1,'BR-01','Central'), (2,1,'BR-02','Toul Kork'), (3,1,'BR-03','Sen Sok'), (4,2,'BR-04','BKK'), (6,3,'BR-06','Chom Chao');
 insert into till (id, branch_id, code) values (1,1,'POS-01'), (2,1,'POS-02'), (4,2,'POS-04'), (7,4,'POS-07');
