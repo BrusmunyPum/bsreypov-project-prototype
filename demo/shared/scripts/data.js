@@ -170,7 +170,7 @@ const ACTIVE_BRANCH_ID = (() => {
 })();
 /* ទិន្នន័យគំរូ (ប្រវត្តិ 14 ថ្ងៃ វេនបើក ការលក់)៖ សាខាទាំងបីនៃ DIGITECHKH និងហាងកាហ្វេ
    តម្លៃ = ទំហំការលក់ និងស្តុកធៀបនឹងសាខាកណ្តាល · ហាង ឬសាខាផ្សេងទៀតចាប់ផ្តើមទទេ */
-const DEMO_SCOPES = { 'SHOP-01|BR-01': 1, 'SHOP-01|BR-02': 0.6, 'SHOP-01|BR-03': 0.4, 'SHOP-01|BR-04': 0.8, 'SHOP-01|BR-06': 1 };
+const DEMO_SCOPES = { 'SHOP-01|BR-01': 0.8, 'SHOP-01|BR-02': 0.42, 'SHOP-01|BR-03': 0.3, 'SHOP-01|BR-04': 0.35, 'SHOP-01|BR-06': 1, 'SHOP-01|BR-07': 0.68, 'SHOP-01|BR-08': 0.62 };
 const DEMO_SCALE = DEMO_SCOPES[`${ACTIVE_SHOP_ID}|${ACTIVE_BRANCH_ID}`] || 0;
 const IS_DEMO_DATA = DEMO_SCALE > 0;
 // គ្រាប់ពូជចៃដន្យដាច់តាមសាខា (សាខាកណ្តាលរក្សាប្រវត្តិដដែល)
@@ -464,6 +464,10 @@ const STAFF_SEED = [
     { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '111111', phone: '096 771 205', email: 'samnang@digitechkh.com', password: '111111', roleId: 'rider', branchId: 'BR-01', riderId: 'RD-02' },
     // អ្នកគ្រប់គ្រងតំបន់គំរូ (ម៉ាត 2 សាខា៖ កណ្តាល + ទួលគោក)
     { id: 'MGR-06', name: 'សុខ សុវណ្ណ', initials: 'សស', pin: '111111', phone: '012 810 442', email: 'area.manager@digitechkh.com', password: '111111', roleId: 'area_manager', branchIds: ['BR-01', 'BR-02'] },
+    // គ្លីនិក SP Clinic (BR-07 · SP-VS) និង មណ្ឌលការពារសុខភាព SP Prevention (BR-08 · SP-PVT)
+    { id: 'MGR-08', name: 'វេជ្ជ. សុខ ចាន់នី', initials: 'សច', pin: '111111', phone: '012 889 701', email: 'clinic.manager@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-07' },
+    { id: 'CAS-18', name: 'ហេង ស្រីពេជ្រ', initials: 'ហស', pin: '111111', phone: '093 889 702', email: 'clinic.cashier@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-07' },
+    { id: 'CAS-19', name: 'លី ម៉ូនីកា', initials: 'លម', pin: '111111', phone: '096 889 703', email: 'prev.cashier@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-08' },
 ];
 const STAFF_KEY = 'pos_staff';
 
@@ -982,6 +986,10 @@ SCHEMA_MIGRATIONS[16] = function migrateV16() {
     }
     localStorage.removeItem('pos_businesses');
     localStorage.removeItem('pos_branches');
+};
+/* v17៖ កែតម្រូវបរិមាណលក់គំរូប្រចាំថ្ងៃឱ្យសមស្របទំហំហាងពិត (~35–48 វិក្កយបត្រ/ថ្ងៃ ទូទាំងក្រុមហ៊ុន) និងបើកទិន្នន័យគំរូនៅគ្លីនិក BR-07/BR-08 */
+SCHEMA_MIGRATIONS[17] = function migrateV17() {
+    Object.keys(localStorage).filter(k => /^(pos_seed_v3|pos_mgr_seed_v2|pos_shifts|pos_shift_sales|pos_approvals|pos_cash_movements|pos_events)($|#|@)/.test(k)).forEach(k => localStorage.removeItem(k));
 };
 function runSchemaMigrations() {
     const from = Number(lsGet(SCHEMA_KEY, 0)) || 0;
@@ -1615,7 +1623,11 @@ const POS_SETTINGS_DEFAULTS = {
         // ភោជនីយដ្ឋានបឹងកេងកង (BR-04) បើក 06:00–22:00 · អ្នកគិតលុយមួយនាក់ក្នុងមួយវេន
         'CAS-16': { template: 'A', dayOff: 1 },
         'CAS-17': { template: 'B', dayOff: 4 },
-        'MGR-07': { template: '', dayOff: 2 }
+        'MGR-07': { template: '', dayOff: 2 },
+        // គ្លីនិក SP Clinic (BR-07) និង SP Prevention (BR-08)
+        'CAS-18': { template: 'A', dayOff: 0 },
+        'CAS-19': { template: 'A', dayOff: 0 },
+        'MGR-08': { template: '', dayOff: 0 }
     }
 };
 
@@ -5067,7 +5079,7 @@ function pickWeighted(rng, list, weightOf) {
 
 const HOUR_WEIGHT = [0.35, 0.2, 0.12, 0.08, 0.1, 0.35, 0.8, 1.3, 1.2, 0.9, 0.85, 1.2, 1.4, 1.0, 0.8, 0.85, 1.0, 1.4, 1.6, 1.5, 1.2, 0.9, 0.7, 0.5];
 // ហាង SP Group លក់តិចដង តែទឹកប្រាក់ធំ (ឯកសារ CEO ថ្ងៃ 1 ធ្នូ 2026៖ 33 វិក្កយបត្រ · $1,885 ទូទាំងក្រុមហ៊ុន) · ភោជនីយដ្ឋានលក់ញឹកជាង
-const SALES_PER_HOUR = activeBusinessType() === 'mart' ? 1.5 : 5.5;
+const SALES_PER_HOUR = ['mart', 'clinic'].includes(activeBusinessType()) ? 0.72 : 2.1;
 
 /* ម៉ោងលក់ចន្លោះ fromMs–toMs តាមទម្រង់ម៉ោងមមាញឹក (dayFactor៖ ចុងសប្តាហ៍ ឬថ្ងៃស្ងាត់) */
 function genSaleTimes(rng, fromMs, toMs, dayFactor) {

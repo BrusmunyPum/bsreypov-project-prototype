@@ -68,7 +68,7 @@ Every page is a standalone HTML file with the same structure. The exact rules ar
 
 ### Schema migrations
 
-Stored data from an older version must keep loading. `SCHEMA_MIGRATIONS[n]` runs once, in order, and the last version is saved in `pos_schema_version`. The current version is **16**:
+Stored data from an older version must keep loading. `SCHEMA_MIGRATIONS[n]` runs once, in order, and the last version is saved in `pos_schema_version`. The current version is **17**:
 
 | Version | Change |
 |---|---|
@@ -88,6 +88,7 @@ Stored data from an older version must keep loading. `SCHEMA_MIGRATIONS[n]` runs
 | v14 | Demo data switched to SP Group's real products (`SPG-xxx`, brands as categories) and renamed businesses and branches. Every stored `pos_*` key except session, devices, login and staff edits is cleared, so the demo regenerates with the new catalog |
 | v15 | Full SP Group multi-brand & OBM upgrade: 9 official brands + logos, all 89 SKUs (`SPG-001`–`SPG-089`) with 75% wholesale prices, expiry dates, box-to-unit unpack mappings & $0 gift SKUs; `BIZ-CLINIC` (`BR-07` SP Clinic, `BR-08` SP Prevention); `online` OBM/OCM unlocked (`online.view`/`online.accept` on sales, cashier, manager); expanded payment channels & $2 delivery default; recalibrated approval caps |
 | v16 | Canonicalize `SP GROUP BUSINESS` (`brandId: 'spg'`) as the main parent company across shop profile, businesses, branches, payroll `SP-HQ` entity, RHB Bank transfer letter, and all printed corporate forms |
+| v17 | Calibrate daily demo sales volume (~35–48 receipts/day across the company) and enable seeded clinic shift activity on `BR-07` (`SP Clinic`) and `BR-08` (`SP Prevention`) |
 
 When you change the shape of stored data, add the next migration. Do not break old data. If a migration throws, the runner stops there and saves only the last version that succeeded, so the failed one runs again on the next page load.
 

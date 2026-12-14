@@ -808,6 +808,24 @@ const DEFAULT_STAFF_COMPENSATION = {
         payType: 'monthly', baseSalaryUSD: 230, allowanceBonusUSD: 0, attendanceBonusUSD: 10,
         payoutChannel: 'cash', bankName: 'សាច់ប្រាក់សុទ្ធ (Cash)', accountName: 'CHHIM RATANA', accountNumber: 'CASH'
     },
+    'MGR-08': {
+        employeeCode: 'SPG-024', phone: '012 889 701', joinedDate: '2025-10-01', contractDate: '2026-01-01',
+        payrollEntity: 'SP-VS', brandDept: 'SP-VS', employmentStatus: 'regular', standardWorkDays: 22, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 650, allowanceBonusUSD: 50, attendanceBonusUSD: 0, taxNssfUSD: 15,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'SOK CHANNY', accountNumber: '105-00-12088-2'
+    },
+    'CAS-18': {
+        employeeCode: 'SPG-025', phone: '093 889 702', joinedDate: '2026-03-01', contractDate: '2026-06-01',
+        payrollEntity: 'SP-VS', brandDept: 'SP-VS', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 260, allowanceBonusUSD: 20, attendanceBonusUSD: 15, taxNssfUSD: 9,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'HENG SREYPICH', accountNumber: '105-00-12091-6'
+    },
+    'CAS-19': {
+        employeeCode: 'SPG-026', phone: '096 889 703', joinedDate: '2026-05-01', contractDate: '2026-08-01',
+        payrollEntity: 'SP-PVT', brandDept: 'SP-PVT', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 250, allowanceBonusUSD: 15, attendanceBonusUSD: 15, taxNssfUSD: 9,
+        payoutChannel: 'aba', bankName: 'ABA Bank', accountName: 'LY MONICA', accountNumber: '000 891 442'
+    },
     'MGR-03': {
         employeeCode: 'SPG-010', phone: '011 606 275', joinedDate: '2026-05-10', contractDate: '2026-08-10',
         payrollEntity: 'SP-PVT', brandDept: 'VETRA', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
