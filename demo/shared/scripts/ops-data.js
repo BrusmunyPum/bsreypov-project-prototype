@@ -12,7 +12,9 @@
    ប្រព័ន្ធពិត៖ Angular + NestJS + PostgreSQL · ម៉ាស៊ីនមេជាអ្នកគណនា និងពិនិត្យសិទ្ធិ */
 
 /* គ្រាប់ចុចដាច់តាមសាខា (storeKey បន្ថែម #BR-NN) */
-BRANCH_KEYS.push('pos_ops_tabs', 'pos_ops_tickets', 'pos_ops_online', 'pos_ops_cod', 'pos_ops_closes', 'pos_ops_seed');
+['pos_ops_tabs', 'pos_ops_tickets', 'pos_ops_online', 'pos_ops_cod', 'pos_ops_closes', 'pos_ops_seed'].forEach(k => {
+    if (!BRANCH_KEYS.includes(k)) BRANCH_KEYS.push(k);
+});
 
 const OPS_KEYS = {
     cfg: 'pos_ops_branch_cfg',      // រួមទូទាំងហាង { [branchId]: cfg }
@@ -567,6 +569,8 @@ function opsCreateOnlineOrder(o) {
         freeDelivery: false,
         handlingNote: typeof SPG_DISCREET_GOODS_NOTE !== 'undefined' ? SPG_DISCREET_GOODS_NOTE : 'ប្រយ័ត្ន បែក & សើម',
         packingNote: '',
+        clinicalNote: '',
+        followUpDate: '',
         fee: DELIVERY_FEE,
         pay: 'paid',
         payMethod: 'aba',
@@ -574,6 +578,8 @@ function opsCreateOnlineOrder(o) {
         status: 'pending',
         timeline: []
     }, o);
+    order.clinicalNote = String(order.clinicalNote || '').trim();
+    order.followUpDate = /^\d{4}-\d{2}-\d{2}$/.test(String(order.followUpDate || '').trim()) ? String(order.followUpDate || '').trim() : '';
     if (order.freeDelivery) order.fee = 0;
     order.items = order.items.map(l => {
         const p = getProduct(l.sku) || { price: 0 };
@@ -689,6 +695,8 @@ function spgPrintSalesInvoiceA5(orderOrSale) {
         <tfoot>
             <tr><td colspan="4" rowspan="3" style="vertical-align:top;font-size:10.5px;color:#404040">
                 ${o.packingNote ? `<div><strong>ចំណាំវេចខ្ចប់:</strong> ${esc(o.packingNote)}</div>` : ''}
+                ${o.clinicalNote ? `<div style="margin-top:2px"><strong>កំណត់ត្រាពិគ្រោះ និងណែនាំ:</strong> ${esc(o.clinicalNote)}</div>` : ''}
+                ${o.followUpDate ? `<div style="margin-top:2px"><strong>ថ្ងៃណាត់តាមដានបន្ទាប់:</strong> ${esc(fmtDate(o.followUpDate))}</div>` : ''}
                 <div style="margin-top:4px;color:#b91c1c;font-weight:700">ចំណាំ៖ រាល់ការទិញផលិតផលហើយមិនអាចប្តូរយកលុយបានទេ។</div>
                 <div style="margin-top:2px">ផ្លូវបេតុង ផ្ទះលេខ C42-C43 សង្កាត់ស្រះចក ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ (070 567 719 / 086 882 920 / 089 551 467)</div>
             </td><td class="num"><strong>សរុប / Total</strong></td><td class="num"><strong>${fmtUSD(total)}</strong></td></tr>
@@ -782,7 +790,7 @@ function opsCompleteOnline(id) {
         : { usdCash: total, khrCash: 0, khqr: 0 };
     const lines = o.items.slice();
     if (o.fulfil === 'delivery' && !o.freeDelivery && Number(o.fee) > 0) lines.push({ sku: DELIVERY_SKU, qty: 1, price: Number(o.fee), deducted: true });
-    const sale = opsRecordSale(lines, pay, o.channel === 'counter' ? 'delivery' : 'online', o.id, o.advisor);
+    const sale = opsRecordSale(lines, pay, o.channel === 'counter' ? 'delivery' : 'online', o.id, o.advisor, { clinicalNote: o.clinicalNote, followUpDate: o.followUpDate });
     opsPatchOnline(id, x => { x.saleId = sale.id; opsTimeline(x, x.fulfil === 'delivery' ? 'delivered' : 'picked'); });
     opsTicketsDoneFor({ type: 'online', id });
     return sale;
@@ -880,7 +888,7 @@ function opsCompleteDeliveryWithLines(id, receivedBySku, remark) {
     if (updated.fulfil === 'delivery' && !updated.freeDelivery && Number(updated.fee) > 0) {
         saleLines.push({ sku: DELIVERY_SKU, qty: 1, price: Number(updated.fee), deducted: true });
     }
-    const sale = opsRecordSale(saleLines, pay, updated.channel === 'counter' ? 'delivery' : 'online', updated.id, updated.advisor);
+    const sale = opsRecordSale(saleLines, pay, updated.channel === 'counter' ? 'delivery' : 'online', updated.id, updated.advisor, { clinicalNote: updated.clinicalNote, followUpDate: updated.followUpDate });
     opsPatchOnline(id, x => {
         x.saleId = sale.id;
         opsTimeline(x, 'delivered', delStatus === 'partial' ? `ដឹកដល់ (ទទួលខ្លះ ${totalRecv}/${totalSent})` : 'ដឹកដល់គ្រប់ចំនួន');
@@ -946,6 +954,8 @@ function spgPrintDeliveryNote(order) {
         <div><strong>ស្ថានភាពដឹកជញ្ជូន / Delivery Status:</strong> &nbsp;${ck(stKey === 'complete', 'ទទួលគ្រប់ (Complete)')}${ck(stKey === 'partial', 'ទទួលខ្លះ (Partial)')}${ck(stKey === 'refused', 'បដិសេធ (Refused)')}</div>
         <div style="margin-top:5px"><strong>វិធីទូទាត់ / Payment Method:</strong> &nbsp;${ck(pm === 'aba', 'ABA')}${ck(pm === 'acleda', 'ACLEDA')}${ck(pm === 'canadia', 'CANADIA BANK')}${ck(pm === 'cash', 'CASH')} &nbsp;·&nbsp; ប្រមូល COD: <strong>${fmtUSD(opsOnlineBalance(o))}</strong></div>
         <div style="margin-top:5px"><strong>កំណត់សម្គាល់ (ខ្វះ ខូច ឬត្រឡប់) / Remarks:</strong> ${esc(o.deliveryRemark || o.returnReason || o.packingNote || '—')}</div>
+        ${o.clinicalNote ? `<div style="margin-top:4px"><strong>កំណត់ត្រាពិគ្រោះ និងណែនាំ:</strong> ${esc(o.clinicalNote)}</div>` : ''}
+        ${o.followUpDate ? `<div style="margin-top:4px"><strong>ថ្ងៃណាត់តាមដានបន្ទាប់:</strong> ${esc(fmtDate(o.followUpDate))}</div>` : ''}
     </div>
     <div class="sig-grid" style="grid-template-columns:1fr 1fr">
         <div><div class="sig-line">អ្នកដឹកជញ្ជូន / Delivered By (${esc(carrier)})</div></div>
@@ -993,13 +1003,17 @@ function opsClaimDelivery(id) {
 }
 
 /* ការលក់ដែលមិនឆ្លងកាត់ថតប្រាក់បញ្ជរ (អនឡាញ) · លេខ ONL-MMDD-NNNN */
-function opsRecordSale(items, pay, channel, ref, advisor) {
+function opsRecordSale(items, pay, channel, ref, advisor, extra) {
     const now = new Date();
     const prefix = `ONL-${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-`;
     const n = liveSales().filter(s => s.id.startsWith(prefix)).length + 1;
-    const sale = { id: prefix + String(n).padStart(4, '0'), time: isoLocal(now), shiftId: '', cashierId: currentActorId(), register: 'ONLINE',
+    const ex = extra || {};
+    const clinical = {};
+    if (ex.clinicalNote) clinical.clinicalNote = String(ex.clinicalNote).trim();
+    if (ex.followUpDate && /^\d{4}-\d{2}-\d{2}$/.test(String(ex.followUpDate).trim())) clinical.followUpDate = String(ex.followUpDate).trim();
+    const sale = Object.assign({ id: prefix + String(n).padStart(4, '0'), time: isoLocal(now), shiftId: '', cashierId: currentActorId(), register: 'ONLINE',
         fxRate: fxRate(), items: items.map(l => Object.assign({ sku: l.sku, qty: l.qty, price: l.price != null ? l.price : getProduct(l.sku).price }, l.deducted ? { deducted: true } : {})),
-        pay, advisor: advisor || '', discountPercent: 0, customerId: '', change: { usd: 0, khr: 0, roundingKHR: 0, mode: 'mixed' }, status: 'completed', channel, ref };
+        pay, advisor: advisor || '', discountPercent: 0, customerId: '', change: { usd: 0, khr: 0, roundingKHR: 0, mode: 'mixed' }, status: 'completed', channel, ref }, clinical);
     saveSale(sale);
     return sale;
 }
@@ -1079,14 +1093,41 @@ function opsCustomerSeed() {
         { id: 'CUS-05', name: 'លោក ហុង វិសាល', type: 'person', phone: '015 220 341', vattin: '', address: 'បឹងកេងកង ភ្នំពេញ', terms: 7, creditLimit: 500, telegram: '@hong_visal' }
     ];
 }
-function opsCustomers() { return opsCustomerSeed().concat(posRead(OPS_KEYS.customers, []) || []); }
+function opsCustomers() {
+    const stored = posRead(OPS_KEYS.customers, []) || [];
+    const byId = new Map(stored.filter(c => c && c.id).map(c => [c.id, c]));
+    const seeded = opsCustomerSeed().map(c => byId.has(c.id) ? Object.assign({}, c, byId.get(c.id)) : c);
+    const seedIds = new Set(seeded.map(c => c.id));
+    return seeded.concat(stored.filter(c => c && c.id && !seedIds.has(c.id)));
+}
 function opsCustomerById(id) { return opsCustomers().find(c => c.id === id) || null; }
 function opsAddCustomer(c) {
     const list = posRead(OPS_KEYS.customers, []) || [];
-    const rec = Object.assign({ id: `CUS-${String(opsCustomers().length + 1).padStart(2, '0')}` }, c);
+    const nextNum = Math.max(0, ...opsCustomers().map(x => Number(String((x && x.id) || '').replace(/^CUS-/, '')) || 0)) + 1;
+    const rec = Object.assign({ id: `CUS-${String(nextNum).padStart(2, '0')}` }, c);
     list.push(rec);
     posWrite(OPS_KEYS.customers, list);
     return rec;
+}
+function opsUpdateCustomerClinical(customerId, patch) {
+    const base = opsCustomerById(customerId);
+    if (!base) return null;
+    const p = patch || {};
+    const clinicalNote = p.clinicalNote !== undefined ? String(p.clinicalNote || '').trim() : String(base.clinicalNote || '');
+    const rawDate = p.followUpDate !== undefined ? String(p.followUpDate || '').trim() : String(base.followUpDate || '');
+    const followUpDate = !rawDate ? '' : (/^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : '');
+    const list = posRead(OPS_KEYS.customers, []) || [];
+    const i = list.findIndex(x => x && x.id === customerId);
+    const updated = Object.assign({}, base, {
+        clinicalNote,
+        followUpDate,
+        clinicalUpdatedAt: opsNow(),
+        clinicalUpdatedBy: typeof currentActorId === 'function' ? currentActorId() : ''
+    });
+    if (i >= 0) list[i] = updated; else list.push(updated);
+    posWrite(OPS_KEYS.customers, list);
+    opsAudit('customer', `កែប្រែកំណត់ត្រាពិគ្រោះ ${updated.id} · ${updated.name}`, { target: updated.id });
+    return opsCustomerById(customerId);
 }
 
 /* វិក្កយបត្រ { id, no, customerId, branchId, date, due, items: [{ sku, qty, price }], note, status: draft|confirmed|cancelled,
@@ -1108,7 +1149,7 @@ function opsInvoiceSubtotal(inv) {
     }, 0);
 }
 function opsInvoiceTotal(inv) {
-    const hasDelivLine = (inv.items || []).some(l => typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku));
+    const hasDelivLine = (inv.items || []).some(l => l.sku === DELIVERY_SKU);
     const fee = hasDelivLine ? 0 : Math.max(0, Number(inv && inv.deliveryFee) || 0);
     const disc = Math.max(0, Number(inv && inv.discountUSD) || 0);
     return Math.max(0, Math.round((opsInvoiceSubtotal(inv) + fee - disc) * 100) / 100);
@@ -1187,7 +1228,7 @@ function opsConfirmInvoice(id) {
     }
     inv.items.forEach(l => { const p = getProduct(l.sku); l.name = p ? p.name : l.sku; l.unit = p ? p.unit : ''; });
     saveOpsInvoices(list);
-    opsSiteStockMoves(site, inv.items.flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice', sku: x.sku, qty: -x.qty, ref: inv.no, note: (opsCustomerById(inv.customerId) || {}).name || '' }))));
+    opsSiteStockMoves(site, inv.items.filter(l => !opsIsServiceSku(l.sku)).flatMap(l => expandLine(l.sku, l.qty).map(x => stockMove({ type: 'invoice', sku: x.sku, qty: -x.qty, ref: inv.no, note: (opsCustomerById(inv.customerId) || {}).name || '' }))));
     return inv;
 }
 
@@ -1404,8 +1445,8 @@ function spgPrintWholesaleInvoice(inv) {
     if (!inv || typeof spgOpenPrintSheet !== 'function') return;
     const c = opsCustomerById(inv.customerId) || { name: '—', phone: '', address: '', vattin: '' };
     const esc = s => opsEsc(s == null ? '' : String(s));
-    const itemLines = (inv.items || []).filter(l => !(typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku)));
-    const delivLine = (inv.items || []).find(l => typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku));
+    const itemLines = (inv.items || []).filter(l => l.sku !== DELIVERY_SKU);
+    const delivLine = (inv.items || []).find(l => l.sku === DELIVERY_SKU);
     const fee = delivLine ? (Number(delivLine.price) || 0) * (Number(delivLine.qty) || 1) : Math.max(0, Number(inv.deliveryFee) || 0);
     const disc = Math.max(0, Number(inv.discountUSD) || 0);
     const sub = itemLines.reduce((n, l) => n + (l.isGift ? 0 : (Number(l.price) || 0)) * (Number(l.qty) || 0), 0);
@@ -1568,15 +1609,35 @@ function opsBillBalance(b) { return b.status === 'cancelled' ? 0 : Math.max(0, o
    វិក្កយបត្រមានទង់ ត្រូវហិរញ្ញវត្ថុ ឬម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបង់ (មិនមែនអ្នកដែលកត់វិក្កយបត្រ)
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាទង់ពីការបញ្ជាទិញ និងការទទួលដោយខ្លួនឯង ហើយបដិសេធការបង់ដែលមិនទាន់អនុម័ត */
 const BILL_FLAG = { qty: 'គិតច្រើនជាងទទួល', qtyLess: 'ចំនួនមិនស្មើនឹងទំនិញទទួល', price: 'តម្លៃលើសការបញ្ជាទិញ', extra: 'មិនមានលើការបញ្ជាទិញ' };
+function opsBilledQtyForPo(poId, excludeBillId) {
+    const out = {};
+    if (!poId) return out;
+    (posRead(OPS_KEYS.bills, []) || []).forEach(b => {
+        if (!b || b.poId !== poId || (excludeBillId && b.id === excludeBillId)) return;
+        if (b.status === 'cancelled' || (b.check && b.check.status === 'rejected')) return;
+        (b.lines || []).forEach(l => {
+            if (!l || !l.sku) return;
+            out[l.sku] = (out[l.sku] || 0) + (Number(l.qty) || 0);
+        });
+    });
+    return out;
+}
 function opsBillFlags(bill) {
-    const po = bill.poId && typeof poById === 'function' ? poById(bill.poId) : null;
+    const po = bill && bill.poId && typeof poById === 'function' ? poById(bill.poId) : null;
     if (!po) return [];
+    const prior = opsBilledQtyForPo(bill.poId, bill.id);
+    const seen = {};
     const out = [];
-    bill.lines.forEach(l => {
+    (bill.lines || []).forEach(l => {
+        const qty = Number(l.qty) || 0;
         const pl = po.lines.find(x => x.sku === l.sku);
-        if (!pl) { out.push({ sku: l.sku, kind: 'extra', billed: l.qty, expected: 0 }); return; }
-        if (l.qty > (pl.received || 0)) out.push({ sku: l.sku, kind: 'qty', billed: l.qty, expected: pl.received || 0 });
-        if (pl.price != null && l.cost > pl.price + 0.00005) out.push({ sku: l.sku, kind: 'price', billed: l.cost, expected: pl.price, extra: (l.cost - pl.price) * Math.min(l.qty, pl.received || l.qty) });
+        if (!pl) { out.push({ sku: l.sku, kind: 'extra', billed: qty, expected: 0 }); return; }
+        const priorSku = (prior[l.sku] || 0) + (seen[l.sku] || 0);
+        seen[l.sku] = (seen[l.sku] || 0) + qty;
+        const cumQty = priorSku + qty;
+        const expectedQty = pl.received || 0;
+        if (cumQty > expectedQty + 1e-9) out.push({ sku: l.sku, kind: 'qty', billed: cumQty, expected: expectedQty, prior: priorSku });
+        if (pl.price != null && l.cost > pl.price + 0.00005) out.push({ sku: l.sku, kind: 'price', billed: l.cost, expected: pl.price, extra: (l.cost - pl.price) * Math.min(qty, expectedQty || qty) });
     });
     return out;
 }
@@ -1614,13 +1675,27 @@ function opsSaveBill(bill) {
     const list = posRead(OPS_KEYS.bills, []) || [];
     if (!list.some(x => x.id === bill.id)) {
         const flags = opsBillFlags(bill);
-        // ត្រូវនឹងការបញ្ជាទិញ និងទំនិញដែលទទួល (ចំនួន និងតម្លៃ) → ទទួលដោយស្វ័យប្រវត្តិ · ខុស → រង់ចាំម្ចាស់ក្រុមហ៊ុន
+        // ត្រូវនឹងការបញ្ជាទិញ និងទំនិញដែលទទួល (ចំនួនសរុបគ្រប់វិក្កយបត្រ និងតម្លៃ) → ទទួលដោយស្វ័យប្រវត្តិ · ខុស → រង់ចាំម្ចាស់ក្រុមហ៊ុន
         if (!flags.length && bill.poId) bill.check = { status: 'auto', flags: [], at: opsNow() };
-        bill.lines.forEach(l => { const pl = bill.poId && typeof poById === 'function' && poById(bill.poId) ? poById(bill.poId).lines.find(x => x.sku === l.sku) : null;
-            if (pl && l.qty < (pl.received || 0)) flags.push({ sku: l.sku, kind: 'qtyLess', billed: l.qty, expected: pl.received || 0 }); });
+        const po = bill.poId && typeof poById === 'function' ? poById(bill.poId) : null;
+        if (po) {
+            const prior = opsBilledQtyForPo(bill.poId, bill.id);
+            const thisQty = {};
+            (bill.lines || []).forEach(l => { if (l && l.sku) thisQty[l.sku] = (thisQty[l.sku] || 0) + (Number(l.qty) || 0); });
+            const checked = new Set();
+            (bill.lines || []).forEach(l => {
+                if (!l || !l.sku || checked.has(l.sku)) return;
+                checked.add(l.sku);
+                const pl = po.lines.find(x => x.sku === l.sku);
+                const cumQty = (prior[l.sku] || 0) + (thisQty[l.sku] || 0);
+                if (pl && cumQty < (pl.received || 0) - 1e-9) {
+                    flags.push({ sku: l.sku, kind: 'qtyLess', billed: cumQty, expected: pl.received || 0, prior: prior[l.sku] || 0 });
+                }
+            });
+        }
         if (flags.length) {
             bill.check = { status: 'pending', flags, at: opsNow() };
-            opsTg('owner', `⚠️ វិក្កយបត្រ ${bill.supplierName} ${bill.supplierInvoice} ខុសពីការបញ្ជាទិញ ${bill.poId}៖ ${flags.slice(0, 3).map(f => `${getProduct(f.sku).name} (${BILL_FLAG[f.kind]})`).join(', ')} · ត្រូវអនុម័តមុនបង់`, 'owner', bill.id);
+            opsTg('owner', `⚠️ វិក្កយបត្រ ${bill.supplierName} ${bill.supplierInvoice} ខុសពីការបញ្ជាទិញ ${bill.poId}៖ ${flags.slice(0, 3).map(f => `${(getProduct(f.sku) || { name: f.sku }).name} (${BILL_FLAG[f.kind]})`).join(', ')} · ត្រូវអនុម័តមុនបង់`, 'owner', bill.id);
         }
     }
     const i = list.findIndex(x => x.id === bill.id);
@@ -1799,7 +1874,7 @@ function seedOpsBranchFor(branchId) {
         orders = [
             mk(`ORD-${bid.replace('-', '')}-132`, 6, 'pending', { no: 132, channel: 'ocm', brandId: 'fenna', advisor: 'សម្ផស្ស (OCM)', carrierId: 'vet', carrierBranch: 'សាខាផ្សារសាមគ្គី សៀមរាប', freeDelivery: true, fee: 0, pay: 'paid', payMethod: 'aba', payRef: 'ABA 9044128', packingNote: 'ថែមយកកំប៉ុងបិទ Sticker · ហ្វ្រីដឹក', handlingNote: 'ប្រយ័ត្ន បែក & សើម', customer: { name: 'ចាន់ ស្រីនាង', phone: '092 446 810', address: 'ក្រុងសៀមរាប (VET ផ្សារសាមគ្គី)', pin: '' }, items: [prIt('SPG-038', 1, 85), giftIt('SPG-085', 1, 'ថែមជូន 50 គ្រាប់')] }),
             mk(`ORD-${bid.replace('-', '')}-131`, 14, 'pending', { no: 131, channel: 'facebook', brandId: 'lumiglow', advisor: 'ពិសី (OCM)', carrierId: 'jnt', carrierBranch: 'បន្ទាយមានជ័យ', pay: 'deposit', payMethod: 'aba', deposit: 20, payRef: 'ABA 7731025', handlingNote: 'ប្រយ័ត្ន បែក & សើម', customer: { name: 'ហេង ពិសី', phone: '011 873 220', address: 'ក្រុងសិរីសោភ័ណ បន្ទាយមានជ័យ', pin: '' }, items: [prIt('SPG-001', 1, 39), prIt('SPG-006', 1, 28, 'ប្រូម៉ូសិនឈុត'), giftIt('SPG-084', 1, 'ម៉ាសថែមជូន')] }),
-            mk(`ORD-${bid.replace('-', '')}-130`, 35, 'accepted', { no: 130, channel: 'osm', brandId: 'sp_clinic', advisor: 'វណ្ណោ (OSM)', carrierId: 'jnt', carrierBranch: 'ជ្រោយចង្វា · សៀមរាប', freeDelivery: true, fee: 0, pay: 'gift', payMethod: 'aba', packingNote: 'កាដូប្រូម៉ូសិនជូនអតិថិជនចាស់', handlingNote: 'ប្រយ័ត្ន បែក & សើម', customer: { name: 'ម៉ក់ សុខឡេង', phone: '078 900 112', address: 'សៀមរាប (J&T Express)', pin: '' }, items: [giftIt('SPG-073', 1, 'Gift 100%')] }),
+            mk(`ORD-${bid.replace('-', '')}-130`, 35, 'accepted', Object.assign({ no: 130, channel: 'osm', brandId: 'sp_clinic', advisor: 'វណ្ណោ (OSM)', carrierId: 'jnt', carrierBranch: 'ជ្រោយចង្វា · សៀមរាប', freeDelivery: true, fee: 0, pay: 'gift', payMethod: 'aba', packingNote: 'កាដូប្រូម៉ូសិនជូនអតិថិជនចាស់', handlingNote: 'ប្រយ័ត្ន បែក & សើម', customer: { name: 'ម៉ក់ សុខឡេង', phone: '078 900 112', address: 'សៀមរាប (J&T Express)', pin: '' }, items: [giftIt('SPG-073', 1, 'Gift 100%')] }, bid === 'BR-07' ? { clinicalNote: 'ណែនាំប្រើតាមកាលវិភាគ ២ ដងក្នុងមួយថ្ងៃ និងតាមដានលទ្ធផលក្រោយ ១៤ ថ្ងៃ', followUpDate: addDaysIso(14) } : {})),
             mk(`ORD-${bid.replace('-', '')}-129`, 70, 'out', { no: 129, channel: 'obm', brandId: 'fenna', advisor: 'ឈុននី (OBM)', carrierId: 'vet', carrierBranch: 'ចំការលើ កំពង់ចាម', trackingNo: 'VET-882910', pay: 'paid', payMethod: 'aba', payRef: 'ABA 6651092', handlingNote: 'ប្រយ័ត្ន បែក & សើម', customer: { name: 'សុខ ម៉េង', phone: '016 772 093', address: 'ស្រុកចំការលើ កំពង់ចាម (VET)', pin: '' }, items: [it('SPG-078', 1), it('SPG-088', 1)], fee: 2 }),
             mk(`ORD-${bid.replace('-', '')}-128`, 150, 'delivered', { no: 128, channel: 'ocm', brandId: 'nutraglow', advisor: 'ណាវី (OCM)', carrierId: 'own', pay: 'paid', payMethod: 'aba', payRef: 'ABA 5509184', customer: { name: 'លី ម៉ូនីកា', phone: '097 400 118', address: 'ផ្លូវ 2004 ទឹកថ្លា ភ្នំពេញ', pin: '' }, items: [it('SPG-078', 1), it('SPG-089', 1)], riderId: 'RD-02', seeded: true }),
             mk(`ORD-${bid.replace('-', '')}-127`, 190, 'delivered', { no: 127, channel: 'phone', brandId: 'thura', advisor: 'មុន្នី (OCM)', carrierId: 'capitol', carrierBranch: 'បាត់ដំបង', trackingNo: 'CAP-33104', pay: 'paid', payMethod: 'acleda', payRef: 'AC 441908', customer: { name: 'ពៅ ដាវីត', phone: '012 908 337', address: 'ទីរួមខេត្តបាត់ដំបង (កាពីតូល)', pin: '' }, items: [it('SPG-025', 6)], seeded: true })

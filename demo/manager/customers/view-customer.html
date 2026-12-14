@@ -53,6 +53,54 @@
         function custTerms(c) { return c.terms ? `${c.terms} ថ្ងៃ` : 'បង់ភ្លាម'; }
 
         const ID = new URLSearchParams(location.search).get('id');
+
+        async function editClinical() {
+            const c = opsCustomerById(ID);
+            if (!c) return;
+            const v = await showFormDialog({
+                title: 'កែប្រែព័ត៌មានពិគ្រោះ និងតាមដាន',
+                message: `${escapeText(c.name)} (${escapeText(c.id)})`,
+                icon: 'fa-stethoscope',
+                confirmText: 'រក្សាទុក',
+                fields: [
+                    {
+                        key: 'clinicalNote',
+                        label: 'កំណត់ត្រាពិគ្រោះ និងណែនាំ',
+                        value: c.clinicalNote || '',
+                        hint: 'កត់ត្រាការណែនាំ ឬផលិតផលដែលកំពុងប្រើប្រាស់'
+                    },
+                    {
+                        key: 'followUpDate',
+                        label: 'ថ្ងៃណាត់តាមដានបន្ទាប់',
+                        value: c.followUpDate || '',
+                        hint: 'ទម្រង់ YYYY-MM-DD (ឧ. 2026-12-28) · ទុកទទេបើមិនកំណត់'
+                    }
+                ],
+                validate: x => {
+                    const d = String(x.followUpDate || '').trim();
+                    if (!d) return '';
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return 'សូមបញ្ចូលថ្ងៃណាត់តាមទម្រង់ YYYY-MM-DD (ឧ. 2026-12-28)';
+                    const [yy, mm, dd] = d.split('-').map(Number);
+                    const dt = new Date(yy, mm - 1, dd);
+                    if (dt.getFullYear() !== yy || dt.getMonth() + 1 !== mm || dt.getDate() !== dd) return 'កាលបរិច្ឆេទមិនត្រឹមត្រូវ';
+                    return '';
+                },
+                preview: x => {
+                    const d = String(x.followUpDate || '').trim();
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
+                    const [yy, mm, dd] = d.split('-').map(Number);
+                    const dt = new Date(yy, mm - 1, dd);
+                    if (dt.getFullYear() !== yy || dt.getMonth() + 1 !== mm || dt.getDate() !== dd) return '';
+                    return `<p class="sm-td-sub text-slate-600"><i class="fas fa-calendar-check text-blue-600 mr-1.5"></i>ថ្ងៃណាត់៖ <strong>${fmtDate(d)}</strong></p>`;
+                }
+            });
+            if (!v) return;
+            const saved = opsUpdateCustomerClinical(c.id, { clinicalNote: v.clinicalNote, followUpDate: v.followUpDate });
+            if (!saved) { showToast('មិនអាចរក្សាទុកព័ត៌មានអតិថិជនបានទេ', 'error'); return; }
+            showToast(`បានរក្សាទុកកំណត់ត្រាពិគ្រោះ ${saved.id} · ${saved.name}`, 'success');
+            render();
+        }
+
         function render() {
             const c = opsCustomerById(ID);
             const root = document.getElementById('root');
@@ -60,9 +108,11 @@
             const invs = opsInvoices().filter(i => i.customerId === c.id);
             const bal = opsCustomerBalance(c.id);
             const pays = invs.flatMap(i => (i.payments || []).filter(p => !p.voided).map(p => Object.assign({ no: i.no }, p))).sort((a, b) => b.at.localeCompare(a.at));
+            const role = typeof myRole === 'function' ? myRole() : null;
+            const showClinical = !!(c.clinicalNote || c.followUpDate || (typeof opsBranchType === 'function' && opsBranchType() === 'clinic') || (role && role.scope === 'all') || (typeof isOwner === 'function' && isOwner()));
             root.innerHTML = `<div class="space-y-5 min-w-0">
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-2">
-                    <div class="flex items-center gap-3 pb-1">${partyAvatarHtml(c, 'customer', 'w-11 h-11')}<div class="min-w-0"><h3 class="sm-card-title text-slate-800 truncate">${escapeText(c.name)}</h3><p class="sm-td-sub text-slate-500">${c.type === 'person' ? 'បុគ្គល' : 'ក្រុមហ៊ុន'}</p></div></div>
+                    <div class="flex items-center gap-3 pb-1">${partyAvatarHtml(c, 'customer', 'w-11 h-11')}<div class="min-w-0"><h3 class="sm-card-title text-slate-800 truncate">${escapeText(c.name)}</h3><p class="sm-td-sub text-slate-500">${c.type === 'person' ? 'បុគ្គល' : 'ក្រុមហ៊ុន'} · <span class="sm-figure">${escapeText(c.id)}</span></p></div></div>
                     <p class="sm-td text-slate-600"><i class="fas fa-phone w-5 text-slate-400"></i><span class="sm-figure">${escapeText(c.phone || '—')}</span></p>
                     ${c.telegram ? `<p class="sm-td text-slate-600"><i class="fab fa-telegram w-5 text-slate-400"></i>${escapeText(c.telegram)}</p>` : ''}
                     <p class="sm-td text-slate-600"><i class="fas fa-location-dot w-5 text-slate-400"></i>${escapeText(c.address || '—')}</p>
@@ -74,6 +124,20 @@
                     </div>
                     <a href="../invoices/create-invoice.html?customer=${c.id}" class="mt-3 w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-plus"></i>វិក្កយបត្រថ្មី</a>
                 </section>
+                ${showClinical ? `<section id="clinicalCustomerCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="sm-card-title text-slate-800 flex items-center gap-2"><i class="fas fa-stethoscope text-blue-600"></i><span>ពិគ្រោះ និងតាមដានសុខភាព</span></h3>
+                        <button id="editClinicalBtn" type="button" onclick="editClinical()" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-1.5"><i class="fas fa-pen text-xs text-slate-400"></i>កែប្រែ</button>
+                    </div>
+                    <div>
+                        <p class="sm-td-sub text-slate-500">កំណត់ត្រាពិគ្រោះ និងណែនាំ</p>
+                        <p class="sm-td ${c.clinicalNote ? 'text-slate-800 whitespace-pre-line' : 'text-slate-400'} mt-0.5">${c.clinicalNote ? escapeText(c.clinicalNote) : 'មិនទាន់មានកំណត់ត្រា'}</p>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100">
+                        <p class="sm-td-sub text-slate-500">ថ្ងៃណាត់តាមដានបន្ទាប់</p>
+                        <p class="sm-value sm-figure ${c.followUpDate ? 'text-slate-800' : 'text-slate-400'} mt-0.5">${c.followUpDate ? `<i class="fas fa-calendar-check text-blue-600 mr-1.5"></i>${fmtDate(c.followUpDate)}` : 'មិនកំណត់'}</p>
+                    </div>
+                </section>` : ''}
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ការបង់ចុងក្រោយ</h3></div>
                     <div class="divide-y divide-slate-100">${pays.slice(0, 8).map(p => `<div class="px-5 py-3 flex justify-between sm-td"><span><span class="text-slate-800">${fmtKhDate(p.at.slice(0, 10))}</span><span class="block sm-td-sub text-slate-500">${PAYMENT_METHODS[p.method].label} · ${p.no}</span></span><span class="sm-figure font-semibold">${fmtUSD(p.amount)}</span></div>`).join('') || '<p class="px-5 py-4 sm-td-sub text-slate-400">មិនទាន់មាន</p>'}</div></section>
             </div>
@@ -81,6 +145,7 @@
                 <div class="overflow-x-auto">${invs.length ? `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">លេខ</th><th class="text-left px-3 py-2.5 font-medium">ថ្ងៃ</th><th class="text-left px-3 py-2.5 font-medium">ផុតកំណត់</th><th class="text-right px-3 py-2.5 font-medium">សរុប</th><th class="text-right px-3 py-2.5 font-medium">នៅជំពាក់</th><th class="text-left px-5 py-2.5 font-medium">ស្ថានភាព</th></tr></thead>
                 <tbody class="divide-y divide-slate-100">${invs.map(i => { const s = opsInvoiceState(i); return `<tr onclick="location.href='../invoices/view-invoice.html?id=${i.id}'" class="sm-td cursor-pointer hover:bg-slate-50/70"><td class="px-5 py-3 sm-figure font-medium">${i.no}</td><td class="px-3 py-3 text-slate-600">${fmtKhDate(i.date)}</td><td class="px-3 py-3 text-slate-600">${fmtKhDate(i.due)}</td><td class="px-3 py-3 text-right sm-figure">${fmtUSD(opsInvoiceTotal(i))}</td><td class="px-3 py-3 text-right sm-figure font-semibold">${opsInvoiceBalance(i) ? fmtUSD(opsInvoiceBalance(i)) : '—'}</td><td class="px-5 py-3">${opsChip(s.label, s.tone || (s.key === 'paid' ? 'green' : ''))}</td></tr>`; }).join('')}</tbody></table>` : opsEmpty('fa-file-invoice', 'មិនទាន់មានវិក្កយបត្រ', '')}</div></section>`;
         }
+        window.onStoreChanged = render;
         document.addEventListener('DOMContentLoaded', render);
     </script>
     <script src="../../shared/i18n/en.js"></script>

@@ -352,7 +352,7 @@
                             <span class="sm-td text-slate-600">អាករលើតម្លៃបន្ថែម 10%</span><span class="sm-value text-slate-700">${fmtUSD(t.vat)}</span>
                         </div>
                         ${req.map(a => `<p class="sm-td-sub ${a.status === 'rejected' ? 'text-rose-600' : a.status === 'approved' ? 'text-emerald-700' : 'text-amber-700'}">
-                            ${APPROVAL_TYPE[a.type].label} · ${APPROVAL_STATUS[a.status].label}${a.decidedBy ? ` ដោយ ${personName(a.decidedBy)}` : ''}${a.decisionNote ? ` · ${escapeText(a.decisionNote)}` : ''}</p>`).join('')}
+                            ${APPROVAL_TYPE[a.type].label} · ${APPROVAL_STATUS[a.status].label}${a.decidedBy ? ` ដោយ ${personName(a.decidedBy)}` : ''}${a.type === 'void' && typeof a.recipeMade === 'boolean' ? ` · ${a.recipeMade ? 'ធ្វើរួចហើយ · មិនបញ្ចូលគ្រឿងផ្សំចូលស្តុកវិញ' : 'មិនទាន់ធ្វើ · បញ្ចូលគ្រឿងផ្សំចូលស្តុកវិញ'}` : ''}${a.decisionNote ? ` · ${escapeText(a.decisionNote)}` : ''}</p>`).join('')}
                     </div>
                     <div class="md:col-span-2 pt-3 border-t border-slate-200/80 flex items-center justify-between">
                         <span class="sm-td-sub text-slate-400">ទំហំក្រដាស៖ ម៉ាស៊ីនបោះពុម្ពកម្តៅ 80mm</span>
@@ -471,6 +471,14 @@
             const route = approvalRoute('sale.approve', kind, req.amount, { excludeIds: [sh.cashierId] });
             if (route.mode === 'review') {
                 if (req.type === 'return') { const restock = await askReturnOutcome(req.lines); if (restock == null) return; req.restock = restock; }
+                if (req.type === 'void') {
+                    const sale = findLiveSale(req.saleId);
+                    if (saleHasRecipe(sale)) {
+                        const recipeMade = await askVoidRecipeOutcome(sale);
+                        if (recipeMade == null) return;
+                        req.recipeMade = recipeMade;
+                    }
+                }
                 const rec = recordReview(Object.assign({ shiftId: sh.id, register: sh.register, cashierId: sh.cashierId, flags: [route.flag] }, req));
                 applyApprovalToSale(rec, currentActorId());
                 logPosEvent('override_approved', { saleId: req.saleId, approverId: currentActorId(), amount: req.amount, reason: req.reason, note: `${APPROVAL_TYPE[req.type].label} · ${route.flag}` });
@@ -499,11 +507,18 @@
                     confirmText: 'អនុម័ត'
                 });
                 if (!ok) return;
-                // អ្នកគ្រប់គ្រងដែលនៅទីនេះសម្រេចថាទំនិញប្រគល់វិញចូលស្តុកវិញ ឬខូច
+                // អ្នកគ្រប់គ្រងដែលនៅទីនេះសម្រេចថាទំនិញប្រគល់វិញចូលស្តុកវិញ ឬខូច · ឬម្ហូបភោជនីយដ្ឋានបានធ្វើរួចហើយឬនៅ
                 if (req.type === 'return') {
                     const restock = await askReturnOutcome(req.lines);
                     if (restock == null) return;
                     base.restock = restock;
+                } else if (req.type === 'void') {
+                    const sale = findLiveSale(req.saleId);
+                    if (saleHasRecipe(sale)) {
+                        const recipeMade = await askVoidRecipeOutcome(sale);
+                        if (recipeMade == null) return;
+                        base.recipeMade = recipeMade;
+                    }
                 }
                 const rec = Object.assign(base, { status: 'approved', decidedBy: ok.approverId, decidedAt: isoLocal(new Date()) });
                 saveApproval(rec);
@@ -634,7 +649,7 @@
             if (!sh) return showToast('សូមបើកវេនជាមុនសិន · ប្រាក់សងចេញពីថតនៃវេនដែលកំពុងបើក', 'warning');
             const check = q => {
                 const no = normReceiptNo(q);
-                if (no.length < 14) return { err: 'សូមវាយលេខវិក្កយបត្រពេញលេញ ឧ. RCP-01-1003-0012' };
+                if (no.length < 14) return { err: 'សូមវាយលេខវិក្កយបត្រពេញលេញ ឧ. RCP-01-261214-0012' };
                 const s = findSaleByReceipt(q);
                 if (!s) return { err: 'រកមិនឃើញវិក្កយបត្រនេះ · ពិនិត្យលេខលើវិក្កយបត្ររបស់អតិថិជន' };
                 if (s.shiftId === sh.id) return { err: 'វិក្កយបត្រនេះនៅក្នុងវេននេះ · ប្រើម៉ឺនុយ ⋮ លើជួរវិក្កយបត្រ' };
@@ -649,7 +664,7 @@
                 title: 'ប្រគល់ទំនិញពីវេនមុន',
                 icon: 'fa-rotate-left',
                 message: `វាយលេខលើវិក្កយបត្ររបស់អតិថិជន · ទិញក្នុងរយៈ ${RETURN_WINDOW_DAYS} ថ្ងៃ · អ្នកគ្រប់គ្រងត្រូវអនុម័ត`,
-                fields: [{ key: 'no', label: 'លេខវិក្កយបត្រ', value: 'RCP-', hint: 'ឧ. RCP-01-1003-0012' }],
+                fields: [{ key: 'no', label: 'លេខវិក្កយបត្រ', value: 'RCP-', hint: 'ឧ. RCP-01-261214-0012' }],
                 validate: x => check(x.no).err || '',
                 preview: x => {
                     const r = check(x.no);
