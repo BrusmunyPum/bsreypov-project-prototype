@@ -256,17 +256,29 @@
             </div>
 
             <div class="w-full space-y-5">
-                <!-- របារឧបករណ៍ និងតម្រង -->
-                <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
-                    <div id="viewTabs" class="flex flex-wrap gap-1"></div>
-                    <div class="flex items-center gap-2">
-                        <div id="dateRange" class="flex items-center"></div>
-                        <button id="payAllBtn" onclick="payAllAction()" type="button" class="hidden sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm">
-                            <i class="fas fa-check-double"></i> <span id="payAllLabel">បើកប្រាក់ខែទាំងអស់</span>
-                        </button>
-                        <button onclick="printTable()" type="button" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2">
-                            <i class="fas fa-print"></i> បោះពុម្ពតារាង
-                        </button>
+                <!-- របារឧបករណ៍ និងតម្រងពហុក្រុមហ៊ុន (SP HQ · SP Clinic · SP Prevention) -->
+                <div class="bg-white rounded-2xl p-2.5 border border-slate-200/80 shadow-sm space-y-2.5 no-print">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div id="entityTabs" class="flex flex-wrap gap-1"></div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div id="dateRange" class="flex items-center"></div>
+                            <button id="payAllBtn" onclick="payAllAction()" type="button" class="hidden sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm">
+                                <i class="fas fa-check-double"></i> <span id="payAllLabel">បើកប្រាក់ខែទាំងអស់</span>
+                            </button>
+                            <button onclick="printSummary4Sig()" type="button" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <i class="fas fa-print text-slate-400"></i> តារាងសង្ខេប (4 ហត្ថលេខា)
+                            </button>
+                            <button onclick="printRhbLetter()" type="button" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <i class="fas fa-building-columns text-slate-400"></i> លិខិតធនាគារ RHB
+                            </button>
+                            <button onclick="exportBankCsv()" type="button" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <i class="fas fa-file-csv text-slate-400"></i> CSV ធនាគារ
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <div id="viewTabs" class="flex flex-wrap gap-1"></div>
+                        <div id="channelTabs" class="flex flex-wrap gap-1"></div>
                     </div>
                 </div>
 
@@ -314,38 +326,30 @@
                     <div id="empty" class="hidden p-8 text-center"></div>
                 </section>
 
-                <!-- ផ្នែកចុះហត្ថលេខាផ្លូវការ 3 ភាគីសម្រាប់បោះពុម្ព (Print-Only 3-Party Signature Block) -->
+                <!-- ផ្នែកចុះហត្ថលេខាផ្លូវការ 4 ភាគីសម្រាប់បោះពុម្ព (SP Group 4-Party Payroll Signatures) -->
                 <div id="payrollPrintSignatures" class="print-only print-signatures mt-6 pt-4 border-t-2 border-slate-300">
-                    <div class="grid grid-cols-3 gap-6 text-center text-xs text-slate-800">
+                    <div class="grid grid-cols-4 gap-5 text-center text-xs text-slate-800">
                         <div class="space-y-12">
-                            <p class="font-semibold text-slate-900">អ្នករៀបចំតារាង</p>
-                            <div>
-                                <p class="border-t border-slate-400 pt-1 text-[11px] text-slate-500">ហត្ថលេខា និងកាលបរិច្ឆេទ</p>
-                            </div>
+                            <p class="font-semibold text-slate-900">1. រៀបចំដោយ (Prepared By)</p>
+                            <div><p class="border-t border-slate-400 pt-1 text-[11px] text-slate-600">រដ្ឋបាល & ធនធានមនុស្ស (HR)</p></div>
                         </div>
                         <div class="space-y-12">
-                            <p class="font-semibold text-slate-900">អ្នកត្រួតពិនិត្យ (អ្នកគ្រប់គ្រងសាខា)</p>
-                            <div>
-                                <p class="border-t border-slate-400 pt-1 text-slate-800 font-medium">សុខ វណ្ណា</p>
-                                <p class="text-[10px] text-slate-400">កាលបរិច្ឆេទ៖ ..... / ..... / 2026</p>
-                            </div>
+                            <p class="font-semibold text-slate-900">2. ពិនិត្យដោយ (Checked By)</p>
+                            <div><p class="border-t border-slate-400 pt-1 text-[11px] text-slate-600">ផ្នែកគណនេយ្យ (Accounting)</p></div>
                         </div>
                         <div class="space-y-12">
-                            <p class="font-semibold text-slate-900">អ្នកអនុម័ត (ម្ចាស់ក្រុមហ៊ុន)</p>
-                            <div>
-                                <p class="border-t border-slate-400 pt-1 text-slate-800 font-medium">ហេង ចាន់ថា</p>
-                                <p class="text-[10px] text-slate-400">កាលបរិច្ឆេទ៖ ..... / ..... / 2026</p>
-                            </div>
+                            <p class="font-semibold text-slate-900">3. ផ្ទៀងផ្ទាត់ដោយ (Verified By)</p>
+                            <div><p class="border-t border-slate-400 pt-1 text-slate-800 font-medium">សុខ សុវណ្ណា (ប្រធានហិរញ្ញវត្ថុ)</p></div>
                         </div>
-                    </div>
-                    <div class="mt-5 pt-2 border-t border-slate-200 flex justify-between items-center text-[10px] text-slate-400">
-                        <span>បោះពុម្ពពីប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម · អភិវឌ្ឍដោយ Rv-Tech Consultant &amp; Solution</span>
-                        <span>ទំព័រ 1 នៃ 1</span>
+                        <div class="space-y-12">
+                            <p class="font-semibold text-slate-900">4. អនុម័តដោយ (Approved By CEO)</p>
+                            <div><p class="border-t border-slate-400 pt-1 text-slate-800 font-medium">ហេង ចាន់ថា (អគ្គនាយក)</p></div>
+                        </div>
                     </div>
                 </div>
 
                 <p class="sm-td-sub text-slate-500 px-1 no-print">
-                    <i class="fas fa-circle-info mr-1 text-slate-400"></i>ម៉ោងពិតយកពីពេលបើក និងបិទថតប្រាក់ · ម៉ោងបន្ថែម (លើស 8 ម៉ោង/ថ្ងៃ ឬ 48 ម៉ោង/សប្តាហ៍) គុណ 150% · ម៉ោងយប់ 22:00–05:00 គុណ 130% · ម៉ោងបន្ថែមពេលយប់ និងថ្ងៃឈប់សម្រាកគុណ 200% · អវត្តមានកាត់ប្រាក់ខែមួយថ្ងៃ (÷ 26) · ខ្វះសាច់ប្រាក់ថតមិនកាត់ដោយស្វ័យប្រវត្តិទេ · អ្នកគ្រប់គ្រងទទួលប្រាក់ខែថេរ
+                    <i class="fas fa-circle-info mr-1 text-slate-400"></i>រូបមន្តបៀវត្សរ៍ SP Group៖ អត្រាប្រចាំថ្ងៃ = ប្រាក់ខែគោល ÷ 26 ថ្ងៃ (ឬ ÷ 22 ថ្ងៃសម្រាប់ថ្នាក់ជំនាញ/គ្រប់គ្រង) · ប្រាក់ឧបត្ថម្ភថ្លៃបាយ = $1.25 × ចំនួនថ្ងៃធ្វើការពិត · ច្បាប់សម្រាលកូន (ML) = ទទួលប្រាក់ខែ 50% និងគ្មានថ្លៃបាយថ្ងៃឈប់ · កាត់កងគ្រប់ខ្ទង់ (Proration + អវត្តមាន + UL + ML 50% + បុរេប្រទាន + ពន្ធ/បេឡាជាតិ)។
                 </p>
             </div>
         </main>
@@ -428,13 +432,25 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
+        const ENTITY_TABS = [
+            { id: 'all', label: 'គ្រប់ក្រុមហ៊ុនទាំងអស់' },
+            { id: 'SP-HQ', label: 'SP HQ' },
+            { id: 'SP-VS', label: 'SP Clinic (SP-VS)' },
+            { id: 'SP-PVT', label: 'SP Prevention (SP-PVT)' }
+        ];
+        const CHANNEL_TABS = [
+            { id: 'all', label: 'គ្រប់ធនាគារ' },
+            { id: 'rhb', label: 'RHB Bank' },
+            { id: 'aba', label: 'ABA Bank' },
+            { id: 'cash', label: 'សាច់ប្រាក់' }
+        ];
         const TABS = [
-            { id: 'all', label: 'ទាំងអស់' },
-            { id: 'cashier', label: 'អ្នកគិតលុយ' },
-            { id: 'manager', label: 'អ្នកគ្រប់គ្រងសាខា' },
+            { id: 'all', label: 'គ្រប់តួនាទី' },
             { id: 'pending', label: 'រង់ចាំបើក' },
             { id: 'disbursed', label: 'បានបើករួច' }
         ];
+        let currentEntity = 'all';
+        let currentChannel = 'all';
         let currentTab = 'all';
         let currentPayrollData = null;
         let selectedStaffPayroll = null;
@@ -444,18 +460,36 @@
         }
 
         function renderTabs(summary) {
+            const allRows = currentPayrollData.staffPayrolls;
+            document.getElementById('entityTabs').innerHTML = ENTITY_TABS.map(e => {
+                const cnt = e.id === 'all' ? allRows.length : allRows.filter(p => p.payrollEntity === e.id).length;
+                const on = currentEntity === e.id;
+                return `<button type="button" onclick="currentEntity='${e.id}'; renderTabs(currentPayrollData.summary); renderList()"
+                    class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-1.5 ${on ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+                    <span>${e.label}</span><span class="text-[12px] sm-figure ${on ? 'text-blue-100' : 'text-slate-400'}">${cnt}</span>
+                </button>`;
+            }).join('');
+
+            const entRows = allRows.filter(p => currentEntity === 'all' || p.payrollEntity === currentEntity);
+            document.getElementById('channelTabs').innerHTML = CHANNEL_TABS.map(c => {
+                const cnt = c.id === 'all' ? entRows.length : entRows.filter(p => p.payoutChannel === c.id).length;
+                const on = currentChannel === c.id;
+                return `<button type="button" onclick="currentChannel='${c.id}'; renderTabs(currentPayrollData.summary); renderList()"
+                    class="sm-badge h-8 px-3 rounded-xl border transition inline-flex items-center gap-1.5 ${on ? 'bg-slate-800 text-white border-slate-800 font-semibold' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                    <span>${c.label}</span><span class="text-[11.5px] sm-figure ${on ? 'text-slate-300' : 'text-slate-400'}">${cnt}</span>
+                </button>`;
+            }).join('');
+
             const counts = {
-                all: summary.staffCount,
-                cashier: currentPayrollData.staffPayrolls.filter(p => p.role === 'cashier').length,
-                manager: currentPayrollData.staffPayrolls.filter(p => p.role === 'manager').length,
-                pending: summary.pendingCount,
-                disbursed: summary.disbursedCount
+                all: entRows.length,
+                pending: entRows.filter(p => p.status === 'pending').length,
+                disbursed: entRows.filter(p => p.status === 'disbursed').length
             };
             document.getElementById('viewTabs').innerHTML = TABS.map(t => `
-                <button type="button" onclick="currentTab='${t.id}'; renderList()"
-                    class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-2 ${currentTab === t.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">
+                <button type="button" onclick="currentTab='${t.id}'; renderTabs(currentPayrollData.summary); renderList()"
+                    class="sm-badge h-8 px-3 rounded-xl transition inline-flex items-center gap-1.5 ${currentTab === t.id ? 'bg-slate-200/80 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-100'}">
                     ${t.label}
-                    <span class="text-[12px] sm-figure ${currentTab === t.id ? 'text-blue-100' : 'text-slate-400'}">${counts[t.id] || 0}</span>
+                    <span class="text-[11.5px] sm-figure text-slate-500">${counts[t.id] || 0}</span>
                 </button>
             `).join('');
         }
@@ -464,15 +498,15 @@
             document.getElementById('kpiRow').innerHTML =
                 kpiCard('ប្រាក់ខែត្រូវបើកសរុប', fmtUSD(summary.totalNet), `សរុប ${fmtUSD(summary.totalGross)} · កាត់ ${fmtUSD(summary.totalDeductions)}`, 'text-emerald-700')
                 + kpiCard('ម៉ោងធ្វើការពិត', `${summary.totalHours} ម៉ោង`, `បន្ថែម ${summary.totalOT} ម៉ោង · យប់ ${summary.totalNight} ម៉ោង`)
-                + kpiCard('អវត្តមាន', `${summary.absentDays} ថ្ងៃ`, `មកយឺត ${summary.lateCount} ដង`, summary.absentDays ? 'text-rose-600' : '')
+                + kpiCard('អវត្តមាន', `${summary.absentDays} ថ្ងៃ`, `មកយឺត ${summary.lateCount} ដង · ច្បាប់ ${summary.paidLeaveDays} ថ្ងៃ · គ្មានប្រាក់ខែ ${summary.unpaidLeaveDays} ថ្ងៃ`, summary.absentDays ? 'text-rose-600' : '')
                 + kpiCard('បានបើកប្រាក់ខែ', `${summary.disbursedCount} / ${summary.staffCount} នាក់`, summary.pendingCount ? `នៅសល់ ${summary.pendingCount} នាក់រង់ចាំបើក` : 'បានបើកគ្រប់គ្នា', summary.pendingCount ? 'text-amber-700' : '');
         }
 
         function filterList() {
             if (!currentPayrollData) return [];
             return currentPayrollData.staffPayrolls.filter(p => {
-                if (currentTab === 'cashier') return p.role === 'cashier';
-                if (currentTab === 'manager') return p.role === 'manager';
+                if (currentEntity !== 'all' && p.payrollEntity !== currentEntity) return false;
+                if (currentChannel !== 'all' && p.payoutChannel !== currentChannel) return false;
                 if (currentTab === 'pending') return p.status === 'pending';
                 if (currentTab === 'disbursed') return p.status === 'disbursed';
                 return true;
@@ -491,7 +525,73 @@
         const usd = n => fmtUSD(n);
 
         function premiumOf(item) {
-            return +(item.otPay + item.nightPay + item.dayOffPay + item.foodAllowance + item.attendanceBonus).toFixed(2);
+            return +(item.otPay + item.nightPay + item.dayOffPay + item.foodAllowance + (item.allowanceBonus || 0) + item.attendanceBonus).toFixed(2);
+        }
+
+        function leaveChipsOf(item) {
+            return Object.entries(item.leaveByCode || {}).map(([c, n]) => chip(`${c} ${n} ថ្ងៃ`, c === 'ML' ? 'amber' : leaveType(c).paid ? 'slate' : 'rose')).join(' ');
+        }
+        function deductionParts(item) {
+            return [
+                item.joinProrationUSD ? `ចូលថ្មី ${usd(item.joinProrationUSD)}` : '',
+                item.absencePay ? `អវត្តមាន ${usd(item.absencePay)}` : '',
+                item.unpaidLeavePay ? `ច្បាប់ UL ${usd(item.unpaidLeavePay)}` : '',
+                item.maternityHalfCutUSD ? `ML 50% ${usd(item.maternityHalfCutUSD)}` : '',
+                item.advanceUSD ? `បុរេប្រទាន ${usd(item.advanceUSD)}` : '',
+                item.taxNssfUSD ? `ពន្ធ/បេឡាជាតិ ${usd(item.taxNssfUSD)}` : ''
+            ].filter(Boolean);
+        }
+
+        function printSummary4Sig() {
+            if (!currentPayrollData) return;
+            spgPrintPayrollSummary(filterList(), currentPayrollData.summary, currentEntity);
+        }
+        function printRhbLetter() {
+            if (!currentPayrollData) return;
+            spgPrintRhbBankLetter(filterList(), currentPayrollData.summary);
+        }
+        async function exportBankCsv() {
+            if (!currentPayrollData) return;
+            const ch = currentChannel !== 'all' ? currentChannel : await showOptionDialog({
+                title: 'ទាញយកឯកសារ CSV សម្រាប់ផ្ទេរប្រាក់ខែ',
+                options: [
+                    { value: 'rhb', icon: 'fa-building-columns', label: 'RHB Bank Batch CSV', desc: 'បញ្ជីគណនី RHB Bank សម្រាប់ផ្ទេរប្រាក់ខែ' },
+                    { value: 'aba', icon: 'fa-building-columns', label: 'ABA Bank Batch CSV', desc: 'បញ្ជីគណនី ABA Bank' },
+                    { value: 'cash', icon: 'fa-money-bill-wave', label: 'បញ្ជីបើកសាច់ប្រាក់ (Cash)', desc: 'បុគ្គលិកបើកសាច់ប្រាក់ផ្ទាល់' },
+                    { value: 'all', icon: 'fa-table', label: 'បុគ្គលិកទាំងអស់ក្នុងតម្រងនេះ', desc: '' }
+                ]
+            });
+            if (!ch) return;
+            spgExportPayrollCsv(filterList(), ch, currentPayrollData.summary.periodKey);
+        }
+
+        async function recordLeaveFor(staffId) {
+            const leave = await askStaffLeave(staffId);
+            if (!leave) return;
+            renderAll();
+            showToast(`បានកត់ត្រាច្បាប់ ${leave.code} · ${personName(staffId)} (${leave.id})`, 'success');
+        }
+
+        async function recordAdvance(staffId) {
+            const today = isoDate(new Date());
+            const v = await showFormDialog({
+                title: `ប្រាក់បុរេប្រទាន · ${personName(staffId)}`,
+                icon: 'fa-hand-holding-dollar',
+                message: 'ប្រាក់ដែលបានផ្តល់ជាមុន · កាត់ពីប្រាក់ខែក្នុងចន្លោះនេះ',
+                fields: [
+                    { key: 'amount', label: 'ទឹកប្រាក់', value: '', type: 'number', prefix: '$' },
+                    { key: 'date', label: 'ថ្ងៃផ្តល់ (YYYY-MM-DD)', value: today, type: 'text' },
+                    { key: 'note', label: 'មូលហេតុ', value: '', type: 'text' }
+                ],
+                confirmText: 'កត់ត្រា',
+                validate: x => !(Number(x.amount) > 0) ? 'សូមបញ្ចូលទឹកប្រាក់'
+                    : !/^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? 'សូមវាយកាលបរិច្ឆេទជា YYYY-MM-DD'
+                    : (x.date > today ? 'មិនអាចកត់ថ្ងៃខាងមុខ' : '')
+            });
+            if (!v) return;
+            const rec = addPayrollAdvance(staffId, v.date, v.amount, (v.note || '').trim());
+            renderAll();
+            showToast(`បានកត់ប្រាក់បុរេប្រទាន ${usd(rec.amount)} · ${personName(staffId)} (${rec.id})`, 'success');
         }
 
         function rowMenu(item) {
@@ -501,6 +601,8 @@
                 <div id="pm-${id}" class="hidden bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 text-left min-w-[220px]">
                     ${item.tracked ? mi('fa-calendar-days', 'ម៉ោងធ្វើការលម្អិត', 'openTimesheet') : ''}
                     ${mi('fa-file-invoice', 'ប័ណ្ណបើកប្រាក់ខែ', 'openPayslip')}
+                    ${canPay() || canRequest() ? mi('fa-bed', 'កត់ត្រាការឈប់សម្រាក', 'recordLeaveFor') : ''}
+                    ${(canPay() || canRequest()) && item.status === 'pending' ? mi('fa-hand-holding-dollar', 'កត់ប្រាក់បុរេប្រទាន', 'recordAdvance') : ''}
                     ${payAction(item)}
                 </div>`;
         }
@@ -521,22 +623,56 @@
         }
 
         /* ប៊ូតុងលើតារាង + បដា «សំណើរង់ចាំ» */
+        async function ceoDecideReq(reqId, action) {
+            const req = payrollRequests().find(r => r.id === reqId);
+            if (!req) return;
+            if (action === 'hold') {
+                const note = await showReasonPrompt({ title: 'ពន្យារសំណើបើកប្រាក់ខែ (Hold)', reasons: ['រង់ចាំផ្ទៀងផ្ទាត់តួលេខវត្តមាន', 'រង់ចាំផ្ទេរសាច់ប្រាក់ចូលគណនី RHB', 'ពិនិត្យប្រាក់បុរេប្រទានម្តងទៀត'], confirmText: 'ពន្យារ (Hold)' });
+                if (!note) return;
+                const r = holdPayrollRequest(reqId, note);
+                if (r && r.error) return showToast(r.error, 'error');
+                showToast('បានដាក់សំណើបៀវត្សរ៍ក្នុងស្ថានភាពពន្យារ (Hold)', 'warning');
+                renderAll();
+                return;
+            }
+            const approve = action === 'approve';
+            let note = '';
+            if (!approve) {
+                note = await showReasonPrompt({ title: 'បដិសេធសំណើបៀវត្សរ៍', reasons: ['តួលេខថ្ងៃធ្វើការមិនទាន់ត្រឹមត្រូវ', 'កាត់ប្រាក់បុរេប្រទានមិនទាន់គ្រប់'], danger: true, confirmText: 'បដិសេធ' });
+                if (!note) return;
+            }
+            const ok = await showPinConfirm({ title: approve ? 'អនុម័ត និងបើកប្រាក់បៀវត្សរ៍' : 'បដិសេធសំណើបៀវត្សរ៍', message: `${req.id} · ${req.items.length} នាក់ · ${usd(req.totalUSD)}`, userId: sessionUserId(), confirmText: approve ? 'អនុម័ត និងបើក' : 'បដិសេធ', danger: !approve });
+            if (!ok) return;
+            const res = decidePayrollRequest(reqId, approve, note);
+            if (!res || res.error) return showToast((res && res.error) || 'មិនអាចសម្រេចបានទេ', 'error');
+            showToast(approve ? 'បានអនុម័ត និងបើកប្រាក់បៀវត្សរ៍រួចរាល់' : 'បានបដិសេធសំណើបៀវត្សរ៍', approve ? 'success' : 'info');
+            renderAll();
+        }
+
         function renderPayControls() {
             const btn = document.getElementById('payAllBtn');
             btn.classList.toggle('hidden', !canPay() && !canRequest());
-            document.getElementById('payAllLabel').textContent = canPay() ? 'បើកប្រាក់ខែទាំងអស់' : 'ស្នើបើកប្រាក់ខែទាំងអស់';
+            document.getElementById('payAllLabel').textContent = canPay() ? 'បើកប្រាក់ខែតាមតម្រងនេះ' : 'ស្នើសុំអនុម័តបៀវត្សរ៍';
             const key = currentPayrollData.summary.periodKey;
             const reqs = pendingPayrollRequests().filter(r => r.periodKey === key);
             const host = document.getElementById('reqBanner');
             if (!reqs.length) { host.innerHTML = ''; return; }
-            const staffN = reqs.reduce((n, r) => n + r.items.length, 0);
-            const total = reqs.reduce((n, r) => n + (Number(r.totalUSD) || 0), 0);
-            const mine = reqs.filter(r => r.requestedBy === sessionUserId());
-            host.innerHTML = `<div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                <p class="sm-td"><i class="fas fa-hourglass-half mr-2"></i><strong class="sm-figure">${staffN}</strong> នាក់ · <strong class="sm-figure">${usd(total)}</strong> · ${canPay() ? `ហិរញ្ញវត្ថុបានស្នើបើកប្រាក់ខែ រង់ចាំលោកអ្នកអនុម័ត` : 'បានស្នើបើកប្រាក់ខែ រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត'}</p>
-                ${canPay() ? `<a href="../../manager/approvals/inbox.html?tab=approve&type=payroll" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap">ទៅអនុម័ត <i class="fas fa-arrow-right text-xs"></i></a>`
-                    : mine.length ? `<button type="button" onclick="cancelRequest()" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-rotate-left text-xs"></i> ដកសំណើរបស់ខ្ញុំ</button>` : ''}
-            </div>`;
+            host.innerHTML = `<div class="space-y-2">${reqs.map(r => {
+                const isMine = r.requestedBy === sessionUserId();
+                return `<div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="sm-td font-semibold"><i class="fas ${r.status === 'hold' ? 'fa-pause-circle' : 'fa-hourglass-half'} mr-1.5"></i>${escapeText(r.id)} · ${escapeText(r.payrollEntity || 'ALL')} · <span class="sm-figure">${r.items.length}</span> នាក់ · <span class="sm-figure">${usd(r.totalUSD)}</span> ${r.priority === 'urgent' ? '<span class="sm-badge px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 ml-1">បន្ទាន់</span>' : ''} ${r.status === 'hold' ? '<span class="sm-badge px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 ml-1">ពន្យារ (ON HOLD)</span>' : ''}</p>
+                        <p class="sm-td-sub text-amber-800 mt-0.5">ត្រូវបើកមុនថ្ងៃ ${fmtDate(r.requiredByDate || r.requestedAt)} · ស្នើដោយ ${personName(r.requestedBy)}${r.note ? ' · ' + escapeText(r.note) : ''}${r.holdNote ? ' · មូលហេតុពន្យារ៖ ' + escapeText(r.holdNote) : ''}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="spgPrintPayrollRequest(payrollRequests().find(x => x.id === '${r.id}'))" class="sm-badge h-9 px-3 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold inline-flex items-center gap-1.5"><i class="fas fa-print"></i> បោះពុម្ពសំណើ</button>
+                        ${canPay() ? `<button type="button" onclick="ceoDecideReq('${r.id}', 'approve')" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">អនុម័ត & បើក</button>
+                            ${r.status !== 'hold' ? `<button type="button" onclick="ceoDecideReq('${r.id}', 'hold')" class="sm-badge h-9 px-3 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold">ពន្យារ (Hold)</button>` : ''}
+                            <button type="button" onclick="ceoDecideReq('${r.id}', 'reject')" class="sm-badge h-9 px-3 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 font-semibold">បដិសេធ</button>`
+                            : isMine ? `<button type="button" onclick="cancelRequest()" class="sm-badge h-9 px-3 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold"><i class="fas fa-rotate-left text-xs mr-1"></i>ដកសំណើ</button>` : ''}
+                    </div>
+                </div>`;
+            }).join('')}</div>`;
         }
 
         function renderList() {
@@ -563,11 +699,13 @@
                         item.nightHours ? chip(`យប់ ${item.nightHours}`, 'slate') : '',
                         item.dayOffHours ? chip(`ថ្ងៃឈប់ ${item.dayOffHours}`, 'emerald') : ''].join(' ')
                     : '<span class="sm-td-sub text-slate-400">ប្រាក់ខែថេរ · មិនគិតម៉ោង</span>';
-                const attendance = !item.tracked ? '<span class="sm-td-sub text-slate-400">—</span>'
-                    : (item.absentDays || item.lateCount || item.earlyCount)
+                const leaveChips = leaveChipsOf(item);
+                const attendance = !item.tracked ? (leaveChips || '<span class="sm-td-sub text-slate-400">—</span>')
+                    : (item.absentDays || item.lateCount || item.earlyCount || leaveChips)
                         ? [item.absentDays ? chip(`អវត្តមាន ${item.absentDays} ថ្ងៃ`, 'rose') : '',
                             item.lateCount ? chip(`យឺត ${item.lateCount} ដង`, 'amber') : '',
-                            item.earlyCount ? chip(`ចេញមុន ${item.earlyCount} ដង`, 'amber') : ''].join(' ')
+                            item.earlyCount ? chip(`ចេញមុន ${item.earlyCount} ដង`, 'amber') : '',
+                            leaveChips].join(' ')
                         : chip('ទៀងទាត់', 'slate');
                 const premium = premiumOf(item);
                 return `
@@ -577,8 +715,8 @@
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <div class="no-print flex-shrink-0">${avatarOf(s, 'w-9 h-9')}</div>
                                 <div class="min-w-0">
-                                    <p class="font-medium text-slate-800 truncate">${s.name}</p>
-                                    <p class="sm-td-sub text-slate-400">${ROLE_NAME[item.role]}</p>
+                                    <p class="font-medium text-slate-800 truncate">${s.name} ${item.employmentStatus === 'probation' ? '<span class="text-[10.5px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">សាកល្បង</span>' : ''}</p>
+                                    <p class="sm-td-sub text-slate-400">${escapeText(item.payrollEntity)} · ${escapeText(item.brandDept)} · ${escapeText(item.banking.bankName || '')}</p>
                                 </div>
                             </div>
                         </td>
@@ -592,14 +730,16 @@
                         <td class="py-2.5 px-2"><div class="flex flex-wrap gap-1 max-w-[180px]">${attendance}</div></td>
                         <td class="py-2.5 px-2 text-right whitespace-nowrap">
                             <span class="sm-figure font-medium text-slate-700">${usd(item.regularPay)}</span>
-                            <span class="block sm-td-sub text-slate-400 sm-figure">${item.share < 1 ? `ពី ${usd(item.baseSalaryUSD)}` : `${usd(item.hourlyRateUSD)}/ម៉ោង`}</span>
+                            <span class="block sm-td-sub text-slate-400 sm-figure">÷${item.standardWorkDays} (${usd(item.perDayUSD)}/ថ្ងៃ) · ធ្វើការ ${item.actualWorkDays} ថ្ងៃ</span>
                         </td>
                         <td class="py-2.5 px-2 text-right whitespace-nowrap">
                             <span class="sm-figure font-medium ${premium ? 'text-slate-700' : 'text-slate-400'}">+${usd(premium)}</span>
-                            ${item.bonusLost ? '<span class="block sm-td-sub text-amber-600">គ្មានរង្វាន់វត្តមាន</span>' : ''}
+                            <span class="block sm-td-sub text-slate-400 sm-figure">បាយ ${usd(item.foodAllowance)}${item.allowanceBonus ? ` · ឧបត្ថម្ភ ${usd(item.allowanceBonus)}` : ''}${item.attendanceBonus ? ` · ស្នាដៃ ${usd(item.attendanceBonus)}` : ''}</span>
+                            ${item.bonusLost ? '<span class="block sm-td-sub text-amber-600">គ្មានរង្វាន់ស្នាដៃ</span>' : ''}
                         </td>
                         <td class="py-2.5 px-2 text-right whitespace-nowrap">
                             <span class="sm-figure font-medium ${item.deductionsUSD ? 'text-rose-600' : 'text-slate-400'}">${item.deductionsUSD ? '-' : ''}${usd(item.deductionsUSD)}</span>
+                            ${deductionParts(item).map(x => `<span class="block sm-td-sub text-slate-500">${x}</span>`).join('')}
                             ${item.cashShortage ? `<span class="block sm-td-sub text-amber-600">ខ្វះថត ${usd(item.cashShortage)} · មិនកាត់</span>` : ''}
                         </td>
                         <td class="py-2.5 px-2 text-right whitespace-nowrap">
@@ -619,7 +759,7 @@
                     <td class="py-2.5 px-3 text-slate-800 font-semibold">សរុប ${list.length} នាក់</td>
                     <td class="py-2.5 px-2 text-right sm-figure font-semibold whitespace-nowrap">${Math.round(sum('realHours') * 10) / 10} ម៉ោង</td>
                     <td class="py-2.5 px-2 sm-td-sub text-slate-500 whitespace-nowrap">បន្ថែម ${Math.round(sum('otHours') * 10) / 10} · យប់ ${Math.round(sum('nightHours') * 10) / 10}</td>
-                    <td class="py-2.5 px-2 sm-td-sub text-slate-500 whitespace-nowrap">អវត្តមាន ${sum('absentDays')} · យឺត ${sum('lateCount')}</td>
+                    <td class="py-2.5 px-2 sm-td-sub text-slate-500 whitespace-nowrap">អវត្តមាន ${sum('absentDays')} · យឺត ${sum('lateCount')} · ច្បាប់ ${sum('paidLeaveDays') + sum('unpaidLeaveDays')}</td>
                     <td class="py-2.5 px-2 text-right sm-figure font-semibold">${usd(sum('regularPay'))}</td>
                     <td class="py-2.5 px-2 text-right sm-figure font-semibold text-slate-700">+${usd(sumPremium)}</td>
                     <td class="py-2.5 px-2 text-right sm-figure font-semibold ${sum('deductionsUSD') ? 'text-rose-600' : 'text-slate-400'}">${sum('deductionsUSD') ? '-' : ''}${usd(sum('deductionsUSD'))}</td>
@@ -692,24 +832,33 @@
         async function sendPayrollRequest(list) {
             if (!list.length) { showToast('គ្មានបុគ្គលិករង់ចាំបើក ឬស្នើរួចហើយ', 'info'); return; }
             const total = list.reduce((n, p) => n + p.netUSD, 0);
+            const entLbl = currentEntity === 'all' ? 'ALL (SP HQ · SP-VS · SP-PVT)' : currentEntity;
             const v = await showFormDialog({
-                title: `ស្នើបើកប្រាក់ខែ (${list.length} នាក់)`,
-                message: `ទឹកប្រាក់សរុប <strong class="sm-figure">${usd(total)}</strong> · ${currentPayrollData.summary.periodLabel}<br>ម្ចាស់ក្រុមហ៊ុនត្រូវអនុម័ត (PIN) មុនប្រាក់ត្រូវបានបើក`,
+                title: `សំណើសុំអនុម័តបៀវត្សរ៍ (${list.length} នាក់ · ${entLbl})`,
+                message: `ទឹកប្រាក់សរុប <strong class="sm-figure">${usd(total)}</strong> · ${currentPayrollData.summary.periodLabel}`,
                 icon: 'fa-paper-plane',
-                confirmText: 'ផ្ញើសំណើ',
-                fields: [{ key: 'note', label: 'ចំណាំដល់ម្ចាស់ក្រុមហ៊ុន (មិនចាំបាច់)', value: '' }]
+                confirmText: 'ផ្ញើសំណើទៅ CEO',
+                fields: [
+                    { key: 'priority', label: 'កម្រិតអាទិភាព (normal ឬ urgent)', value: 'normal' },
+                    { key: 'requiredByDate', label: 'ត្រូវបើកមុនថ្ងៃ (YYYY-MM-DD)', value: isoDate(new Date()) },
+                    { key: 'note', label: 'កំណត់ចំណាំដល់អគ្គនាយក (CEO)', value: '' }
+                ]
             });
             if (!v) return;
-            const res = createPayrollRequest(list, currentPayrollData.summary.periodKey, currentPayrollData.summary.periodLabel, v.note);
+            const res = createPayrollRequest(list, currentPayrollData.summary.periodKey, currentPayrollData.summary.periodLabel, v.note, {
+                payrollEntity: currentEntity === 'all' ? 'ALL' : currentEntity,
+                priority: String(v.priority || '').trim().toLowerCase() === 'urgent' ? 'urgent' : 'normal',
+                requiredByDate: v.requiredByDate || isoDate(new Date())
+            });
             if (res.error) { showToast(res.error, 'error'); return; }
-            showToast(`បានផ្ញើសំណើបើកប្រាក់ខែ ${res.id} · ${res.items.length} នាក់ · រង់ចាំម្ចាស់ក្រុមហ៊ុន`, 'success');
+            showToast(`បានផ្ញើសំណើបើកប្រាក់ខែ ${res.id} · ${res.items.length} នាក់ · រង់ចាំ CEO អនុម័ត`, 'success');
             renderAll();
         }
         function requestSingle(staffId) {
             sendPayrollRequest(currentPayrollData.staffPayrolls.filter(p => p.staff.id === staffId && p.status === 'pending'));
         }
         function requestAll() {
-            sendPayrollRequest(currentPayrollData.staffPayrolls.filter(p => p.status === 'pending'));
+            sendPayrollRequest(filterList().filter(p => p.status === 'pending'));
         }
         async function cancelRequest() {
             const mine = pendingPayrollRequests().filter(r => r.periodKey === currentPayrollData.summary.periodKey && r.requestedBy === sessionUserId());
@@ -754,7 +903,7 @@
 
         async function disburseAll() {
             if (!canPay()) { showToast('មានតែម្ចាស់ក្រុមហ៊ុនបើកប្រាក់ខែបាន · សូមស្នើទៅម្ចាស់ក្រុមហ៊ុន', 'warning'); return; }
-            const pendingList = currentPayrollData.staffPayrolls.filter(p => p.status === 'pending');
+            const pendingList = filterList().filter(p => p.status === 'pending');
             if (!pendingList.length) {
                 showToast('បុគ្គលិកទាំងអស់បានបើកប្រាក់បៀវត្សរ៍រួចរាល់ហើយ', 'info');
                 return;
@@ -769,7 +918,7 @@
             });
             if (!ok) return;
 
-            disburseAllPendingPayroll(currentPayrollData.staffPayrolls, currentPayrollData.summary.periodKey, currentPayrollData.summary.periodLabel);
+            disburseAllPendingPayroll(pendingList, currentPayrollData.summary.periodKey, currentPayrollData.summary.periodLabel);
             showToast(`បានបើកប្រាក់បៀវត្សរ៍ជូនបុគ្គលិកទាំង ${pendingList.length} នាក់រួចរាល់`, 'success');
             renderAll();
         }
@@ -834,12 +983,14 @@
                             <span class="text-xs text-slate-400">ចំនួន</span>
                         </p>
                         <div class="space-y-2 text-sm text-slate-600">
-                            ${payLine(item.share < 1 ? `ប្រាក់ខែគោល (${currentPayrollData.summary.days}/${currentPayrollData.summary.monthDays} ថ្ងៃ)` : 'ប្រាក់ខែគោល', usd(item.regularPay))}
-                            ${item.tracked ? payLine(`ម៉ោងបន្ថែម ${item.otHours} ម៉ោង`, '+' + usd(item.otPay)) : ''}
-                            ${item.tracked ? payLine(`ម៉ោងយប់ ${item.nightHours} ម៉ោង`, '+' + usd(item.nightPay)) : ''}
+                            ${payLine(`ប្រាក់ខែគោល (${escapeText(item.payrollEntity)} · ${escapeText(item.brandDept)})`, usd(item.regularPay))}
+                            <p class="text-[12px] text-slate-400 sm-figure">គោល ${item.standardWorkDays} ថ្ងៃ (${usd(item.perDayUSD)}/ថ្ងៃ) · ធ្វើការពិត ${item.actualWorkDays} ថ្ងៃ${item.paidLeaveDays ? ` · ច្បាប់មានប្រាក់ខែ ${item.paidLeaveDays} ថ្ងៃ` : ''}</p>
+                            ${item.otPay ? payLine(item.tracked ? `ម៉ោងបន្ថែម ${item.otHours} ម៉ោង` : `ថែមម៉ោងថ្ងៃឈប់ (OT ${item.rosterOtDays} ថ្ងៃ)`, '+' + usd(item.otPay)) : ''}
+                            ${item.tracked && item.nightPay ? payLine(`ម៉ោងយប់ ${item.nightHours} ម៉ោង`, '+' + usd(item.nightPay)) : ''}
                             ${item.tracked && item.dayOffHours ? payLine(`ធ្វើការថ្ងៃឈប់ ${item.dayOffHours} ម៉ោង`, '+' + usd(item.dayOffPay)) : ''}
-                            ${payLine('ឧបត្ថម្ភថ្លៃអាហារ', '+' + usd(item.foodAllowance))}
-                            ${payLine(item.bonusLost ? 'រង្វាន់វត្តមាន (មិនទទួល)' : 'រង្វាន់វត្តមាន', '+' + usd(item.attendanceBonus))}
+                            ${payLine(`ថ្លៃបាយ (${item.actualWorkDays} ថ្ងៃ × $${item.dailyLunchUSD.toFixed(2)})`, '+' + usd(item.foodAllowance))}
+                            ${payLine('ប្រាក់ឧបត្ថម្ភតួនាទី (Allowance)', '+' + usd(item.allowanceBonus || 0))}
+                            ${payLine(item.bonusLost ? 'រង្វាន់ស្នាដៃល្អ (មិនទទួល)' : 'រង្វាន់ស្នាដៃល្អ (Good Performance)', '+' + usd(item.attendanceBonus))}
                         </div>
                         <div class="border-t border-slate-200/80 pt-2 flex justify-between font-semibold text-slate-800 text-sm">
                             <span>ប្រាក់ចំណូលសរុប</span>
@@ -854,9 +1005,12 @@
                             <span class="text-xs text-slate-400">ចំនួន</span>
                         </p>
                         <div class="space-y-2 text-sm text-slate-600">
+                            ${item.joinProrationUSD ? payLine(`កាត់ថ្ងៃមុនចូលធ្វើការ (${item.preJoinWorkDays} ថ្ងៃ)`, '-' + usd(item.joinProrationUSD)) : ''}
                             ${payLine(`អវត្តមាន ${item.absentDays} ថ្ងៃ`, (item.absencePay ? '-' : '') + usd(item.absencePay))}
-                            ${payLine('ភាគទាន ប.ស.ស', '$0.00')}
-                            ${payLine('ពន្ធលើប្រាក់បៀវត្សរ៍', '$0.00')}
+                            ${payLine(`ច្បាប់គ្មានប្រាក់ខែ (UL) ${item.unpaidLeaveDays} ថ្ងៃ`, (item.unpaidLeavePay ? '-' : '') + usd(item.unpaidLeavePay))}
+                            ${item.maternityDays ? payLine(`ច្បាប់សម្រាលកូន (ML 50% · ${item.maternityDays} ថ្ងៃ)`, '-' + usd(item.maternityHalfCutUSD)) : ''}
+                            ${payLine(`ប្រាក់បុរេប្រទាន${item.advances.length ? ` (${item.advances.length} ដង)` : ''}`, (item.advanceUSD ? '-' : '') + usd(item.advanceUSD))}
+                            ${payLine('ពន្ធ/បេឡាជាតិ (Tax/NSSF)', (item.taxNssfUSD ? '-' : '') + usd(item.taxNssfUSD))}
                             ${item.cashShortage ? `<p class="text-[12px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">ខ្វះសាច់ប្រាក់ថត ${usd(item.cashShortage)} · មិនកាត់ រង់ចាំម្ចាស់ក្រុមហ៊ុនសម្រេច</p>` : ''}
                         </div>
                         <div class="border-t border-slate-200/80 pt-2 flex justify-between font-semibold text-slate-800 text-sm">

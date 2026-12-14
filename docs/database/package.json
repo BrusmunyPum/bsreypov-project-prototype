@@ -1,0 +1,13 @@
+{
+  "name": "bms-database-design",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node check.mjs",
+    "backup-test": "node backup-test.mjs",
+    "speed-test": "node speed-test.mjs"
+  },
+  "devDependencies": {
+    "elkjs": "0.12.2"
+  }
+}

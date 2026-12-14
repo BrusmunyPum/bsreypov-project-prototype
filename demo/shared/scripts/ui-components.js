@@ -59,7 +59,7 @@ function showToast(message, type = 'success', duration = 3200, options = null) {
         ${iconHtml}
         <div class="bms-toast-text flex-1 min-w-0 text-slate-800">${message}</div>
         ${actionHtml}
-        <button type="button" aria-label="បិទ" onclick="this.parentElement.remove()" class="w-8 h-8 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition flex-shrink-0 inline-flex items-center justify-center cursor-pointer">
+        <button type="button" aria-label="${typeof t === 'function' ? t('បិទ', 'Close') : 'បិទ'}" onclick="this.parentElement.remove()" class="w-8 h-8 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition flex-shrink-0 inline-flex items-center justify-center cursor-pointer">
             <i class="fas fa-xmark text-[13px]"></i>
         </button>
     `;

@@ -45,11 +45,19 @@
                     <span id="eSup" class="f-err"></span>
                 </div>
                 <section class="xl:col-span-2 form-card rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4 min-w-0">
-                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">លេខវិក្កយបត្ររបស់អ្នកផ្គត់ផ្គង់ <span class="text-rose-600">*</span></span><input id="supInv" class="f-input sm-figure" type="text"><span id="eInv" class="f-err"></span></label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><span class="sm-td-sub text-slate-500 block mb-1">ប្រេន / អង្គភាព</span><div data-bms-select id="billBrand"></div></div>
+                        <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">យោងលេខ GRR</span><input id="grrRef" class="f-input sm-figure" type="text" placeholder="GRR-2612-01"></label>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">លេខវិក្កយបត្រអ្នកផ្គត់ផ្គង់ <span class="text-rose-600">*</span></span><input id="supInv" class="f-input sm-figure" type="text" placeholder="INV-2026-089"><span id="eInv" class="f-err"></span></label>
+                        <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">លេខពន្ធអ្នកផ្គត់ផ្គង់ (TIN)</span><input id="supTin" class="f-input sm-figure" type="text" placeholder="K004-90112034"></label>
+                    </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div class="block"><span class="sm-td-sub text-slate-500 block mb-1">ថ្ងៃវិក្កយបត្រ</span><div class="relative bms-date-picker"><button type="button" onclick="toggleSingleDatePicker('date')" class="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between transition"><span id="date-display" class="bms-date-label font-medium text-slate-800 sm-figure"></span><i class="fas fa-calendar-days text-slate-400"></i></button><input type="hidden" id="date"></div><span class="f-err"></span></div>
                         <div class="block"><span class="sm-td-sub text-slate-500 block mb-1">ផុតកំណត់បង់</span><div class="relative bms-date-picker"><button type="button" onclick="toggleSingleDatePicker('due')" class="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between transition"><span id="due-display" class="bms-date-label font-medium text-slate-800 sm-figure"></span><i class="fas fa-calendar-days text-slate-400"></i></button><input type="hidden" id="due"></div><span id="eDue" class="f-err"></span></div>
                     </div>
+                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ពន្ធបន្ថែមលើវិក្កយបត្រ (Tax USD)</span><input id="taxUSD" class="f-input sm-figure text-right" type="text" inputmode="decimal" value="0" oninput="renderTotals()"></label>
                     <div id="match"></div>
                 </section>
                 <section class="xl:col-span-3 form-card rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
@@ -75,7 +83,9 @@
         let supId = PO ? PO.supplierId : '';
         // ពីការបញ្ជាទិញ៖ ចំនួន = ចំនួនទទួល · ថ្លៃ = តម្លៃព្រមព្រៀង (បើមាន) · កែតាមវិក្កយបត្រពិត ហើយប្រព័ន្ធធៀប
         let lines = PO ? PO.lines.filter(l => l.received > 0).map(l => ({ sku: l.sku, qty: l.received, cost: l.price != null ? l.price : Math.round(costOf(l.sku) * 10000) / 10000 })) : [];
-        const total = () => lines.reduce((n, l) => n + l.qty * l.cost, 0);
+        const billTax = () => { const el = document.getElementById('taxUSD'); const n = el ? Number(String(el.value).replace(/[^0-9.]/g, '')) : 0; return isNaN(n) || n < 0 ? 0 : n; };
+        const subTotal = () => lines.reduce((n, l) => n + l.qty * l.cost, 0);
+        const total = () => subTotal() + billTax();
         // ជ្រើសអ្នកផ្គត់ផ្គង់ = បញ្ជីកាតមានប្រអប់ស្វែងរក រចនាបថដូចបញ្ជីទំនិញ (partyPicker ក្នុង ui-components.js)
         function renderSup() {
             partyPicker('sup', {
@@ -106,7 +116,7 @@
         }
         function renderTotals() {
             lines.forEach((l, i) => { const el = document.getElementById(`lt-${i}`); if (el) el.textContent = fmtUSD(l.qty * l.cost); });
-            document.getElementById('total').innerHTML = `សរុប <span class="sm-figure">${fmtUSD(total())}</span>`;
+            document.getElementById('total').innerHTML = `${billTax() > 0 ? `<span class="sm-td-sub text-slate-500 font-normal mr-3">សរុបរង ${fmtUSD(subTotal())} + ពន្ធ ${fmtUSD(billTax())}</span>` : ''}សរុប <span class="sm-figure">${fmtUSD(total())}</span>`;
             if (!PO) { document.getElementById('match').innerHTML = ''; return; }
             const flags = opsBillFlags({ poId: PO.id, lines });
             const flagOf = (sku, kind) => flags.some(f => f.sku === sku && f.kind === kind);
@@ -128,10 +138,38 @@
             document.getElementById('eDue').textContent = due && due >= date ? '' : 'ថ្ងៃផុតកំណត់ត្រូវនៅក្រោយថ្ងៃវិក្កយបត្រ';
             document.getElementById('eLines').textContent = lines.length && lines.every(l => l.qty > 0 && l.cost >= 0) ? '' : 'សូមបញ្ចូលទំនិញ ចំនួន និងថ្លៃដើម';
             if ([...document.querySelectorAll('.f-err')].some(e => e.textContent)) return;
-            const b = opsSaveBill({ id: newId('BILL'), supplierId: supId, supplierName: supplierById(supId).name, poId: PO ? PO.id : '', supplierInvoice: inv, date, due, lines: lines.map(l => ({ sku: l.sku, qty: l.qty, cost: l.cost })), payments: [], status: 'open', createdBy: currentActorId(), createdAt: opsNow() });
+            const b = opsSaveBill({
+                id: newId('BILL'),
+                supplierId: supId,
+                supplierName: supplierById(supId).name,
+                brandId: bmsGetSelect('billBrand') || (PO && PO.brandId) || 'spg',
+                supplierTin: document.getElementById('supTin').value.trim(),
+                grrRef: document.getElementById('grrRef').value.trim(),
+                taxUSD: billTax(),
+                poId: PO ? PO.id : '',
+                supplierInvoice: inv,
+                date,
+                due,
+                lines: lines.map(l => ({ sku: l.sku, qty: l.qty, cost: l.cost })),
+                payments: [],
+                status: 'open',
+                createdBy: currentActorId(),
+                createdAt: opsNow()
+            });
             location.href = `view-bill.html?id=${b.id}`;
         }
-        document.addEventListener('DOMContentLoaded', () => { document.getElementById('date').value = opsToday(); document.getElementById('due').value = addDaysIso(15); renderSup(); renderLines(); });
+        document.addEventListener('DOMContentLoaded', () => {
+            bmsSetSelectOptions('billBrand', (typeof SPG_BRANDS !== 'undefined' ? SPG_BRANDS : [{ id: 'spg', name: 'SP GROUP BUSINESS' }]).map(b => ({ value: b.id, label: b.name })), (PO && PO.brandId) || 'spg');
+            if (PO && (PO.receipts || []).length) {
+                const lastR = PO.receipts[PO.receipts.length - 1];
+                document.getElementById('grrRef').value = PO.receipts.map(r => r.grrNo).filter(Boolean).join(', ');
+                if (lastR && lastR.invoice) document.getElementById('supInv').value = lastR.invoice;
+            }
+            document.getElementById('date').value = opsToday();
+            document.getElementById('due').value = addDaysIso(15);
+            renderSup();
+            renderLines();
+        });
     </script>
     <script src="../../shared/i18n/en.js"></script>
     <script src="../../shared/i18n/en.manager.js"></script>

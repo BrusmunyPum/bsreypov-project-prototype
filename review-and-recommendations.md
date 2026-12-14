@@ -1,5 +1,7 @@
 # Project Review and Recommendations
 
+> **Confirmed on 2026-12-11:** the web app is **Angular** (Vue 3 was considered and rejected for long-term maintenance).
+
 **Date:** 2026-12-08
 **Scope of this review:** planning and prototype only (as your note says)
 

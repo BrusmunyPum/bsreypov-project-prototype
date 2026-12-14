@@ -493,6 +493,12 @@
                 const doc = (posReadAt(key, [], it.branchId) || []).find(x => x.id === it.id);
                 return !!(doc && !doc.notCountedAck);
             }
+            if (it.source === 'leave_request') {
+                return staffLeaves().some(l => l.id === it.id && l.status !== 'rejected' && l.stage !== 'approved');
+            }
+            if (it.source === 'cash_out') {
+                return (posRead('pos_obm_expenses', []) || []).some(e => e.id === it.id && e.status === 'pending');
+            }
             return false;
         }
 
@@ -574,6 +580,16 @@
                 res = opsDecideSupplierPay(it.billId, it.id, approve, note);
             } else if (it.source === 'not_counted') {
                 res = ackNotCounted(it.branchId, it.id, it.storeName, approve, ME, note);
+            } else if (it.source === 'leave_request') {
+                res = advanceStaffLeaveStage(it.id, approve, note);
+            } else if (it.source === 'cash_out') {
+                const exps = posRead('pos_obm_expenses', []) || [];
+                const ex = exps.find(x => x.id === it.id);
+                if (ex && ex.status === 'pending' && isOwnerId(ME)) {
+                    Object.assign(ex, { status: approve ? 'approved' : 'rejected', decidedBy: ME, decidedAt: isoLocal(new Date()), decisionNote: note || '' });
+                    posWrite('pos_obm_expenses', exps);
+                    res = ex;
+                }
             }
 
             if (!res || res.error) {

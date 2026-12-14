@@ -61,6 +61,13 @@ function roleSiteFeature(role) { return role && (role.perms || []).includes('inv
 
 const DOW_KH = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
 
+/* guarded translation helper: works when i18n.js is not loaded */
+function staffT(km, en) { return typeof t === 'function' ? t(km, en) : km; }
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('bms:langchange', () => { if (typeof window.renderAll === 'function') window.renderAll(); });
+}
+
 function staffRefresh() {
     if (typeof window.renderAll === 'function') window.renderAll();
 }
@@ -309,41 +316,56 @@ async function editCompensation(id) {
     }
     const comp = getStaffCompensation(id);
     const v = await showFormDialog({
-        title: `ប្រាក់ខែ ${p.name}`,
+        title: `ប្រាក់ខែ និងក្រុមហ៊ុន · ${p.name}`,
         icon: 'fa-money-bill-wave',
-        message: 'ប្រាក់ខែគោល ប្រាក់ឧបត្ថម្ភ និងគណនីធនាគារសម្រាប់ផ្ទេរប្រាក់ខែ',
+        message: 'កំណត់ក្រុមហ៊ុន (SP-HQ / SP-VS / SP-PVT) · ថ្ងៃគោល (26 ឬ 22) · ថ្លៃបាយ $1.25/ថ្ងៃ និងធនាគារបើកប្រាក់',
         fields: [
-            { key: 'baseSalary', label: 'ប្រាក់ខែគោល', value: String(comp.baseSalaryUSD || ''), type: 'number', prefix: '$', hint: 'គិតលើ 208 ម៉ោងក្នុងមួយខែ' },
-            { key: 'foodAllowance', label: 'ប្រាក់ឧបត្ថម្ភថ្លៃបាយ', value: String(comp.foodAllowanceUSD != null ? comp.foodAllowanceUSD : '30'), type: 'number', prefix: '$' },
-            { key: 'attendanceBonus', label: 'ប្រាក់រង្វាន់ឧស្សាហ៍', value: String(comp.attendanceBonusUSD != null ? comp.attendanceBonusUSD : '15'), type: 'number', prefix: '$' },
-            { key: 'bankName', label: 'ធនាគារ', value: comp.bankName || 'ABA Bank' },
-            { key: 'accountNumber', label: 'លេខគណនី', value: comp.accountNumber || '', hint: 'ឧ. 000 123 456' },
-            { key: 'accountName', label: 'ឈ្មោះគណនី', value: comp.accountName || p.name }
+            { key: 'payrollEntity', label: 'ក្រុមហ៊ុនបៀវត្សរ៍ (SP-HQ / SP-VS / SP-PVT)', value: comp.payrollEntity || 'SP-HQ', hint: 'SP-HQ, SP-VS (SP Clinic), ឬ SP-PVT (SP Prevention)' },
+            { key: 'brandDept', label: 'ប្រេន / ផ្នែក', value: comp.brandDept || 'SP-HQ', hint: 'ឧ. SP-HQ, FENNA, LUMIGLOW, OCM, H4-Cook, SP-VS, SP-PVT' },
+            { key: 'employmentStatus', label: 'ស្ថានភាពការងារ (regular ឬ probation)', value: comp.employmentStatus || 'regular' },
+            { key: 'standardWorkDays', label: 'ចំនួនថ្ងៃគោលក្នុងខែ (26 ឬ 22)', value: String(comp.standardWorkDays || 26), type: 'number', hint: '26 ថ្ងៃ (ធម្មតា) ឬ 22 ថ្ងៃ (ជំនាញ/គ្រប់គ្រង)' },
+            { key: 'baseSalary', label: 'ប្រាក់ខែគោល', value: String(comp.baseSalaryUSD || ''), type: 'number', prefix: '$' },
+            { key: 'dailyLunch', label: 'ថ្លៃបាយក្នុង 1 ថ្ងៃធ្វើការពិត', value: String(comp.dailyLunchUSD != null ? comp.dailyLunchUSD : 1.25), type: 'number', prefix: '$', hint: 'គោលការណ៍ SP Group = $1.25 / ថ្ងៃធ្វើការពិត' },
+            { key: 'allowanceBonus', label: 'ប្រាក់ឧបត្ថម្ភតួនាទី (Allowance)', value: String(comp.allowanceBonusUSD || 0), type: 'number', prefix: '$' },
+            { key: 'attendanceBonus', label: 'រង្វាន់ស្នាដៃល្អ / វត្តមាន (Good Perf.)', value: String(comp.attendanceBonusUSD != null ? comp.attendanceBonusUSD : '15'), type: 'number', prefix: '$' },
+            { key: 'taxNssf', label: 'ពន្ធ/បេឡាជាតិ ក្នុងមួយខែ', value: String(comp.taxNssfUSD || 0), type: 'number', prefix: '$' },
+            { key: 'payoutChannel', label: 'ច្រកទូទាត់ (rhb / aba / cash)', value: comp.payoutChannel || 'rhb' },
+            { key: 'bankName', label: 'ឈ្មោះធនាគារ', value: comp.bankName || 'RHB Bank' },
+            { key: 'accountNumber', label: 'លេខគណនី', value: comp.accountNumber || '', hint: 'ឧ. 105-00-11234-1' },
+            { key: 'accountName', label: 'ឈ្មោះគណនី (អង់គ្លេស)', value: comp.accountName || p.name }
         ],
         preview: vals => {
             const base = Number(vals.baseSalary) || 0;
-            const hr = base / PAY_RULES.monthHours;
-            const line = (label, mult) => `<div class="flex justify-between text-slate-600"><span>${label}</span><span class="font-semibold text-slate-800 sm-figure">$${(hr * mult).toFixed(2)}</span></div>`;
+            const div = Number(vals.standardWorkDays) === 22 ? 22 : 26;
+            const perDay = base / div;
+            const lunch = (Number(vals.dailyLunch) || 0) * div;
             return `<div class="p-3 rounded-lg border border-slate-200 text-xs space-y-1">
-                ${line('មួយម៉ោងធម្មតា', 1)}
-                ${line('មួយម៉ោងបន្ថែម · 150%', PAY_RULES.otMult)}
-                ${line('មួយម៉ោងយប់ 22:00–05:00 · 130%', PAY_RULES.nightMult)}
-                ${line('ម៉ោងបន្ថែមពេលយប់ ឬថ្ងៃឈប់ · 200%', PAY_RULES.nightOtMult)}
-                ${line('កាត់អវត្តមានមួយថ្ងៃ', PAY_RULES.monthHours / PAY_RULES.workDays)}
+                <div class="flex justify-between text-slate-600"><span>អត្រាប្រាក់ 1 ថ្ងៃ (÷ ${div} ថ្ងៃ)</span><span class="font-semibold text-slate-800 sm-figure">$${perDay.toFixed(2)}</span></div>
+                <div class="flex justify-between text-slate-600"><span>ថ្លៃបាយពេញខែ (${div} ថ្ងៃ × $${(Number(vals.dailyLunch) || 0).toFixed(2)})</span><span class="font-semibold text-slate-800 sm-figure">$${lunch.toFixed(2)}</span></div>
+                <div class="flex justify-between text-slate-600"><span>ច្បាប់សម្រាលកូន (ML 50% / ថ្ងៃ)</span><span class="font-semibold text-slate-800 sm-figure">$${(perDay * 0.5).toFixed(2)}</span></div>
             </div>`;
         },
         confirmText: 'រក្សាទុក',
         validate: x => !(Number(x.baseSalary) > 0) ? 'សូមបញ្ចូលប្រាក់ខែគោល' : ''
     });
     if (!v) return;
+    const ent = ['SP-HQ', 'SP-VS', 'SP-PVT'].includes(String(v.payrollEntity || '').trim().toUpperCase()) ? String(v.payrollEntity).trim().toUpperCase() : 'SP-HQ';
+    const ch = ['rhb', 'aba', 'cash'].includes(String(v.payoutChannel || '').trim().toLowerCase()) ? String(v.payoutChannel).trim().toLowerCase() : 'aba';
     saveStaffCompensation(id, {
+        payrollEntity: ent,
+        brandDept: String(v.brandDept || ent).trim(),
+        employmentStatus: String(v.employmentStatus || '').trim().toLowerCase() === 'probation' ? 'probation' : 'regular',
+        standardWorkDays: Number(v.standardWorkDays) === 22 ? 22 : 26,
         baseSalaryUSD: Number(v.baseSalary),
-        foodAllowanceUSD: Number(v.foodAllowance) || 0,
+        dailyLunchUSD: Number(v.dailyLunch) >= 0 ? Number(v.dailyLunch) : 1.25,
+        allowanceBonusUSD: Number(v.allowanceBonus) || 0,
         attendanceBonusUSD: Number(v.attendanceBonus) || 0,
+        taxNssfUSD: Number(v.taxNssf) || 0,
+        payoutChannel: ch,
         bankName: v.bankName,
         accountNumber: v.accountNumber,
         accountName: v.accountName
-    }, `កែប្រាក់ខែ ${p.name} ($${Number(v.baseSalary)})`);
+    }, `កែប្រាក់ខែ ${p.name} ($${Number(v.baseSalary)} · ${ent})`);
     staffRefresh();
     showToast(`បានរក្សាទុកប្រាក់ខែ ${p.name}`);
 }

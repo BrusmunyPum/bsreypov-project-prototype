@@ -109,7 +109,7 @@
     <script src="../../shared/scripts/portal.js"></script>
     <script>
         const q = new URLSearchParams(location.search);
-        const STOCK_TABS = ['all', 'low', 'out', 'reorder', 'slow'];
+        const STOCK_TABS = ['all', 'low', 'out', 'reorder', 'expiring', 'slow'];
         let tab = STOCK_TABS.includes(q.get('tab')) ? q.get('tab') : 'all';
         let selectedCategory = 'all';
         let searchTerm = '';
@@ -217,6 +217,7 @@
                 { id: 'low', label: 'ជិតអស់', n: low },
                 { id: 'out', label: 'អស់ស្តុក', n: out },
                 { id: 'reorder', label: 'ត្រូវបញ្ជាទិញ', n: reorder },
+                { id: 'expiring', label: 'ជិតផុតកំណត់', n: expiringLots().length },
                 { id: 'slow', label: 'លក់យឺត', n: slow }
             ];
 
@@ -285,6 +286,9 @@
                 // ជិតអស់ ឬអស់ ហើយមិនទាន់បញ្ជាទិញ (ទំនិញដែលកំពុងដឹកមក នៅក្នុងផ្ទាំងជិតអស់ · អស់ស្តុក)
                 const need = new Set(mgrReorderProducts(levels).map(p => p.sku));
                 list = list.filter(p => need.has(p.sku));
+            } else if (tab === 'expiring') {
+                const expSet = new Set(expiringLots().map(x => x.sku));
+                list = list.filter(p => expSet.has(p.sku));
             } else if (tab === 'slow') {
                 const slow = new Set(slowMovingProducts(levels).map(p => p.sku));
                 list = list.filter(p => slow.has(p.sku));
@@ -304,6 +308,7 @@
                         low: ['គ្មានទំនិញជិតអស់', 'ទំនិញទាំងអស់មានលើសកម្រិតអប្បបរមា'],
                         out: ['គ្មានទំនិញអស់ស្តុក', 'ទំនិញទាំងអស់មានក្នុងស្តុក'],
                         reorder: ['គ្មានទំនិញត្រូវបញ្ជាទិញ', 'ទំនិញជិតអស់ទាំងអស់ មានការបញ្ជាទិញកំពុងដឹកមករួចហើយ ឬស្តុកនៅគ្រប់គ្រាន់'],
+                        expiring: ['គ្មានទំនិញជិតផុតកំណត់', `គ្មានទំនិញណាផុតកំណត់ក្នុង ${EXPIRY_WARN_DAYS} ថ្ងៃខាងមុខទេ`],
                         slow: ['គ្មានទំនិញលក់យឺត', `ទំនិញទាំងអស់បានលក់ចេញក្នុង ${VELOCITY_DAYS} ថ្ងៃចុងក្រោយ`]
                     }[tab];
                     empty.innerHTML = emptyState('fa-circle-check', good[0], good[1]);
@@ -372,7 +377,7 @@
                             </span>
                             <div class="min-w-0">
                                 <p class="font-medium text-slate-800 leading-snug truncate">${escapeText(p.name)}</p>
-                                <p class="text-xs text-slate-400 mt-0.5">${catLabel(p.category)} · ${p.barcode || p.sku}</p>
+                                <p class="text-xs text-slate-400 mt-0.5">${escapeText(spgBrandOfProduct(p).name)} · ${p.barcode || p.sku}${p.expiryDate ? ` · <span class="${expiryStatusOf(p.expiryDate) === 'near' ? 'text-amber-700 font-semibold' : expiryStatusOf(p.expiryDate) === 'expired' ? 'text-rose-600 font-semibold' : ''}">ផុត ${fmtDate(p.expiryDate)}</span>` : ''}${p.unpackTo ? ` · <span class="text-blue-700">1 ${p.unit} = ${p.unpackTo.qty} ${(getProduct(p.unpackTo.sku) || {}).unit || 'រាយ'}</span>` : ''}</p>
                             </div>
                         </div>
                     </td>
@@ -387,6 +392,9 @@
                         <div id="${menuId}" class="hidden absolute right-4 top-10 w-44 bg-white rounded-2xl shadow-2xl border border-slate-200 p-1.5 text-left z-50">
                             ${canOpenPage('../stock-history/stock-history.html') ? `<button onclick="markRecordViewed('${p.sku}'); location.href='../stock-history/stock-history.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
                                 <i class="fas fa-history text-slate-400 text-xs w-4"></i>ប្រវត្តិស្តុក
+                            </button>` : ''}
+                            ${p.unpackTo && opsCan('stock.adjust') ? `<button onclick="closeAllFloatingDropdowns(); promptUnpackBox('${p.sku}')" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-blue-700 hover:bg-blue-50 text-left transition sm-td font-semibold">
+                                <i class="fas fa-box-open text-blue-600 text-xs w-4"></i>បំបែកប្រអប់ទៅរាយ
                             </button>` : ''}
                             ${opsCan('stock.adjust') && canOpenPage('create-adjustment.html') ? `<button onclick="markRecordViewed('${p.sku}'); location.href='create-adjustment.html?sku=${p.sku}'" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-50 text-left transition sm-td">
                                 <i class="fas fa-sliders text-slate-400 text-xs w-4"></i>កែតម្រូវស្តុក
@@ -422,7 +430,7 @@
                             </span>
                             <div class="min-w-0">
                                 <p class="font-medium text-slate-800 leading-snug">${escapeText(p.name)}</p>
-                                <p class="text-xs text-slate-400 mt-0.5">${catLabel(p.category)} · ${p.barcode || p.sku}</p>
+                                <p class="text-xs text-slate-400 mt-0.5">${escapeText(spgBrandOfProduct(p).name)} · ${p.barcode || p.sku}${p.expiryDate ? ` · <span class="${expiryStatusOf(p.expiryDate) === 'near' ? 'text-amber-700 font-semibold' : expiryStatusOf(p.expiryDate) === 'expired' ? 'text-rose-600 font-semibold' : ''}">ផុត ${fmtDate(p.expiryDate)}</span>` : ''}${p.unpackTo ? ` · <span class="text-blue-700">1 ${p.unit} = ${p.unpackTo.qty} ${(getProduct(p.unpackTo.sku) || {}).unit || 'រាយ'}</span>` : ''}</p>
                             </div>
                         </div>
                         ${badge(status)}
@@ -434,11 +442,40 @@
                     ${onOrder[p.sku] || needReorder ? `<div class="sm-td">${reorderCell(p, needReorder)}</div>` : ''}
                     <div class="flex items-center justify-end gap-2 pt-1">
                         <button type="button" onclick="markRecordViewed('${p.sku}'); location.href='../stock-history/stock-history.html?sku=${p.sku}'" class="sm-badge h-10 px-3.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">ប្រវត្តិ</button>
+                        ${p.unpackTo && opsCan('stock.adjust') ? `<button type="button" onclick="promptUnpackBox('${p.sku}')" class="sm-badge h-10 px-3.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-semibold">បំបែកប្រអប់</button>` : ''}
                         <button type="button" onclick="markRecordViewed('${p.sku}'); location.href='create-adjustment.html?sku=${p.sku}'" class="sm-badge h-10 px-3.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">កែតម្រូវ</button>
                         <button type="button" onclick="markRecordViewed('${p.sku}'); location.href='create-stock-in.html?sku=${p.sku}'" class="sm-badge h-10 px-3.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold">ទទួលទំនិញ</button>
                     </div>
                 </div>`;
             }).join('');
+        }
+
+        async function promptUnpackBox(sku) {
+            const p = getProduct(sku);
+            if (!p || !p.unpackTo) return;
+            const child = getProduct(p.unpackTo.sku) || { name: p.unpackTo.sku, unit: 'ឯកតា' };
+            const avail = onHandLevels()[sku] || 0;
+            const v = await showFormDialog({
+                title: `បំបែក${p.unit}ទៅឯកតារាយ`,
+                icon: 'fa-box-open',
+                message: `${escapeText(p.name)} (មាន ${avail} ${p.unit}) → 1 ${p.unit} = ${p.unpackTo.qty} ${child.unit} (${escapeText(child.name)})`,
+                fields: [
+                    { key: 'boxes', label: `ចំនួន${p.unit}ដែលត្រូវបំបែក`, value: '1', type: 'number', suffix: p.unit },
+                    { key: 'note', label: 'មូលហេតុ / ចំណាំ', value: 'បំបែកប្រអប់សម្រាប់លក់រាយ ឬថែមជូនភ្ញៀវ' }
+                ],
+                confirmText: 'បំបែកឥឡូវ',
+                validate: x => {
+                    const n = Number(x.boxes);
+                    if (!(Number.isInteger(n) && n >= 1)) return `សូមបញ្ចូលចំនួន${p.unit}ជាលេខគត់ 1 ឡើងទៅ`;
+                    if (n > avail) return `ស្តុកមានតែ ${avail} ${p.unit} ប៉ុណ្ណោះ`;
+                    return '';
+                }
+            });
+            if (!v) return;
+            const res = unpackProductBox(sku, Number(v.boxes), v.note.trim());
+            if (res.error) { showToast(res.error, 'error'); return; }
+            renderAll();
+            showToast(`បានបំបែក ${res.boxes} ${p.unit} → +${res.units} ${child.unit} (${res.ref})`, 'success');
         }
 
         function renderAll() {

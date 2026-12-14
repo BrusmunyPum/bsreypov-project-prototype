@@ -16,6 +16,8 @@
    Event: window 'bms-lang-change' · Missing English text: i18nMissing() in console.
    Real system: the same keys move to km.json / en.json (ngx-translate). */
 (function () {
+    if (window.__bmsI18nLoaded) return;   // safe if the script tag appears twice
+    window.__bmsI18nLoaded = true;
     const KEY = 'bms_lang';
     const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
     const KHMER = /[ក-៿]/;
@@ -92,6 +94,7 @@
     }
 
     function t(khmer, params) {
+        if (typeof params === 'string') return lang === 'en' ? params : khmer;   // t('បិទ', 'Close') also works
         const en = lang === 'en' ? translate(norm(khmer)) : null;
         return fill(en != null ? en : khmer, params);
     }
@@ -149,6 +152,7 @@
         document.title = t(origTitle);
         syncSwitchers();
         window.dispatchEvent(new CustomEvent('bms-lang-change', { detail: { lang } }));
+        window.dispatchEvent(new CustomEvent('bms:langchange', { detail: { lang } }));   // name used by charts.js / staff-actions.js
     }
 
     /* Flag dropdown: put <div data-lang-menu></div> anywhere (data-size="lg" for the login page).

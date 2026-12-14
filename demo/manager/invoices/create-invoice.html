@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - វិក្កយបត្រថ្មី</title>
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - វិក្កយបត្រលក់ដុំថ្មី (OWS)</title>
     <link rel="icon" type="image/png" href="../../shared/assets/favicon.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,19 +23,14 @@
     </script>
     <link rel="stylesheet" href="../../shared/styles/custom.css">
     <link rel="stylesheet" href="../../shared/styles/portal.css">
-    <style>
-        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-        @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-    </style>
 </head>
 <body id="managerPortal" data-role-root="../.." data-active="invoices" class="bg-slate-50 font-sans text-gray-800 text-[16px] flex h-screen overflow-hidden">
 
     <div id="sidebarHost"></div>
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
-        <div id="headerHost" data-title="វិក្កយបត្រថ្មី"
-             data-subtitle="ជ្រើសអតិថិជន និងទំនិញ · រក្សាទុកជាព្រាង ឬបញ្ជាក់ភ្លាម"
+        <div id="headerHost" data-title="វិក្កយបត្រលក់ដុំ និងតំណាងចែកចាយថ្មី (OWS)"
+             data-subtitle="តម្លៃលក់ដុំ 75% ស្វ័យប្រវត្តិ · គាំទ្រទំនិញច្រើនប្រេន និងទំនិញថែមជូន ($0)"
              data-back="invoices.html"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
 
@@ -46,22 +41,39 @@
                         <span id="eCust" class="f-err"></span>
                     </div>
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <div class="block"><span class="sm-td-sub text-slate-500 block mb-1">ថ្ងៃចេញ</span><div class="relative bms-date-picker"><button type="button" onclick="toggleSingleDatePicker('date')" class="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between transition"><span id="date-display" class="bms-date-label font-medium text-slate-800 sm-figure"></span><i class="fas fa-calendar-days text-slate-400"></i></button><input type="hidden" id="date" onchange="syncDue()"></div><span class="f-err"></span></div>
-                            <div class="block"><span class="sm-td-sub text-slate-500 block mb-1">ផុតកំណត់បង់</span><div class="relative bms-date-picker"><button type="button" onclick="toggleSingleDatePicker('due')" class="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between transition"><span id="due-display" class="bms-date-label font-medium text-slate-800 sm-figure"></span><i class="fas fa-calendar-days text-slate-400"></i></button><input type="hidden" id="due"></div><span id="eDue" class="f-err"></span></div>
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            <div><span class="sm-td-sub text-slate-500 block mb-1">លក្ខខណ្ឌតម្លៃលក់ដុំ</span><div data-bms-select id="pricingTier" onchange="applyTierToLines()"></div></div>
+                            <div><span class="sm-td-sub text-slate-500 block mb-1">អ្នកលក់ / ទីប្រឹក្សា</span><div data-bms-select id="advisorSel"></div></div>
+                            <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">លេខយោងបញ្ជាទិញអតិថិជន</span><input id="orderRef" class="f-input sm-figure" type="text" placeholder="ឧ. ORD-WS-018"></label>
                         </div>
-                        <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">កំណត់ចំណាំលើវិក្កយបត្រ</span><input id="note" class="f-input" type="text" placeholder="ឧ. ដឹកដល់ឃ្លាំងក្រោយ"><span class="f-err"></span></label>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div class="block"><span class="sm-td-sub text-slate-500 block mb-1">ថ្ងៃចេញវិក្កយបត្រ</span><div class="relative bms-date-picker"><button type="button" onclick="toggleSingleDatePicker('date')" class="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between transition"><span id="date-display" class="bms-date-label font-medium text-slate-800 sm-figure"></span><i class="fas fa-calendar-days text-slate-400"></i></button><input type="hidden" id="date" onchange="syncDue()"></div><span class="f-err"></span></div>
+                            <div class="block"><span class="sm-td-sub text-slate-500 block mb-1">ថ្ងៃផុតកំណត់បង់</span><div class="relative bms-date-picker"><button type="button" onclick="toggleSingleDatePicker('due')" class="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between transition"><span id="due-display" class="bms-date-label font-medium text-slate-800 sm-figure"></span><i class="fas fa-calendar-days text-slate-400"></i></button><input type="hidden" id="due"></div><span id="eDue" class="f-err"></span></div>
+                        </div>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">អាសយដ្ឋានដឹកជញ្ជូន (Ship-To)</span><input id="shipTo" class="f-input" type="text" placeholder="អាសយដ្ឋានឃ្លាំង ឬសាខាអតិថិជន"></label>
+                            <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">កំណត់ចំណាំលើវិក្កយបត្រ</span><input id="note" class="f-input" type="text" placeholder="ឧ. ដឹកតាម VET · វេចខ្ចប់ប្រយ័ត្នបែក"></label>
+                        </div>
                     </section>
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
-                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">បន្ថែមទំនិញ</h3>
-                            <label class="relative block mt-3"><i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i><input id="search" oninput="renderPicker()" type="text" placeholder="ស្វែងរកតាមឈ្មោះ ឬលេខកូដ" class="f-input" style="padding-left:40px;height:44px"></label></div>
+                        <div class="px-5 py-4 border-b border-slate-100">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="sm-card-title text-slate-800">ជ្រើសទំនិញច្រើនប្រេន (Multi-Brand Catalog)</h3>
+                                <span id="tierHint" class="sm-badge px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-semibold">តម្លៃដុំ 75%</span>
+                            </div>
+                            <label class="relative block mt-3"><i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i><input id="search" oninput="renderPicker()" type="text" placeholder="ស្វែងរកឈ្មោះទំនិញ ប្រេន ឬលេខកូដ SPG-..." class="f-input" style="padding-left:40px;height:44px"></label>
+                        </div>
                         <div id="picker" class="p-3 grid gap-2 sm:grid-cols-2"></div>
                     </section>
                 </div>
                 <div class="xl:col-span-2 min-w-0">
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
-                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ទំនិញលើវិក្កយបត្រ</h3><p class="sm-card-sub text-slate-500">តម្លៃលក់ដុំកែបានក្នុងជួរនីមួយៗ</p></div>
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ទំនិញលើវិក្កយបត្រ</h3><p class="sm-card-sub text-slate-500">កែតម្លៃដុំ ឬចុច «ថែមជូន $0» សម្រាប់ទំនិញប្រូម៉ូសិន</p></div>
                         <div id="lines" class="px-5 py-2"></div>
+                        <div class="px-5 py-3 border-t border-slate-100 grid grid-cols-2 gap-2.5">
+                            <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">បញ្ចុះតម្លៃបន្ថែម ($)</span><input id="discountUSD" type="text" inputmode="decimal" value="0" oninput="renderTotals()" class="f-input sm-figure text-right" style="height:40px"></label>
+                            <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ថ្លៃដឹកជញ្ជូន ($)</span><input id="deliveryFee" type="text" inputmode="decimal" value="0" oninput="renderTotals()" class="f-input sm-figure text-right" style="height:40px"></label>
+                        </div>
                         <div id="totals" class="px-5 py-4 border-t border-slate-100 space-y-2 sm-td"></div>
                         <div class="px-5 pb-5 space-y-2"><span id="eLines" class="f-err"></span>
                             <button id="saveConfirmBtn" type="button" onclick="save(true)" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-check"></i>រក្សាទុក និងបញ្ជាក់</button>
@@ -78,20 +90,57 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
-
         let custId = new URLSearchParams(location.search).get('customer') || '';
         const lines = [];
-        const total = () => opsItemsTotal(lines);
-        // ជ្រើសអតិថិជន = បញ្ជីកាតមានប្រអប់ស្វែងរក រចនាបថដូចបញ្ជីទំនិញ (partyPicker ក្នុង ui-components.js)
+
+        function currentTier() { return bmsGetSelect('pricingTier') || 'wholesale75'; }
+        function tierPriceOf(sku) {
+            const p = getProduct(sku) || { price: 0 };
+            if (p.isGiftSku || p.price === 0) return 0;
+            const tier = currentTier();
+            if (tier === 'wholesale75') return typeof wholesalePriceOf === 'function' ? wholesalePriceOf(sku) : Math.round(p.price * 75) / 100;
+            if (tier === 'distributor70') return Math.round(p.price * 70) / 100;
+            return p.price;
+        }
+        function numVal(id) {
+            const el = document.getElementById(id);
+            const n = el ? Number(String(el.value).replace(/[^0-9.]/g, '')) : 0;
+            return isNaN(n) || n < 0 ? 0 : Math.round(n * 100) / 100;
+        }
+        function subTotal() {
+            return lines.reduce((n, l) => n + (l.isGift ? 0 : (Number(l.price) || 0)) * (Number(l.qty) || 0), 0);
+        }
+        function total() {
+            return Math.max(0, Math.round((subTotal() + numVal('deliveryFee') - numVal('discountUSD')) * 100) / 100);
+        }
+
+        function applyTierToLines() {
+            const lbl = { wholesale75: 'តម្លៃដុំ 75% (OWS)', distributor70: 'តំណាងចែកចាយ 70%', retail100: 'តម្លៃរាយ 100%' }[currentTier()] || 'តម្លៃដុំ 75%';
+            const h = document.getElementById('tierHint');
+            if (h) h.textContent = lbl;
+            lines.forEach(l => {
+                if (!l.isGift && !l.manualPrice) l.price = tierPriceOf(l.sku);
+            });
+            renderPicker();
+            renderLines();
+        }
+
         function renderCust() {
             const owed = c => `ជំពាក់ ${fmtUSD(opsCustomerBalance(c.id))}${c.creditLimit ? ` / ${fmtUSD(c.creditLimit)}` : ''}`;
             partyPicker('cust', {
-                title: 'អតិថិជន', placeholder: 'ស្វែងរកតាមឈ្មោះ ឬលេខទូរស័ព្ទ',
+                title: 'អតិថិជនលក់ដុំ / តំណាងចែកចាយ', placeholder: 'ស្វែងរកតាមឈ្មោះ ឬលេខទូរស័ព្ទ',
                 items: () => opsCustomers().map(c => ({ id: c.id, name: c.name, icon: c.type === 'person' ? 'fa-user' : 'fa-building', search: c.phone || '',
                     desc: `${owed(c)} · ${c.terms ? `${c.terms} ថ្ងៃ` : 'បង់ភ្លាម'}`,
                     selDesc: `${c.terms ? `បង់ក្នុង ${c.terms} ថ្ងៃ` : 'បង់ភ្លាម'} · ${owed(c)}` })),
                 value: () => custId,
-                onPick: id => { custId = id; document.getElementById('eCust').textContent = ''; syncDue(); renderLines(); },
+                onPick: id => {
+                    custId = id;
+                    document.getElementById('eCust').textContent = '';
+                    const c = opsCustomerById(id);
+                    if (c && c.address && !document.getElementById('shipTo').value.trim()) document.getElementById('shipTo').value = c.address;
+                    syncDue();
+                    renderLines();
+                },
                 extra: !opsCan('customer.manage') ? null : { label: 'អតិថិជនថ្មី', desc: 'បន្ថែមក្នុងបញ្ជីអតិថិជន', icon: 'fa-plus', onClick: () => { location.href = '../customers/create-customer.html'; } }
             });
         }
@@ -103,25 +152,80 @@
         function renderPicker() {
             const q = document.getElementById('search').value.trim().toLowerCase();
             const lv = onHandLevels();
-            document.getElementById('picker').innerHTML = sellableProducts().filter(p => !q || p.name.toLowerCase().includes(q) || String(p.sku).includes(q)).slice(0, 12).map(p => `<button type="button" onclick="addLine('${p.sku}')" class="text-left rounded-xl border border-slate-200 hover:border-blue-500 transition p-2.5 flex items-center gap-3">
-                <span class="w-11 h-11 rounded-lg overflow-hidden bg-slate-50 flex-shrink-0">${productImgHtml(p)}</span>
-                <span class="min-w-0 flex-1"><span class="sm-td font-medium text-slate-800 block truncate">${escapeText(p.name)}</span><span class="sm-td-sub text-slate-500"><span class="sm-figure">${fmtUSD(p.price)}</span> · ស្តុក <span class="sm-figure">${lv[p.sku] || 0}</span></span></span><i class="fas fa-plus text-slate-400"></i></button>`).join('') || `<div class="col-span-full">${opsEmpty('fa-box', 'រកមិនឃើញ', '')}</div>`;
+            document.getElementById('picker').innerHTML = sellableProducts().filter(p => {
+                if (!q) return true;
+                const b = typeof spgBrandOfProduct === 'function' ? spgBrandOfProduct(p) : null;
+                return p.name.toLowerCase().includes(q) || String(p.sku).toLowerCase().includes(q) || (b && b.name.toLowerCase().includes(q));
+            }).slice(0, 14).map(p => {
+                const wp = tierPriceOf(p.sku);
+                const b = typeof spgBrandOfProduct === 'function' ? spgBrandOfProduct(p) : null;
+                return `<button type="button" onclick="addLine('${p.sku}')" class="text-left rounded-xl border border-slate-200 hover:border-blue-500 transition p-2.5 flex items-center gap-3">
+                    <span class="w-11 h-11 rounded-lg overflow-hidden bg-slate-50 flex-shrink-0">${productImgHtml(p)}</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="sm-td font-medium text-slate-800 block truncate">${escapeText(p.name)}</span>
+                        <span class="sm-td-sub text-slate-500 block truncate">${b ? `${escapeText(b.name)} · ` : ''}ដុំ <span class="sm-figure font-semibold text-slate-700">${fmtUSD(wp)}</span> <span class="text-slate-400">(រាយ ${fmtUSD(p.price)})</span> · ស្តុក <span class="sm-figure">${lv[p.sku] || 0}</span></span>
+                    </span><i class="fas fa-plus text-slate-400"></i></button>`;
+            }).join('') || `<div class="col-span-full">${opsEmpty('fa-box', 'រកមិនឃើញ', '')}</div>`;
         }
-        function addLine(sku) { const l = lines.find(x => x.sku === sku); if (l) l.qty++; else lines.push({ sku, qty: 1, price: getProduct(sku).price }); document.getElementById('eLines').textContent = ''; renderLines(); }
-        function setLine(i, k, v) { const n = Number(v); if (k === 'qty' && n <= 0) { lines.splice(i, 1); renderLines(); return; } if (!isNaN(n)) lines[i][k] = n; renderTotals(); }
+        function addLine(sku) {
+            const p = getProduct(sku);
+            const isGift = !!(p.isGiftSku || p.price === 0);
+            const l = lines.find(x => x.sku === sku && !!x.isGift === isGift);
+            if (l) l.qty++;
+            else lines.push({ sku, qty: 1, listPrice: p.price, price: isGift ? 0 : tierPriceOf(sku), isGift });
+            document.getElementById('eLines').textContent = '';
+            renderLines();
+        }
+        function toggleGiftLine(i) {
+            const l = lines[i];
+            if (!l) return;
+            l.isGift = !l.isGift;
+            l.price = l.isGift ? 0 : tierPriceOf(l.sku);
+            l.manualPrice = false;
+            renderLines();
+        }
+        function setLine(i, k, v) {
+            const n = Number(v);
+            if (k === 'qty' && n <= 0) { lines.splice(i, 1); renderLines(); return; }
+            if (!isNaN(n)) {
+                lines[i][k] = n;
+                if (k === 'price') { lines[i].manualPrice = true; lines[i].isGift = n === 0; }
+            }
+            renderTotals();
+        }
         function renderLines() {
             const lv = onHandLevels();
-            document.getElementById('lines').innerHTML = lines.length ? lines.map((l, i) => { const p = getProduct(l.sku); const short = (lv[l.sku] || 0) < l.qty; return `<div class="py-2.5 border-b border-slate-100 last:border-0">
-                <div class="flex items-center gap-2"><span class="flex-1 min-w-0 sm-td font-medium text-slate-800 truncate">${escapeText(p.name)}</span><button type="button" onclick="setLine(${i}, 'qty', 0)" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" aria-label="ដកចេញ"><i class="fas fa-xmark"></i></button></div>
-                <div class="grid grid-cols-2 gap-2 mt-1.5"><label class="flex items-center gap-2"><span class="sm-td-sub text-slate-400 w-10">ចំនួន</span><input type="text" inputmode="numeric" value="${l.qty}" onchange="setLine(${i}, 'qty', this.value); renderLines()" class="f-input sm-figure text-right" style="height:38px"></label>
-                    <label class="flex items-center gap-2"><span class="sm-td-sub text-slate-400 w-10">តម្លៃ</span><input type="text" inputmode="decimal" value="${l.price}" oninput="setLine(${i}, 'price', this.value)" class="f-input sm-figure text-right" style="height:38px"></label></div>
-                ${short ? `<p class="sm-td-sub text-amber-700 mt-1"><i class="fas fa-triangle-exclamation mr-1"></i>ស្តុកមាន ${lv[l.sku] || 0} · មិនគ្រប់</p>` : ''}</div>`; }).join('') : '<p class="sm-td-sub text-slate-400 py-3">ជ្រើសទំនិញពីបញ្ជីខាងឆ្វេង</p>';
+            document.getElementById('lines').innerHTML = lines.length ? lines.map((l, i) => {
+                const p = getProduct(l.sku);
+                const b = typeof spgBrandOfProduct === 'function' ? spgBrandOfProduct(p) : null;
+                const short = (lv[l.sku] || 0) < l.qty;
+                return `<div class="py-2.5 border-b border-slate-100 last:border-0">
+                    <div class="flex items-center gap-2">
+                        <span class="flex-1 min-w-0">
+                            <span class="sm-td font-medium text-slate-800 block truncate">${escapeText(p.name)}</span>
+                            <span class="sm-td-sub text-slate-400">${b ? escapeText(b.name) + ' · ' : ''}${escapeText(l.sku)} · រាយ ${fmtUSD(p.price)}</span>
+                        </span>
+                        <button type="button" onclick="toggleGiftLine(${i})" class="sm-badge h-7 px-2.5 rounded-lg border transition ${l.isGift ? 'bg-blue-600 border-blue-600 text-white font-semibold' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}"><i class="fas fa-gift mr-1"></i>${l.isGift ? 'ថែមជូន $0' : 'ថែមជូន'}</button>
+                        <button type="button" onclick="setLine(${i}, 'qty', 0)" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" aria-label="ដកចេញ"><i class="fas fa-xmark"></i></button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 mt-1.5">
+                        <label class="flex items-center gap-2"><span class="sm-td-sub text-slate-400 w-10">ចំនួន</span><input type="text" inputmode="numeric" value="${l.qty}" onchange="setLine(${i}, 'qty', this.value); renderLines()" class="f-input sm-figure text-right" style="height:38px"></label>
+                        <label class="flex items-center gap-2"><span class="sm-td-sub text-slate-400 w-10">តម្លៃ</span><input type="text" inputmode="decimal" value="${l.isGift ? 0 : l.price}" ${l.isGift ? 'readonly' : ''} oninput="setLine(${i}, 'price', this.value)" class="f-input sm-figure text-right ${l.isGift ? 'bg-slate-50 text-blue-700 font-semibold' : ''}" style="height:38px"></label>
+                    </div>
+                    ${short ? `<p class="sm-td-sub text-amber-700 mt-1"><i class="fas fa-triangle-exclamation mr-1"></i>ស្តុកមាន ${lv[l.sku] || 0} · មិនគ្រប់</p>` : ''}
+                </div>`;
+            }).join('') : '<p class="sm-td-sub text-slate-400 py-3">ជ្រើសទំនិញពីបញ្ជីខាងឆ្វេង</p>';
             renderTotals();
         }
         function renderTotals() {
             const c = opsCustomerById(custId);
-            const after = c ? opsCustomerBalance(c.id) + total() : 0;
-            document.getElementById('totals').innerHTML = `<div class="flex justify-between sm-value text-slate-900"><span>សរុប (រួមអាករ)</span><span class="sm-figure">${fmtUSD(total())}</span></div>
+            const sub = subTotal(), disc = numVal('discountUSD'), fee = numVal('deliveryFee'), grand = total();
+            const after = c ? opsCustomerBalance(c.id) + grand : 0;
+            document.getElementById('totals').innerHTML = `
+                <div class="flex justify-between text-slate-500"><span>សរុបរង (${lines.reduce((n, l) => n + l.qty, 0)} ឯកតា)</span><span class="sm-figure">${fmtUSD(sub)}</span></div>
+                ${disc > 0 ? `<div class="flex justify-between text-amber-700"><span>បញ្ចុះតម្លៃ</span><span class="sm-figure">-${fmtUSD(disc)}</span></div>` : ''}
+                ${fee > 0 ? `<div class="flex justify-between text-slate-500"><span>ថ្លៃដឹកជញ្ជូន</span><span class="sm-figure">${fmtUSD(fee)}</span></div>` : ''}
+                <div class="flex justify-between sm-value text-slate-900 pt-1 border-t border-slate-100"><span>សរុបត្រូវបង់ (OWS Total)</span><span class="sm-figure">${fmtUSD(grand)}</span></div>
                 ${c && c.creditLimit && after > c.creditLimit ? `<p class="sm-td-sub text-amber-800 bg-amber-50 rounded-lg px-3 py-2"><i class="fas fa-triangle-exclamation mr-1"></i>ជំពាក់ក្រោយវិក្កយបត្រនេះ ${fmtUSD(after)} លើសដែនកំណត់ ${fmtUSD(c.creditLimit)}</p>` : ''}`;
         }
         async function save(confirmNow) {
@@ -134,25 +238,60 @@
             let hold = false;
             if (confirmNow && c.creditLimit && opsCustomerBalance(c.id) + total() > c.creditLimit) {
                 const owed = `${escapeText(c.name)} នឹងជំពាក់ ${fmtUSD(opsCustomerBalance(c.id) + total())} (ដែនកំណត់ ${fmtUSD(c.creditLimit)})`;
-                // លើសដែនជំពាក់ = ម្ចាស់ក្រុមហ៊ុនអនុម័ត · អ្នកគ្រប់គ្រងរក្សាទុកជាព្រាង ហើយផ្ញើទៅម្ចាស់
                 const go = opsCan('invoice.overCredit')
                     ? await showCustomConfirm({ title: 'លើសដែនកំណត់ជំពាក់', message: `${owed}។ អនុម័ត និងបញ្ជាក់?`, confirmText: 'អនុម័ត និងបញ្ជាក់', danger: true })
                     : await showCustomConfirm({ title: 'លើសដែនកំណត់ជំពាក់', message: `${owed}។ មានតែម្ចាស់ក្រុមហ៊ុនអាចអនុម័តបាន · រក្សាទុកជាព្រាង ហើយផ្ញើទៅម្ចាស់ក្រុមហ៊ុន?`, confirmText: 'ផ្ញើទៅម្ចាស់អនុម័ត' });
                 if (!go) return;
                 hold = !opsCan('invoice.overCredit');
             }
-            const inv = opsSaveInvoice({ id: newId('INV'), no: opsNextInvoiceNo(), customerId: custId, branchId: ACTIVE_BRANCH_ID, date, due, items: lines.map(l => ({ sku: l.sku, qty: l.qty, price: l.price })), note: document.getElementById('note').value.trim(), status: 'draft', payments: [], createdBy: currentActorId(), creditHold: hold });
+            const inv = opsSaveInvoice({
+                id: newId('INV'),
+                no: opsNextInvoiceNo().replace(/^INV-/, 'OWS-'),
+                customerId: custId,
+                branchId: ACTIVE_BRANCH_ID,
+                pricingTier: currentTier(),
+                advisor: bmsGetSelect('advisorSel') || opsPersonName(currentActorId()),
+                orderRef: document.getElementById('orderRef').value.trim(),
+                shipTo: document.getElementById('shipTo').value.trim() || (c && c.address) || '',
+                discountUSD: numVal('discountUSD'),
+                deliveryFee: numVal('deliveryFee'),
+                date,
+                due,
+                items: lines.map(l => ({ sku: l.sku, qty: l.qty, listPrice: l.listPrice, price: l.isGift ? 0 : l.price, isGift: !!l.isGift })),
+                note: document.getElementById('note').value.trim(),
+                status: 'draft',
+                payments: [],
+                createdBy: currentActorId(),
+                creditHold: hold
+            });
             if (confirmNow && !hold) opsConfirmInvoice(inv.id);
             location.href = `view-invoice.html?id=${inv.id}`;
         }
         document.addEventListener('DOMContentLoaded', () => {
+            bmsSetSelectOptions('pricingTier', [
+                { value: 'wholesale75', label: 'លក់ដុំ OWS (75%)' },
+                { value: 'distributor70', label: 'តំណាងចែកចាយធំ (70%)' },
+                { value: 'retail100', label: 'តម្លៃរាយពេញ (100%)' }
+            ], 'wholesale75');
+            const meName = opsPersonName(currentActorId());
+            const advList = (typeof SPG_ADVISORS !== 'undefined' ? SPG_ADVISORS : ['សម្ផស្ស (OCM)', 'ឈុននី (OBM)', 'វណ្ណោ (OSM)']).slice();
+            if (meName && meName !== '—' && !advList.includes(meName)) advList.unshift(meName);
+            bmsSetSelectOptions('advisorSel', advList.map(a => ({ value: a, label: a })), advList[0]);
             if (!opsCan('invoice.confirm')) {
                 document.getElementById('saveConfirmBtn').classList.add('hidden');
                 const draftBtn = document.getElementById('saveDraftBtn');
                 draftBtn.className = 'w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2';
                 draftBtn.innerHTML = '<i class="fas fa-file-pen"></i>រក្សាទុកជាព្រាង (រង់ចាំបញ្ជាក់)';
             }
-            document.getElementById('date').value = opsToday(); syncDue(); renderCust(); renderPicker(); renderLines();
+            document.getElementById('date').value = opsToday();
+            if (custId) {
+                const c = opsCustomerById(custId);
+                if (c && c.address) document.getElementById('shipTo').value = c.address;
+            }
+            syncDue();
+            renderCust();
+            renderPicker();
+            renderLines();
         });
     </script>
     <script src="../../shared/i18n/en.js"></script>

@@ -8,6 +8,9 @@ Branch: `spg-system-v1`. This folder explains what the system is, how the code i
 | [roles-and-access.md](roles-and-access.md) | Know who can see and do what: roles, permissions, features per business type, owner navigation |
 | [business-flows.md](business-flows.md) | Follow a process end to end: till, approvals, restaurant, stock, purchasing, wholesale invoices, reports |
 | [running-and-testing.md](running-and-testing.md) | Run the demo, reset data, check a change |
+| [technical-build-plan.md](technical-build-plan.md) | Turn the prototype into the real system: modules, data model, environments, testing, Definition of Done |
+| [database/README.md](database/README.md) | See the database design: relation diagram, tables, rules and tests |
+| [client-situation.md](client-situation.md) | Know the client's real business (brands, products, sales channels, invoices, delivery) and the gaps against the prototype |
 | [../ui_rule.md](../ui_rule.md) | Build or change a page so it looks like the rest (required for people and AI assistants) |
 | [../demo-accounts.md](../demo-accounts.md) | Sign in as each role (all passwords and PINs are `111111`) |
 
@@ -21,30 +24,31 @@ This repository is a **clickable prototype**: static HTML pages, Tailwind from a
 
 ## The demo company
 
-**SP Group:** one company, 3 businesses, 4 branches and 1 central warehouse.
+**SP GROUP BUSINESS (main parent company):** one company, 4 businesses, 6 operating branches and 1 central warehouse.
 
 | Business | Type | Sites |
 |---|---|---|
-| SP Group ម៉ាត | Mini-mart | BR-01 សាខាកណ្តាល ភ្នំពេញ (3 tills) · BR-02 សាខាទួលគោក (2) · BR-03 សាខាសែនសុខ (1) |
-| ភោជនីយដ្ឋាន និងកាហ្វេ SP Group | Restaurant & café | BR-04 ភោជនីយដ្ឋាន បឹងកេងកង (2 tills, tables, kitchen and bar screens) |
-| ឃ្លាំងកណ្តាល SP Group | Central warehouse | BR-06 ឃ្លាំងកណ្តាល ចោមចៅ (no till; supplies the branches) |
+| SP GROUP BUSINESS · ផលិតផលសុខភាព និងសម្រស់ | Retail shop (`mart` type) | BR-01 ហាង SP GROUP BUSINESS កណ្តាល, house C42–C43, Phnom Penh (3 tills) · BR-02 ហាង SP GROUP BUSINESS ទួលគោក (2) · BR-03 H4 Shop និងសុខភាព សែនសុខ (1) |
+| គ្លីនិក SP Clinic និង SP Prevention | Clinic & wellness (`clinic` type) | BR-07 SP Clinic (`SP-VS`, 1 till) · BR-08 SP Prevention (`SP-PVT`, 1 till) |
+| H4 ម្ហូបអាហារ និងកាហ្វេ | Restaurant & café | BR-04 H4 ភោជនីយដ្ឋាន បឹងកេងកង (2 tills, tables, kitchen and bar screens) |
+| ឃ្លាំងកណ្តាល SP GROUP BUSINESS | Central warehouse | BR-06 ឃ្លាំងកណ្តាល ចោមចៅ (no till; supplies the branches) |
+
+Since migration v16 the system runs **SP GROUP BUSINESS** as the main parent company alongside its **8 operating sub-brands** (`FENNA`, `SP CLINIC`, `LUMIGLOW`, `NUTRA GLOW`, `THURA`, `VETRA`, `H4 SHOP`, `H4 RESTAURANT` — 9 official brand logos total) and **89 real SKUs** (`SPG-001`–`SPG-089`) from `client-docs/` (including 75% OWS wholesale pricing, 10 box-to-unit unpack mappings, 60-day near-expiry alerts, and $0 gift SKUs). Full alignment details are documented in [client-situation.md](client-situation.md).
 
 ## Scope
 
-**Built now:** mart, restaurant & café, central warehouse. That covers:
-- till and shifts, approvals and owner review;
+**Built now:** mart, clinic & wellness, restaurant & café, central warehouse. That covers:
+- till and shifts ($0 free gift toggle, A5 sales invoice, discreet box sticker, no-cash-refund policy), approvals and owner review;
+- OBM / OCM / OSM page & advisor orders (deposit + COD balance, free delivery override, packing & `ប្រយ័ត្ន បែក & សើម` discreet notes);
+- delivery, 3rd-party couriers (`VET`, `J&T`, `Capitol`, `Taxi` with tracking numbers), delivery note (`Complete / Partial / Refused` with auto return restock), and COD settlement;
 - tables, kitchen and daily close;
-- stock (requests, transfers, counts, adjustments);
-- purchasing and supplier bills;
-- wholesale invoices with customer credit;
-- reports, payroll and the Telegram summary;
-- the owner's company overview and inbox.
+- stock (requests, transfers, counts, adjustments, 60-day near-expiry alerts, 1-click box-to-unit unpack);
+- purchasing (PO printout, GRR receiving with QC accepted/rejected split, lot & expiry) and supplier bills;
+- multi-brand OWS wholesale invoices (75% / 70% / 100% pricing tiers, `OR-...` official payment receipt, customer credit);
+- 1–31 monthly attendance matrix (12 SP Group codes), 4-step staff leave approval (18 days/year quota, handover person), SP Group multi-entity payroll (`SP-HQ`, `SP-VS`, `SP-PVT`, `÷26` / `÷22`, `$1.25/day` lunch, 50% maternity leave, CEO Hold, 4-signature summary, RHB Bank transfer letter);
+- CEO OBM executive report, operational cash-out expenses (`05_Cash_Out`), marketing budget tracker (`06_Marketing_Plan`), and the owner's company overview and inbox.
 
-**Delivery and cash on delivery (COD):** the owner can switch `delivery` on per site in Locations. In the demo it is on at BR-01 (សាខាកណ្តាល ភ្នំពេញ), where the rider works.
-
-**Later (code kept, switched off for every site):** the online shop (Telegram Mini App). The `online` feature is locked "later" in Locations, so its menus and pages stay hidden.
-
-**Template role (in the data, not in active use):** area manager. It is not in the login quick-pick. The owner can assign it later from the staff page. Sales, purchaser, finance and rider are seeded roles with demo accounts; the rider works at sites where delivery is switched on (BR-01 in the demo).
+**Template role (in the data, not in active use):** area manager. It is not in the login quick-pick. The owner can assign it later from the staff page. Sales, purchaser, finance and rider are seeded roles with demo accounts; the rider works at sites where delivery is switched on (`BR-01`, `BR-07`, `BR-08`).
 
 ## Key decisions on this branch
 

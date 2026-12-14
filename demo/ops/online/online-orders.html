@@ -34,8 +34,8 @@
     <div id="sidebarHost"></div>
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
-        <div id="headerHost" data-title="ការកម្មង់អនឡាញ"
-             data-subtitle="ពី Telegram ទូរស័ព្ទ និងផេក · ទទួល → រៀបចំ → ដឹក → ដឹកដល់ = ការលក់"></div>
+        <div id="headerHost" data-title="ការកម្មង់ OBM / OCM / OSM"
+             data-subtitle="ការកម្មង់ពីអ្នកផ្តល់ប្រឹក្សា ផេក Facebook/TikTok និងទូរស័ព្ទ · បោះពុម្ពវិក្កយបត្រ A5 និងស្ទីគ័រដឹកជញ្ជូន"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
 
             <div class="w-full space-y-5">
@@ -64,8 +64,8 @@
         const VIEW_URL = 'view-order.html';
         let tab = new URLSearchParams(location.search).get('tab') || 'active';
 
-        function payChip(o) { return o.pay === 'paid' ? opsChip('<i class="fas fa-qrcode mr-1"></i>KHQR បង់រួច', 'green') : opsChip('<i class="fas fa-money-bill-wave mr-1"></i>បង់ពេលទទួល', 'amber'); }
-        function fulfilChip(o) { return o.fulfil === 'delivery' ? opsChip('<i class="fas fa-motorcycle mr-1"></i>ដឹកដល់ផ្ទះ') : opsChip('<i class="fas fa-bag-shopping mr-1"></i>មកយកផ្ទាល់'); }
+        function payChip(o) { if (o.pay === 'gift') return opsChip('<i class="fas fa-gift mr-1"></i>កាដូថែមជូន ($0)', 'green'); const pm = (PAYMENT_METHODS[o.payMethod] || { label: 'KHQR' }).label; if (o.pay === 'paid') return opsChip(`<i class="fas fa-circle-check mr-1"></i>${pm} បង់រួច`, 'green'); if (o.pay === 'deposit') return opsChip(`<i class="fas fa-hand-holding-dollar mr-1"></i>កក់ ${fmtUSD(opsOnlineDeposit(o))} · ខ្វះ ${fmtUSD(opsOnlineBalance(o))}`, 'amber'); return opsChip('<i class="fas fa-money-bill-wave mr-1"></i>COD ' + fmtUSD(opsOnlineBalance(o)), 'amber'); }
+        function fulfilChip(o) { if (o.fulfil !== 'delivery') return opsChip('<i class="fas fa-bag-shopping mr-1"></i>មកយកផ្ទាល់'); const c = spgCarrierById(o.carrierId || 'own'); return opsChip(`<i class="fas ${c.icon} mr-1"></i>${c.short}${o.freeDelivery ? ' · ហ្វ្រីដឹក' : ''}`); }
         function onlineStatusChip(o) { const s = ONLINE_STATUS[o.status] || { label: o.status }; return opsChip(s.label, s.tone || (['delivered', 'picked'].includes(o.status) ? 'green' : '')); }
         function itemsLine(o) { return o.items.map(l => `${l.qty}× ${escapeText(getProduct(l.sku).name)}`).join(' · '); }
         function kitchenNote(o) {
@@ -80,13 +80,13 @@
             const canAssign = opsCan('delivery.assign');
             if (o.status === 'pending' && canAccept) return btn('ទទួល', 'fa-check', `acceptOrder('${o.id}')`);
             if ((o.status === 'accepted' || o.status === 'preparing') && canAccept) return btn('រៀបចំរួច', 'fa-box', `readyOrder('${o.id}')`, true);
-            if (o.status === 'ready' && o.fulfil === 'delivery' && canAssign) return btn('ចាត់អ្នកដឹក', 'fa-motorcycle', `assignRider('${o.id}')`);
+            if (o.status === 'ready' && o.fulfil === 'delivery' && (canAssign || canAccept)) return btn(spgCarrierById(o.carrierId || 'own').thirdParty ? 'ដាក់បញ្ញើដឹក' : 'ចាត់អ្នកដឹក', 'fa-truck-fast', `assignRider('${o.id}')`);
             if (o.status === 'ready' && o.fulfil !== 'delivery' && canAccept) return btn('ភ្ញៀវមកយករួច', 'fa-hand-holding', `completeOrder('${o.id}')`);
             if (o.status === 'out') return btn('ដឹកដល់', 'fa-flag-checkered', `completeOrder('${o.id}')`);
             return '';
         }
         function menuItems(o) {
-            const items = [opsMenuItem('fa-eye', 'មើលលម្អិត', `location.href='${VIEW_URL}?id=${o.id}'`)];
+            const items = [opsMenuItem('fa-eye', 'មើលលម្អិត', `location.href='${VIEW_URL}?id=${o.id}'`), opsMenuItem('fa-file-invoice', 'បោះពុម្ពវិក្កយបត្រ A5', `spgPrintSalesInvoiceA5(opsOnlineById('${o.id}'))`), opsMenuItem('fa-box', 'បោះពុម្ពស្ទីគ័រកេស', `printOrderSticker('${o.id}')`)];
             if (o.customer.phone) items.push(opsMenuItem('fa-phone', `ហៅភ្ញៀវ ${o.customer.phone}`, `showToast('ប្រព័ន្ធពិត៖ ហៅតាមទូរស័ព្ទ ឬផ្ញើសារ Telegram ទៅភ្ញៀវ', 'info')`));
             if (o.status === 'pending') items.push(opsMenuItem('fa-ban', 'បដិសេធ', `rejectOrder('${o.id}')`, true));
             if (o.status === 'out') items.push(opsMenuItem('fa-triangle-exclamation', 'ដឹកមិនដល់', `failOrder('${o.id}')`, true));
@@ -119,8 +119,30 @@
             showToast(o.fulfil === 'delivery' ? `${opsOnlineNo(o)} រួចរាល់ · ចាត់អ្នកដឹក` : `${opsOnlineNo(o)} រួចរាល់ · រង់ចាំភ្ញៀវមកយក`);
             render();
         }
+        function printOrderSticker(id) {
+            const o = opsOnlineById(id);
+            if (!o) return;
+            spgPrintBoxSticker({ ref: opsOnlineNo(o), advisor: o.advisor || 'OCM', customerName: o.customer.name, phone: o.customer.phone, destination: o.customer.address || o.carrierBranch, carrierId: o.carrierId || 'vet', trackingNo: o.trackingNo, freeDelivery: o.freeDelivery, fee: opsOnlineFee(o), codAmount: opsOnlineBalance(o), handlingNote: o.handlingNote, packingNote: o.packingNote });
+        }
         async function assignRider(id) {
             const o = opsOnlineById(id);
+            const carrier = spgCarrierById(o.carrierId || 'vet');
+            if (carrier.thirdParty) {
+                const v = await showFormDialog({
+                    title: `ដាក់បញ្ញើដឹកជញ្ជូន ${opsOnlineNo(o)}`, icon: 'fa-truck-fast',
+                    message: `${escapeText(o.customer.name)} · ${escapeText(o.customer.address || '')} · តាម ${carrier.name}`,
+                    fields: [
+                        { key: 'trackingNo', label: 'លេខបញ្ញើ / Tracking No. (បើមាន)', value: o.trackingNo || '' },
+                        { key: 'courierCost', label: 'ថ្លៃសេវាបង់ឱ្យក្រុមហ៊ុនដឹក ($)', value: String(o.courierCost || 2), type: 'number' }
+                    ],
+                    confirmText: 'បញ្ជូនចេញ និងកាត់ស្តុក'
+                });
+                if (!v) return;
+                opsDispatchCourier(id, { carrierId: carrier.id, trackingNo: v.trackingNo, courierCost: v.courierCost });
+                showToast(`បានដាក់បញ្ញើ ${opsOnlineNo(o)} តាម ${carrier.name}`, 'success');
+                render();
+                return;
+            }
             const busy = r => opsOnlineOrders().filter(x => x.status === 'out' && x.riderId === r.id).length;
             const rid = await showOptionDialog({ title: `ចាត់អ្នកដឹក ${opsOnlineNo(o)}`, message: `${escapeText(o.customer.address || '')}`,
                 options: OPS_RIDERS.map(r => ({ value: r.id, label: r.name, icon: r.type === 'courier' ? 'fa-truck' : 'fa-motorcycle', desc: `${r.typeLabel} · ${r.phone} · កំពុងដឹក ${busy(r)}` })) });
@@ -158,7 +180,7 @@
                 <div class="flex items-start gap-3 flex-1 min-w-0">
                     <span class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0"><i class="${o.channel === 'telegram' ? 'fab fa-telegram' : 'fas ' + ch.icon}"></i></span>
                     <div class="min-w-0">
-                        <p class="sm-value text-slate-800 flex flex-wrap items-center gap-2"><span class="sm-figure">${opsOnlineNo(o)}</span> ${escapeText(o.customer.name)} ${onlineStatusChip(o)}</p>
+                        <p class="sm-value text-slate-800 flex flex-wrap items-center gap-2"><span class="sm-figure">${opsOnlineNo(o)}</span> ${escapeText(o.customer.name)} ${o.advisor ? `<span class="sm-badge px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${escapeText(o.advisor)}</span>` : ''} ${onlineStatusChip(o)}</p>
                         <p class="sm-td-sub text-slate-500 truncate mt-0.5">${itemsLine(o)}</p>
                         <p class="sm-td-sub mt-1 flex flex-wrap items-center gap-1.5">${fulfilChip(o)} ${payChip(o)}
                             <span class="${late ? 'text-amber-700 font-semibold' : 'text-slate-400'}">${fmtTime(o.at)} · ${opsMinutesSince(o.at) < 600 ? opsMinutesSince(o.at) + ' នាទីមុន' : fmtKhDate(o.at.slice(0, 10))}</span>

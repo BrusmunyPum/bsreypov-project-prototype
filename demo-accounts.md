@@ -18,7 +18,7 @@ The system is sold to **one business** (one Owner, many branches). There is no S
   8. **Purchaser (`អ្នកបញ្ជាទិញ`)** → purchase orders (`manager/purchase/purchase-orders.html`)
   9. **Finance (`ហិរញ្ញវត្ថុ`)** → supplier bills (`admin/bills/bills.html`)
   10. **Rider (`អ្នកដឹកជញ្ជូន`)** → «ភារកិច្ចថ្មី» (`ops/delivery/tasks.html`), then «ការដឹករបស់ខ្ញុំ» and «ប្រាក់ត្រូវប្រគល់». Delivery is on at BR-01 only; at other sites the rider would land on the apps launcher with a message that nothing is open.
-  11. **Online shop:** *later*. No active role has `online.*`, and the online pages are locked.
+  11. **Consultative OBM / OCM / OSM orders (`ការកម្មង់ OBM/OCM`):** unlocked on Mart and Clinic sites (`ops/online/online-orders.html`) for Owner, Manager, Cashier, and Sales — with 3rd-party carriers (`VET`, `J&T`, `Capitol`, `Taxi`), deposits, `$0` gifts, A5 3-ply Sales Invoice, Delivery Note, and Box Sticker printouts.
 
 **Seeded roles (v9, v13):** owner, branch manager, stock center manager, stock center staff, cashier, kitchen, sales (wholesale), purchaser, finance, rider (all four active), and area manager (**template / later**: role and the `area.manager` account MGR-06 stay in the data, but it is not in the login quick-pick; this client doesn't use it yet). The owner creates other roles (waiter, bar staff…) under **តួនាទី និងសិទ្ធិ** when they are needed. Their screens are still in the code (`ROLE_REGISTRY`). Owner-only permissions (`bill.pay`, `payment.void`, `invoice.cancel`, …) are never given to purchaser, finance or sales.
 
@@ -53,19 +53,21 @@ Ticking owner-only permissions on another role has no effect (`OWNER_ONLY_PERMS`
 
 | Action | Who asks | Who approves | Goes to the owner when |
 |---|---|---|---|
-| Discount at the till | Cashier | Manager (PIN) | Over 10% |
-| Void a paid sale / refund | Cashier | Manager | Over $20 |
-| Cancel a dish sent to the kitchen or bar | Cashier | Manager (cooked → waste) | Over $20 |
-| Sell at 0 stock | Cashier | Mart: manager PIN · Restaurant: allowed and flagged | — |
+| Discount at the till | Cashier | Manager (PIN) | Over 30% |
+| Void a paid sale / exchange return | Cashier | Manager | Void over $100 · Return over $50 (No-Cash-Refund policy: exchange/damage only) |
+| Cancel a dish sent to the kitchen or bar | Cashier | Manager (cooked → waste) | Over $25 |
+| Sell at 0 stock | Cashier | Mart/Clinic: manager PIN · Restaurant: allowed and flagged | — |
 | Shift cash difference | Cashier | Review by the manager after the shift closes (never the cashier). Under $1 auto-accepted | Over $10 |
-| Paid-out from the drawer | Manager | Manager | Over $50 |
-| Stock adjustment / waste | Manager | Manager | Over $20 per entry |
-| Stock count or daily close difference | Manager | Manager confirms | Over $20, or any item not counted |
-| Transfer variance | Receiving site | Sending site manager (never the receiver) | Over $20 |
-| Purchase order | Purchaser (or manager) | Owner | Over $200 (never expires, "waiting N days") |
-| Receive goods | Storekeeper / warehouse staff / manager, never the PO creator (owner included) | — | Quantity differs from the PO (flagged) |
+| Paid-out from the drawer | Manager | Manager | Over $100 |
+| Stock adjustment / waste | Manager | Manager | Over $100 per entry |
+| Stock count or daily close difference | Manager | Manager confirms | Over $100, or any item not counted |
+| Transfer variance | Receiving site | Sending site manager (never the receiver) | Over $100 |
+| Purchase order | Purchaser (or manager) | Owner | Over $1,000 (never expires, "waiting N days") |
+| Receive goods (GRR) | Storekeeper / warehouse staff / manager, never the PO creator (owner included) | — | Quantity differs from PO or QC rejects damaged units (flagged) |
 | Supplier bill | Finance enters | Auto-accepted when it matches the PO and goods received | Any mismatch |
-| Pay a supplier | Finance | Finance alone | Over $500 |
+| Pay a supplier | Finance | Finance alone | Over $1,000 |
+| Operational Cash-Out (`05_Cash_Out`) | Finance / Manager / Purchaser | Owner (CEO PIN) | Always (only approved vouchers reduce Net Cash) |
+| 4-Step Staff Leave (`AL/R/SL/ML/UL…`) | Staff / Manager | Manager → HR → CEO | Final step (`hr_ok → approved`) |
 | Wholesale over the credit limit · cancel a confirmed invoice | Sales | Owner | Always |
 | COD cash difference | Site manager or Finance settles (blind count) | Review (never the settler). Under $1 auto-accepted | Over $10 |
 | Void a payment · change a selling price · staff, roles, settings | — | Owner only | Always |
@@ -82,7 +84,7 @@ Rules that always apply:
 
 **Manager on the till** (`vanna` on a register): actions within the manager's limits happen at once with no self-approval popup, flagged `manager_on_till`. They appear in the owner's inbox **សំណើ និងការពិនិត្យ** → «ត្រូវពិនិត្យ» (Reviewed / Ask why, grouped by branch and day, "Reviewed" for a whole day). The manager can't mark their own items reviewed. Anything over the manager's limit still waits for the owner. **Owner never uses the POS:** the till pages (POS, open/close shift, shift receipts) are blocked for `chantha` with a Khmer message, and no POS tile appears in the sidebar «បើកកម្មវិធី» row, the apps home or the header. The owner sees every sale, shift and cash movement in the overview, the reports and the branch tools; shift pages are read-only for the owner (no countersign, no reopen). On the tables screen the owner can follow tables but payment is taken by a cashier. Owner decisions elsewhere need no approval and are recorded as `by_owner` in the audit log. **Remote approval:** with no approver on duty the popup offers **ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង**. The sale goes on hold as «រង់ចាំអនុម័ត», the cashier serves the next customer, and taps the held sale once it is approved. Every approver page shows the red **សំណើរង់ចាំ** count in the header. **Area manager (template / later):** not an active role for this client and not in the login quick-pick. The seeded account `area.manager` / `111111` (MGR-06, BR-01 + BR-02) can still be signed in by typing it, and the owner can give the role «អ្នកគ្រប់គ្រងតំបន់» to any staff member later from the staff page. They can switch between those branches, approve in both and review manager-on-till items, but never their own.
 
-**One company only (v3):** the demo has one company, SP Group. The restaurant is a business inside it, not a second company. The old second company "សុគន្ធា" (SHOP-02) and its data were removed (migration v5 clears stored copies). The code still supports many companies.
+**One main parent company (`SHOP-01`):** the system has one main parent company, **SP GROUP BUSINESS**, which owns all sub-brands (`FENNA`, `SP CLINIC`, `LUMIGLOW`, `NUTRA GLOW`, `THURA`, `VETRA`, `H4 SHOP`, `H4 RESTAURANT`) and businesses inside it (Retail & OBM/OCM, SP Clinic & Prevention, H4 Restaurant & Café, Central Warehouse). The old second company "សុគន្ធា" (SHOP-02) and its data were removed (migration v5 clears stored copies). The code still supports many companies.
 
 > **Built now:** Mart, Restaurant & Café, Central stock center (warehouse).
 > **Delivery and COD:** the owner can switch `delivery` on or off per site in Locations (on at BR-01 in the demo, off elsewhere). **Later:** the online shop. The code is kept, but `online` is off for every branch, so its menus, tiles, dashboard cards and pages are hidden. Its switch in Locations is disabled and labelled "later".
@@ -97,13 +99,14 @@ Rules that always apply:
 | Multi-app switcher | Multi-module roles (Owner, Manager, Cashier, Sales) keep an optional **កម្មវិធី (Apps)** button in the header (`apps/home/home.html`). Dedicated roles (Kitchen, stock center staff) stay focused in their own dashboard. |
 | Wrong password 5 times | The form locks for 60 seconds. |
 
-## Company: SP Group (one company, 3 businesses, 4 branches · 1 warehouse)
+## Main Company: SP GROUP BUSINESS (one parent company, 4 businesses, 6 operational branches · 1 central warehouse)
 
 | Business | Type | Branches |
 |---|---|---|
-| SP Group ម៉ាត | Mini-mart | BR-01 ម៉ាត សាខាកណ្តាល ភ្នំពេញ (POS-01 to POS-03) · BR-02 ម៉ាត សាខាទួលគោក (POS-04, POS-05) · BR-03 ម៉ាត សាខាសែនសុខ (POS-06) |
-| ភោជនីយដ្ឋាន និងកាហ្វេ SP Group | Restaurant | BR-04 ភោជនីយដ្ឋាន បឹងកេងកង (2 tills, tables, kitchen screen) |
-| ឃ្លាំងកណ្តាល SP Group | Central stock center | BR-06 ឃ្លាំងកណ្តាល ចោមចៅ (no till) · sends stock to branches on request |
+| SP GROUP BUSINESS · ផលិតផលសុខភាព និងសម្រស់ | Retail & OBM/OCM (`mart`) | BR-01 ហាង SP GROUP BUSINESS កណ្តាល C42–C43 (POS-01..03) · BR-02 ហាង SP GROUP BUSINESS ទួលគោក (POS-04..05) · BR-03 H4 Shop សែនសុខ (POS-06) |
+| គ្លីនិក SP Clinic និង SP Prevention | Clinic (`clinic`) | BR-07 គ្លីនិក SP Clinic (`SP-VS`) · BR-08 មណ្ឌលការពារសុខភាព SP Prevention (`SP-PVT`) |
+| H4 ម្ហូបអាហារ និងកាហ្វេ | Restaurant (`restaurant`) | BR-04 ភោជនីយដ្ឋាន H4 បឹងកេងកង (2 tills, tables, kitchen screen) |
+| ឃ្លាំងកណ្តាល SP GROUP BUSINESS | Central stock center (`warehouse`) | BR-06 ឃ្លាំងកណ្តាល ចោមចៅ (no till) · receives GRR lots/expiry, unpacks boxes, sends stock to branches |
 
 The online shop business (BR-05) is *later*: it was removed from the demo data (a stored copy is removed by migration v3).
 

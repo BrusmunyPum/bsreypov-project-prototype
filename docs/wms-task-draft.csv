@@ -1,0 +1,128 @@
+﻿ID,Status,Milestone,Workbook task,Week,Week starts,Title,Type,Tags,Priority,Owner,Hours,Depends on,Done when
+D-001,To do,M0,M0,1,2026-12-11,Prototype | Login | ROLE_NAME_EN crash on every page,Bug,Prototype,Urgent,PUM Brusmuny (Lead),1,,Working copy opens with no console error; all 12 demo accounts sign in
+D-002,To do,M0,M0,1,2026-12-11,"Prototype | Scripts | STOCK_MOVE_TYPE, THIS_DEVICE_KEY, SESSION not defined",Bug,Prototype,Urgent,PUM Brusmuny (Lead),2,D-001,No ReferenceError on any of the 103 pages
+D-003,To do,M0,M0,1,2026-12-11,Prototype | Invoices | Cashier sidebar shows branch manager title,Bug,Prototype,Medium,PHOUNG Sovannara,1,,Cashier sees «អ្នកគិតលុយ» on every page
+D-004,To do,M0,M0,1,2026-12-11,Prototype | Customers | Cashier sees all customer debts and credit limits,Improvement,Prototype,Medium,PUM Brusmuny (Lead),2,,Cashier can take a payment for one customer without the full debt list
+D-005,To do,M0,M0,1,2026-12-11,Prototype | Roles | Label demo roles as examples the owner can edit,Improvement,Prototype,Medium,PHOUNG Sovannara,1,,"Login and demo-accounts page say: example roles, owner can turn on, edit or remove"
+D-006,To do,M0,M0,1,2026-12-11,Prototype | Brand | One product name on every page,Improvement,Prototype,Low,PHOUNG Sovannara,2,,"Only one name (BMS / SP Group Business, as decided) appears"
+D-007,To do,M0,M0,1,2026-12-11,"Client | Sign-off | One final version of price, payments and warranty",Task,Client,Urgent,PUM Brusmuny (Lead),2,,Client signs one document; the other two are marked replaced
+D-008,To do,M0,M0,1,2026-12-11,"Client | Sign-off | Client approves prototype as scope (roles, online later, payroll)",Task,Client,Urgent,PUM Brusmuny (Lead),3,"D-005, D-007","Written approval: 6 default roles + templates, what is later, payroll in or out"
+D-009,To do,M1,T-001,1,2026-12-11,"Decision | Stack | ORM, migrations and validator",Task,Decision,High,PUM Brusmuny (Lead),1,,Choice written in TechStack sheet (plan suggests TypeORM)
+D-010,To do,M1,T-001,1,2026-12-11,Decision | Auth | Session design: access + refresh token or server session,Task,Decision,High,PUM Brusmuny (Lead),2,,"Choice written, with expiry times"
+D-011,Done (sheet),M1,T-001,1,2026-12-11,"Decision | Repo | Git host, CI provider, folder layout by flow",Task,Decision,High,PUM Brusmuny (Lead),1,,Choice written in Decisions sheet
+D-012,Done (sheet),M1,T-001,1,2026-12-11,"Foundation | Repo | pnpm workspace with api, web, contract, report, deploy",Feature,DevOps,High,PUM Brusmuny (Lead),3,D-011,pnpm install and pnpm dev start api and web
+D-013,Done (sheet),M1,T-001,1,2026-12-11,"Foundation | Repo | Lint, format and commit-message rules",Feature,DevOps,High,PUM Brusmuny (Lead),2,D-012,Lint runs on commit; commit format type: summary; no AI attribution lines
+D-014,Done (sheet),M1,T-001,1,2026-12-11,Foundation | Repo | Script: api and web resources folders must match,Feature,DevOps,Medium,PISETH Panhavorn,3,D-012,Push fails when a folder exists on one side only (except allowed list)
+D-015,Done (sheet),M1,T-002,1,2026-12-11,"CI | Pipeline | Install, lint, type-check and build on every push",Feature,DevOps,High,PISETH Panhavorn,4,D-012,Red X on a broken push
+D-016,Done (sheet),M1,T-002,2,2026-12-18,CI | Pipeline | Unit tests with a test PostgreSQL,Feature,DevOps,High,PISETH Panhavorn,4,"D-015, D-018",Tests run against a fresh database in CI
+D-017,Done (sheet),M1,T-002,2,2026-12-18,CI | Review | Pull-request template with Definition of Done; block merge on red CI,Feature,DevOps,Medium,PUM Brusmuny (Lead),2,D-015,PR shows the 13 DoD checks; merge button locked when CI fails
+D-018,To do,M1,T-003,1,2026-12-11,DB | Migrations | Migration tool setup and first migration,Feature,API,High,PISETH Panhavorn,4,"D-009, D-012",migrate up / down work locally and in CI
+D-019,To do,M1,T-003,1,2026-12-11,"DB | Base | Base entity: id, company/branch id, created and updated by/at",Feature,API,High,PISETH Panhavorn,4,D-018,All new tables extend it
+D-020,To do,M1,T-003,2,2026-12-18,Contract | Money | USD and KHR rounding with exact decimals,Feature,Contract,High,PUM Brusmuny (Lead),4,D-012,"Unit tests: 4,100៛ rate, change in USD + KHR, no float"
+D-021,To do,M1,T-003,2,2026-12-18,Contract | Enums | Status lists shared by api and web,Feature,Contract,Medium,PHOUNG Sovannara,3,D-012,"Order, payment, request, transfer statuses in contract/enums"
+D-022,To do,M1,T-003,2,2026-12-18,"DB | Seed | Demo company, branches and 12 demo accounts",Feature,API,High,PISETH Panhavorn,6,D-019,One command loads the demo company; same data as prototype
+D-023,To do,M1,T-003,2,2026-12-18,Contract | Types | Generate API types for web (pnpm gen:api),Feature,Contract,High,PUM Brusmuny (Lead),3,D-012,Web build fails when an API field changes
+D-024,To do,M1,T-004,1,2026-12-11,Account | Login | Password sign-in API (argon2 hash),Feature,API,High,PISETH Panhavorn,6,"D-019, D-010",Right password signs in; wrong one returns Khmer error key
+D-025,To do,M1,T-004,2,2026-12-18,Account | Login | Lock account after 5 wrong passwords; owner unlocks,Feature,API,High,PISETH Panhavorn,4,D-024,6th try refused even with right password; unlock writes audit
+D-026,To do,M1,T-004,2,2026-12-18,"Account | Session | Access and refresh tokens, expiry, sign out",Feature,API,High,PISETH Panhavorn,5,D-024,Expired token refused; sign out ends the session
+D-027,To do,M1,T-004,2,2026-12-18,Account | Session | Deactivated user is signed out everywhere,Feature,API,High,PISETH Panhavorn,2,D-026,Deactivate → next request of that user fails
+D-028,To do,M1,T-004,2,2026-12-18,Account | Till | Register a till device (owner),Feature,API,High,THA WInner,4,D-026,Only registered tills may use PIN sign-in
+D-029,To do,M1,T-004,3,2026-12-25,"Account | Till | PIN sign-in: pick your name, then PIN",Feature,API,High,PISETH Panhavorn,5,D-028,Two staff with the same PIN stay two different people
+D-030,To do,M1,T-004,1,2026-12-11,Account | Login | Login page (port index.html),Feature,Web,High,THA WInner,5,"D-058, D-061",Same look as demo; Khmer errors; lock message
+D-031,To do,M1,T-004,3,2026-12-25,Account | Till | Till sign-in screen: staff list + PIN pad,Feature,Web,High,THA WInner,5,"D-029, D-059, D-063",Works with keyboard and touch at 1366x768
+D-032,To do,M1,T-004,2,2026-12-18,"Account | Profile | Header menu: profile, change password/PIN, sign out",Feature,Web,Medium,THA WInner,4,D-030,Change PIN asks the old PIN
+D-033,To do,M1,T-004,2,2026-12-18,"Core | Auth | Route guard, token refresh, back to login when expired",Feature,Web,High,THA WInner,4,"D-030, D-026",No page opens without sign-in
+D-034,To do,M1,T-005,1,2026-12-11,Contract | Permissions | permissions.ts from prototype PAGE_PERMS,Feature,Contract,High,PUM Brusmuny (Lead),4,D-012,"Every permission in the demo listed once, with Khmer name"
+D-035,To do,M1,T-005,1,2026-12-11,"Contract | Features | features.ts: till, tables, kitchen, delivery …",Feature,Contract,High,PUM Brusmuny (Lead),2,D-034,Same feature switches as demo locations page
+D-036,To do,M1,T-005,2,2026-12-18,Access | Engine | Permission guard on every endpoint,Feature,API,High,PUM Brusmuny (Lead),6,"D-034, D-026",Endpoint without a guard fails a test
+D-037,To do,M1,T-005,2,2026-12-18,Access | Engine | Branch scope: person sees only their branches,Feature,API,High,PUM Brusmuny (Lead),8,"D-036, D-050",Branch A user gets 403 for branch B data
+D-038,To do,M1,T-005,2,2026-12-18,Access | Engine | Feature switch check per branch,Feature,API,Medium,PUM Brusmuny (Lead),3,D-037,Tables off → table endpoints refuse
+D-039,To do,M1,T-005,2,2026-12-18,Access | Roles | Seed 6 default roles + 5 optional templates,Feature,API,High,PISETH Panhavorn,4,"D-034, D-019","Owner, Manager, Cashier, Kitchen, Warehouse, Accountant on; Area manager, Warehouse staff, Purchaser, Sales, Rider as templates"
+D-040,To do,M1,T-005,3,2026-12-25,"Access | Roles | Safety rules: owner-only powers, always one owner, no self-edit",Feature,API,High,PUM Brusmuny (Lead),4,D-039,"Tests: cannot give bill.pay, remove last owner or edit own role"
+D-041,To do,M1,T-005,3,2026-12-25,"Access | Roles | Role API: list, create, copy, edit, reset to default",Feature,API,High,THA WInner,6,D-040,Every change writes audit
+D-042,To do,M1,T-005,3,2026-12-25,Setup | Role | Role editor screen (port admin/roles),Feature,Web,High,THA WInner,8,"D-041, D-063","Owner turns a template on, copies and edits a role"
+D-043,To do,M1,T-005,2,2026-12-18,Core | Access | can() and featureOn() in Angular; menus hide what you cannot use,Feature,Web,High,THA WInner,3,D-034,Cashier menu shows only cashier pages
+D-044,To do,M1,T-005,3,2026-12-25,Test | Access | Role x endpoint permission table test,Task,QA,High,PUM Brusmuny (Lead),6,D-037,Runs in CI for every endpoint
+D-045,To do,M1,T-006,2,2026-12-18,Audit | Engine | audit_log table the app cannot update or delete,Feature,API,High,PISETH Panhavorn,4,D-019,DB user has INSERT and SELECT only
+D-046,To do,M1,T-006,2,2026-12-18,"Audit | Engine | audit.write(): who, what, when, before/after, approver",Feature,API,High,PISETH Panhavorn,5,D-045,One call from any module
+D-047,To do,M1,T-006,3,2026-12-25,"Audit | Events | Log sign-in, failed sign-in, unlock, role and staff changes",Feature,API,High,PISETH Panhavorn,4,"D-046, D-025",Each event visible in audit list
+D-048,To do,M1,T-006,3,2026-12-25,"Control | Audit | Audit list API: filter, paging (audit.view)",Feature,API,Medium,PHOUNG Sovannara,5,D-046,Cashier gets 403
+D-049,To do,M1,T-006,3,2026-12-25,Control | Audit | Audit log screen (port admin/audit),Feature,Web,Medium,PHOUNG Sovannara,6,"D-048, D-063",Same filters as demo
+D-050,To do,M1,T-007,2,2026-12-18,"Setup | Branch | Company, business, branch, warehouse, till tables",Feature,API,High,PISETH Panhavorn,5,D-019,Migration up/down; seed fills them
+D-051,To do,M1,T-007,2,2026-12-18,"Setup | Branch | Branch API: list, create, edit, deactivate",Feature,API,High,THA WInner,5,"D-050, D-036",First full slice: Angular → NestJS → PostgreSQL
+D-052,To do,M1,T-007,2,2026-12-18,Setup | Branch | Branch list and form screen,Feature,Web,High,THA WInner,6,"D-051, D-058",Same look as admin/branches
+D-053,To do,M1,T-007,3,2026-12-25,Setup | Location | Business type and feature switches (API + screen),Feature,"API, Web",Medium,PHOUNG Sovannara,8,"D-051, D-035",Owner turns tables on for one branch only
+D-054,To do,M1,T-007,3,2026-12-25,"Setup | Staff | Staff API: role, branches, limits per person",Feature,API,High,THA WInner,6,"D-041, D-051","Limits: max discount, refund, adjust"
+D-055,To do,M1,T-007,3,2026-12-25,Setup | Staff | Staff list and form screen (port admin/staff),Feature,Web,High,THA WInner,8,"D-054, D-063",Owner adds a cashier to one branch
+D-056,To do,M1,T-007,3,2026-12-25,Core | Scope | Header picker: all → business → branch,Feature,Web,Medium,PHOUNG Sovannara,4,"D-051, D-058",Pages reload for the chosen branch
+D-057,To do,M1,T-008,1,2026-12-11,"Web | Style | Tailwind build with demo tokens, Kantumruy Pro, dark mode",Feature,Web,High,THA WInner,6,D-012,No CDN; same colours as demo
+D-058,To do,M1,T-008,1,2026-12-11,Web | Layout | Portal layout: sidebar + header,Feature,Web,High,THA WInner,6,D-057,Matches demo portal at 1366x768
+D-059,To do,M1,T-008,2,2026-12-18,Web | Layout | Till layout: full screen for POS and kitchen,Feature,Web,High,PHOUNG Sovannara,3,D-057,No sidebar; large touch targets
+D-060,To do,M1,T-008,2,2026-12-18,Web | Navigation | Menu lists for each kind of user,Feature,Web,Medium,THA WInner,4,"D-058, D-043",Owner sees 8 menu items like demo
+D-061,To do,M1,T-008,1,2026-12-11,"Web | Http | One API client: token, branch, Khmer error keys, one-time key",Feature,Web,High,THA WInner,5,D-012,All screens use it; no direct fetch
+D-062,To do,M1,T-008,2,2026-12-18,"Web | UI | Port buttons, inputs, dropdown, date picker",Feature,Web,High,PHOUNG Sovannara,8,D-057,Same as ui-components.js; one demo page shows them all
+D-063,To do,M1,T-008,3,2026-12-25,"Web | UI | Port table, pager, tabs, dialog, toast, PIN box",Feature,Web,High,PHOUNG Sovannara,8,D-062,Keyboard shortcuts as ui_rule.md
+D-064,To do,M1,T-008,3,2026-12-25,Web | Realtime | One WebSocket connection; reconnect then reload,Feature,Web,Medium,PUM Brusmuny (Lead),4,D-061,Lost connection shows a banner and recovers
+D-065,To do,M1,T-008,3,2026-12-25,Milestone | Check | Sign in → branch page → live message end to end,Task,QA,High,PUM Brusmuny (Lead),2,"D-052, D-064, D-073",Recorded walk-through on staging
+D-066,To do,M1,T-009,2,2026-12-18,Web | i18n | Khmer text files and translate setup (Khmer default),Feature,Web,Medium,PHOUNG Sovannara,4,D-057,No Khmer text hard-coded in components
+D-067,To do,M1,T-009,3,2026-12-25,Web | i18n | Move shared strings from prototype i18n.js,Feature,Web,Medium,PHOUNG Sovannara,6,D-066,"Menus, buttons, errors from kh.json"
+D-068,To do,M1,T-009,4,2027-01-01,Web | i18n | Khmer / English switch in profile,Feature,Web,Low,PHOUNG Sovannara,3,"D-067, D-032",Choice kept after sign out
+D-069,To do,M1,T-009,2,2026-12-18,Web | Format | Money (USD / KHR) and Khmer date pipes,Feature,Web,High,PHOUNG Sovannara,4,D-020,Same rounding as contract/money.ts
+D-070,To do,M1,T-009,4,2027-01-01,QA | i18n | Khmer text check at till size,Task,QA,Medium,PHOUNG Sovannara,3,D-067,No cut text at 1366x768
+D-071,To do,M1,T-010,1,2026-12-11,DevOps | Local | Docker compose: app + PostgreSQL,Feature,DevOps,High,PUM Brusmuny (Lead),3,D-012,New developer runs the app in one command
+D-072,To do,M1,T-010,2,2026-12-18,"DevOps | Staging | Staging server, HTTPS, reverse proxy",Feature,DevOps,High,PUM Brusmuny (Lead),8,D-071,https://staging… opens the login page
+D-073,To do,M1,T-010,3,2026-12-25,DevOps | Staging | Auto-deploy main to staging,Feature,DevOps,High,PUM Brusmuny (Lead),6,"D-072, D-015",Merge to main → staging updated in minutes
+D-074,To do,M1,T-010,2,2026-12-18,DevOps | Secrets | Secrets in environment; staging and production differ,Feature,DevOps,High,PUM Brusmuny (Lead),3,D-072,No secret in Git
+D-075,To do,M1,T-010,2,2026-12-18,DevOps | Network | Database not reachable from internet; firewall,Feature,DevOps,High,PUM Brusmuny (Lead),3,D-072,Port 5432 closed from outside
+D-076,To do,M1,T-011,3,2026-12-25,"Data | Import | Excel templates: products, staff, opening stock (Khmer headers)",Feature,Data,Medium,PHOUNG Sovannara,3,,Templates downloadable from import page
+D-077,To do,M1,T-011,4,2027-01-01,"Data | Import | Import engine: check every row, show errors, all or nothing",Feature,API,Medium,PISETH Panhavorn,8,D-019,"Bad row → nothing saved, row number + reason shown"
+D-078,To do,M1,T-011,4,2027-01-01,Data | Import | Product import,Feature,API,Medium,PHOUNG Sovannara,5,"D-077, D-082",500 products import in one go
+D-079,To do,M1,T-011,5,2027-01-08,Data | Import | Staff and opening stock import,Feature,API,Medium,PISETH Panhavorn,6,"D-077, D-089, D-054",Opening stock goes through the stock ledger
+D-080,To do,M1,T-011,5,2027-01-08,Data | Import | Import screen with preview and error list,Feature,Web,Medium,PHOUNG Sovannara,8,"D-077, D-063",Same look as admin/products/import-products
+D-081,To do,M2,T-012,3,2026-12-25,"Catalog | Product | Product, unit, pack, barcode, price tables",Feature,API,High,PISETH Panhavorn,5,D-050,Migration up/down; seed has demo products
+D-082,To do,M2,T-012,3,2026-12-25,"Catalog | Product | Product API: search, barcode lookup, create, edit, archive",Feature,API,High,PISETH Panhavorn,6,D-081,"Barcode lookup under 100 ms with 5,000 products"
+D-083,To do,M2,T-012,4,2027-01-01,Catalog | Price | Price per business; override needs price.override,Feature,API,High,PISETH Panhavorn,5,D-082,Mart and restaurant prices differ
+D-084,To do,M2,T-012,4,2027-01-01,Catalog | Product | Hide cost without cost.view (API and screen),Feature,"API, Web",High,THA WInner,2,D-082,Cashier response has no cost field
+D-085,To do,M2,T-012,4,2027-01-01,Catalog | Product | Product list screen,Feature,Web,High,THA WInner,6,"D-082, D-063","Search, filter, barcode scan"
+D-086,To do,M2,T-012,4,2027-01-01,Catalog | Product | Create / edit product screen with units and packs,Feature,Web,High,THA WInner,8,D-082,Box of 24 sells as 1 or 24
+D-087,To do,M2,T-012,4,2027-01-01,"Catalog | Assortment | Items per branch: max stock, buy direct",Feature,"API, Web",Medium,THA WInner,8,D-082,Branch sees only its items
+D-088,To do,M2,T-013,3,2026-12-25,"Stock | Ledger | stock_movement table, append-only, movement types",Feature,API,High,PISETH Panhavorn,5,D-019,No UPDATE / DELETE on movements
+D-089,To do,M2,T-013,3,2026-12-25,Stock | Ledger | Ledger service: the only code that changes stock,Feature,API,High,PUM Brusmuny (Lead),8,D-088,One transaction per document; tests
+D-090,To do,M2,T-013,4,2027-01-01,Stock | Ledger | Weighted average cost per branch on each receipt,Feature,API,High,PUM Brusmuny (Lead),6,D-089,Unit tests match the A7 examples
+D-091,To do,M2,T-013,4,2027-01-01,Stock | Ledger | On-hand balance per branch,Feature,API,High,PISETH Panhavorn,5,D-089,"Balance = sum of movements, checked by a test"
+D-092,To do,M2,T-013,4,2027-01-01,Stock | On-hand | On-hand API and screen (port stock.html),Feature,"API, Web",High,PHOUNG Sovannara,10,D-091,Low-stock filter; cost only with cost.view
+D-093,To do,M2,T-013,5,2027-01-08,Stock | History | Stock history API and screen,Feature,"API, Web",Medium,THA WInner,8,D-091,Every movement links to its document
+D-094,To do,M2,T-014,4,2027-01-01,Purchase | Supplier | Supplier API and screen,Feature,"API, Web",High,PHOUNG Sovannara,9,D-050,Same fields as manager/suppliers
+D-095,To do,M2,T-014,4,2027-01-01,Purchase | Order | PO tables with agreed unit price (A6),Feature,API,High,PISETH Panhavorn,4,"D-082, D-094",Price saved per line
+D-096,To do,M2,T-014,4,2027-01-01,"Purchase | Order | PO API: create, edit draft, send, cancel",Feature,API,High,PISETH Panhavorn,6,D-095,Sent PO cannot be edited
+D-097,To do,M2,T-014,5,2027-01-08,Purchase | Order | PO list and create screen,Feature,Web,High,THA WInner,8,D-096,Same look as manager/purchase
+D-098,To do,M2,T-014,5,2027-01-08,Purchase | Order | PO as PDF in Khmer (jsreport),Feature,API,Medium,PUM Brusmuny (Lead),5,D-096,Khmer letters correct in the PDF
+D-099,To do,M2,T-015,5,2027-01-08,Purchase | Receive | Goods receipt API with partial receipt,Feature,API,High,PISETH Panhavorn,8,"D-096, D-090",Receipt writes stock and new cost in one transaction
+D-100,To do,M2,T-015,5,2027-01-08,Purchase | Receive | Receive screen (port create-stock-in),Feature,Web,High,THA WInner,8,D-099,Shows ordered vs received
+D-101,To do,M2,T-015,5,2027-01-08,Test | Receive | Partial receipt and cost tests,Task,QA,High,PUM Brusmuny (Lead),4,D-099,Two partial receipts = one full order
+D-102,To do,M2,T-016,4,2027-01-01,Shared | File | Upload and download with permission check,Feature,API,High,PUM Brusmuny (Lead),6,D-037,/api/file/:id refuses without permission; size and type checked
+D-103,To do,M2,T-016,5,2027-01-08,Purchase | Bill | Supplier bill with photo,Feature,API,High,THA WInner,5,"D-102, D-099",Bill links to PO and receipt
+D-104,To do,M2,T-016,6,2027-01-15,Purchase | Bill | Match bill to PO and receipt: quantity and price flags (A6),Feature,API,High,PISETH Panhavorn,8,D-103,Different price → flag shown
+D-105,To do,M2,T-016,6,2027-01-15,Purchase | Bill | Owner approves and marks paid (bill.pay),Feature,API,High,PISETH Panhavorn,5,D-104,Only owner can pay; audit written
+D-106,To do,M2,T-016,6,2027-01-15,Purchase | Bill | Bill list and detail screen with flags,Feature,Web,High,THA WInner,10,D-104,Same look as admin/bills
+D-107,To do,M2,T-017,4,2027-01-01,Stock | Request | Request tables and statuses,Feature,API,High,PUM Brusmuny (Lead),4,D-089,Statuses in contract/enums
+D-108,To do,M2,T-017,4,2027-01-01,Stock | Request | Branch creates a request,Feature,API,High,PUM Brusmuny (Lead),5,"D-107, D-087",Suggests quantity up to max stock
+D-109,To do,M2,T-017,5,2027-01-08,"Stock | Request | Warehouse approves, changes quantity or rejects (A9)",Feature,API,High,PUM Brusmuny (Lead),6,D-108,Reason required when quantity changes
+D-110,To do,M2,T-017,5,2027-01-08,"Stock | Request | Pick, pack and send (A10)",Feature,API,High,PUM Brusmuny (Lead),8,D-109,Send creates a transfer
+D-111,To do,M2,T-017,6,2027-01-15,Stock | Request | Branch receives and records short items (A11),Feature,API,High,PUM Brusmuny (Lead),6,"D-110, D-116",Short items go to variance
+D-112,To do,M2,T-017,6,2027-01-15,Stock | Request | Live update stock.request.changed,Feature,API,Medium,PUM Brusmuny (Lead),3,"D-109, D-064",Branch screen updates without refresh
+D-113,To do,M2,T-017,5,2027-01-08,"Stock | Request | Branch request screens: list, create, receive",Feature,Web,High,PHOUNG Sovannara,10,D-108,Same look as manager/stock-request
+D-114,To do,M2,T-017,6,2027-01-15,Test | Request | Full flow: request → approve → send → receive,Task,QA,High,PHOUNG Sovannara,6,D-111,Stock and cost correct at both ends
+D-115,To do,M2,T-018,5,2027-01-08,Stock | Transfer | Transfer tables with sender cost,Feature,API,High,PISETH Panhavorn,4,D-089,Cost travels with the stock
+D-116,To do,M2,T-018,5,2027-01-08,Stock | Transfer | Send and receive with variance reason (A7-A8),Feature,API,High,PISETH Panhavorn,8,D-115,Difference needs a reason
+D-117,To do,M2,T-018,6,2027-01-15,Stock | Transfer | Variance above limit needs approval,Feature,API,High,PISETH Panhavorn,5,"D-116, D-054",Uses role limit from staff settings
+D-118,To do,M2,T-018,6,2027-01-15,Stock | Transfer | Transfer screens (port stock-transfer),Feature,Web,High,PHOUNG Sovannara,10,D-116,Same look as demo
+D-119,To do,M2,T-018,6,2027-01-15,Test | Transfer | Cost and variance tests,Task,QA,High,PHOUNG Sovannara,5,D-116,Matches A7-A8 examples
+D-120,To do,M2,T-019,5,2027-01-08,"Stock | Count | Count API: start, enter, empty = not counted, finish",Feature,API,Medium,PHOUNG Sovannara,8,D-091,"Not counted stays empty, not zero (A5)"
+D-121,To do,M2,T-019,5,2027-01-08,Stock | Count | Count screen for tablet,Feature,Web,Medium,THA WInner,8,D-120,Works on tablet; barcode scan
+D-122,To do,M2,T-019,6,2027-01-15,Stock | Adjustment | Adjustment API; above role limit needs approval,Feature,API,Medium,THA WInner,5,"D-091, D-054",Reason required; audit written
+D-123,To do,M2,T-019,6,2027-01-15,Stock | Adjustment | Adjustment screen,Feature,Web,Medium,THA WInner,5,D-122,Same look as create-adjustment
+D-124,To do,M2,T-019,6,2027-01-15,Stock | Waste | Waste API and screen,Feature,"API, Web",Medium,THA WInner,6,D-091,Waste lowers stock and shows in shrinkage
+D-125,To do,M2,T-020,5,2027-01-08,Warehouse | Inbox | Incoming requests screen,Feature,Web,Medium,PHOUNG Sovannara,8,D-109,Approve / change / reject from one screen
+D-126,To do,M2,T-020,6,2027-01-15,Warehouse | Pick | Pick list screen and print,Feature,Web,Medium,PHOUNG Sovannara,8,D-110,Printed list grouped by shelf
+D-127,To do,M2,T-020,6,2027-01-15,Warehouse | Send | Send screen,Feature,Web,Medium,PHOUNG Sovannara,6,D-110,Shows what was packed vs approved

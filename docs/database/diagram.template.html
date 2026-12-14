@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BMS database diagram</title>
+<style>
+:root { --bg:#f6f7f6; --panel:#fff; --line:#d9dedb; --ink:#17201b; --soft:#5b6760; --faint:#8a958f; --accent:#047857; --accent-bg:#e7f4ee; --edge:#93a39a; --grid:#e9edea;
+  --sans: system-ui, "Segoe UI", sans-serif; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg:#101512; --panel:#18201b; --line:#2d3832; --ink:#e6ece8; --soft:#a3b0a8; --faint:#75827a; --accent:#34d399; --accent-bg:#133528; --edge:#5d6c64; --grid:#1a221d; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); display: grid; grid-template-columns: 236px minmax(0,1fr); overflow: hidden; }
+body.open { grid-template-columns: 236px minmax(0,1fr) 400px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+nav { background: var(--panel); border-right: 1px solid var(--line); padding: 16px 12px; overflow: auto; }
+nav h1 { font-size: 16px; margin: 0 6px 2px; }
+nav > p { margin: 0 6px 12px; color: var(--soft); font-size: 13px; }
+nav input { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; margin-bottom: 10px; }
+nav button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 7px 10px; border-radius: 8px; }
+nav button:hover { background: var(--bg); }
+nav button[aria-current=true] { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+nav button span { color: var(--faint); font-variant-numeric: tabular-nums; font-weight: 400; }
+#hits button { font-family: var(--mono); font-size: 13px; }
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+header div:first-child { flex: 1; min-width: 220px; }
+header h2 { margin: 0; font-size: 17px; }
+header p { margin: 0; color: var(--soft); font-size: 13px; }
+.tools { display: flex; gap: 6px; }
+.tools button { height: 34px; min-width: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; text-align: center; }
+.tools button:hover { border-color: var(--accent); }
+.tools button[aria-pressed=true] { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+#stage { flex: 1; overflow: auto; background-image: radial-gradient(var(--grid) 1px, transparent 1px); background-size: 20px 20px; }
+#stage svg { display: block; margin: 0 auto; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; padding: 8px 20px; border-top: 1px solid var(--line); background: var(--panel); color: var(--soft); font-size: 12.5px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+svg text { font-family: var(--sans); fill: var(--ink); }
+.card { cursor: pointer; }
+.card .box { fill: var(--panel); stroke: var(--line); }
+.card .head { fill: var(--accent-bg); }
+.card .title { font: 600 13.5px var(--mono); fill: var(--accent); }
+.card .col { font: 12px var(--mono); }
+.card .type { font-size: 11px; fill: var(--faint); text-anchor: end; }
+.card .key { font-size: 10px; fill: var(--accent); font-weight: 700; }
+.card .small { font-size: 11px; fill: var(--soft); }
+.card.guest .box { fill: transparent; stroke-dasharray: 5 4; stroke: var(--edge); }
+.card.guest .title { fill: var(--ink); font-weight: 500; }
+.card:hover .box, .card:focus .box { stroke: var(--accent); }
+.card:focus { outline: none; }
+.card.sel .box { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: none; }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.4; }
+.edge.hot { stroke: var(--accent); stroke-width: 2.4; }
+svg.dim .edge:not(.hot) { opacity: .25; }
+marker path, marker circle { fill: none; stroke: var(--edge); stroke-width: 1.4; }
+marker circle { fill: var(--bg); }
+.legend path, .legend circle { fill: none; stroke: var(--soft); stroke-width: 1.4; }
+aside { display: none; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 18px 20px 30px; }
+body.open aside { display: block; }
+aside h3 { font: 600 17px var(--mono); color: var(--accent); margin: 0 34px 6px 0; overflow-wrap: anywhere; }
+aside h4 { margin: 20px 0 6px; font-size: 13px; color: var(--soft); font-weight: 600; }
+aside p { margin: 0; }
+aside ul { list-style: none; margin: 0; padding: 0; }
+.close { position: absolute; right: 14px; margin-top: -4px; width: 32px; height: 32px; border-radius: 8px; text-align: center; font-size: 18px; }
+.close:hover { background: var(--bg); }
+.cols li { padding: 7px 0; border-top: 1px solid var(--line); }
+.cols code { font: 13px var(--mono); }
+.cols .t { color: var(--faint); font-size: 12px; margin-left: 6px; }
+.cols em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--accent); margin-left: 6px; }
+.cols small { display: block; color: var(--soft); font-size: 12.5px; }
+.links button { font: 13px var(--mono); color: var(--accent); padding: 3px 0; overflow-wrap: anywhere; }
+.links button:hover { text-decoration: underline; }
+.links small { color: var(--faint); font-family: var(--sans); }
+.rules li { font: 12px/1.5 var(--mono); color: var(--soft); padding: 5px 0; overflow-wrap: anywhere; border-top: 1px solid var(--line); }
+.map .box { fill: var(--panel); stroke: var(--line); }
+.map .area { cursor: pointer; }
+.map .area:hover .box, .map .area:focus .box { stroke: var(--accent); stroke-width: 2; }
+.map .area:focus { outline: none; }
+.map .main .box { fill: var(--accent-bg); stroke: var(--accent); }
+.map .t { font-size: 15px; font-weight: 600; }
+.map .s { font-size: 12.5px; fill: var(--soft); }
+.map .lab { font-size: 12.5px; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+.map .arrow { fill: none; stroke: var(--edge); stroke-width: 1.8; }
+@media (max-width: 900px) {
+  body, body.open { display: block; overflow: auto; } nav { border-right: 0; border-bottom: 1px solid var(--line); }
+  #areas { display: flex; overflow-x: auto; gap: 4px; } #areas button { width: auto; white-space: nowrap; }
+  #stage { min-height: 60vh; } body.open aside { position: fixed; inset: 30vh 0 0; border-top: 2px solid var(--accent); z-index: 2; }
+}
+</style>
+</head>
+<body>
+<nav aria-label="Areas">
+  <h1>BMS database</h1>
+  <p id="sum"></p>
+  <input id="find" type="search" placeholder="Find a table or column" aria-label="Find a table or column">
+  <div id="hits"></div>
+  <div id="areas"></div>
+</nav>
+<main>
+  <header>
+    <div><h2 id="title"></h2><p id="note"></p></div>
+    <div class="tools">
+      <button id="all" aria-pressed="false">All columns</button>
+      <button id="out" aria-label="Zoom out">&minus;</button><button id="fit">Fit</button><button id="in" aria-label="Zoom in">+</button>
+    </div>
+  </header>
+  <div id="stage"></div>
+  <div class="legend" id="legend">
+    <span><svg width="40" height="14"><path d="M1 7H39M27 7L39 1M27 7L39 13"/></svg>many</span>
+    <span><svg width="40" height="14"><path d="M1 7H39M32 1V13"/></svg>exactly one</span>
+    <span><svg width="40" height="14"><path d="M1 7H20M28 7H39M32 1V13"/><circle cx="24" cy="7" r="4"/></svg>one or none</span>
+    <span><svg width="34" height="16"><path d="M2 2H32V14H2Z" stroke-dasharray="4 3"/></svg>table from another area</span>
+    <span>Click a table to see everything about it.</span>
+  </div>
+</main>
+<aside aria-live="polite"></aside>
+<script>
+const D = "__DATA__";
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let area = 'map', full = false, zoom = 1, sel = '', size = { w: 0, h: 0 };
+const A = Object.fromEntries(D.areas.map(a => [a.id, a]));
+const names = Object.keys(D.tables);
+$('#sum').textContent = `${names.length} tables, ${names.reduce((n, k) => n + D.tables[k].fks.length, 0)} relations`;
+
+function markers() {
+  const m = (id, body) => `<marker id="${id}" viewBox="-20 -8 22 16" markerWidth="22" markerHeight="16" refX="0" refY="0" orient="auto-start-reverse" markerUnits="userSpaceOnUse">${body}</marker>`;
+  return `<defs>${m('many', '<path d="M-12 0L0-6M-12 0L0 6"/>')}${m('one', '<path d="M-7-6V6"/>')}${m('maybe', '<path d="M-6-6V6"/><circle cx="-13" cy="0" r="4"/>')}
+    <marker id="go" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1L9 5L1 9"/></marker></defs>`;
+}
+function card(c) {
+  let y = 34, s = '';
+  for (const r of c.rows) {
+    y += 20;
+    s += `<text class="key" x="10" y="${y - 5}">${r.k === 'pk' ? 'PK' : r.k === 'fk' ? 'FK' : ''}</text><text class="col" x="32" y="${y - 5}">${esc(r.n)}</text><text class="type" x="${c.w - 10}" y="${y - 5}">${esc(r.t)}</text>`;
+  }
+  if (c.more) { y += 20; s += `<text class="small" x="32" y="${y - 5}">+ ${c.more} more</text>`; }
+  if (c.also.length) { y += 8; s += `<path d="M0 ${y - 2}H${c.w}" stroke="var(--line)"/>`; c.also.forEach((a, i) => { y += 17; s += `<text class="small" x="10" y="${y - 4}">${i ? '' : 'Also: '}</text><text class="small" x="44" y="${y - 4}">${esc(a)}</text>`; }); }
+  const home = c.guest ? `<text class="small" x="12" y="37">${esc(A[D.tables[c.name].area].title)}</text>` : '';
+  return `<g class="card${c.guest ? ' guest' : ''}" data-t="${c.name}" tabindex="0" role="button" aria-label="Table ${c.name}" transform="translate(${c.x} ${c.y})">
+    <rect class="box" width="${c.w}" height="${c.h}" rx="8"/>${c.guest ? '' : `<path class="head" d="M.7 28V8.7a8 8 0 0 1 8-8H${c.w - 8.7}a8 8 0 0 1 8 8V28Z"/>`}
+    <text class="title" x="12" y="${c.guest ? 21 : 19.5}">${c.name}</text>${home}${s}</g>`;
+}
+function drawArea() {
+  const l = A[area][full ? 'full' : 'brief'];
+  size = l;
+  $('#stage').innerHTML = `<svg viewBox="0 0 ${l.w} ${l.h}" role="group" aria-label="Tables of ${esc(A[area].title)}">${markers()}
+    ${l.edges.map(e => `<path class="edge" data-a="${e.from}" data-b="${e.to}" d="${e.d}" marker-start="url(#${e.maybe ? 'maybe' : 'one'})" marker-end="url(#${e.one ? 'one' : 'many'})"><title>${e.from}.${e.col} points to ${e.to}</title></path>`).join('')}
+    ${l.cards.map(card).join('')}</svg>`;
+  $('#stage').querySelectorAll('.card').forEach(g => {
+    g.onclick = () => pick(g.dataset.t);
+    g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g.dataset.t); } };
+    g.onmouseenter = () => hot(g.dataset.t); g.onmouseleave = () => hot(sel);
+  });
+  hot(sel);
+}
+function hot(t) {
+  const svg = $('#stage svg'); let any = false;
+  svg.querySelectorAll('.edge').forEach(e => { const on = !!t && (e.dataset.a === t || e.dataset.b === t); e.classList.toggle('hot', on); any = any || on; });
+  svg.querySelectorAll('.card').forEach(g => g.classList.toggle('sel', !!sel && g.dataset.t === sel));
+  svg.classList.toggle('dim', any);
+}
+// The big picture: how the areas work together.
+const BOX = {
+  '03-setup': [30, 24, 250, 84], '01-account': [304, 24, 250, 84], '12-people': [578, 24, 250, 84], '04-catalog': [852, 24, 250, 84],
+  '05-purchase': [30, 236, 230, 84], '06-stock': [436, 236, 260, 84], '07-sale': [872, 236, 230, 84],
+  '09-wholesale': [30, 440, 230, 84], '08-restaurant': [436, 440, 260, 84], '10-delivery': [872, 440, 230, 84],
+  '11-control': [30, 626, 798, 84], '00-system': [852, 626, 250, 84],
+};
+function drawMap() {
+  size = { w: 1132, h: 740 };
+  const ar = (d, x, y, t) => `<path class="arrow" d="${d}" marker-end="url(#go)"/>${t ? `<text class="lab" x="${x}" y="${y}">${t}</text>` : ''}`;
+  $('#stage').innerHTML = `<svg class="map" viewBox="0 0 ${size.w} ${size.h}" role="group" aria-label="How the areas work together">${markers()}
+    <path d="M30 160H1102" stroke="var(--line)" stroke-dasharray="4 5"/><path d="M30 584H1102" stroke="var(--line)" stroke-dasharray="4 5"/>
+    <text class="s" x="30" y="140">The base. Filled in before the first sale, used by everything below.</text>
+    <text class="s" x="30" y="196">Daily work</text><text class="s" x="30" y="608">Watches everything above</text>
+    ${ar('M260 278H434', 348, 264, 'goods arrive: stock +')}
+    ${ar('M872 278H698', 785, 264, 'sold: stock &#8722;')}
+    ${ar('M566 440V322', 566, 386, 'dish sent: ingredients &#8722;')}
+    ${ar('M696 466C790 450 830 380 900 322', 802, 404, 'bill paid')}
+    ${ar('M987 440V322', 987, 386, 'delivered: a receipt')}
+    ${ar('M230 440C290 372 350 340 450 322', 318, 396, 'confirmed: stock &#8722;')}
+    ${Object.entries(BOX).map(([id, [x, y, w, h]]) => `<g class="area${id === '06-stock' ? ' main' : ''}" data-a="${id}" tabindex="0" role="button" aria-label="${esc(A[id].title)}" transform="translate(${x} ${y})">
+      <rect class="box" width="${w}" height="${h}" rx="10"/><text class="t" x="16" y="30">${esc(A[id].title)}</text><text class="s" x="${w - 16}" y="30" text-anchor="end">${A[id].count} tables</text>
+      ${wrap(A[id].note, Math.floor((w - 30) / 6.3)).map((s, i) => `<text class="s" x="16" y="${52 + i * 17}">${esc(s)}</text>`).join('')}</g>`).join('')}</svg>`;
+  $('#stage').querySelectorAll('.area').forEach(g => {
+    g.onclick = () => go(g.dataset.a);
+    g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(g.dataset.a); } };
+  });
+}
+function wrap(s, n) { const out = ['']; for (const w of s.split(' ')) { if ((out.at(-1) + ' ' + w).length > n) out.push(w); else out[out.length - 1] = (out.at(-1) + ' ' + w).trim(); } return out; }
+
+function setZoom(z) { zoom = Math.min(2, Math.max(.3, z)); const s = $('#stage svg'); s.setAttribute('width', size.w * zoom); s.setAttribute('height', size.h * zoom); }
+function fit() { const st = $('#stage'); setZoom(Math.max(.55, Math.min(1.15, (st.clientWidth - 16) / size.w, area === 'map' ? 9 : Math.max(.75, (st.clientHeight - 16) / size.h)))); }
+function render() {
+  const map = area === 'map';
+  $('#areas').innerHTML = `<button data-a="map" aria-current="${map}">The big picture</button>` + D.areas.map(a => `<button data-a="${a.id}" aria-current="${area === a.id}">${esc(a.title)}<span>${a.count}</span></button>`).join('');
+  $('#areas').querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.a));
+  $('#title').textContent = map ? 'The big picture' : A[area].title;
+  $('#note').textContent = map ? 'Everything meets at Stock. Click a box to see its tables.' : A[area].note;
+  $('#legend').style.display = map ? 'none' : ''; $('#all').style.display = map ? 'none' : '';
+  $('#all').setAttribute('aria-pressed', full);
+  map ? drawMap() : drawArea();
+  fit();
+}
+// Keeps the place in the address bar, so a link to one table can be shared. Some previews do not allow it.
+function remember(x) { try { history.replaceState(null, '', '#' + x); } catch (e) { /* the diagram works without it */ } }
+function go(a) { area = a; sel = ''; document.body.classList.remove('open'); remember(a); render(); $('#stage').scrollTo(0, 0); }
+function pick(t) {
+  sel = t; const x = D.tables[t];
+  if (area !== x.area && !(area !== 'map' && A[area].brief.cards.some(c => c.name === t))) { area = x.area; render(); }
+  document.body.classList.add('open');
+  const used = names.flatMap(n => D.tables[n].fks.filter(f => f.to === t).map(f => [n, f.col]));
+  const link = (n, c) => `<li><button data-t="${n}">${n} <small>${esc(c)}</small></button></li>`;
+  const checks = x.checks.map(c => c.replace(/::\w+(\[\])?/g, '').replace(/^CHECK \((.*)\)$/s, '$1')).concat(x.uniques);
+  $('aside').innerHTML = `<button class="close" aria-label="Close">&times;</button><h3>${t}</h3><p>${esc(x.note)}</p>
+    <h4>Columns</h4><ul class="cols">${x.cols.map(c => `<li><code>${c.name}</code><span class="t">${esc(c.type)}${c.need ? '' : ', can be empty'}</span>${c.pk ? '<em>PK</em>' : ''}${c.fk ? '<em>FK</em>' : ''}${c.note ? `<small>${esc(c.note)}</small>` : ''}</li>`).join('')}</ul>
+    ${x.fks.length ? `<h4>Points to</h4><ul class="links">${x.fks.map(f => link(f.to, 'by ' + f.col)).join('')}</ul>` : ''}
+    ${used.length ? `<h4>Used by</h4><ul class="links">${used.map(([n, c]) => link(n, 'in ' + c)).join('')}</ul>` : ''}
+    ${checks.length ? `<h4>Rules the database checks</h4><ul class="rules">${checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}`;
+  $('aside').scrollTop = 0;
+  $('.close').onclick = () => { sel = ''; document.body.classList.remove('open'); hot(''); };
+  $('aside').querySelectorAll('[data-t]').forEach(b => b.onclick = () => pick(b.dataset.t));
+  hot(t);
+  remember(t);
+  const g = $(`.card[data-t="${t}"]`); if (g) g.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+$('#find').oninput = e => {
+  const q = e.target.value.trim().toLowerCase();
+  const hits = !q ? [] : names.filter(n => n.includes(q)).concat(names.filter(n => !n.includes(q) && D.tables[n].cols.some(c => c.name.includes(q)))).slice(0, 12);
+  $('#hits').innerHTML = hits.map(n => `<button data-t="${n}">${n}</button>`).join('') + (q && !hits.length ? '<p style="margin:0 6px 10px;color:var(--soft)">No table or column with that name.</p>' : '');
+  $('#hits').querySelectorAll('button').forEach(b => b.onclick = () => pick(b.dataset.t));
+};
+$('#find').onkeydown = e => { if (e.key === 'Enter') { const b = $('#hits button'); if (b) b.click(); } };
+$('#in').onclick = () => setZoom(zoom * 1.2); $('#out').onclick = () => setZoom(zoom / 1.2); $('#fit').onclick = fit;
+$('#all').onclick = () => { full = !full; render(); };
+addEventListener('resize', fit);
+const h = decodeURIComponent(location.hash.slice(1));
+if (A[h]) area = h; else if (D.tables[h]) area = D.tables[h].area;
+render();
+if (D.tables[h]) pick(h);
+</script>
+</body>
+</html>

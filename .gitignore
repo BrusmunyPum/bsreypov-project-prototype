@@ -7,3 +7,10 @@ BMS - Progress Update.pdf
 
 # Local notes vault (Obsidian), not committed
 vault/
+sp-doc/
+node_modules/
+__pycache__/
+*.pyc
+
+# Client source documents (real customer names and phone numbers)
+client-docs/

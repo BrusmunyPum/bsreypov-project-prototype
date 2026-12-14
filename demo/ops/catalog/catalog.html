@@ -99,7 +99,7 @@
                     <td class="py-2.5 px-3"><div class="flex flex-wrap gap-1">${carriedBy(it.sku).map(b => chip(b.name, bizCatalog(b.id).items[it.sku].active)).join('') || '<span class="sm-td-sub text-slate-400">មិនទាន់មាន</span>'}</div></td>
                     <td class="py-2.5 px-3 text-right">${it.kind === 'service' ? '' : btn('កែ', `editItem('${it.sku}')`)}</td></tr>`;
                 }).join('')}</tbody></table>`;
-            document.getElementById('note').innerHTML = '<i class="fas fa-circle-info mr-1 text-slate-400"></i>មុខទំនិញនីមួយៗមានតែម្តងក្នុងក្រុមហ៊ុន (ឧ. កូកា-កូឡា) · តម្លៃលក់ និងប្រភេទកំណត់ក្នុងកាតាឡុកអាជីវកម្មនីមួយៗ · ស្តុករាប់ជាឯកតាមូលដ្ឋាន កេសសម្រាប់ទិញ និងផ្ទេរ';
+            document.getElementById('note').innerHTML = '<i class="fas fa-circle-info mr-1 text-slate-400"></i>មុខទំនិញនីមួយៗមានតែម្តងក្នុងក្រុមហ៊ុន (ឧ. FENNA Advance Wash) · តម្លៃលក់ និងប្រភេទកំណត់ក្នុងកាតាឡុកអាជីវកម្មនីមួយៗ · ស្តុករាប់ជាឯកតាមូលដ្ឋាន កេសសម្រាប់ទិញ និងផ្ទេរ';
         }
         function defaultSupplierName(sku) {
             const it = companyItem(sku) || {};
@@ -264,7 +264,7 @@
         }
         function downloadItemsTemplate() {
             download('company-items-template.csv', [['ឈ្មោះ', 'ប្រភេទ', 'ឯកតា', 'តម្លៃលក់', 'ថ្លៃដើម', 'ស្តុក', 'បាកូដ', 'ឈ្មោះកេស', 'ចំនួនក្នុងកេស'],
-                ['ភេសជ្ជៈកូកា-កូឡា កំប៉ុង 330 មីលីលីត្រ', 'ភេសជ្ជៈ', 'កំប៉ុង', '0.60', '0.42', '48', '8850005', 'កេស', '24']]);
+                ['FENNA Advance Wash ទឹកអនាម័យស្ត្រី', 'FENNA និង SP', 'ដប', '33.00', '5.00', '100', 'SPG-078', 'កេស', '24']]);
         }
         function downloadCatalogTemplate(bizId) {
             const cat = bizCatalog(bizId);
