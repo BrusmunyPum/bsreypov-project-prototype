@@ -639,7 +639,7 @@ function siteCountText(list) {
    តាម «ប្រភេទ» (base) នៃតួនាទីគំរូ។
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យសិទ្ធិ វិសាលភាពសាខា និងដែនកំណត់គ្រប់សំណើ API — ការលាក់ប៊ូតុងនៅទីនេះមិនមែនជាសុវត្ថិភាពទេ */
 const PERMISSIONS = [
-    { group: 'លក់នៅបញ្ជរ', items: [['sale.sell', 'លក់ និងទទួលប្រាក់នៅបញ្ជរ'], ['sale.discount', 'បញ្ចុះតម្លៃលើវិក្កយបត្រ (ក្នុងដែនកំណត់)'], ['sale.request', 'ស្នើលុបចោល ឬប្រគល់ទំនិញវិញ'], ['sale.approve', 'អនុម័តសំណើ (លុបចោល ប្រគល់ប្រាក់ កែស្តុក)'], ['sale.negativeStock', 'លក់ពេលស្តុកបង្ហាញ 0'], ['discount.manage', 'កំណត់ការបញ្ចុះតម្លៃទំនិញ'], ['shift.review', 'ពិនិត្យ និងបិទវេនអ្នកគិតលុយ'], ['review.mark', 'ពិនិត្យការងារអ្នកគ្រប់គ្រងនៅបញ្ជរ (ម្ចាស់ក្រុមហ៊ុន · អ្នកគ្រប់គ្រងតំបន់)'], ['cash.manage', 'ចលនាសាច់ប្រាក់ និងទូដែក']] },
+    { group: 'លក់នៅបញ្ជរ', items: [['sale.sell', 'លក់ និងទទួលប្រាក់នៅបញ្ជរ'], ['sale.request', 'ស្នើលុបចោល ឬប្រគល់ទំនិញវិញ'], ['sale.approve', 'អនុម័តសំណើ (លុបចោល ប្រគល់ប្រាក់ កែស្តុក)'], ['sale.negativeStock', 'លក់ពេលស្តុកបង្ហាញ 0'], ['discount.manage', 'កំណត់ការបញ្ចុះតម្លៃទំនិញ'], ['shift.review', 'ពិនិត្យ និងបិទវេនអ្នកគិតលុយ'], ['review.mark', 'ពិនិត្យការងារអ្នកគ្រប់គ្រងនៅបញ្ជរ (ម្ចាស់ក្រុមហ៊ុន · អ្នកគ្រប់គ្រងតំបន់)'], ['cash.manage', 'ចលនាសាច់ប្រាក់ និងទូដែក']] },
     { group: 'តុ និងផ្ទះបាយ', items: [['table.serve', 'បើកតុ និងបញ្ជូនម្ហូប'], ['table.cancel', 'លុបម្ហូបដែលបានបញ្ជូនទៅផ្ទះបាយ'], ['kitchen.view', 'មើលអេក្រង់ផ្ទះបាយ'], ['kitchen.waste', 'កត់ត្រាម្ហូប និងគ្រឿងផ្សំខូច']] },
     { group: 'អនឡាញ និងដឹកជញ្ជូន', items: [['online.view', 'មើលការកម្មង់ពីផេក ទូរស័ព្ទ និងអ្នកផ្តល់ប្រឹក្សា (OBM/OCM/OSM)'], ['online.accept', 'បញ្ចូល និងទទួលការកម្មង់ OBM/OCM/OSM'], ['delivery.create', 'បង្កើតការដឹកជូនភ្ញៀវ (ពីបញ្ជរ ឬអ្នកលក់)'], ['delivery.assign', 'ចាត់អ្នកដឹក'], ['delivery.deliver', 'ដឹកការងារដែលចាត់ឱ្យខ្លួន និងប្រមូលប្រាក់ពីភ្ញៀវ'], ['cod.settle', 'ទទួលប្រាក់ពីអ្នកដឹក']] },
     // វិក្កយបត្រលក់ដុំ៖ អ្នកលក់ធ្វើ (ទីតាំងដែលបានចាត់ · មុខងារ invoices) · អ្នកគ្រប់គ្រងលែងធ្វើលក់ដុំ (v13) · អនុម័តលើសដែន លុបចោលវិក្កយបត្របានបញ្ជាក់ និងលុបការបង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
@@ -689,14 +689,14 @@ function roleSeed() {
     const R = (id, name, base, scope, perms, limits, extra) => Object.assign({ id, name, nameEn: ROLE_NAME_EN[id], base, scope, perms, limits, home: ROLE_REGISTRY[base].home, multiApp: true }, extra || {});
     const list = [
         R('owner', 'ម្ចាស់ក្រុមហ៊ុន', 'admin', 'all', ALL_PERMS.slice(), { discount: null, refund: null, adjust: null }, { system: true }),
-        R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste delivery.assign cod.settle stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),
+        R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste delivery.assign cod.settle stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),
         // ឃ្លាំងកណ្តាល៖ អនុម័តសំណើស្តុក បញ្ជាទិញសម្រាប់ឃ្លាំង បញ្ជាក់ភាពខុសគ្នាពេលផ្ទេរ · បុគ្គលិកឃ្លាំង៖ ទទួល រៀបចំ វេចខ្ចប់ រាប់
         R('warehouse_manager', 'អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល', 'manager', 'own', P('stock.view stock.receive stock.adjust stock.count stock.transfer stock.request.approve po.create cost.view dashboard.branch roster.manage branch.settings'), { discount: 0, refund: 0, adjust: 200 }),
         R('warehouse_staff', 'បុគ្គលិកឃ្លាំងកណ្តាល', 'storekeeper', 'own', P('stock.view stock.receive stock.count stock.transfer'), { discount: 0, refund: 0, adjust: 20 }, { multiApp: false }),
-        R('cashier', 'អ្នកគិតលុយ', 'cashier', 'own', P('sale.sell sale.discount sale.request table.serve kitchen.view payment.receive'), { discount: 0, refund: 0, adjust: 0 }),
+        R('cashier', 'អ្នកគិតលុយ', 'cashier', 'own', P('sale.sell sale.request table.serve kitchen.view payment.receive'), { discount: 0, refund: 0, adjust: 0 }),
         R('kitchen', 'ចុងភៅ', 'kitchen', 'own', P('kitchen.view kitchen.waste stock.view stock.count'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
         // អ្នកគ្រប់គ្រងតំបន់ (គំរូ)៖ សិទ្ធិដូចអ្នកគ្រប់គ្រងសាខា · ទីតាំងជ្រើសតាមបុគ្គលិក (branchIds) · ពិនិត្យការងារអ្នកគ្រប់គ្រងនៅបញ្ជរ
-        R('area_manager', 'អ្នកគ្រប់គ្រងតំបន់', 'manager', 'some', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review review.mark cash.manage table.serve table.cancel kitchen.view kitchen.waste delivery.assign cod.settle stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }, { template: true }),
+        R('area_manager', 'អ្នកគ្រប់គ្រងតំបន់', 'manager', 'some', P('sale.sell sale.request sale.approve sale.negativeStock discount.manage shift.review review.mark cash.manage table.serve table.cancel kitchen.view kitchen.waste delivery.assign cod.settle stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }, { template: true }),
         // អ្នកលក់ = លក់ដុំ (ទីតាំងជ្រើសតាមបុគ្គលិក · តែទីតាំងបើក invoices) · មិនមានអនឡាញ មិនចាត់អ្នកដឹក
         R('sales', 'អ្នកលក់', 'sales', 'some', P('invoice.create invoice.confirm customer.manage payment.receive stock.view report.sales'), { discount: 10, refund: 0, adjust: 0 }),
         // v9៖ អ្នកលក់ អ្នកបញ្ជាទិញ ហិរញ្ញវត្ថុ អ្នកដឹកជញ្ជូន ជាតួនាទីគំរូប្រើពិត (មានគណនីគំរូ) · សិទ្ធិម្ចាស់ក្រុមហ៊ុនតែមួយ (bill.pay payment.void …) មិនផ្តល់ឱ្យទេ
@@ -743,7 +743,7 @@ SCHEMA_MIGRATIONS[1] = function migrateRolesV1() {
         (st.added || []).forEach(p => { if (!p.roleId) p.roleId = LEGACY_ROLE_IDS[p.role] || ''; });
         lsSet('pos_staff', st);
     }
-    const NEW_V1 = ['sale.discount', 'sale.negativeStock', 'cash.manage', 'online.view', 'product.manage', 'price.override', 'dashboard.branch', 'dashboard.owner', 'roster.manage', 'branch.settings', 'payroll.view'];
+    const NEW_V1 = ['sale.negativeStock', 'cash.manage', 'online.view', 'product.manage', 'price.override', 'dashboard.branch', 'dashboard.owner', 'roster.manage', 'branch.settings', 'payroll.view'];
     const seed = roleSeed();
     schemaShops().forEach(shop => {
         const key = storeKey(ROLES_KEY, 'BR-01', shop);
@@ -1014,6 +1014,23 @@ SCHEMA_MIGRATIONS[16] = function migrateV16() {
 /* v17៖ កែតម្រូវបរិមាណលក់គំរូប្រចាំថ្ងៃឱ្យសមស្របទំហំហាងពិត (~35–48 វិក្កយបត្រ/ថ្ងៃ ទូទាំងក្រុមហ៊ុន) និងបើកទិន្នន័យគំរូនៅគ្លីនិក BR-07/BR-08 */
 SCHEMA_MIGRATIONS[17] = function migrateV17() {
     Object.keys(localStorage).filter(k => /^(pos_seed_v3|pos_mgr_seed_v2|pos_shifts|pos_shift_sales|pos_approvals|pos_cash_movements|pos_events)($|#|@)/.test(k)).forEach(k => localStorage.removeItem(k));
+};
+/* v18៖ ការបញ្ចុះតម្លៃ (សម្រេច 2026-12-14)៖ លែងមានការបញ្ចុះលើវិក្កយបត្រនៅបញ្ជរ · ការបញ្ចុះរបស់អ្នកគ្រប់គ្រងទាំងអស់ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុន
+   ដកសិទ្ធិ sale.discount ពីតួនាទីដែលបានកែ · ដែនកំណត់អ្នកគ្រប់គ្រង = 0% · ការបញ្ចុះតម្លៃគំរូបង្កើតឡើងវិញតាមច្បាប់ថ្មី */
+SCHEMA_MIGRATIONS[18] = function migrateV18() {
+    Object.keys(localStorage).forEach(k => {
+        if (/^pos_ops_roles($|@)/.test(k)) {
+            const list = lsGet(k, null);
+            if (Array.isArray(list)) lsSet(k, list.map(r => Object.assign(r, { perms: (r.perms || []).filter(x => x !== 'sale.discount') })));
+        } else if (/^pos_settings($|@|#)/.test(k)) {
+            const st = lsGet(k, null);
+            if (st && st.values) {
+                st.values.managerDiscountLimit = 0;
+                if (st.values.approvalRules) st.values.approvalRules.markdownPct = 0;
+                lsSet(k, st);
+            }
+        } else if (/^pos_markdowns($|@|#)/.test(k)) localStorage.removeItem(k);
+    });
 };
 function runSchemaMigrations() {
     const from = Number(lsGet(SCHEMA_KEY, 0)) || 0;
@@ -1651,10 +1668,10 @@ const POS_SETTINGS_DEFAULTS = {
         { icon: 'fa-qrcode', text: 'ទូទាត់ងាយស្រួលដោយស្កេនបាគង', on: true },
         { icon: 'fa-receipt', text: 'សូមទទួលវិក្កយបត្រគ្រប់ពេលទិញទំនិញ', on: true }
     ],
-    /* អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញបានដល់ % នេះ · លើសនេះ ឬទាបជាងថ្លៃដើម ម្ចាស់ក្រុមហ៊ុនអនុម័ត */
-    managerDiscountLimit: 30,
+    /* អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញដោយខ្លួនឯងបានដល់ % នេះ · 0 = គ្រប់ការបញ្ចុះត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុន (លំនាំដើម) */
+    managerDiscountLimit: 0,
     /* ច្បាប់អនុម័ត (ម្ចាស់ក្រុមហ៊ុនកែ)៖ លើសចំនួននេះ = ទៅម្ចាស់ក្រុមហ៊ុន · cashAutoUSD = ប្រាក់ខុសតិចជាងនេះទទួលដោយស្វ័យប្រវត្តិ */
-    approvalRules: { discountPct: 30, voidUSD: 100, refundUSD: 50, dishCancelUSD: 25, cashAutoUSD: 1, cashOwnerUSD: 10, payoutUSD: 50, adjustUSD: 100, countUSD: 100, transferUSD: 100, poUSD: 1000, markdownPct: 30, supplierPayUSD: 1000 },
+    approvalRules: { discountPct: 30, voidUSD: 100, refundUSD: 50, dishCancelUSD: 25, cashAutoUSD: 1, cashOwnerUSD: 10, payoutUSD: 50, adjustUSD: 100, countUSD: 100, transferUSD: 100, poUSD: 1000, markdownPct: 0, supplierPayUSD: 1000 },
     /* វេនព្រឹក រសៀល យប់ — ហាងបើក 24 ម៉ោង · ចំនួនវេន = ម៉ោងបើកហាង ÷ ប្រមាណ 8 ម៉ោង (ស្រាវជ្រាវ §11) */
     shiftTemplates: [
         { code: 'A', name: 'វេនព្រឹក', start: '06:00', end: '14:00' },
@@ -1793,7 +1810,7 @@ function managerDiscountLimit() {
     // ច្បាប់អនុម័ត (markdownPct) ឈ្នះ · តម្លៃចាស់ managerDiscountLimit សម្រាប់ទិន្នន័យដែលមិនទាន់កែច្បាប់
     const r = (posRead(POS_KEYS.settings, {}) || {}).values || {};
     const v = r.approvalRules && r.approvalRules.markdownPct != null ? Number(r.approvalRules.markdownPct) : Number(posSettings().managerDiscountLimit);
-    return v >= 0 ? v : 30;
+    return v >= 0 ? v : 0;
 }
 
 function toKHR(usd, rate) {
@@ -2949,7 +2966,7 @@ function lineListPrice(line) {
 
 /* អាករលើតម្លៃបន្ថែម 10% រួមក្នុងតម្លៃលក់រាយរួចហើយ ដូច្នេះត្រូវបំបែកចេញវិញ។
    list = តម្លៃដើម · lineDiscount = ការបញ្ចុះតម្លៃទំនិញ (តម្លៃជួរទាបជាងតម្លៃដើម)
-   billDiscount = ការបញ្ចុះលើវិក្កយបត្រទាំងមូល (មានតែវិក្កយបត្រចាស់ៗ · អ្នកគិតលុយលែងបញ្ចុះតម្លៃបានហើយ)
+   billDiscount = ការបញ្ចុះលើវិក្កយបត្រទាំងមូល (មានតែវិក្កយបត្រចាស់ៗ · លែងមានការបញ្ចុះលើវិក្កយបត្រនៅបញ្ជរហើយ)
    អាករគណនាលើតម្លៃក្រោយបញ្ចុះ។ */
 function saleTotals(items, discountPercent) {
     const list = items.reduce((sum, it) => sum + lineListPrice(it) * it.qty, 0);
@@ -2977,7 +2994,8 @@ function saleTotals(items, discountPercent) {
    • date    — គ្រប់ឯកតានៃទំនិញ ពីថ្ងៃ from ដល់ថ្ងៃ to (លក់យឺត ការផ្សព្វផ្សាយ)
    • sticker — តែឯកតាដែលមានស្លាក (បាកូដ MD0007-03 ប្រើបានម្តង) ទំនិញជិតផុតកំណត់ ឬកញ្ចប់ខូច
    មួយជួរមានការបញ្ចុះតែមួយ · ច្រើនត្រូវគ្នា → តម្លៃទាបបំផុតសម្រាប់អតិថិជន។
-   អ្នកគ្រប់គ្រងបញ្ចុះបានដល់ managerDiscountLimit · លើសនេះ = pending រហូតម្ចាស់ក្រុមហ៊ុនអនុម័ត
+   អ្នកគ្រប់គ្រងបញ្ចុះដោយខ្លួនឯងបានដល់ managerDiscountLimit (លំនាំដើម 0%) · លើសនេះ = pending រហូតម្ចាស់ក្រុមហ៊ុនអនុម័ត
+   ស្លាក (ជិតផុតកំណត់ ឬខូច) ដែលរង់ចាំ = បន្ទាន់ · បង្ហាញមុនគេនៅម្ចាស់ក្រុមហ៊ុន
    status៖ pending · active · rejected · ended (បញ្ចប់មុនពេល) · ទុកដាច់តាមសាខា */
 const MARKDOWN_KEY = 'pos_markdowns';
 const STICKER_RE = /^MD(\d{4})-(\d{2,3})$/;
@@ -3210,13 +3228,15 @@ function ensureDemoMarkdowns() {
         listPrice: (getProduct(x.sku) || {}).price || 0 }, x);
     posWrite(MARKDOWN_KEY, [
         mk(1, { kind: 'date', sku: 'SPG-057', type: 'pct', value: 20, from: day(-12), to: day(-6), reason: 'លក់យឺត',
-            status: 'active', by: 'MGR-01', at: at(-12, 8) }),
+            status: 'active', by: 'MGR-01', at: at(-12, 8), decidedBy: 'ADM-01', decidedAt: at(-12, 9) }),
         mk(2, { kind: 'date', sku: 'SPG-024', type: 'pct', value: 15, from: day(-2), to: day(4), reason: 'ការផ្សព្វផ្សាយ',
-            status: 'active', by: 'MGR-02', at: at(-2, 7) }),
+            status: 'active', by: 'MGR-02', at: at(-2, 7), decidedBy: 'ADM-01', decidedAt: at(-2, 8) }),
         mk(3, { kind: 'sticker', sku: 'SPG-006', type: 'price', value: 25, qty: 6, from: day(0), to: day(1), reason: 'ទំនិញជិតផុតកំណត់',
             status: 'active', by: 'MGR-01', at: at(0, 7), decidedBy: 'ADM-01', decidedAt: at(0, 7), printedAt: at(0, 7) }),
         mk(4, { kind: 'date', sku: 'SPG-003', type: 'pct', value: 40, from: day(0), to: day(3), reason: 'ទំនិញជិតផុតកំណត់',
-            note: 'នំខេកនៅសល់ច្រើន ផុតកំណត់ថ្ងៃសៅរ៍', status: 'pending', by: 'MGR-01', at: at(0, 8) })
+            note: 'នំខេកនៅសល់ច្រើន ផុតកំណត់ថ្ងៃសៅរ៍', status: 'pending', by: 'MGR-01', at: at(0, 8) }),
+        mk(5, { kind: 'sticker', sku: 'SPG-016', type: 'pct', value: 30, qty: 4, from: day(0), to: day(2), reason: 'ទំនិញជិតផុតកំណត់',
+            note: 'ដបនៅសល់ 4 ផុតកំណត់ក្នុង 2 ថ្ងៃ', status: 'pending', by: 'MGR-01', at: at(0, 9) })
     ]);
 }
 
@@ -6774,15 +6794,6 @@ function ensureDemoOverviewAttention() {
             lines: [{ sku: 'SPG-042', qty: 2 }], amount: 160.00, method: 'usdCash',
             reason: 'ទំនិញខូច ឬមានបញ្ហា', shiftId: '', register: 'POS-04', cashierId: 'CAS-07',
             raisedAt: ago(18), status: 'pending', approvalMode: 'gate', mode: 'remote'
-        });
-    }
-    if (!br2Aprs.some(a => a.id === 'REQ-DEMO-BR02-REV')) {
-        br2Aprs.push({
-            id: 'REQ-DEMO-BR02-REV', type: 'discount', saleId: `RCP-04-${ymd(0)}-0005`, branchId: 'BR-02',
-            pct: 10, amount: 3.50, reason: 'អតិថិជនប្រចាំ', shiftId: '', register: 'POS-04',
-            cashierId: 'MGR-04', decidedBy: 'MGR-04', decidedAt: ago(42), raisedAt: ago(42),
-            status: 'approved', approvalMode: 'review', mode: 'onsite',
-            flags: ['manager_on_till'], reviewStatus: 'pending'
         });
     }
     posWriteAt(POS_KEYS.approvals, br2Aprs, 'BR-02');

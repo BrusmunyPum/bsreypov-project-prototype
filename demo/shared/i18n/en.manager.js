@@ -1,6 +1,18 @@
 /* English dictionary — manager portal (generated from page + script text, then reviewed).
    Same format as en.js. Add or fix lines freely. */
 window.I18N_EN = Object.assign(window.I18N_EN || {}, {
+    "ស្នើបញ្ចុះតម្លៃ": "Request a discount",
+    "អ្នកគ្រប់គ្រងបញ្ចុះបានដល់": "Managers can discount up to",
+    "គ្រប់ការបញ្ចុះតម្លៃរបស់អ្នកគ្រប់គ្រង ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបញ្ជរប្រើ": "Every manager discount needs owner approval before the till uses it",
+    "គ្រប់ការបញ្ចុះតម្លៃរបស់អ្នកគ្រប់គ្រង ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបញ្ជរប្រើ · ការស្នើនឹងលេចនៅទីនេះ": "Every manager discount needs owner approval before the till uses it · requests will appear here",
+    "អ្នកគ្រប់គ្រងស្នើបញ្ចុះតម្លៃ": "Manager discount requests",
+    "អ្នកគ្រប់គ្រងស្នើបញ្ចុះតម្លៃ · មើល ហើយអនុម័ត ឬបដិសេធ": "Managers request discounts · view and approve or reject",
+    "មានស្លាកទំនិញជិតផុតកំណត់ · អនុម័តឆាប់ មុនទំនិញផុតកំណត់": "Near-expiry stickers waiting · approve soon, before the items expire",
+    "ការស្នើបញ្ចុះតម្លៃរបស់អ្នក នឹងរង់ចាំម្ចាស់ក្រុមហ៊ុននៅទីនេះ": "Your discount requests wait for the owner here",
+    "នឹងរង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត ទើបបញ្ជរប្រើ · ស្លាកបង្ហាញជាបន្ទាន់នៅម្ចាស់ក្រុមហ៊ុន": "Will wait for owner approval before the till uses it · stickers show as urgent to the owner",
+    "ម្ចាស់ក្រុមហ៊ុនអនុម័ត ហើយបញ្ជរអនុវត្តដោយខ្លួនឯង · អ្នកគិតលុយមិនអាចកែបាន": "Owner approves, then the till applies it automatically · cashiers cannot change it",
+    "ស្លាកសម្រាប់ទំនិញជិតផុតកំណត់ និងការបញ្ចុះតាមថ្ងៃ · ម្ចាស់ក្រុមហ៊ុនអនុម័ត ហើយបញ្ជរអនុវត្តដោយខ្លួនឯង": "Stickers for near-expiry items and date discounts · owner approves, then the till applies them automatically",
+    "លែងមានការបញ្ចុះលើវិក្កយបត្រនៅបញ្ជរ": "Invoice discounts at the till are no longer used",
     "កក្កដា": "Jul",
     "កញ្ចប់រហែក": "Torn pack",
     "កញ្ញា": "Sep",

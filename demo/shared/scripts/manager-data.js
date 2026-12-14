@@ -133,18 +133,6 @@ function genShiftForBranch(branchId, dateStr, register, tpl, cashierId, ctx, bct
                 shiftId: id, register, cashierId, raisedAt: isoLocal(new Date(t + 30000)), status: 'rejected', decidedBy: approver,
                 decidedAt, decisionNote: 'អតិថិជនបានយកទំនិញទៅហើយ', mode: 'remote', generated: true });
             ev('request_rejected', t + 90000, { saleId: sale.id, approverId: approver, actorId: approver, amount: due });
-        } else if (approver && approver !== cashierId && xrng() < (risky ? 0.045 : 0.02)) {
-            // អ្នកគ្រប់គ្រងអនុម័តបញ្ចុះតម្លៃលើវិក្កយបត្រនៅបញ្ជរ (10%)
-            discountPercent = 10;
-            const due2 = saleTotals(lines, discountPercent).gross;
-            const pay2 = genPay(xrng, due2, rate);
-            const discReason = pick(xrng, reasons.discount);
-            Object.assign(sale, {
-                discountPercent, pay: pay2,
-                change: splitChange(paidTotal(pay2, rate) - due2, rate, defaultChangeMode(pay2)),
-                discountApproverId: approver, discountReason: discReason
-            });
-            ev('discount', t - 20000, { saleId: sale.id, approverId: approver, actorId: approver, amount: Math.round((due - due2) * 100) / 100, reason: discReason, note: '10%' });
         }
         if (xrng() < (risky ? 0.03 : 0.012)) {
             const ml = lines[0];
@@ -1890,6 +1878,20 @@ function pendingMarkdownCount() {
     return loadMarkdowns().filter(m => m.status === 'pending').length;
 }
 
+/* ស្លាក (ជិតផុតកំណត់ ឬខូច) ដែលរង់ចាំម្ចាស់ក្រុមហ៊ុន = បន្ទាន់ · យឺត = ទំនិញផុតកំណត់ ខាតទាំងអស់ */
+function markdownUrgent(md) {
+    return !!md && md.status === 'pending' && md.kind === 'sticker';
+}
+/* ច្បាប់បញ្ចុះតម្លៃរបស់អ្នកគ្រប់គ្រង ជាប្រយោគមួយ (ទំព័របញ្ចុះតម្លៃ · ការកំណត់) */
+function markdownRuleText() {
+    const lim = managerDiscountLimit();
+    return lim > 0 ? `អ្នកគ្រប់គ្រងបញ្ចុះបានដល់ ${lim}% ដោយខ្លួនឯង · លើសនេះ ម្ចាស់ក្រុមហ៊ុនត្រូវអនុម័តមុនបញ្ជរប្រើ`
+        : 'គ្រប់ការបញ្ចុះតម្លៃរបស់អ្នកគ្រប់គ្រង ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបញ្ជរប្រើ';
+}
+function urgentMarkdownCount() {
+    return loadMarkdowns().filter(markdownUrgent).length;
+}
+
 /* ===== ស្លាកបញ្ចុះតម្លៃ (ក្រដាសវិក្កយបត្រ 80mm · កាត់តាមបន្ទាត់ចំណុច) =====
    បាកូដ Code128 ពី JsBarcode (ទំព័រដែលបោះពុម្ពផ្ទុកវា) · នីមួយៗមានលេខរៀងផ្ទាល់ខ្លួន ប្រើបានតែម្តង */
 function stickerBarcodeSvg(code) {
@@ -2016,8 +2018,8 @@ function portalNotifications() {
 
     const mdPending = pendingMarkdownCount();
     if (mdPending && document.body.id === 'adminPortal') list.push({
-        icon: 'mdi:tag-outline', tone: 'warning', title: `ការបញ្ចុះតម្លៃ ${mdPending} រង់ចាំអនុម័ត`,
-        note: 'អ្នកគ្រប់គ្រងស្នើបញ្ចុះលើសដែនកំណត់ · មើល ហើយអនុម័ត ឬបដិសេធ',
+        icon: 'mdi:tag-outline', tone: urgentMarkdownCount() ? 'danger' : 'warning', title: `ការបញ្ចុះតម្លៃ ${mdPending} រង់ចាំអនុម័ត${urgentMarkdownCount() ? ` · ${urgentMarkdownCount()} បន្ទាន់` : ''}`,
+        note: urgentMarkdownCount() ? 'មានស្លាកទំនិញជិតផុតកំណត់ · អនុម័តឆាប់ មុនទំនិញផុតកំណត់' : 'អ្នកគ្រប់គ្រងស្នើបញ្ចុះតម្លៃ · មើល ហើយអនុម័ត ឬបដិសេធ',
         href: `${root}/admin/discounts/discounts.html?tab=pending`
     });
 

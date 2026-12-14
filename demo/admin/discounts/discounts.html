@@ -29,14 +29,14 @@
     <div id="sidebarHost"></div>
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="ការបញ្ចុះតម្លៃ"
-             data-subtitle="អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញ · អនុម័តការស្នើលើសដែនកំណត់ · មើលចំណេញក្រោយបញ្ចុះ"></div>
+             data-subtitle="អ្នកគ្រប់គ្រងស្នើបញ្ចុះតម្លៃទំនិញ · អនុម័តមុនបញ្ជរប្រើ · មើលចំណេញក្រោយបញ្ចុះ"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full space-y-5">
                 <div id="kpiRow" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up"></div>
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
                     <div id="tabs" class="flex flex-wrap gap-1"></div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="location.href='../settings/settings.html?s=till'" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-sliders text-slate-400"></i> ដែនកំណត់ <span id="limitVal" class="sm-figure"></span></button>
+                        <button type="button" onclick="location.href='../settings/settings.html?s=approvals'" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-sliders text-slate-400"></i> ដែនកំណត់ <span id="limitVal" class="sm-figure"></span></button>
                         <button type="button" onclick="location.href='../../manager/discounts/create-discount.html'" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> បញ្ចុះតម្លៃទំនិញ</button>
                     </div>
                 </div>
@@ -68,7 +68,7 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
-        /* ការបញ្ចុះតម្លៃ (ម្ចាស់ក្រុមហ៊ុន)៖ អនុម័តការស្នើលើសដែនកំណត់ · ទាបជាងថ្លៃដើម · ចំណេញក្រោយបញ្ចុះ
+        /* ការបញ្ចុះតម្លៃ (ម្ចាស់ក្រុមហ៊ុន)៖ អនុម័តការស្នើរបស់អ្នកគ្រប់គ្រង (ស្លាកបន្ទាន់មុនគេ) · ទាបជាងថ្លៃដើម · ចំណេញក្រោយបញ្ចុះ
            អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · តម្លៃបញ្ចុះមកពីទំព័រ «បញ្ចុះតម្លៃទំនិញ» របស់អ្នកគ្រប់គ្រង */
         const TABS = [
             { id: 'pending', label: 'រង់ចាំអនុម័ត', test: r => r.state === 'pending' },
@@ -129,10 +129,11 @@
                 s.items.forEach(l => { if (l.mdId) { const q = l.qty - returnedQty(s, l); given += (lineListPrice(l) - linePrice(l)) * q; units += q; } });
             });
             const pending = all.filter(TABS[0].test).length;
+            const urgent = all.filter(r => markdownUrgent(r.md)).length;
             const lowLive = all.filter(r => (r.state === 'live' || r.state === 'scheduled') && r.low).length;
             document.getElementById('kpiRow').innerHTML = [
                 kpiCard('ទឹកប្រាក់បញ្ចុះ 14 ថ្ងៃ', fmtUSD(given), `${units} ឯកតាលក់ដោយបញ្ចុះតម្លៃ`),
-                kpiCard('រង់ចាំអនុម័ត', String(pending), pending ? 'អ្នកគ្រប់គ្រងស្នើលើសដែនកំណត់' : 'គ្មានការស្នើ', pending ? 'amber' : ''),
+                kpiCard('រង់ចាំអនុម័ត', String(pending), urgent ? `${urgent} បន្ទាន់ · ស្លាកទំនិញជិតផុតកំណត់` : pending ? 'អ្នកគ្រប់គ្រងស្នើបញ្ចុះតម្លៃ' : 'គ្មានការស្នើ', urgent ? 'rose' : pending ? 'amber' : ''),
                 kpiCard('កំពុងប្រើ', String(all.filter(TABS[1].test).length), 'ស្លាក និងការបញ្ចុះតាមថ្ងៃ'),
                 kpiCard('ទាបជាងថ្លៃដើម', String(lowLive), lowLive ? 'កំពុងលក់ខាត' : 'គ្មាន', lowLive ? 'rose' : '')
             ].join('');
@@ -142,7 +143,9 @@
                 <span class="text-[12px] sm-figure ${tab === x.id ? 'text-blue-100' : x.id === 'pending' && pending ? 'text-amber-600 font-semibold' : 'text-slate-400'}">${all.filter(x.test).length}</span></button>`).join('');
             if (listReady) saveListState('ownerDiscounts', { tab });
 
-            const list = all.filter(TABS.find(x => x.id === tab).test);
+            // ស្លាកជិតផុតកំណត់ដែលរង់ចាំ = បន្ទាន់ · បង្ហាញមុនគេ
+            const list = all.filter(TABS.find(x => x.id === tab).test).sort((a, b) => markdownUrgent(b.md) - markdownUrgent(a.md));
+            const urgentChip = r => markdownUrgent(r.md) ? statusChip({ label: '<i class="fas fa-bolt mr-1"></i>បន្ទាន់', cls: MD_TONE_CLS.rose }) + ' ' : '';
             const pg = pagerSlice('ownerDiscounts', list, { size: 25, render: 'render', sig: tab });
             const price = md => { const lp = markdownListPrice(md); return `<span class="sm-figure text-slate-800 font-medium">${fmtUSD(markdownPrice(md, lp))}</span>
                 <span class="block sm-td-sub text-slate-400 sm-figure"><span class="line-through">${fmtUSD(lp)}</span> · −${markdownPct(md, lp)}%</span>`; };
@@ -159,7 +162,7 @@
                 const p = getProduct(r.md.sku) || { name: r.md.sku };
                 return `<tr data-row-id="${r.md.id}" ${open(r.md.id)} class="cursor-pointer hover:bg-slate-50 transition">
                     <td class="py-2.5 px-5"><div class="flex items-center gap-3 min-w-0"><span class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(p)}</span>
-                        <div class="min-w-0"><p class="sm-td-strong text-slate-800 truncate">${escapeText(p.name)}</p><p class="sm-td-sub text-slate-400">${MARKDOWN_KIND[r.md.kind]} · ${escapeText(r.md.reason || '')} · ${personName(r.md.by)}</p></div></div></td>
+                        <div class="min-w-0"><p class="sm-td-strong text-slate-800 truncate">${urgentChip(r)}${escapeText(p.name)}</p><p class="sm-td-sub text-slate-400">${MARKDOWN_KIND[r.md.kind]} · ${escapeText(r.md.reason || '')} · ${personName(r.md.by)}</p></div></div></td>
                     <td class="py-2.5 px-3 sm-td text-right">${price(r.md)}</td>
                     <td class="py-2.5 px-3 sm-td text-right">${cost(r)}</td>
                     <td class="py-2.5 px-3 sm-td"><span class="sm-figure text-slate-700">${markdownPeriod(r.md)}</span>${r.md.note ? `<span class="block sm-td-sub text-slate-400 truncate max-w-[220px]">${escapeText(r.md.note)}</span>` : ''}</td>
@@ -171,13 +174,13 @@
                 const p = getProduct(r.md.sku) || { name: r.md.sku };
                 const lp = markdownListPrice(r.md);
                 return `<div data-row-id="${r.md.id}" ${open(r.md.id)} class="p-4 space-y-2 cursor-pointer">
-                    <p class="sm-value text-slate-800">${escapeText(p.name)}</p>
+                    <p class="sm-value text-slate-800">${urgentChip(r)}${escapeText(p.name)}</p>
                     <p class="sm-td-sub text-slate-500 sm-figure">${fmtUSD(lp)} → ${fmtUSD(markdownPrice(r.md, lp))} · ថ្លៃដើម ${fmtUSD(costOf(r.md.sku))} · ${markdownPeriod(r.md)}</p>
                     ${r.low ? '<p class="sm-td-sub text-rose-600 font-semibold">ទាបជាងថ្លៃដើម</p>' : ''}${action(r)}</div>`;
             }).join('');
             const empty = document.getElementById('empty');
             empty.classList.toggle('hidden', !!list.length);
-            const msg = { pending: ['គ្មានការស្នើរង់ចាំ', `អ្នកគ្រប់គ្រងបញ្ចុះបានដល់ ${managerDiscountLimit()}% ដោយខ្លួនឯង · លើសនេះនឹងលេចនៅទីនេះ`],
+            const msg = { pending: ['គ្មានការស្នើរង់ចាំ', markdownRuleText() + ' · ការស្នើនឹងលេចនៅទីនេះ'],
                 live: ['គ្មានការបញ្ចុះតម្លៃកំពុងប្រើ', 'បញ្ជរលក់តាមតម្លៃធម្មតា'], ended: ['មិនទាន់មានការបញ្ចុះតម្លៃបានបញ្ចប់', 'លទ្ធផលនៃការបញ្ចុះនីមួយៗនឹងនៅទីនេះ'] }[tab];
             empty.innerHTML = list.length ? '' : emptyState('fa-tag', msg[0], msg[1]);
             document.querySelector('[data-pager="ownerDiscounts"]').innerHTML = pg.html;
