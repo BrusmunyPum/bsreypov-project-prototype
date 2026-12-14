@@ -462,9 +462,22 @@
         }
 
         async function submitRequest(req, lines) {
-            const mode = await chooseMode();
-            if (!mode) return;
             const sh = currentShift();
+            // ច្បាប់តឹងរ៉ឹង៖ ម្ចាស់ក្រុមហ៊ុន ឬអ្នកគ្រប់គ្រងនៅបញ្ជរ ក្នុងដែនខ្លួន → ធ្វើភ្លាម ដាក់ទង់ (review) · លើសដែន → gate ទៅម្ចាស់ក្រុមហ៊ុន
+            const kind = req.type === 'void' ? 'void' : 'refund';
+            const route = approvalRoute('sale.approve', kind, req.amount, { excludeIds: [sh.cashierId] });
+            if (route.mode === 'review') {
+                if (req.type === 'return') { const restock = await askReturnOutcome(req.lines); if (restock == null) return; req.restock = restock; }
+                const rec = recordReview(Object.assign({ shiftId: sh.id, register: sh.register, cashierId: sh.cashierId, flags: [route.flag] }, req));
+                applyApprovalToSale(rec, currentActorId());
+                logPosEvent('override_approved', { saleId: req.saleId, approverId: currentActorId(), amount: req.amount, reason: req.reason, note: `${APPROVAL_TYPE[req.type].label} · ${route.flag}` });
+                showToast(`${APPROVAL_TYPE[req.type].label} ${req.saleId} · ${route.flag === 'by_owner' ? 'ម្ចាស់ក្រុមហ៊ុនធ្វើ · កត់ក្នុងសវនកម្ម' : 'ធ្វើភ្លាម · ម្ចាស់ក្រុមហ៊ុនពិនិត្យក្រោយ'}`, 'success');
+                refreshAll();
+                return;
+            }
+            const mode = route.onsite.length ? await chooseMode() : 'remote';
+            if (!mode) return;
+            if (!route.onsite.length) showToast(`${route.why} · បានផ្ញើសំណើទៅទូរស័ព្ទ`, 'info', 6000);
             const base = Object.assign({
                 id: newId('REQ'), shiftId: sh.id, register: sh.register, cashierId: sh.cashierId,
                 raisedAt: isoLocal(new Date()), mode
@@ -472,10 +485,10 @@
 
             if (mode === 'onsite') {
                 // អ្នកអនុម័តនៅបញ្ជរ៖ មានសិទ្ធិ sale.approve ហើយដែនកំណត់ប្រគល់ប្រាក់គ្រប់ចំនួននេះ (ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យម្តងទៀត)
-                const approvers = approversFor('sale.approve', 'refund', req.amount, [sh.cashierId]);
-                if (!approvers.length) return showToast(`គ្មានអ្នកអនុម័តដែលមានដែនកំណត់ ${fmtUSD(req.amount)} នៅសាខានេះ · សូមផ្ញើសំណើ`, 'error');
+                const approvers = route.onsite;
                 const ok = await showManagerOverride({
                     title: `${APPROVAL_TYPE[req.type].label} ${req.saleId}`,
+                    why: route.why,
                     lines,
                     approvers,
                     reason: req.reason,
@@ -491,11 +504,12 @@
                 }
                 const rec = Object.assign(base, { status: 'approved', decidedBy: ok.approverId, decidedAt: isoLocal(new Date()) });
                 saveApproval(rec);
+                approvalAudit(rec, 'អនុម័តនៅបញ្ជរ (PIN)', ok.approverId);
                 applyApprovalToSale(rec, ok.approverId);
                 logPosEvent('override_approved', { saleId: req.saleId, approverId: ok.approverId, amount: req.amount, reason: req.reason, note: APPROVAL_TYPE[req.type].label });
                 showToast(`${APPROVAL_TYPE[req.type].label} ${req.saleId} ត្រូវបានអនុម័តដោយ ${ok.approverName}`, 'success');
             } else {
-                saveApproval(Object.assign(base, { status: 'pending' }));
+                requestApproval(Object.assign(base, { status: 'pending' }));
                 logPosEvent(req.type === 'void' ? 'void_requested' : 'return_requested', { saleId: req.saleId, amount: req.amount, reason: req.reason });
                 showToast(`បានផ្ញើសំណើ${APPROVAL_TYPE[req.type].label} ${req.saleId} ទៅអ្នកគ្រប់គ្រង`, 'info');
             }

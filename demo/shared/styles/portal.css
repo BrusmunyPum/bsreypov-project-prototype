@@ -146,6 +146,8 @@
     overflow: hidden;
 }
 
+/* ផ្លូវរបារវឌ្ឍនភាពក្នុងទម្រង់ងងឹត៖ កុំឱ្យនៅពណ៌ស្លេក */
+html.dark [id$="Portal"] .sm-rail { background-color: #292929; }
 [id$="Portal"] .sm-rail > span {
     display: block;
     height: 100%;
@@ -363,6 +365,12 @@ html.dark aside#portalSidebar {
 #portalSidebar .sb-count.hidden { display: none; }
 #portalSidebar .sb-count-urgent { background: #dc2626; color: #fff; }
 
+/* ប្រអប់ «បើកកម្មវិធី» ក្នុងផ្នែកសាខា */
+#portalSidebar .sb-app-tile { background: var(--sb-hover-bg); color: var(--sb-text); font-size: 12px; line-height: 1.3; }
+#portalSidebar .sb-app-tile iconify-icon { color: var(--sb-icon); font-size: 20px; }
+#portalSidebar .sb-app-tile:hover { background: var(--sb-active-bg); color: var(--sb-strong); }
+#portalSidebar .sb-app-tile:hover iconify-icon { color: var(--sb-strong); }
+
 /* ម៉ឺនុយលេចចេញ (ប្តូរទិដ្ឋភាព · គណនី) */
 .sb-menu {
     background: var(--sb-menu-bg); color: var(--sb-text);
@@ -401,6 +409,12 @@ html:not(.dark) body:is(#managerPortal, #adminPortal, .bg-slate-50) :is(.text-sl
 html:not(.dark) #loginPortal .bg-white :is(.text-slate-400, .text-gray-400) {
     color: #737373 !important;
 }
+/* ពណ៌ស្ថានភាពជាអក្សរ (ជិតអស់ ខ្វះថត ផ្កាយចាំបាច់ +%)៖ amber-600 3.2:1, rose-500 3.6:1, emerald-600 3.8:1
+   → ងងឹតមួយកម្រិត ដើម្បីដល់ 4.5:1 លើផ្ទៃស។ ផ្ទៃពណ៌ (bg-*) មិនប៉ះពាល់ទេ។ */
+html:not(.dark) body:is(#managerPortal, #adminPortal) .text-amber-600:not(#portalSidebar *, .sb-menu *) { color: #b45309 !important; }
+html:not(.dark) body:is(#managerPortal, #adminPortal) .text-rose-500:not(#portalSidebar *, .sb-menu *) { color: #e11d48 !important; }
+html:not(.dark) body:is(#managerPortal, #adminPortal) .text-emerald-600:not(#portalSidebar *, .sb-menu *) { color: #047857 !important; }
+
 /* តួលេខសូន្យ និងសញ្ញា «—» ដែលបន្ថយពន្លឺដោយចេតនា (slate-300) នៅតែស្រាល តែអាចមើលឃើញ */
 html:not(.dark) body:is(#managerPortal, #adminPortal, .bg-slate-50) .text-slate-300:not(#portalSidebar *, .sb-menu *) {
     color: #a2a2a2 !important;
@@ -521,3 +535,133 @@ html.dark .form-card { background: #171717; border-color: #292929 !important; }
 .f-input.is-error { border-color: #fb7185; }
 html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7; }
 .f-err { display: block; min-height: 20px; margin-top: 4px; font-size: 13.5px; color: #e11d48; }
+
+/* ===== របារចំហៀង និងប្រអប់ប្តូរវិសាលភាព (ម្ចាស់ក្រុមហ៊ុន / អ្នកគ្រប់គ្រងតំបន់) ===== */
+#portalSidebar .sb-scope-card {
+    background: rgba(255, 255, 255, .07);
+    border: 1px solid var(--sb-line);
+    color: var(--sb-strong);
+}
+#portalSidebar .sb-scope-card:hover {
+    background: rgba(255, 255, 255, .12);
+    border-color: rgba(255, 255, 255, .20);
+}
+#portalSidebar .sb-pick-btn {
+    border: 1px dashed rgba(255, 255, 255, .22);
+    color: var(--sb-text);
+    background: transparent;
+}
+#portalSidebar .sb-pick-btn:hover {
+    background: var(--sb-hover-bg);
+    color: var(--sb-strong);
+    border-color: rgba(255, 255, 255, .36);
+}
+#scopePickerSheet .scope-opt-focus {
+    background-color: rgb(241 245 249) !important;
+    outline: 2px solid #047857;
+    outline-offset: -2px;
+}
+html.dark #scopePickerSheet {
+    background-color: #171717 !important;
+    border-color: rgba(255, 255, 255, .10) !important;
+    color: #f4f4f4 !important;
+}
+html.dark #scopePickerSheet .border-slate-100,
+html.dark #scopePickerSheet .border-slate-200 { border-color: #292929 !important; }
+html.dark #scopePickerSheet .bg-slate-50,
+html.dark #scopePickerSheet .bg-slate-50\/70 { background-color: #1f1f1f !important; }
+html.dark #scopePickerSheet .text-slate-900,
+html.dark #scopePickerSheet .text-slate-800 { color: #f4f4f4 !important; }
+html.dark #scopePickerSheet .text-slate-700 { color: #e5e5e5 !important; }
+html.dark #scopePickerSheet .text-slate-500,
+html.dark #scopePickerSheet .text-slate-400 { color: #a3a3a3 !important; }
+html.dark #scopePickerSheet .scope-opt:hover,
+html.dark #scopePickerSheet .scope-opt-focus { background-color: rgba(255, 255, 255, .07) !important; }
+html.dark #scopePickerInput { color: #fafafa !important; }
+
+html.dark #ownerBreadcrumb {
+    background-color: #171717 !important;
+    border-color: #292929 !important;
+}
+html.dark #ownerBreadcrumb .text-slate-800 { color: #f4f4f4 !important; }
+html.dark #ownerBreadcrumb .text-slate-600 { color: #d4d4d4 !important; }
+html.dark #ownerBreadcrumb .text-slate-500 { color: #a3a3a3 !important; }
+html.dark #ownerBreadcrumb button:hover { background-color: rgba(255, 255, 255, .06) !important; }
+
+html.dark #ownerMobileTabBar {
+    background-color: #171717 !important;
+    border-color: #292929 !important;
+}
+html.dark #ownerMobileTabBar .text-slate-500 { color: #a3a3a3 !important; }
+
+html.dark #branchOnlyGateModal > div {
+    background-color: #171717 !important;
+    border-color: #292929 !important;
+}
+html.dark #branchOnlyGateModal .text-slate-900,
+html.dark #branchOnlyGateModal .text-slate-800 { color: #f4f4f4 !important; }
+html.dark #branchOnlyGateModal .text-slate-500 { color: #a3a3a3 !important; }
+html.dark #branchOnlyGateModal button[onclick*="pickBranchForGate"] {
+    background-color: #1f1f1f !important;
+    border-color: #333333 !important;
+}
+html.dark #branchOnlyGateModal button[onclick*="pickBranchForGate"]:hover {
+    background-color: #262626 !important;
+}
+
+/* ទម្រង់ទូរស័ព្ទ៖ ទុកចន្លោះខាងក្រោមសម្រាប់របារថេបខាងក្រោម (ម្ចាស់ក្រុមហ៊ុន) */
+@media (max-width: 767px) {
+    body.has-owner-mobile-tabs main {
+        padding-bottom: 84px !important;
+    }
+    #bmsToastContainer {
+        bottom: 72px !important;
+    }
+}
+@media print {
+    #workingInStrip, #ownerBreadcrumb, #ownerMobileTabBar, #scopePickerModal, #branchOnlyGateModal {
+        display: none !important;
+    }
+}
+
+/* ===== ប្រអប់ធីក៖ យ៉ាងតិច 20px (ងាយចុចលើទូរស័ព្ទ/ថេប្លេត) ពណ៌ម៉ាក ===== */
+[id$="Portal"] input[type="checkbox"]:not(.sr-only) {
+    min-width: 20px; min-height: 20px; accent-color: #047857; flex-shrink: 0; cursor: pointer;
+}
+
+/* ===== អេក្រង់ប៉ះ (ទូរស័ព្ទ/ថេប្លេត)៖ តំណ និងប៊ូតុងតូចៗ ក្នុងផ្ទាំង កម្ពស់យ៉ាងតិច 32px =====
+   លើកុំព្យូទ័រ (ម៉ៅស៍) មិនប្តូរទេ។ តំណក្នុងបន្ទាត់អត្ថបទ (inline) មិនរងឥទ្ធិពល។ */
+@media (pointer: coarse) {
+    body:is(#managerPortal, #adminPortal) main :is(button, a.inline-flex, a.flex, a.block, a.inline-block):not(#portalSidebar *) {
+        min-height: 32px;
+    }
+    /* តំណ «មើលលម្អិត / មើលទាំងអស់» ក្បាលកាត */
+    body:is(#managerPortal, #adminPortal) main a.sm-badge:not(#portalSidebar *) {
+        display: inline-flex; align-items: center; min-height: 32px;
+    }
+}
+
+/* ===== លេខជំហានក្នុងទម្រង់វែង (បញ្ជាទិញ ផ្ទេរ ស្នើស្តុក ទទួលស្តុក) — បង្ហាញលំដាប់ធ្វើ ===== */
+.sm-step {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 22px; height: 22px; border-radius: 999px; margin-right: 8px; vertical-align: 1px;
+    background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+    font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+}
+html.dark .sm-step { background: rgba(4, 120, 87, .18); color: #6ee7b7; border-color: rgba(110, 231, 183, .3); }
+.flex > .sm-step { margin-right: 0; }
+
+/* ===== ក្បាលទំព័រ responsive =====
+   ≥ 640px៖ ប៊ូតុងសំណើ + កម្មវិធី បង្ហាញផ្ទាល់ · < 640px៖ ចូលក្នុង «⋮» (headerMoreMenuHtml)
+   ចំណងជើងនៅជាប់ប៊ូតុងម៉ឺនុយខាងឆ្វេង (មិនអណ្តែតកណ្តាល) */
+.hd-wide-only { display: contents; }
+.hd-phone-only { display: none; }
+@media (max-width: 639px) {
+    .hd-wide-only { display: none; }
+    .hd-phone-only { display: block; }
+}
+header > #bmsMobileMenuBtn + div { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 359px) {
+    #hdScopeChip { padding-left: 10px !important; padding-right: 10px !important; }
+    #hdScopeChip iconify-icon[icon="mdi:chevron-down"] { display: none; }
+}

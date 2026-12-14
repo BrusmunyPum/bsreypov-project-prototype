@@ -646,7 +646,7 @@ function pctChange(now, before) {
 function adminLog(type, note, extra) {
     const list = posRead(ADMIN_LOG_KEY, []);
     list.unshift(Object.assign({ id: newId('AL'), type, note, at: isoLocal(new Date()), by: ME_MANAGER }, extra || {}));
-    posWrite(ADMIN_LOG_KEY, list.slice(0, 500));
+    posWrite(ADMIN_LOG_KEY, list); // សវនកម្ម៖ មិនកាត់ចោល មិនលុប (ប្រព័ន្ធពិត៖ តារាង append-only)
 }
 
 function adminLogList() {
@@ -958,6 +958,61 @@ function disburseAllPendingPayroll(payrollList, periodKey, periodLabel) {
         }
     });
     return records;
+}
+
+/* ===== សំណើបើកប្រាក់ខែ៖ ហិរញ្ញវត្ថុស្នើ → ម្ចាស់ក្រុមហ៊ុនអនុម័ត (ប្រអប់ «សំណើ និងការពិនិត្យ») =====
+   ហិរញ្ញវត្ថុ (payroll.request) ស្នើបានតែលើបុគ្គលិកដែលនៅរង់ចាំបើក · ម្ចាស់ក្រុមហ៊ុន (payroll.pay) បើកផ្ទាល់ ឬអនុម័តសំណើ
+   អនុម័ត = បើកប្រាក់ទាំងអស់ក្នុងសំណើ (ប្រើ recordPayrollDisbursement តែមួយ) · បដិសេធ = មិនប្តូរអ្វី ហើយត្រូវមានមូលហេតុ */
+function createPayrollRequest(payrollList, periodKey, periodLabel, note) {
+    const me = sessionUserId();
+    if (!can('payroll.request') && !can('payroll.pay')) return { error: 'លោកអ្នកគ្មានសិទ្ធិស្នើបើកប្រាក់ខែ' };
+    const items = (payrollList || []).filter(p => p.status === 'pending' && !pendingPayrollRequestFor(p.staff.id, periodKey)).map(p => ({
+        staffId: p.staff.id, staffName: p.staff.name, role: p.staff.role,
+        baseSalaryUSD: p.baseSalaryUSD, grossUSD: p.grossUSD, deductionsUSD: p.deductionsUSD, netUSD: p.netUSD,
+        method: p.banking && p.banking.bankName ? `${p.banking.bankName} (ផ្ទេរ)` : 'សាច់ប្រាក់សុទ្ធ'
+    }));
+    if (!items.length) return { error: 'គ្មានបុគ្គលិកដែលអាចស្នើបាន (បានបើករួច ឬមានសំណើរង់ចាំរួចហើយ)' };
+    const total = Math.round(items.reduce((n, i) => n + (Number(i.netUSD) || 0), 0) * 100) / 100;
+    const req = { id: newId('PRQ'), periodKey, periodLabel, items, totalUSD: total, note: String(note || '').trim(), requestedBy: me, requestedAt: isoLocal(new Date()), status: 'pending' };
+    posWrite(PAYROLL_REQUESTS_KEY, payrollRequests().concat(req));
+    adminLog('payroll_request', `ស្នើបើកប្រាក់ខែ ${periodLabel} · ${items.length} នាក់ · $${total.toFixed(2)}`, { by: me, target: req.id, amount: total });
+    return req;
+}
+
+/* អ្នកស្នើដកសំណើវិញ (មុនម្ចាស់សម្រេច) */
+function cancelPayrollRequest(id) {
+    const list = payrollRequests();
+    const req = list.find(r => r.id === id);
+    const me = sessionUserId();
+    if (!req || req.status !== 'pending') return { error: 'បានសម្រេចរួចហើយ' };
+    if (req.requestedBy !== me) return { error: 'មានតែអ្នកស្នើដកសំណើបាន' };
+    Object.assign(req, { status: 'cancelled', decidedBy: me, decidedAt: isoLocal(new Date()) });
+    posWrite(PAYROLL_REQUESTS_KEY, list);
+    adminLog('payroll_request', `ដកសំណើបើកប្រាក់ខែ ${req.periodLabel} · $${Number(req.totalUSD).toFixed(2)}`, { by: me, target: req.id, amount: req.totalUSD });
+    return req;
+}
+
+function decidePayrollRequest(id, approve, note) {
+    const list = payrollRequests();
+    const req = list.find(r => r.id === id);
+    if (!req || req.status !== 'pending') return { error: 'បានសម្រេចរួចហើយ' };
+    const me = sessionUserId();
+    if (!isOwnerId(me) || !can('payroll.pay')) return { error: 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' };
+    if (!pinProofFresh(me)) return { error: 'ត្រូវការបញ្ជាក់លេខសម្ងាត់ PIN' };
+    if (!approve && !String(note || '').trim()) return { error: 'សូមបញ្ចូលមូលហេតុបដិសេធ' };
+    const at = isoLocal(new Date());
+    if (approve) {
+        const paid = getPayrollDisbursements();
+        req.items.forEach(i => {
+            // បើកផ្ទាល់រួចហើយ (ម្ចាស់ក្រុមហ៊ុន) → មិនបើកស្ទួន
+            if (paid.some(d => d.staffId === i.staffId && d.periodKey === req.periodKey)) return;
+            recordPayrollDisbursement(Object.assign({}, i, { periodKey: req.periodKey, periodLabel: req.periodLabel, requestId: req.id, by: me }));
+        });
+    }
+    Object.assign(req, { status: approve ? 'approved' : 'rejected', decidedBy: me, decidedAt: at, decisionNote: String(note || '').trim() });
+    posWrite(PAYROLL_REQUESTS_KEY, list);
+    adminLog('payroll_request', `${approve ? 'អនុម័ត និងបើកប្រាក់ខែ' : 'បដិសេធសំណើបើកប្រាក់ខែ'} ${req.periodLabel} · ${req.items.length} នាក់ · $${Number(req.totalUSD).toFixed(2)}${note ? ` · ${note}` : ''}`, { by: me, target: req.id, amount: req.totalUSD });
+    return req;
 }
 
 /* ===== ម៉ោងធ្វើការពិត និងប្រាក់បៀវត្សរ៍ (docs/spec/04-staff-worktime-payroll.md) =====

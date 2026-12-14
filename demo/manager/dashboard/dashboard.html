@@ -379,7 +379,7 @@
             const keys = Object.keys(hours).map(Number);
             document.getElementById('hourEmpty').classList.toggle('hidden', !!sales.length);
             posChart('hourBars', {
-                xAxis: chartCategoryAxis(keys.map(h => pad2(h))),
+                xAxis: chartCategoryAxis(keys.map(h => pad2(h)), { boundaryGap: false }),
                 yAxis: chartValueAxis(v => '$' + v),
                 tooltip: {
                     formatter: ps => {
@@ -390,11 +390,9 @@
                             chartTipRow('#a2a2a2', 'វិក្កយបត្រ', n);
                     }
                 },
-                series: [{
-                    type: 'bar', barMaxWidth: 26,
-                    itemStyle: { borderRadius: [4, 4, 0, 0] },
-                    data: keys.map(h => ({ value: +hours[h].toFixed(2), itemStyle: { color: h === nowH ? CHART_TONE.accentStrong : CHART_TONE.accent } }))
-                }]
+                /* ការលក់តាមម៉ោង = ទិន្នន័យតាមពេលវេលា → បន្ទាត់ + ផ្ទៃ · ចំណុចធំ និងបន្ទាត់ដាច់ = ម៉ោងឥឡូវ */
+                series: [chartAreaSeries('លក់សរុប', keys.map(h => ({ value: +hours[h].toFixed(2), big: h === nowH })), CHART_TONE.accent,
+                    { markIndex: keys.includes(nowH) ? keys.indexOf(nowH) : null })]
             });
         }
 

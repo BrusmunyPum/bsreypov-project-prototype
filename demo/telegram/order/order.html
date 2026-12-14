@@ -67,7 +67,7 @@
             const cats = [{ id: 'all', label: 'ទាំងអស់' }].concat(saleCategories().filter(c => c.id !== 'all' && sellableProducts().some(p => p.category === c.id)));
             const list = sellableProducts().filter(p => cat === 'all' || p.category === cat);
             return `<div class="px-4 pt-4 pb-2"><p class="text-[18px] font-semibold">${escapeText(MERCHANT.nameKh)}</p><p class="text-[13px] text-slate-500">${typeof branchName === 'function' ? branchName(ACTIVE_BRANCH_ID) : ''} · ដឹកជញ្ជូន ${fmtUSD(DELIVERY_FEE)} · ឬមកយកផ្ទាល់</p></div>
-                <div class="px-4 py-2 flex gap-1.5 overflow-x-auto sticky top-0 bg-white z-10">${cats.map(c => `<button type="button" onclick="cat='${c.id}'; render()" class="h-9 px-3.5 rounded-full text-[13.5px] whitespace-nowrap ${cat === c.id ? 'bg-sky-600 text-white font-semibold' : 'bg-slate-100 text-slate-600'}">${c.label}</button>`).join('')}</div>
+                <div class="px-4 py-2 flex gap-1.5 overflow-x-auto sticky top-0 bg-white z-10">${cats.map(c => `<button type="button" onclick="cat='${c.id}'; render()" class="h-9 px-3.5 rounded-full text-[13.5px] whitespace-nowrap ${cat === c.id ? 'bg-sky-700 text-white font-semibold' : 'bg-slate-100 text-slate-600'}">${c.label}</button>`).join('')}</div>
                 <div class="p-4 pt-2 grid grid-cols-2 gap-3">${list.map(p => {
                     const out = stockStatus(p.sku, lv) === 'out';
                     const q = cartQty(p.sku);
@@ -75,8 +75,8 @@
                         <div class="h-24 bg-slate-50">${productImgHtml(p)}</div>
                         <div class="p-2.5 flex-1 flex flex-col"><p class="text-[13.5px] font-medium leading-snug">${escapeText(p.name)}</p>
                             <div class="mt-auto pt-2 flex items-center justify-between"><span class="text-[14px] font-semibold tabular-nums">${fmtUSD(p.price)}</span>
-                            ${out ? '<span class="text-[12px] text-rose-600">អស់</span>' : q ? `<span class="flex items-center gap-1"><button type="button" onclick="add('${p.sku}', -1)" class="w-8 h-8 rounded-full bg-slate-100" aria-label="ដក"><i class="fas fa-minus text-[11px]"></i></button><span class="w-5 text-center text-[14px] font-semibold tabular-nums">${q}</span><button type="button" onclick="add('${p.sku}', 1)" class="w-8 h-8 rounded-full bg-sky-600 text-white" aria-label="បន្ថែម"><i class="fas fa-plus text-[11px]"></i></button></span>`
-                                : `<button type="button" onclick="add('${p.sku}', 1)" class="h-8 px-3 rounded-full bg-sky-600 text-white text-[13px] font-semibold">បន្ថែម</button>`}</div></div></div>`;
+                            ${out ? '<span class="text-[12px] text-rose-600">អស់</span>' : q ? `<span class="flex items-center gap-1"><button type="button" onclick="add('${p.sku}', -1)" class="w-8 h-8 rounded-full bg-slate-100" aria-label="ដក"><i class="fas fa-minus text-[11px]"></i></button><span class="w-5 text-center text-[14px] font-semibold tabular-nums">${q}</span><button type="button" onclick="add('${p.sku}', 1)" class="w-8 h-8 rounded-full bg-sky-700 text-white" aria-label="បន្ថែម"><i class="fas fa-plus text-[11px]"></i></button></span>`
+                                : `<button type="button" onclick="add('${p.sku}', 1)" class="h-8 px-3 rounded-full bg-sky-700 text-white text-[13px] font-semibold">បន្ថែម</button>`}</div></div></div>`;
                 }).join('')}</div>`;
         }
         function chip(key, val, label, icon) {
@@ -138,7 +138,7 @@
                 : `<ol class="rounded-2xl border border-slate-200 p-4 space-y-3">${steps.map((s, i) => {
                     const idx = STEPS.indexOf(s);
                     const done = idx <= si;
-                    return `<li class="flex items-center gap-3"><span class="w-7 h-7 rounded-full flex items-center justify-center text-[12px] ${done ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-400'}">${done ? '<i class="fas fa-check"></i>' : i + 1}</span>
+                    return `<li class="flex items-center gap-3"><span class="w-7 h-7 rounded-full flex items-center justify-center text-[12px] ${done ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-400'}">${done ? '<i class="fas fa-check"></i>' : i + 1}</span>
                         <span class="text-[14px] ${idx === si ? 'font-semibold text-slate-900' : done ? 'text-slate-600' : 'text-slate-400'}">${s[0] === 'done' && o.fulfil === 'pickup' ? 'បានមកយក' : s[0] === 'ready' && o.fulfil === 'pickup' ? 'រួចរាល់ · អញ្ជើញមកយក' : s[1]}</span></li>`;
                 }).join('')}</ol>`}
                 ${o.riderId && o.status === 'out' ? `<div class="rounded-2xl bg-slate-50 p-4 text-[14px] flex items-center gap-3"><i class="fas fa-motorcycle text-sky-600"></i><span>${opsRider(o.riderId).name} · <span class="tabular-nums">${opsRider(o.riderId).phone}</span></span></div>` : ''}

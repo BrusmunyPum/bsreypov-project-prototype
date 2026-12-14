@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - សំណើ និងការពិនិត្យ</title>
+    <script>
+        /* បញ្ជូនតំណចាស់ manager/reviews/reviews.html ទៅប្រអប់សំណើរួម inbox.html?tab=review
+           ជួសជុលបញ្ហា ?tab=() => {... ដោយត្រួតពិនិត្យប៉ារ៉ាម៉ែត្រ plain keys តែប៉ុណ្ណោះ */
+        (function () {
+            const FILTER_MAP = { todo: 'todo', pending: 'todo', asked: 'asked', done: 'done', reviewed: 'done', auto: 'auto', owner: 'owner', none: 'owner' };
+            const q = new URLSearchParams(location.search);
+            const out = new URLSearchParams();
+            out.set('tab', 'review');
+            const rawF = String(q.get('filter') || q.get('tab') || '').trim();
+            out.set('filter', FILTER_MAP[rawF] || 'todo');
+            const br = String(q.get('branch') || '').trim();
+            if (/^BR-\d+$/.test(br)) out.set('branch', br);
+            const from = String(q.get('from') || '').trim();
+            const to = String(q.get('to') || '').trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(from)) out.set('from', from);
+            if (/^\d{4}-\d{2}-\d{2}$/.test(to)) out.set('to', to);
+            location.replace('../approvals/inbox.html?' + out.toString());
+        })();
+    </script>
+</head>
+<body>    <script src="../../shared/i18n/en.js"></script>
+    <script src="../../shared/i18n/en.manager.js"></script>
+    <script src="../../shared/scripts/i18n.js"></script>
+</body>
+</html>

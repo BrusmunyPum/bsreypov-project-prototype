@@ -45,8 +45,8 @@
                     <div id="orders" class="overflow-x-auto"></div>
                 </section>
                 <section class="xl:col-span-2 form-card rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4 min-w-0">
-                    <div class="flex justify-between sm-value"><span class="text-slate-600">ត្រូវបាន</span><span id="expected" class="sm-figure text-slate-900"></span></div>
-                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ប្រាក់ដែលបានរាប់ (ដុល្លារ) <span class="text-rose-600">*</span></span><input id="received" oninput="preview()" class="f-input sm-figure" type="text" inputmode="decimal"><span id="eRec" class="f-err"></span></label>
+                    <p class="sm-td-sub text-slate-500"><i class="fas fa-eye-slash mr-1.5 text-slate-400"></i>រាប់ប្រាក់ពីអ្នកដឹកជាមុន · ប្រព័ន្ធបង្ហាញចំនួនត្រូវបាន ក្រោយរក្សាទុក</p>
+                    <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">ប្រាក់ដែលបានរាប់ (ដុល្លារ) <span class="text-rose-600">*</span></span><input id="received" class="f-input sm-figure" type="text" inputmode="decimal"><span id="eRec" class="f-err"></span></label>
                     <div id="diffBox"></div>
                     <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">កំណត់ចំណាំ</span><input id="note" class="f-input" type="text" placeholder="ឧ. ភ្ញៀវ #004 ខ្វះ 1 ដុល្លារ"></label>
                     <button type="button" onclick="save()" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-check"></i>រក្សាទុក</button>
@@ -65,23 +65,22 @@
         const RID = new URLSearchParams(location.search).get('rider');
         const orders = () => opsCodPending(RID);
         const expected = () => orders().reduce((n, o) => n + opsOnlineTotal(o), 0);
-        function preview() {
-            const raw = document.getElementById('received').value.trim();
-            const box = document.getElementById('diffBox');
-            if (!raw || isNaN(Number(raw))) { box.innerHTML = ''; return; }
-            const d = Number(raw) - expected();
-            box.innerHTML = Math.abs(d) < 0.005 ? `<p class="sm-td text-emerald-700 font-semibold"><i class="fas fa-circle-check mr-1"></i>ត្រូវគ្នា</p>`
-                : `<p class="sm-td ${d < 0 ? 'text-rose-700' : 'text-amber-700'} font-semibold"><i class="fas fa-triangle-exclamation mr-1"></i>${d < 0 ? 'ខ្វះ' : 'លើស'} ${fmtUSD(Math.abs(d))} · ម្ចាស់ក្រុមហ៊ុននឹងទទួលសារ Telegram</p>`;
+        /* រាប់ដោយមិនឃើញចំនួន (blind count)៖ ខុសក្រោម $1 = ស្វ័យប្រវត្តិ · ដល់ $10 = «ត្រូវពិនិត្យ» · លើស $10 = ម្ចាស់ក្រុមហ៊ុន */
+        function resultHtml(rec) {
+            const d = rec.diff, ad = Math.abs(d), r = approvalRules();
+            if (ad < 0.005) return `<p class="sm-td text-emerald-700 font-semibold"><i class="fas fa-circle-check mr-1"></i>ត្រូវគ្នា · ${fmtUSD(rec.expected)}</p>`;
+            const route = ad < r.cashAutoUSD ? 'ទទួលដោយស្វ័យប្រវត្តិ' : ad > r.cashOwnerUSD ? 'ទៅម្ចាស់ក្រុមហ៊ុនពិនិត្យ' : 'ដាក់ក្នុងប្រអប់ «ត្រូវពិនិត្យ»';
+            return `<p class="sm-td ${d < 0 ? 'text-rose-700' : 'text-amber-700'} font-semibold"><i class="fas fa-triangle-exclamation mr-1"></i>ត្រូវបាន ${fmtUSD(rec.expected)} · ${d < 0 ? 'ខ្វះ' : 'លើស'} ${fmtUSD(ad)}</p><p class="sm-td-sub text-slate-500 mt-1">${route}</p>`;
         }
         function render() {
             const r = opsRider(RID);
             document.getElementById('rTitle').textContent = `${r.name} · ${r.typeLabel}`;
             const list = orders();
-            document.getElementById('orders').innerHTML = list.length ? `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">ការកម្មង់</th><th class="text-left px-3 py-2.5 font-medium">ភ្ញៀវ</th><th class="text-left px-3 py-2.5 font-medium">ដឹកដល់</th><th class="text-right px-5 py-2.5 font-medium">ប្រាក់</th></tr></thead>
-                <tbody class="divide-y divide-slate-100">${list.map(o => `<tr class="sm-td"><td class="px-5 py-3 sm-figure font-semibold">${opsOnlineNo(o)}</td><td class="px-3 py-3">${escapeText(o.customer.name)}</td><td class="px-3 py-3 text-slate-500">${fmtTime((o.timeline.slice(-1)[0] || o).at)}</td><td class="px-5 py-3 text-right sm-figure">${fmtUSD(opsOnlineTotal(o))}</td></tr>`).join('')}</tbody></table>`
+            document.getElementById('orders').innerHTML = list.length ? `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">ការកម្មង់</th><th class="text-left px-3 py-2.5 font-medium">ភ្ញៀវ</th><th class="text-left px-5 py-2.5 font-medium">ដឹកដល់</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">${list.map(o => `<tr class="sm-td"><td class="px-5 py-3 sm-figure font-semibold">${opsOnlineNo(o)}</td><td class="px-3 py-3">${escapeText(o.customer.name)}</td><td class="px-5 py-3 text-slate-500">${fmtTime((o.timeline.slice(-1)[0] || o).at)}</td></tr>`).join('')}</tbody></table>`
                 : opsEmpty('fa-circle-check', 'គ្មានប្រាក់ត្រូវប្រគល់', 'អ្នកដឹកនេះប្រគល់ប្រាក់គ្រប់រួចហើយ');
-            document.getElementById('expected').textContent = fmtUSD(expected());
-            preview();
+            const block = opsCodSettleBlock(RID);
+            if (block) document.getElementById('diffBox').innerHTML = `<p class="sm-td text-rose-700 font-semibold"><i class="fas fa-ban mr-1"></i>${block}</p>`;
         }
         function save() {
             const raw = document.getElementById('received').value.trim();
@@ -91,8 +90,10 @@
             if (bad) return;
             if (!orders().length) { location.href = 'delivery.html'; return; }
             const rec = opsSettleCod(RID, Number(raw), document.getElementById('note').value.trim());
+            if (!rec || rec.error) return showToast((rec && rec.error) || 'មិនអាចទទួលប្រាក់បានទេ', 'error');
+            document.getElementById('diffBox').innerHTML = resultHtml(rec);
             showToast(Math.abs(rec.diff) < 0.005 ? 'បានទទួលប្រាក់ · ត្រូវគ្នា' : `បានទទួលប្រាក់ · ខុស ${fmtSigned(rec.diff, fmtUSD)}`, Math.abs(rec.diff) < 0.005 ? 'success' : 'warning');
-            setTimeout(() => { location.href = 'delivery.html'; }, 900);
+            setTimeout(() => { location.href = 'delivery.html'; }, 1600);
         }
         document.addEventListener('DOMContentLoaded', render);
     </script>

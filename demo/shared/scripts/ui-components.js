@@ -147,6 +147,24 @@ function bmsDialogClose(modal) {
     }
 }
 
+function bmsPopupBranchPillHtml(branchId, dark) {
+    let bid = branchId || '';
+    if (!bid && typeof isOwnerNavMode === 'function' && isOwnerNavMode() && typeof viewScope === 'function' && viewScope().level === 'branch') {
+        bid = viewScope().branchId || (typeof ACTIVE_BRANCH_ID !== 'undefined' ? ACTIVE_BRANCH_ID : '');
+    }
+    if (!bid || typeof branchById !== 'function') return '';
+    const br = branchById(bid);
+    if (!br) return '';
+    const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(br.id) : { icon: 'mdi:store-outline', pill: 'bg-sky-50 text-sky-700 border-sky-200' };
+    const cls = dark
+        ? 'bg-white/10 text-slate-100 border-white/15'
+        : idn.pill;
+    return `<div class="mb-2.5"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[12.5px] font-semibold ${cls}" data-popup-branch="${br.id}">
+        <iconify-icon icon="${idn.icon}" width="14"></iconify-icon>
+        <span>${br.name}</span>
+    </span></div>`;
+}
+
 function showCustomConfirm(options = {}) {
     return new Promise((resolve) => {
         const title = options.title || 'បញ្ជាក់ការប្រតិបត្តិ';
@@ -155,9 +173,11 @@ function showCustomConfirm(options = {}) {
         const cancelText = options.cancelText || 'បោះបង់';
         const isDanger = options.danger === true || options.type === 'danger' || options.type === 'error';
         const modal = bmsDialogOpen('bmsCustomConfirmModal');
+        const brPill = bmsPopupBranchPillHtml(options.branchId, false);
 
         modal.innerHTML = `
             <div role="alertdialog" aria-modal="true" aria-labelledby="bmsConfirmTitle" class="${BMS_DIALOG.panel} max-w-sm" onclick="event.stopPropagation()">
+                ${brPill}
                 <h4 id="bmsConfirmTitle" class="${BMS_DIALOG.title}">${title}</h4>
                 <p class="${BMS_DIALOG.message}">${message}</p>
                 <div class="grid ${options.hideCancel ? 'grid-cols-1' : 'grid-cols-2'} gap-2.5 mt-5">
@@ -199,9 +219,11 @@ function showReasonPrompt(options = {}) {
         const isDanger = options.danger === true;
         const quick = options.reasons || [];
         const modal = bmsDialogOpen('bmsReasonModal');
+        const brPill = bmsPopupBranchPillHtml(options.branchId, false);
 
         modal.innerHTML = `
             <div role="dialog" aria-modal="true" aria-labelledby="bmsReasonTitle" class="${BMS_DIALOG.panel} max-w-md" onclick="event.stopPropagation()">
+                ${brPill}
                 <h4 id="bmsReasonTitle" class="${BMS_DIALOG.title}">${title}</h4>
                 ${message ? `<p class="${BMS_DIALOG.message}">${message}</p>` : ''}
                 <label for="bmsReasonInput" class="block bms-dialog-label text-slate-700 mt-4 mb-1.5">មូលហេតុ <span class="text-rose-600">*</span></label>
@@ -1292,6 +1314,9 @@ function showManagerOverride(opts = {}) {
         const approvers = opts.approvers || (typeof MANAGERS !== 'undefined' && MANAGERS.length ? MANAGERS : (typeof ADMINS !== 'undefined' ? ADMINS : []));
         const managers = approvers.filter(m => !(opts.excludeIds || []).includes(m.id));
         const reasons = opts.reason ? [] : (opts.reasons || []);
+        // ច្បាប់តឹងរ៉ឹង៖ opts.remote = { label, who } · គ្មានអ្នកអនុម័តនៅទីនេះ → «ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង» ជាប៊ូតុងចម្បង
+        const remote = opts.remote || null;
+        const remoteOnly = !!remote && !managers.length;
         const state = { approverId: managers.length === 1 ? managers[0].id : '', reason: opts.reason || '', other: '', pin: '', msg: '', tick: null };
 
         const render = () => {
@@ -1300,13 +1325,16 @@ function showManagerOverride(opts = {}) {
             const needReason = reasons.length && !state.reason && !state.other.trim();
             const ready = !locked && state.approverId && !needReason && state.pin.length === POS_PIN_LEN;
 
+            const brPill = bmsPopupBranchPillHtml(opts.branchId, th.dark);
             host.innerHTML = `
                 <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-xl shadow-2xl ${th.panel} p-5 sm:p-6" onclick="event.stopPropagation()">
+                    ${brPill}
                     <div>
                         <p class="sm-card-title ${th.title}">${posEsc(opts.title || 'ទាមទារការអនុម័តពីអ្នកគ្រប់គ្រង')}</p>
                         <p class="sm-td-sub ${th.sub} mt-0.5">អ្នកគ្រប់គ្រងវាយលេខសម្ងាត់ផ្ទាល់ខ្លួន</p>
                     </div>
 
+                    ${opts.why ? `<p class="sm-td-sub mt-3 px-3 py-2 rounded-lg border border-amber-300/60 text-amber-600"><i class="fas fa-circle-info mr-1.5"></i>${posEsc(opts.why)}</p>` : ''}
                     ${(opts.lines || []).length ? `<div class="mt-4 rounded-lg ${th.box} px-3 py-2.5 space-y-1">
                         ${opts.lines.map(([l, v]) => `<div class="flex justify-between gap-3"><span class="sm-td-sub ${th.sub}">${l}</span><span class="sm-td ${th.title} sm-figure text-right">${v}</span></div>`).join('')}
                     </div>` : ''}
@@ -1320,7 +1348,12 @@ function showManagerOverride(opts = {}) {
                             class="sm-td w-full mt-2 px-3 h-11 rounded-lg border ${th.input} focus:outline-none transition">
                     </div>` : opts.reason ? `<p class="sm-td-sub ${th.sub} mt-3">មូលហេតុ៖ <span class="${th.title}">${posEsc(opts.reason)}</span></p>` : ''}
 
-                    <div class="mt-4">
+                    ${remoteOnly ? `<div class="mt-4">
+                        <p class="sm-td-sub ${th.sub}">គ្មានអ្នកអនុម័តនៅសាខានេះទេ · ${posEsc(remote.who || 'ម្ចាស់ក្រុមហ៊ុនអនុម័តពីទូរស័ព្ទ')} · ការលក់នឹងព្យួរ «រង់ចាំអនុម័ត» ហើយលោកអ្នកបម្រើភ្ញៀវបន្ទាប់បាន</p>
+                        <div class="grid grid-cols-2 gap-2.5 mt-4">
+                            <button type="button" data-act="cancel" class="sm-value h-12 rounded-lg ${th.ghost} font-semibold transition">បោះបង់</button>
+                            <button type="button" data-act="remote" class="sm-value h-12 rounded-lg font-semibold transition ${th.primary}"><i class="fas fa-paper-plane mr-1.5"></i>${posEsc(remote.label || 'ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង')}</button>
+                        </div></div>` : `<div class="mt-4">
                         <p class="sm-td-sub ${th.sub} mb-1.5">អ្នកអនុម័ត</p>
                         <div class="flex flex-wrap gap-2">
                             ${managers.map(m => `<button type="button" data-approver="${m.id}" role="radio" aria-checked="${state.approverId === m.id}" class="sm-badge h-11 pl-1.5 pr-3 rounded-lg border transition inline-flex items-center gap-2 ${state.approverId === m.id ? th.chipOn + ' font-semibold' : th.chip}">
@@ -1340,7 +1373,8 @@ function showManagerOverride(opts = {}) {
                             ${posEsc(opts.confirmText || 'អនុម័ត')}
                         </button>
                     </div>
-                    ${posKbdHint(th)}
+                    ${remote ? `<button type="button" data-act="remote" class="w-full mt-2.5 sm-td h-11 rounded-lg ${th.ghost} transition"><i class="fas fa-paper-plane mr-1.5"></i>${posEsc(remote.label || 'ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង')}</button>` : ''}
+                    ${posKbdHint(th)}`}
                 </div>`;
 
             host.querySelectorAll('[data-reason]').forEach(b => b.onclick = () => {
@@ -1367,7 +1401,9 @@ function showManagerOverride(opts = {}) {
             });
             host.querySelectorAll('[data-key]').forEach(b => b.onclick = () => press(b.dataset.key));
             host.querySelectorAll('[data-act="cancel"]').forEach(b => { b.onclick = () => finish(null); });
-            host.querySelector('[data-act="ok"]').onclick = submit;
+            host.querySelectorAll('[data-act="remote"]').forEach(b => { b.onclick = () => finish({ remote: true, reason: state.reason || state.other.trim() || opts.reason || '' }); });
+            const okEl = host.querySelector('[data-act="ok"]');
+            if (okEl) okEl.onclick = submit;
 
             clearTimeout(state.tick);
             if (locked) state.tick = setTimeout(render, 1000);
@@ -1439,8 +1475,10 @@ function showPinConfirm(opts = {}) {
             const lockedFor = Math.ceil((POS_PIN_GUARD.lockedUntil - Date.now()) / 1000);
             const locked = lockedFor > 0;
             const ready = !locked && state.pin.length === POS_PIN_LEN;
+            const brPill = bmsPopupBranchPillHtml(opts.branchId, th.dark);
             host.innerHTML = `
                 <div role="dialog" aria-modal="true" class="w-full max-w-sm rounded-xl shadow-2xl ${th.panel} p-5 sm:p-6" onclick="event.stopPropagation()">
+                    ${brPill}
                     <p class="sm-card-title ${th.title}">${posEsc(opts.title || 'បញ្ជាក់ដោយលេខសម្ងាត់')}</p>
                     ${opts.message ? `<p class="sm-td-sub ${th.sub} mt-1 leading-relaxed">${opts.message}</p>` : ''}
                     ${person ? `<div class="mt-4 rounded-lg ${th.box} px-3 py-2.5 flex items-center gap-3">${avatarHtml(person.id, 'w-9 h-9')}
@@ -1588,6 +1626,59 @@ function showOptionDialog(opts = {}) {
     });
 }
 
+/* ជ្រើសអតិថិជន / អ្នកផ្គត់ផ្គង់ / អ្នកប្រើ ជាបញ្ជីកាតមានប្រអប់ស្វែងរក — រចនាបថដូចបញ្ជីជ្រើសទំនិញ (មិនប្រើប៊ូតុងរង្វង់ + ប្រអប់លោត)
+   host = <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm"> ទទេ
+   opts: { title, placeholder, icon, cols, items: () => [{ id, name, desc, selDesc, icon, search }], value: () => id,
+           onPick(id), canChange: () => bool, extra: { label, desc, icon, onClick } }
+   ជ្រើសរួច → បង្ហាញជួរតែមួយ + «ប្តូរ» · មិនទាន់ជ្រើស → ប្រអប់ស្វែងរក + កាត */
+const PARTY_PICKERS = {};
+function partyPicker(hostId, opts) {
+    PARTY_PICKERS[hostId] = Object.assign({ open: null, q: '', shown: [], icon: 'fa-user', cols: 'sm:grid-cols-2', canChange: () => true }, opts);
+    partyPickerRender(hostId);
+}
+function partyPickerRender(hostId, focus) {
+    const c = PARTY_PICKERS[hostId], host = document.getElementById(hostId);
+    if (!c || !host) return;
+    const sel = c.items().find(x => x.id === c.value());
+    const open = c.open == null ? !sel : c.open;
+    const tile = ic => `<span class="w-11 h-11 rounded-lg bg-slate-50 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas ${ic}"></i></span>`;
+    const btn = (act, label) => `<button type="button" onclick="partyPickerAct('${hostId}', '${act}')" class="h-9 px-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 sm-td-sub font-semibold flex-shrink-0">${label}</button>`;
+    if (sel && !open) {
+        host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">${posEsc(c.title)}</h3></div>
+            <div class="px-5 py-4 flex items-center gap-3">${tile(sel.icon || c.icon)}
+                <span class="flex-1 min-w-0"><span class="sm-value text-slate-800 block">${posEsc(sel.name)}</span><span class="sm-td-sub text-slate-500">${posEsc(sel.selDesc || sel.desc || '')}</span></span>${c.canChange() ? btn('open', 'ប្តូរ') : ''}</div>`;
+        return;
+    }
+    host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100">
+            <div class="flex items-center justify-between gap-3"><h3 class="sm-card-title text-slate-800">${posEsc(c.title)}</h3>${sel ? btn('close', 'បោះបង់') : ''}</div>
+            <label class="relative block mt-3"><i class="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i><input id="${hostId}-q" type="text" autocomplete="off" value="${posEsc(c.q)}" placeholder="${posEsc(c.placeholder || 'ស្វែងរកតាមឈ្មោះ')}" oninput="partyPickerSearch('${hostId}', this.value)" class="f-input" style="padding-left:40px;height:44px"></label></div>
+        <div id="${hostId}-list" class="p-3 grid gap-2 ${c.cols} max-h-[26rem] overflow-y-auto"></div>`;
+    partyPickerList(hostId);
+    if (focus) { const q = document.getElementById(`${hostId}-q`); if (q) q.focus(); }
+}
+function partyPickerList(hostId) {
+    const c = PARTY_PICKERS[hostId], list = document.getElementById(`${hostId}-list`);
+    if (!c || !list) return;
+    const q = c.q.trim().toLowerCase(), cur = c.value();
+    c.shown = c.items().filter(x => !q || `${x.name} ${x.search || ''}`.toLowerCase().includes(q));
+    list.innerHTML = (c.shown.length ? '' : '<p class="col-span-full sm-td-sub text-slate-400 py-3 text-center">រកមិនឃើញ</p>') + c.shown.map((x, i) => `<button type="button" onclick="partyPickerAct('${hostId}', 'pick', ${i})" class="text-left rounded-xl border ${x.id === cur ? 'border-blue-600 ring-1 ring-blue-600' : 'border-slate-200 hover:border-blue-500'} transition p-2.5 flex items-center gap-3">
+            <span class="w-11 h-11 rounded-lg bg-slate-50 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas ${x.icon || c.icon}"></i></span>
+            <span class="min-w-0 flex-1"><span class="sm-td font-medium text-slate-800 block truncate">${posEsc(x.name)}</span><span class="sm-td-sub text-slate-500 block">${posEsc(x.desc || '')}</span></span>
+            <i class="fas ${x.id === cur ? 'fa-check text-blue-600' : 'fa-chevron-right text-slate-400'} text-sm"></i></button>`).join('')
+        + (c.extra ? `<button type="button" onclick="partyPickerAct('${hostId}', 'extra')" class="text-left rounded-xl border border-dashed border-slate-300 hover:border-blue-500 transition p-2.5 flex items-center gap-3">
+            <span class="w-11 h-11 rounded-lg bg-slate-50 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas ${c.extra.icon || 'fa-plus'}"></i></span>
+            <span class="min-w-0 flex-1"><span class="sm-td font-medium text-slate-800 block">${posEsc(c.extra.label)}</span><span class="sm-td-sub text-slate-500 block">${posEsc(c.extra.desc || '')}</span></span></button>` : '');
+}
+function partyPickerSearch(hostId, v) { const c = PARTY_PICKERS[hostId]; if (!c) return; c.q = v; partyPickerList(hostId); }
+function partyPickerAct(hostId, act, i) {
+    const c = PARTY_PICKERS[hostId];
+    if (!c) return;
+    if (act === 'open') { c.open = true; c.q = ''; partyPickerRender(hostId, true); }
+    else if (act === 'close') { c.open = null; partyPickerRender(hostId); }
+    else if (act === 'extra') c.extra.onClick();
+    else if (act === 'pick') { const x = c.shown[i]; if (!x) return; c.open = null; c.q = ''; c.onPick(x.id); partyPickerRender(hostId); }
+}
+
 /* opts: { title, message, icon, confirmText, fields: [{ key, label, value, type: 'text'|'number'|'pin', prefix, suffix, hint, step }],
            validate(values) → សារកំហុស ឬ '', preview(values) → html } → Promise<values|null>
    ប្រអប់បញ្ចូលទិន្នន័យខ្លីៗ (ឈ្មោះ តម្លៃ លេខសម្ងាត់) · preview បង្ហាញលទ្ធផលភ្លាមៗពេលវាយ (ឧ. អត្រាចំណេញថ្មី) */
@@ -1609,8 +1700,10 @@ function showFormDialog(opts = {}) {
                 ${f.hint ? `<span class="sm-td-sub ${th.sub} block mt-1">${f.hint}</span>` : ''}
             </label>`;
         };
+        const brPill = bmsPopupBranchPillHtml(opts.branchId, th.dark);
         host.innerHTML = `
             <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-xl shadow-2xl ${th.panel} p-5 sm:p-6" onclick="event.stopPropagation()">
+                ${brPill}
                 <div class="flex items-start gap-3">
                     ${opts.icon ? `<div class="w-11 h-11 rounded-xl ${th.box} flex items-center justify-center flex-shrink-0"><i class="fas ${opts.icon}"></i></div>` : ''}
                     <div class="min-w-0">
@@ -2088,7 +2181,7 @@ function pagerSlice(key, list, opts = {}) {
         const off = n < 1 || n > pages;
         const icon = `<i class="fas fa-chevron-${dir < 0 ? 'left' : 'right'} text-[11px]"></i>`;
         return `<button type="button" data-pg="${dir < 0 ? 'prev' : 'next'}" ${off ? 'disabled' : `onclick="pagerGo('${key}', ${n}, '${dir < 0 ? 'prev' : 'next'}')"`} aria-label="${label}"
-            class="${base} px-2.5 ${off ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-slate-100 font-medium'}">${dir < 0 ? icon : ''}<span class="max-md:hidden">${label}</span>${dir > 0 ? icon : ''}</button>`;
+            class="${base} px-2.5 max-md:min-w-[40px] max-md:justify-center ${off ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-slate-100 font-medium'}">${dir < 0 ? icon : ''}<span class="max-md:hidden">${label}</span>${dir > 0 ? icon : ''}</button>`;
     };
     const menuId = `pagerSize-${key}`;
     const sizeMenu = `<div class="relative inline-flex items-center gap-2">

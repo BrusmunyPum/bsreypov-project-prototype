@@ -68,6 +68,23 @@ function chartTipTitle(text) {
     return `<div style="font-weight:600;margin-bottom:2px">${text}</div>`;
 }
 
+/* ===== ពេលណាប្រើក្រាហ្វ =====
+   ប្រើ ECharts តែពេលត្រូវមើល «និន្នាការតាមពេលវេលា» (ថ្ងៃ ម៉ោង) ឬប្រៀបធៀបពីរតម្លៃតាមពេលវេលា (ចំណូល vs ចំណេញ)។
+   ចំណែក ចំណាត់ថ្នាក់ និងបញ្ជី (ប្រភេទ មូលហេតុ ទំនិញ បុគ្គលិក) ប្រើតារាង ឬបញ្ជី ព្រោះអានតួលេខបានច្បាស់ជាង។ */
+
+/* ស៊េរីបន្ទាត់ + ផ្ទៃរលោង · points = [{ value, big? }] · big = ចំណុចសម្គាល់ (ថ្ងៃ/ម៉ោងដែលបានជ្រើស) */
+function chartAreaSeries(name, points, color, o) {
+    o = o || {};
+    return {
+        name, type: 'line', smooth: 0.25, symbol: 'circle', symbolSize: 6, showSymbol: o.showSymbol !== false,
+        data: points.map(p => ({ value: p.value, symbolSize: p.big ? 12 : 6 })),
+        lineStyle: { width: o.width || 2.5, color, type: o.dashed ? 'dashed' : 'solid' },
+        itemStyle: { color, borderColor: chartIsDark() ? '#171717' : '#fff', borderWidth: 2 },
+        areaStyle: o.area === false ? undefined : { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: color + '33' }, { offset: 1, color: color + '03' }] } },
+        markLine: o.markIndex == null ? undefined : { silent: true, symbol: 'none', label: { show: false }, lineStyle: { type: 'dashed', color: '#a2a2a2' }, data: [{ xAxis: o.markIndex }] }
+    };
+}
+
 /* echarts.min.js ផ្ទុកជា async ដើម្បីកុំឱ្យទំព័រទាំងមូលរង់ចាំ · ក្រាហ្វដែលស្នើមុនពេលវាមកដល់ គូរពេលវាផ្ទុករួច
    (តែការស្នើចុងក្រោយក្នុងប្រអប់នីមួយៗ) · ready(chart) ដំណើរការរាល់ពេលគូរ ទោះឥឡូវ ឬពេលក្រោយ */
 const PENDING_CHARTS = new Map();
@@ -91,10 +108,12 @@ function posChart(el, option, ready) {
     let chart = echarts.getInstanceByDom(el);
     if (!chart) {
         chart = echarts.init(el, null, { renderer: 'svg' });
-        if (typeof ResizeObserver === 'function') new ResizeObserver(() => chart.resize()).observe(el);
+        if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (!chart.isDisposed()) chart.resize(); }).observe(el);
         chart.setOption(chartBase());
     }
-    chart.setOption(option, { replaceMerge: ['series', 'xAxis', 'yAxis'] });
+    /* tooltip/legend/title ជំនួសទាំងអស់ (ប្តូរពីរបារ ទៅដូណាត់ក្នុងប្រអប់តែមួយ មិនទុកអ្វីពីប្រភេទមុន) · tooltip ផ្សំនឹងរចនាប័ទ្មគោល */
+    const merged = Object.assign({}, option, { tooltip: Object.assign({}, chartBase().tooltip, option.tooltip || {}) });
+    chart.setOption(merged, { replaceMerge: ['series', 'xAxis', 'yAxis', 'tooltip', 'legend', 'title'] });
     if (ready) ready(chart);
     return chart;
 }
