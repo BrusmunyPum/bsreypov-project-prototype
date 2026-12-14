@@ -8,6 +8,8 @@ Each flow below names the pages and the roles involved. To try a flow, sign in w
    - A manager approves the float with a PIN.
    - A manager on a till opens a standard float with no self-approval.
 2. **Sell** (`cashier/terminal/pos-terminal.html`): scan or tap items, then take payment (cash in USD or KHR, or KHQR).
+   - The till sells for cash or KHQR only, to walk-in customers. There is no customer picker: credit and tax invoices go through [wholesale invoices](#wholesale-invoices-and-customer-credit-sales-only-sites-with-invoices-on) (Sales).
+   - Free gifts: only gift products priced $0 (`isGiftSku`) are free. The cashier cannot make a normal item free.
    - The till never changes prices: there is no bill (invoice) discount. Discounted prices come only from [item discounts](#markdowns-and-discounts) the owner approved, and the till applies them automatically.
    - Selling at 0 stock: at a mart it needs a manager PIN; at a restaurant it is allowed and flagged.
 3. **Receipts in the shift** (`cashier/receipts/`): reprint. Void and refund are requested here and go through [approvals](#approvals).
