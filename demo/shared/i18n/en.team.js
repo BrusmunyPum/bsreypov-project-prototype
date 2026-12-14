@@ -787,3 +787,10 @@
     [/^ថ្លៃដើមទីផ្សារមធ្យម ~(\$[\d,.]+)\/កម្មង់$/, function (a) { return "Avg marketing cost ~" + a + "/order"; }]
   ]);
 })();
+
+Object.assign(window.I18N_EN, {
+    'បោះពុម្ពសំបុត្រ': 'Print ticket',
+    'ជុំនេះគ្មានម្ហូបទេ': 'This round has no dishes',
+    'សំបុត្រផ្ទះបាយ': 'Kitchen ticket',
+    'លុបចោល / CANCELLED': 'CANCELLED'
+});

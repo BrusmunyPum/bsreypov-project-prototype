@@ -240,7 +240,8 @@
             } finally { busy = false; }
             mountMenus();
             observer.takeRecords();
-        }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+        });
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     }
 
     window.I18N_MONTHS = MONTHS;
