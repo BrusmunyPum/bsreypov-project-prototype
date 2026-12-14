@@ -8,6 +8,8 @@ Branch: `spg-system-v1`. This folder explains what the system is, how the code i
 | [roles-and-access.md](roles-and-access.md) | Know who can see and do what: roles, permissions, features per business type, owner navigation |
 | [business-flows.md](business-flows.md) | Follow a process end to end: till, approvals, restaurant, stock, purchasing, wholesale invoices, reports |
 | [running-and-testing.md](running-and-testing.md) | Run the demo, reset data, check a change |
+| [technical-build-plan.md](technical-build-plan.md) | Turn the prototype into the real system: modules, data model, environments, testing, Definition of Done |
+| [database/README.md](database/README.md) | See the database design: relation diagram, tables, rules and tests |
 | [../ui_rule.md](../ui_rule.md) | Build or change a page so it looks like the rest (required for people and AI assistants) |
 | [../demo-accounts.md](../demo-accounts.md) | Sign in as each role (all passwords and PINs are `111111`) |
 
