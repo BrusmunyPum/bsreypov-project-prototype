@@ -101,7 +101,7 @@
                     <p class="sm-td text-slate-700">${Object.values(dec).filter(d => d.decision !== 'reject').length} មុខអនុម័ត · ${Object.values(dec).reduce((n, d) => n + d.qty, 0)} ឯកតា</p>
                     <input id="dnote" type="text" placeholder="ចំណាំទៅសាខា (មិនចាំបាច់)" class="f-input">
                     ${may ? `<button type="button" onclick="approve()" class="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-check"></i> រក្សាទុកការសម្រេច</button>`
-                        : '<p class="sm-td-sub text-slate-500">រង់ចាំអ្នកគ្រប់គ្រងឃ្លាំងអនុម័ត (សិទ្ធិ stock.request.approve)</p>'}</section>`;
+                        : '<p class="sm-td-sub text-slate-500">រង់ចាំអ្នកគ្រប់គ្រងឃ្លាំងអនុម័ត</p>'}</section>`;
         }
         async function approve() {
             const res = decideStockRequest(ID, dec, document.getElementById('dnote').value.trim());
@@ -118,7 +118,7 @@
                 <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                     <div><h3 class="sm-card-title text-slate-800">បញ្ជីយកទំនិញ</h3><p class="sm-card-sub text-slate-500">${escapeText(branchName(r.from))} · ${r.id} · យកស្តុកចាស់មុន</p></div>
                     <div class="flex items-center gap-2 print:hidden"><input id="scan" type="text" placeholder="ស្កេនបាកូដ ឬ SKU" onkeydown="if(event.key==='Enter'){scan(this.value); this.value=''}" class="f-input" style="height:38px;width:200px">
-                        <button type="button" onclick="window.print()" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold inline-flex items-center gap-2"><i class="fas fa-print"></i>បោះពុម្ព</button></div></div>
+                        <button type="button" onclick="printPickingList()" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold inline-flex items-center gap-2"><i class="fas fa-print"></i>បោះពុម្ព</button></div></div>
                 <div class="divide-y divide-slate-100">${lines.map(l => { const p = getProduct(l.sku); const need = requestQty(l); const got = picked[l.sku]; const ob = oldestBatch(l.sku, Math.max(0, lv[l.sku] || 0)); const ok = got === need; return `<div class="px-5 py-3 flex flex-wrap items-center gap-3 ${ok ? 'bg-emerald-50/50' : ''}">
                     <i class="fas ${ok ? 'fa-circle-check text-emerald-600' : 'fa-circle text-slate-200'}"></i>
                     ${productThumb(p)}<span class="flex-1 min-w-[200px]"><span class="block sm-td font-medium text-slate-800">${escapeText(p.name)} <span class="sm-figure text-slate-400 font-normal">${p.barcode || p.sku}</span></span>
@@ -147,6 +147,13 @@
             if (picked[l.sku] > requestQty(l)) showToast(`${getProduct(l.sku).name}៖ យកលើស ${picked[l.sku] - requestQty(l)}`, 'warning');
             render();
             document.getElementById('scan').focus();
+        }
+        function printPickingList() {
+            const sb = document.getElementById('portalSidebar');
+            const wasHidden = sb && sb.classList.contains('hidden');
+            try { window.print(); } finally {
+                if (sb && !wasHidden) sb.classList.remove('hidden');
+            }
         }
         async function send() {
             const r = stockRequestById(ID);

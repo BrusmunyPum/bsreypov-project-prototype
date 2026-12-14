@@ -34,7 +34,7 @@
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="រូបមន្ត"
-             data-subtitle="គ្រឿងផ្សំដែលកាត់ពីស្តុក រាល់ពេលលក់មួយកែវ" data-back="products.html"></div>
+             data-subtitle="គ្រឿងផ្សំដែលកាត់ពីស្តុក រាល់ពេលលក់មួយកែវ" data-back="products.html?cat=recipe"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full grid gap-5 xl:grid-cols-3">
                 <div class="xl:col-span-2 space-y-5">
@@ -146,7 +146,7 @@
             updateCatalog(P.sku, { recipe: valid }, `${isRecipe(P) ? 'កែ' : 'កំណត់'}រូបមន្ត ${P.name}៖ ${txt}`);
             markRecordViewed(P.sku);
             flashToast(`បានរក្សាទុករូបមន្ត ${P.name} · ថ្លៃដើម ${fmtUSD(recipeCost())}/${P.unit}`);
-            location.href = 'products.html';
+            location.href = 'products.html?cat=recipe';
         }
 
         async function dropRecipe() {
@@ -155,11 +155,11 @@
             updateCatalog(P.sku, { recipe: [] }, `ឈប់ប្រើរូបមន្ត ${P.name}`);
             markRecordViewed(P.sku);
             flashToast(`${P.name} លែងប្រើរូបមន្ត · ទទួល ឬរាប់ស្តុកដើម្បីចាប់ផ្តើម`);
-            location.href = 'products.html';
+            location.href = 'products.html?cat=recipe';
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            if (!P || P.ingredient) { flashToast('រកមិនឃើញទំនិញសម្រាប់កែរូបមន្ត', 'error'); location.replace('products.html'); return; }
+            if (!P || P.ingredient) { flashToast('រកមិនឃើញទំនិញសម្រាប់កែរូបមន្ត', 'error'); location.replace('products.html?cat=recipe'); return; }
             document.getElementById('thumb').innerHTML = productImgHtml(P);
             document.getElementById('pName').textContent = P.name;
             document.getElementById('pSub').textContent = `${fmtUSD(P.price)} · គ្រឿងផ្សំក្នុងមួយ${P.unit}`;

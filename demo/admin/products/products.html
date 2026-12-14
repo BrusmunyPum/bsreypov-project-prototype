@@ -180,7 +180,7 @@
             const tabs = CATEGORIES.map(c => ({ id: c.id, label: c.label }))
                 .concat(PRODUCTS.some(isRecipe) ? [{ id: 'recipe', label: 'រូបមន្ត' }] : [])
                 .concat([{ id: 'low', label: 'ចំណេញទាប' }, { id: 'paused', label: 'បានផ្អាក' }]);
-            document.getElementById('catTabs').innerHTML = tabs.map(t => `<button type="button" onclick="cat='${t.id}'; renderAll()"
+            document.getElementById('catTabs').innerHTML = tabs.map(t => `<button type="button" onclick="cat='${t.id}'; history.replaceState(null, '', cat === 'all' ? 'products.html' : '?cat=' + cat); renderAll()"
                 class="sm-badge h-9 px-3.5 rounded-xl transition whitespace-nowrap flex-shrink-0 ${cat === t.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${t.label}</button>`).join('');
         }
 

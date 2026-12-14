@@ -272,19 +272,23 @@ function setViewScope(nextScope, opts) {
             sc = { level: 'branch', branchId: brs[0].id };
             sess.branchId = brs[0].id;
             recordRecentBranch(brs[0].id, me, sess.shopId);
-        } else if (!brs.some(b => b.id === sess.branchId)) {
-            sess.branchId = brs[0].id;
+        } else if (!brs.some(b => b.id === sess.branchId) || (!branchHasTill(sess.branchId) && brs.some(b => branchHasTill(b.id)))) {
+            sess.branchId = (brs.find(b => branchHasTill(b.id)) || brs[0]).id;
         }
     } else if (sc.level === 'custom') {
         const ids = (sc.branchIds || []).filter(id => mine.includes(id));
         if (!ids.length) sc = { level: 'all' };
         else {
             sc = { level: 'custom', branchIds: ids };
-            if (!ids.includes(sess.branchId)) sess.branchId = ids[0];
+            if (!ids.includes(sess.branchId) || (!branchHasTill(sess.branchId) && ids.some(id => branchHasTill(id)))) {
+                sess.branchId = ids.find(id => branchHasTill(id)) || ids[0];
+            }
         }
     } else {
         sc = { level: 'all' };
-        if (!mine.includes(sess.branchId)) sess.branchId = mine[0] || 'BR-01';
+        if (!mine.includes(sess.branchId) || (!branchHasTill(sess.branchId) && mine.some(id => branchHasTill(id)))) {
+            sess.branchId = mine.find(id => branchHasTill(id)) || mine[0] || 'BR-01';
+        }
     }
 
     sess.viewScope = sc;

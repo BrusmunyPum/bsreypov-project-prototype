@@ -122,7 +122,11 @@
                     <span class="w-14 sm-td-sub text-slate-400 sm-figure pt-0.5 flex-shrink-0">${fmtTime(x.at)}</span>
                     <span class="w-5 pt-0.5 text-center flex-shrink-0 ${danger ? 'text-rose-500' : 'text-slate-400'}"><i class="fas ${k.icon} text-sm"></i></span>
                     <div class="min-w-0 flex-1">
-                        <p class="sm-td-strong text-slate-800">${posEsc(x.title)}</p>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <p class="sm-td-strong text-slate-800">${posEsc(x.title)}</p>
+                            ${x.branchId && typeof bmsPopupBranchPillHtml === 'function' ? bmsPopupBranchPillHtml(x.branchId) : ''}
+                            ${(x.flags || []).includes('by_owner') ? '<span class="sm-badge px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[12px]">ម្ចាស់ក្រុមហ៊ុនធ្វើ</span>' : ''}
+                        </div>
                         ${x.detail ? `<p class="sm-td-sub text-slate-500 break-words">${posEsc(x.detail)}</p>` : ''}
                     </div>
                     <span class="max-sm:hidden flex items-center gap-2 flex-shrink-0 sm-td-sub text-slate-600">${avatarHtml(x.by, 'w-6 h-6')}${personName(x.by)}</span>
