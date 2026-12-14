@@ -87,7 +87,8 @@ function staffAvatar(p, cls) {
 
 function staffShiftText(p) {
     const d = (posSettings().staffDefaults || {})[p.id];
-    const t = d && shiftTemplates().find(x => x.code === d.template);
+    const tpls = typeof mgrShiftTemplatesForBranch === 'function' ? mgrShiftTemplatesForBranch(p.branchId || ACTIVE_BRANCH_ID) : shiftTemplates();
+    const t = d && tpls.find(x => x.code === d.template);
     if (!t) return `<span class="text-slate-400">${{ cashier: 'មិនទាន់កំណត់', manager: 'ជំនួសពេលចាំបាច់', admin: 'មិនឈរបញ្ជរ' }[p.role] || 'តាមការចាត់តាំង'}</span>`;
     return `<span class="text-slate-700">${t.name} <span class="sm-figure">${t.start}–${t.end}</span></span><span class="block sm-td-sub text-slate-400">ឈប់ថ្ងៃ${DOW_KH[Number(d.dayOff) || 0]}</span>`;
 }

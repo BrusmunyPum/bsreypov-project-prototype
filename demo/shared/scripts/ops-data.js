@@ -31,7 +31,7 @@ const OPS_KEYS = {
     tgLog: 'pos_ops_tg_log',
     checkout: 'pos_ops_checkout'     // sessionStorage៖ តុ ឬការកម្មង់ដែលកំពុងទូទាត់នៅបញ្ជរ
 };
-const OPS_SEED_VERSION = 'v2';
+const OPS_SEED_VERSION = 'v4';
 
 /* ចលនាស្តុកថ្មី (វិក្កយបត្រលក់) និងមូលហេតុម្ហូបខូច */
 STOCK_MOVE_TYPE.invoice = { label: 'លក់តាមវិក្កយបត្រ', icon: 'fa-file-invoice', tone: 'slate' };
@@ -769,7 +769,8 @@ function opsCustomerSeed() {
         { id: 'CUS-02', name: 'សាលារៀន ចំណេះដឹងថ្មី', type: 'company', phone: '078 554 110', vattin: '', address: 'សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ ភ្នំពេញ', terms: 30, creditLimit: 800, telegram: '' },
         { id: 'CUS-03', name: 'ហាង សុខសប្បាយ', type: 'company', phone: '012 884 221', vattin: '', address: 'ផ្សារដើមថ្កូវ ភ្នំពេញ', terms: 7, creditLimit: 500, telegram: '@soksabay_shop' },
         { id: 'CUS-04', name: 'ក្រុមហ៊ុន សំណង់ មហានគរ', type: 'company', phone: '023 456 789', vattin: 'K003-200056789', address: 'មហាវិថីសហព័ន្ធរុស្ស៊ី ភ្នំពេញ', terms: 30, creditLimit: 2000, telegram: '' },
-        { id: 'CUS-05', name: 'លោក ហុង វិសាល', type: 'person', phone: '015 220 341', vattin: '', address: 'បឹងកេងកង ភ្នំពេញ', terms: 7, creditLimit: 200, telegram: '@hong_visal' }
+        { id: 'CUS-05', name: 'លោក ហុង វិសាល', type: 'person', phone: '015 220 341', vattin: '', address: 'បឹងកេងកង ភ្នំពេញ', terms: 7, creditLimit: 200, telegram: '@hong_visal' },
+        { id: 'CUS-06', name: 'ហាងកាហ្វេ និងនំប៉័ង សុខលាភ', type: 'company', phone: '089 612 450', vattin: '', address: 'ផ្លូវ 1986 សង្កាត់ភ្នំពេញថ្មី ខណ្ឌសែនសុខ ភ្នំពេញ', terms: 15, creditLimit: 600, telegram: '@sokleap_cafe' }
     ];
 }
 function opsCustomers() { return opsCustomerSeed().concat(posRead(OPS_KEYS.customers, []) || []); }
@@ -1152,16 +1153,26 @@ function opsTg(kind, text, to, ref) {
     posWrite(OPS_KEYS.tgLog, list.slice(-150));
 }
 
-/* ===== ទិន្នន័យគំរូ (ម្តងក្នុងមួយហាង/សាខា ដែលមានទិន្នន័យគំរូ) ===== */
+/* ===== ទិន្នន័យគំរូ (បង្កើតម្តងទូទាំងក្រុមហ៊ុន និងគ្រប់សាខា មិនថាអ្នកប្រើចូលពីសាខាណាមុនឡើយ) ===== */
 (function ensureOpsSeed() {
     if (!IS_DEMO_DATA) return;
-    if (posRead(OPS_KEYS.seed, '') !== OPS_SEED_VERSION) {
+    if (IS_DEMO_SHOP) {
+        ['BR-01', 'BR-04'].forEach(bid => {
+            if (posReadAt(OPS_KEYS.seed, '', bid) !== OPS_SEED_VERSION) {
+                posWriteAt(OPS_KEYS.seed, OPS_SEED_VERSION, bid);
+                seedOpsBranchFor(bid);
+            }
+        });
+        if (posRead(OPS_KEYS.seed, '') !== OPS_SEED_VERSION) {
+            posWrite(OPS_KEYS.seed, OPS_SEED_VERSION);
+        }
+        if (posRead(OPS_KEYS.shopSeed, '') !== OPS_SEED_VERSION) {
+            posWrite(OPS_KEYS.shopSeed, OPS_SEED_VERSION);
+            seedOpsShop();
+        }
+    } else if (posRead(OPS_KEYS.seed, '') !== OPS_SEED_VERSION) {
         posWrite(OPS_KEYS.seed, OPS_SEED_VERSION);
-        seedOpsBranch();
-    }
-    if (posRead(OPS_KEYS.shopSeed, '') !== OPS_SEED_VERSION && ACTIVE_BRANCH_ID === 'BR-01') {
-        posWrite(OPS_KEYS.shopSeed, OPS_SEED_VERSION);
-        seedOpsShop();
+        seedOpsBranchFor(ACTIVE_BRANCH_ID);
     }
     // ធ្វើឲ្យទាន់សម័យ (Phase 4 A)៖ តុបើកពីមុន ដែលម្ហូបមិនទាន់កាត់ពេលផ្ញើ → កាត់ឥឡូវម្តង (មិនកាត់ម្តងទៀតព្រោះ deducted)
     const tabs = opsTabs();
@@ -1176,130 +1187,274 @@ function opsTg(kind, text, to, ref) {
     if (changed) saveOpsTabs(tabs);
 })();
 
-function seedOpsBranch() {
-    const resto = opsIsRestaurantShop();
-    const type = opsBranchType();
-    // ទិន្នន័យគំរូនៅសាខាទីមួយនៃអាជីវកម្មនីមួយៗ (ម៉ាត BR-01 · ភោជនីយដ្ឋាន BR-04)
-    const here = (businessBranches(ACTIVE_BUSINESS_ID)[0] || {}).id === ACTIVE_BRANCH_ID;
+function seedOpsMergeById(cur, add) {
+    const list = (cur || []).slice();
+    const seen = new Set(list.map(x => x.id));
+    add.forEach(x => { if (!seen.has(x.id)) { seen.add(x.id); list.push(x); } });
+    return list;
+}
+
+function seedOpsBranch() { seedOpsBranchFor(ACTIVE_BRANCH_ID); }
+
+function seedOpsBranchFor(branchId) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    const type = opsBranchType(bid);
+    const resto = type === 'restaurant';
     const R = sku => restoSku(ACTIVE_SHOP_ID, sku);
-    const mk = (min, status, o) => Object.assign({ id: newId('ORD'), at: opsMinutesAgo(min), channel: 'telegram', fulfil: 'delivery', fee: DELIVERY_FEE, pay: 'cod', status, timeline: [{ at: opsMinutesAgo(min), status: 'pending', by: '', note: 'Telegram' }] }, o);
-    const it = (sku, qty, note) => ({ sku: R(sku), qty, note: note || '', price: (getProduct(R(sku)) || {}).price || 0 });
+    const itemPrice = sku => priceAt(R(sku), bid) || (companyItem(R(sku)) || {}).price || 0;
+    const it = (sku, qty, note) => ({ sku: R(sku), qty, note: note || '', price: itemPrice(sku) });
+    const mk = (id, min, status, o) => Object.assign({
+        id, at: opsMinutesAgo(min), channel: 'telegram', fulfil: 'delivery', fee: DELIVERY_FEE, pay: 'cod', status,
+        timeline: [{ at: opsMinutesAgo(min), status: 'pending', by: '', note: ONLINE_CHANNELS[(o && o.channel) || 'telegram'].label }]
+    }, o);
     let orders = [];
-    if (type === 'online' && here) {
+    let codHistory = [];
+
+    if (resto && bid === 'BR-04') {
         orders = [
-            mk(5, 'pending', { no: 12, customer: { name: 'សុខ ស្រីល័ក្ខ', phone: '093 221 845', address: 'ផ្លូវ 155 ទួលទំពូង', pin: '11.5402, 104.9180' }, items: [it('8900102', 2), it('8890002', 1)] }),
-            mk(18, 'accepted', { no: 11, pay: 'paid', payRef: 'ABA 9901223', customer: { name: 'ម៉េង ហួរ', phone: '017 554 302', address: 'បុរីប៉េងហួត ផ្ទះ C7', pin: '' }, items: [it('8890007', 1)] }),
-            mk(45, 'out', { no: 10, customer: { name: 'ចាន់ ដាវី', phone: '012 660 913', address: 'ផ្សារទួលគោក', pin: '' }, items: [it('8900101', 1), it('8900103', 1)], riderId: 'RD-04' }),
-            mk(160, 'delivered', { no: 8, customer: { name: 'វិច្ឆិកា', phone: '096 880 417', address: 'ផ្លូវ 2004', pin: '' }, items: [it('8890005', 1), it('8890009', 2)], riderId: 'RD-04', seeded: true })
+            mk('ORD-BR04-09', 4, 'pending', { no: 9, customer: { name: 'ស្រី នីតា', phone: '093 551 207', address: 'ផ្ទះ 23 ផ្លូវ 360 បឹងកេងកង', pin: '11.5512, 104.9285' }, items: [it('1402', 1), it('1004', 2, 'ស្ករ 50%')], pay: 'paid', payRef: 'ABA 8841207' }),
+            mk('ORD-BR04-08', 9, 'ready', { no: 8, channel: 'counter', customer: { name: 'ហេង សុខុម', phone: '012 718 405', address: 'ផ្លូវ 310 សង្កាត់បឹងកេងកង 1', pin: '11.5498, 104.9255' }, items: [it('1401', 2), it('1302', 2)] }),
+            mk('ORD-BR04-07', 14, 'preparing', { no: 7, customer: { name: 'វណ្ណៈ', phone: '012 337 664', address: 'អគារ ស៊ីធី ជាន់ទី 5 ផ្លូវ 51', pin: '' }, items: [it('1401', 2), it('1403', 1, 'មិនហឹរ'), it('1001', 3)] }),
+            mk('ORD-BR04-06', 20, 'assigned', { no: 6, channel: 'phone', customer: { name: 'កញ្ញា ណារី', phone: '089 440 219', address: 'ផ្ទះ 14 ផ្លូវ 288 បឹងកេងកង', pin: '' }, items: [it('1404', 2), it('1104', 2)], riderId: 'RD-01', assignedBy: 'MGR-07' }),
+            mk('ORD-BR04-05', 32, 'out', { no: 5, customer: { name: 'លោក ដារ៉ា', phone: '017 908 112', address: 'ផ្លូវ 63 ទួលស្វាយព្រៃ', pin: '11.5490, 104.9230' }, items: [it('1406', 1), it('1405', 2)], riderId: 'RD-01' }),
+            mk('ORD-BR04-04', 65, 'failed', { no: 4, channel: 'phone', customer: { name: 'សុខ ពិសិដ្ឋ', phone: '097 615 880', address: 'ផ្លូវ 95 បឹងត្របែក', pin: '' }, items: [it('1403', 2), it('1002', 2)], riderId: 'RD-01', failNote: 'ទូរស័ព្ទភ្ញៀវមិនចូល 3 ដង' }),
+            mk('ORD-BR04-03', 95, 'delivered', { no: 3, customer: { name: 'ម៉ារី', phone: '096 223 450', address: 'ផ្លូវ 294 បឹងកេងកង', pin: '' }, items: [it('1401', 2), it('1101', 2)], riderId: 'RD-01', seeded: true }),
+            mk('ORD-BR04-02', 130, 'picked', { no: 2, fulfil: 'pickup', fee: 0, pay: 'paid', payRef: 'ACLEDA 220934', customer: { name: 'សុភ័ក្រ', phone: '070 118 554', address: '', pin: '' }, items: [it('1004', 4)], seeded: true }),
+            mk('ORD-BR04-01', 260, 'delivered', { no: 1, customer: { name: 'ចាន់ សុភា', phone: '011 504 229', address: 'ផ្លូវ 57 បឹងកេងកង', pin: '' }, items: [it('1402', 2), it('1001', 2)], riderId: 'RD-01', codSettled: 'COD-SEED-BR04-01', seeded: true })
         ];
-    } else if (resto && here) {
-        orders = [
-            mk(4, 'pending', { no: 7, customer: { name: 'ស្រី នីតា', phone: '093 551 207', address: 'ផ្ទះ 23 ផ្លូវ 360 បឹងកេងកង', pin: '11.5512, 104.9285' }, items: [it('1402', 1), it('1004', 2, 'ស្ករ 50%')], pay: 'paid', payRef: 'ABA 8841207' }),
-            mk(11, 'preparing', { no: 6, customer: { name: 'វណ្ណៈ', phone: '012 337 664', address: 'អគារ ស៊ីធី ជាន់ទី 5 ផ្លូវ 51', pin: '' }, items: [it('1401', 2), it('1403', 1, 'មិនហឹរ'), it('1001', 3)] }),
-            mk(26, 'out', { no: 5, customer: { name: 'លោក ដារ៉ា', phone: '017 908 112', address: 'ផ្លូវ 63 ទួលស្វាយព្រៃ', pin: '11.5490, 104.9230' }, items: [it('1406', 1), it('1405', 2)], riderId: 'RD-01' }),
-            mk(95, 'delivered', { no: 3, customer: { name: 'ម៉ារី', phone: '096 223 450', address: 'ផ្លូវ 294', pin: '' }, items: [it('1401', 1), it('1101', 1)], riderId: 'RD-01', seeded: true }),
-            mk(130, 'picked', { no: 2, fulfil: 'pickup', fee: 0, pay: 'paid', payRef: 'ACLEDA 220934', customer: { name: 'សុភ័ក្រ', phone: '070 118 554', address: '', pin: '' }, items: [it('1004', 4)], seeded: true })
+        codHistory = [
+            { id: 'COD-SEED-BR04-01', riderId: 'RD-01', at: opsMinutesAgo(210), by: 'MGR-07', orders: ['ORD-BR04-01'], expected: 15.50, received: 15.50, diff: 0, note: 'ប្រគល់ប្រាក់វេនព្រឹកគ្រប់ចំនួន' }
         ];
-    } else if (type === 'mart' && ACTIVE_BRANCH_ID === 'BR-01') {
+    } else if (type === 'mart' && bid === 'BR-01') {
         orders = [
-            mk(6, 'pending', { no: 9, customer: { name: 'ចាន់ ស្រីនាង', phone: '092 446 810', address: 'បុរីពិភពថ្មី ផ្ទះ B12 សែនសុខ', pin: '11.5880, 104.8800' }, items: [it('8850001', 24), it('8850005', 12)] }),
-            mk(14, 'pending', { no: 8, channel: 'facebook', fulfil: 'pickup', fee: 0, pay: 'paid', payRef: 'ABA 7731025', customer: { name: 'ហេង ពិសី', phone: '011 873 220', address: '', pin: '' }, items: [it('8850004', 2), it('8860001', 3)] }),
-            mk(40, 'accepted', { no: 7, channel: 'phone', customer: { name: 'ហាងកាហ្វេ ដើមឈើ', phone: '085 664 902', address: 'ផ្លូវ 155 ទួលទំពូង', pin: '' }, items: [it('8850002', 24), it('8850003', 6)] }),
-            mk(70, 'out', { no: 6, customer: { name: 'សុខ ម៉េង', phone: '016 772 093', address: 'ខេត្តកំពង់ចាម · ដឹកតាមក្រុមហ៊ុន', pin: '' }, items: [it('8890004', 1), it('8880003', 2)], riderId: 'RD-03', fee: 2 }),
-            mk(150, 'delivered', { no: 4, customer: { name: 'លី ម៉ូនីកា', phone: '097 400 118', address: 'ផ្លូវ 2004 ទឹកថ្លា', pin: '' }, items: [it('8850001', 12), it('8870002', 2)], riderId: 'RD-02', seeded: true }),
-            mk(190, 'delivered', { no: 3, customer: { name: 'ពៅ ដាវីត', phone: '012 908 337', address: 'ផ្សារទួលគោក', pin: '' }, items: [it('8850006', 24)], riderId: 'RD-02', seeded: true })
+            mk('ORD-BR01-14', 5, 'pending', { no: 14, customer: { name: 'ចាន់ ស្រីនាង', phone: '092 446 810', address: 'បុរីពិភពថ្មី ផ្ទះ B12 សែនសុខ', pin: '11.5880, 104.8800' }, items: [it('8850001', 24), it('8850005', 12)] }),
+            mk('ORD-BR01-13', 12, 'pending', { no: 13, channel: 'facebook', fulfil: 'pickup', fee: 0, pay: 'paid', payRef: 'ABA 7731025', customer: { name: 'ហេង ពិសី', phone: '011 873 220', address: '', pin: '' }, items: [it('8850004', 2), it('8860001', 3)] }),
+            mk('ORD-BR01-12', 18, 'ready', { no: 12, channel: 'counter', customer: { name: 'សុខ ចាន់ណា', phone: '012 518 334', address: 'ផ្លូវ 271 ជិតស្ពានអាកាសស្ទឹងមានជ័យ', pin: '11.5365, 104.8920' }, items: [it('8870001', 2), it('8870002', 2), it('8850001', 12)] }),
+            mk('ORD-BR01-11', 25, 'accepted', { no: 11, channel: 'phone', customer: { name: 'ហាងកាហ្វេ ដើមឈើ', phone: '085 664 902', address: 'ផ្លូវ 155 ទួលទំពូង', pin: '' }, items: [it('8850002', 24), it('8850003', 6)] }),
+            // ភារកិច្ចថ្មី (assigned) សម្រាប់អ្នកដឹកទាំងពីរ (RD-01 វិបុល និង RD-02 សំណាង)
+            mk('ORD-BR01-10', 22, 'assigned', { no: 10, channel: 'counter', customer: { name: 'លី សុខហេង', phone: '017 624 510', address: 'ផ្លូវ 2004 សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ', pin: '11.5540, 104.8810' }, items: [it('8850005', 24), it('8860002', 6)], riderId: 'RD-01', assignedBy: 'MGR-01' }),
+            mk('ORD-BR01-09', 28, 'assigned', { no: 9, channel: 'telegram', customer: { name: 'ពេជ្រ ម៉ាលីស', phone: '096 312 778', address: 'បុរីប៉េងហួត បឹងស្នោ ផ្ទះ A18', pin: '11.5280, 104.9560' }, items: [it('8870004', 2), it('8860011', 3)], pay: 'paid', payRef: 'KHQR 661904', riderId: 'RD-01', assignedBy: 'MGR-01' }),
+            mk('ORD-BR01-08', 24, 'assigned', { no: 8, channel: 'counter', customer: { name: 'គឹម សុផាត', phone: '010 845 309', address: 'ផ្លូវ 598 សង្កាត់បឹងកក់ 2 ទួលគោក', pin: '11.5790, 104.8960' }, items: [it('8850006', 24), it('8860005', 30)], riderId: 'RD-02', assignedBy: 'MGR-02' }),
+            // កំពុងដឹក (out) សម្រាប់ RD-01, RD-02 និង RD-03
+            mk('ORD-BR01-07', 42, 'out', { no: 7, channel: 'telegram', customer: { name: 'ម៉ៅ ចាន់ថន', phone: '012 490 812', address: 'ផ្សារសំណង់ 12 ផ្លូវ 265', pin: '11.5615, 104.8980' }, items: [it('8850012', 24), it('8860004', 2)], riderId: 'RD-01' }),
+            mk('ORD-BR01-06', 48, 'out', { no: 6, channel: 'phone', customer: { name: 'ស៊ុន រតនា', phone: '093 715 604', address: 'ផ្លូវ 371 សង្កាត់បឹងទំពុន', pin: '11.5240, 104.9060' }, items: [it('8870009', 2), it('8870007', 4)], riderId: 'RD-02' }),
+            mk('ORD-BR01-05', 70, 'out', { no: 5, customer: { name: 'សុខ ម៉េង', phone: '016 772 093', address: 'ខេត្តកំពង់ចាម · ដឹកតាមក្រុមហ៊ុន', pin: '' }, items: [it('8890009', 1), it('8880003', 2)], riderId: 'RD-03', fee: 2, courierCost: 1.5 }),
+            // ដឹកមិនដល់ (failed) សម្រាប់បង្ហាញលើក្តារដឹក និងប្រវត្តិអ្នកដឹក
+            mk('ORD-BR01-04', 95, 'failed', { no: 4, channel: 'counter', customer: { name: 'វង្ស សុភ័ស្ត', phone: '088 334 910', address: 'ផ្លូវ 1019 សង្កាត់ភ្នំពេញថ្មី', pin: '' }, items: [it('8850003', 6), it('8860008', 2)], riderId: 'RD-01', failNote: 'ភ្ញៀវជាប់ប្រជុំ សុំប្តូរម៉ោងទទួលល្ងាច' }),
+            // ដឹកដល់ មិនទាន់ប្រគល់ប្រាក់ COD (សម្រាប់ RD-01 និង RD-02 ទាំងពីរនាក់)
+            mk('ORD-BR01-03', 125, 'delivered', { no: 3, channel: 'telegram', customer: { name: 'ឈឹម ស្រីពេជ្រ', phone: '015 660 421', address: 'ផ្លូវ 271 ទឹកថ្លា', pin: '' }, items: [it('8850001', 24), it('8860006', 6)], riderId: 'RD-01', seeded: true }),
+            mk('ORD-BR01-02B', 145, 'delivered', { no: 11, channel: 'counter', customer: { name: 'នួន សុខា', phone: '077 884 120', address: 'ផ្លូវ 1986 សែនសុខ', pin: '' }, items: [it('8850010', 12)], riderId: 'RD-01', seeded: true }),
+            mk('ORD-BR01-02', 155, 'delivered', { no: 2, customer: { name: 'លី ម៉ូនីកា', phone: '097 400 118', address: 'ផ្លូវ 2004 ទឹកថ្លា', pin: '' }, items: [it('8850001', 12), it('8870002', 2)], riderId: 'RD-02', seeded: true }),
+            mk('ORD-BR01-01B', 190, 'delivered', { no: 15, customer: { name: 'ពៅ ដាវីត', phone: '012 908 337', address: 'ផ្សារទួលគោក', pin: '' }, items: [it('8850006', 24)], riderId: 'RD-02', seeded: true }),
+            // ដឹកដល់ បានប្រគល់ប្រាក់ COD រួចរាល់ (សម្រាប់តារាងប្រវត្តិទូទាត់ COD)
+            mk('ORD-BR01-01', 310, 'delivered', { no: 1, channel: 'telegram', customer: { name: 'ហ៊ុន សុផាន់', phone: '012 310 552', address: 'ផ្លូវ 516 ទួលគោក', pin: '' }, items: [it('8850002', 12), it('8870003', 4)], riderId: 'RD-01', codSettled: 'COD-SEED-01', seeded: true }),
+            mk('ORD-BR01-00', 340, 'delivered', { no: 16, channel: 'phone', customer: { name: 'កែវ សុខលីន', phone: '098 220 741', address: 'ផ្លូវ 315 បឹងកក់', pin: '' }, items: [it('8850005', 24), it('8860003', 10)], riderId: 'RD-02', codSettled: 'COD-SEED-02', seeded: true })
+        ];
+        codHistory = [
+            { id: 'COD-SEED-01', riderId: 'RD-01', at: opsMinutesAgo(240), by: 'MGR-01', orders: ['ORD-BR01-01'], expected: 23.20, received: 23.20, diff: 0, note: 'ប្រគល់ប្រាក់ជុំព្រឹកគ្រប់ចំនួន' },
+            { id: 'COD-SEED-02', riderId: 'RD-02', at: opsMinutesAgo(270), by: 'FIN-01', orders: ['ORD-BR01-00'], expected: 24.90, received: 24.90, diff: 0, note: 'ទូទាត់ COD ជុំទី 1 ត្រឹមត្រូវ' }
         ];
     }
+
     orders.forEach(o => {
-        if (o.status !== 'pending') o.timeline.push({ at: o.at, status: o.status, by: '', note: o.riderId ? opsRider(o.riderId).name : '' });
+        if (o.status !== 'pending') o.timeline.push({ at: o.at, status: o.status, by: o.assignedBy || '', note: o.failNote || (o.riderId ? opsRider(o.riderId).name : '') });
         if (o.seeded) o.saleId = 'គំរូ';
     });
-    saveOpsOnline(orders);
+    if (orders.length) posWriteAt(OPS_KEYS.online, seedOpsMergeById(posReadAt(OPS_KEYS.online, [], bid), orders), bid);
+    if (codHistory.length) posWriteAt(OPS_KEYS.cod, seedOpsMergeById(posReadAt(OPS_KEYS.cod, [], bid), codHistory), bid);
 
-    if (resto && here) {
+    if (resto && bid === 'BR-04') {
         const by = 'CAS-16';
         const tabs = [
-            { id: newId('TAB'), tableId: 'T2', guests: 4, openedAt: opsMinutesAgo(38), openedBy: by, status: 'open', rounds: [
+            { id: 'TAB-SEED-T2', tableId: 'T2', guests: 4, openedAt: opsMinutesAgo(38), openedBy: by, status: 'open', rounds: [
                 { at: opsMinutesAgo(36), by, items: [it('1402', 2), it('1401', 1, 'មិនហឹរ'), it('1001', 2)] },
                 { at: opsMinutesAgo(9), by, items: [it('1404', 1), it('1301', 2)] }] },
-            { id: newId('TAB'), tableId: 'T5', guests: 2, openedAt: opsMinutesAgo(55), openedBy: by, status: 'billed', billedAt: opsMinutesAgo(3), rounds: [
+            { id: 'TAB-SEED-T5', tableId: 'T5', guests: 2, openedAt: opsMinutesAgo(55), openedBy: by, status: 'billed', billedAt: opsMinutesAgo(3), rounds: [
                 { at: opsMinutesAgo(52), by, items: [it('1403', 2), it('1102', 2)] }] },
-            { id: newId('TAB'), tableId: 'P1', guests: 8, openedAt: opsMinutesAgo(18), openedBy: by, status: 'open', rounds: [
+            { id: 'TAB-SEED-P1', tableId: 'P1', guests: 8, openedAt: opsMinutesAgo(18), openedBy: by, status: 'open', rounds: [
                 { at: opsMinutesAgo(16), by, items: [it('1406', 2), it('1402', 3), it('1405', 2), it('1302', 6)] }] },
-            { id: newId('TAB'), tableId: 'T9', guests: 3, openedAt: opsMinutesAgo(4), openedBy: by, status: 'open', rounds: [
-                { at: opsMinutesAgo(3), by, items: [it('1004', 2, 'ទឹកកកតិច'), it('1103', 1)] }] }
+            { id: 'TAB-SEED-T9', tableId: 'T9', guests: 3, openedAt: opsMinutesAgo(6), openedBy: by, status: 'open', rounds: [
+                { at: opsMinutesAgo(5), by, items: [it('1004', 2, 'ទឹកកកតិច'), it('1103', 1)] }] }
         ];
-        // តុគំរូ៖ ម្ហូបចេញពីស្តុករួចពេលផ្ញើ (ដូចការផ្ញើពិត)
-        tabs.forEach(t => t.rounds.forEach(r => { r.items.forEach(l => { l.deducted = true; }); opsKitchenMoves(r.items, 'kitchen', t.id, (opsTable(t.tableId) || {}).name || t.tableId, r.at); }));
-        saveOpsTabs(tabs);
-        const tickets = [];
-        let no = 0;
-        const tk = (src, station, at, items, status) => tickets.push({ id: newId('KT'), no: ++no, station, source: src, at, items, status, startedAt: status !== 'new' ? at : undefined });
-        tk({ type: 'table', id: tabs[0].id, label: 'តុ 2' }, 'kitchen', tabs[0].rounds[0].at, [it('1402', 2), it('1401', 1, 'មិនហឹរ')], 'done');
-        tk({ type: 'table', id: tabs[0].id, label: 'តុ 2' }, 'bar', tabs[0].rounds[0].at, [it('1001', 2)], 'done');
-        tk({ type: 'table', id: tabs[1].id, label: 'តុ 5' }, 'kitchen', tabs[1].rounds[0].at, [it('1403', 2)], 'done');
-        tk({ type: 'table', id: tabs[1].id, label: 'តុ 5' }, 'bar', tabs[1].rounds[0].at, [it('1102', 2)], 'done');
-        tk({ type: 'online', id: orders[1].id, label: 'ដឹកជូន #006' }, 'kitchen', orders[1].at, [it('1401', 2), it('1403', 1, 'មិនហឹរ')], 'cooking');
-        tk({ type: 'online', id: orders[1].id, label: 'ដឹកជូន #006' }, 'bar', orders[1].at, [it('1001', 3)], 'ready');
-        tk({ type: 'table', id: tabs[2].id, label: 'បន្ទប់ 1' }, 'kitchen', tabs[2].rounds[0].at, [it('1406', 2), it('1402', 3), it('1405', 2)], 'cooking');
-        tk({ type: 'table', id: tabs[0].id, label: 'តុ 2' }, 'kitchen', tabs[0].rounds[1].at, [it('1404', 1)], 'new');
-        tk({ type: 'table', id: tabs[3].id, label: 'តុ 9' }, 'bar', tabs[3].rounds[0].at, [it('1004', 2, 'ទឹកកកតិច'), it('1103', 1)], 'new');
-        saveOpsTickets(tickets.map(t => Object.assign(t, { items: t.items.map(l => ({ sku: l.sku, qty: l.qty, note: l.note })) })));
-
-        // បិទស្តុកប្រចាំថ្ងៃ 6 ថ្ងៃមុន (ប្រវត្តិគំរូ)
-        const rng = typeof rngFor === 'function' ? rngFor('ops-close') : Math.random;
-        const closes = [];
-        for (let d = 6; d >= 1; d--) {
-            const lines = opsCloseItems().map(p => {
-                const used = Math.round((p.seedMin || 100) * (0.25 + rng() * 0.2));
-                const opening = Math.round((p.seedMin || 100) * (1.6 + rng()));
-                const received = rng() < 0.3 ? Math.round((p.seedMin || 100) * 0.8) : 0;
-                const waste = rng() < 0.25 ? Math.round(used * 0.03) : 0;
-                const expected = opening + received - used - waste;
-                const diff = rng() < 0.35 ? -Math.max(1, Math.round(used * (0.02 + rng() * 0.06))) : 0;
-                return { sku: p.sku, opening, received, used, waste, other: 0, expected, counted: expected + diff, diff };
-            });
-            closes.push({ id: newId('DC'), date: addDaysIso(-d), at: opsDaysAgo(d, '21:40'), by: 'MGR-07', lines, seeded: true });
+        const curTabs = posReadAt(OPS_KEYS.tabs, [], bid) || [];
+        if (!curTabs.length) {
+            const kMoves = [];
+            tabs.forEach(t => t.rounds.forEach(r => {
+                r.items.forEach(l => {
+                    l.deducted = true;
+                    const recItem = companyItem(l.sku);
+                    const parts = recItem && Array.isArray(recItem.recipe) && recItem.recipe.length ? recItem.recipe.map(x => ({ sku: x.sku, qty: x.qty * l.qty, via: l.sku })) : [{ sku: l.sku, qty: l.qty }];
+                    parts.forEach((x, idx) => kMoves.push({
+                        id: `SM-KT-${t.id}-${x.sku}-${idx}-${kMoves.length}`, type: 'kitchen', sku: x.sku, qty: -x.qty,
+                        at: r.at, by, ref: t.id, reason: '', note: t.tableId, via: x.via
+                    }));
+                });
+            }));
+            appendStockMovesAt(bid, kMoves);
+            posWriteAt(OPS_KEYS.tabs, tabs, bid);
         }
-        posWrite(OPS_KEYS.closes, closes);
-    }
 
-    const log = [];
-    const push = (min, kind, to, text, ref) => log.push({ id: newId('TG'), at: opsMinutesAgo(min), kind, to, text, branchId: ACTIVE_BRANCH_ID, ref: ref || '' });
-    orders.forEach(o => push(Math.max(1, opsMinutesSince(o.at)), 'order_new', 'branch', `🛎 ការកម្មង់ថ្មី ${opsOnlineNo(o)} · ${o.customer.name} · ${fmtUSD(opsOnlineTotal(o))} · ${o.pay === 'paid' ? 'បង់តាម KHQR រួច' : 'បង់ពេលដឹកដល់'}`, o.id));
-    push(60 * 12, 'daily', 'owner', `📊 សង្ខេបម្សិលមិញ៖ លក់ ${resto ? '$412.50 · 138 វិក្កយបត្រ' : '$1,286.40 · 402 វិក្កយបត្រ'} · ប្រាក់ខុសក្នុងថត $0.00 · ការកម្មង់អនឡាញ ${resto ? 9 : 14}`);
-    push(60 * 9, 'low_stock', 'manager', resto ? '📦 គ្រឿងផ្សំជិតអស់៖ សាច់គោ · ទឹកដោះគោស្រស់ · គុជ · ចុចដើម្បីបញ្ជាទិញ' : '📦 ទំនិញជិតអស់ 3 មុខ៖ ទឹកដោះគោ ដាច់ឡាក់ · នំសាំងវិច · កាសស្តាប់ · ចុចដើម្បីបញ្ជាទិញ');
-    if (resto) push(60 * 13, 'close', 'owner', '🌙 បិទស្តុកម្សិលមិញ៖ រាប់ 23 មុខ · ខ្វះ 4 មុខ (សាច់គោ −120 ក្រាម) · មើលក្នុងរបាយការណ៍');
-    posWrite(OPS_KEYS.tgLog, log);
+        // សំបុត្រផ្ទះបាយ និងបារភេសជ្ជៈ៖ ធានាមានគ្រប់ជួរឈរទាំង 3 (ថ្មី · កំពុងធ្វើ · រួចរាល់) សម្រាប់ស្ថានីយទាំងពីរ
+        const curTickets = posReadAt(OPS_KEYS.tickets, [], bid) || [];
+        if (!curTickets.length) {
+            const tickets = [];
+            let no = 0;
+            const tk = (id, src, station, at, items, status) => tickets.push({
+                id, no: ++no, station, source: src, at,
+                items: items.map(l => ({ sku: l.sku, qty: l.qty, note: l.note })),
+                status, startedAt: status !== 'new' ? at : undefined, readyAt: status === 'ready' ? opsMinutesAgo(2) : undefined
+            });
+            tk('KT-SEED-01', { type: 'table', id: 'TAB-SEED-T2', label: 'តុ 2' }, 'kitchen', tabs[0].rounds[0].at, [it('1402', 2), it('1401', 1, 'មិនហឹរ')], 'done');
+            tk('KT-SEED-02', { type: 'table', id: 'TAB-SEED-T2', label: 'តុ 2' }, 'bar', tabs[0].rounds[0].at, [it('1001', 2)], 'done');
+            tk('KT-SEED-03', { type: 'table', id: 'TAB-SEED-T5', label: 'តុ 5' }, 'kitchen', tabs[1].rounds[0].at, [it('1403', 2)], 'ready');
+            tk('KT-SEED-04', { type: 'table', id: 'TAB-SEED-T5', label: 'តុ 5' }, 'bar', tabs[1].rounds[0].at, [it('1102', 2)], 'done');
+            tk('KT-SEED-05', { type: 'online', id: 'ORD-BR04-07', label: 'ដឹកជូន #007' }, 'kitchen', opsMinutesAgo(14), [it('1401', 2), it('1403', 1, 'មិនហឹរ')], 'cooking');
+            tk('KT-SEED-06', { type: 'online', id: 'ORD-BR04-07', label: 'ដឹកជូន #007' }, 'bar', opsMinutesAgo(14), [it('1001', 3)], 'ready');
+            tk('KT-SEED-07', { type: 'table', id: 'TAB-SEED-P1', label: 'បន្ទប់ 1' }, 'kitchen', tabs[2].rounds[0].at, [it('1406', 2), it('1402', 3), it('1405', 2)], 'cooking');
+            tk('KT-SEED-08', { type: 'table', id: 'TAB-SEED-P1', label: 'បន្ទប់ 1' }, 'bar', opsMinutesAgo(8), [it('1006', 3), it('1101', 2)], 'cooking');
+            tk('KT-SEED-09', { type: 'table', id: 'TAB-SEED-T2', label: 'តុ 2' }, 'kitchen', tabs[0].rounds[1].at, [it('1404', 1)], 'new');
+            tk('KT-SEED-10', { type: 'online', id: 'ORD-BR04-09', label: 'ដឹកជូន #009' }, 'kitchen', opsMinutesAgo(4), [it('1402', 1)], 'new');
+            tk('KT-SEED-11', { type: 'table', id: 'TAB-SEED-T9', label: 'តុ 9' }, 'bar', tabs[3].rounds[0].at, [it('1004', 2, 'ទឹកកកតិច'), it('1103', 1)], 'new');
+            posWriteAt(OPS_KEYS.tickets, tickets, bid);
+        }
+
+        // បិទស្តុកប្រចាំថ្ងៃ 6 ថ្ងៃមុន (ប្រវត្តិគំរូពេញលេញ 23 មុខគ្រឿងផ្សំ + 2 មុខមិនបានរាប់នៅថ្ងៃចុងក្រោយ)
+        const curCloses = posReadAt(OPS_KEYS.closes, [], bid) || [];
+        if (curCloses.length < 5) {
+            const rng = typeof rngFor === 'function' ? rngFor('ops-close-v3') : Math.random;
+            const ingItems = catalogFor('BR-04').filter(p => p.ingredient);
+            const closes = [];
+            for (let d = 6; d >= 1; d--) {
+                const lines = ingItems.map((p, idx) => {
+                    const used = Math.round((p.seedMin || 100) * (0.25 + rng() * 0.2));
+                    const opening = Math.round((p.seedMin || 100) * (1.6 + rng()));
+                    const received = rng() < 0.3 ? Math.round((p.seedMin || 100) * 0.8) : 0;
+                    const waste = rng() < 0.25 ? Math.round(used * 0.03) : 0;
+                    const expected = opening + received - used - waste;
+                    const skipped = d === 1 && (idx === 0 || idx === 14);
+                    const diff = skipped ? 0 : (rng() < 0.38 ? -Math.max(1, Math.round(used * (0.03 + rng() * 0.06))) : 0);
+                    return Object.assign({ sku: p.sku, opening, received, used, waste, other: 0, expected, counted: expected + diff, diff }, skipped ? { notCounted: true } : {});
+                });
+                closes.push({ id: `DC-SEED-0${d}`, date: addDaysIso(-d), at: opsDaysAgo(d, '21:40'), by: 'MGR-07', lines, seeded: true });
+            }
+            posWriteAt(OPS_KEYS.closes, closes, bid);
+        }
+    }
 }
 
 function seedOpsShop() {
     if (!IS_DEMO_SHOP) return;
-    const it = (sku, qty) => ({ sku, qty, price: getProduct(sku).price, name: getProduct(sku).name, unit: getProduct(sku).unit });
-    const inv = (n, cust, daysAgo, terms, items, payments, status) => ({
-        id: newId('INV'), no: `INV-${String(new Date().getFullYear()).slice(2)}${pad2(new Date().getMonth() + 1)}-${String(n).padStart(4, '0')}`, customerId: cust,
-        branchId: 'BR-01', date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms), items, note: '', status: status || 'confirmed',
-        payments: payments || [], createdBy: 'MGR-01', confirmedBy: status === 'draft' ? '' : 'MGR-01', confirmedAt: opsDaysAgo(daysAgo, '09:30'), seeded: true
-    });
-    const pay = (daysAgo, amount, method, ref) => ({ id: newId('PAY'), at: opsDaysAgo(daysAgo, '15:10'), amount, method, ref: ref || '', by: 'MGR-01' });
-    saveOpsInvoices([
-        inv(1, 'CUS-01', 24, 15, [it('8850001', 96), it('8850005', 48), it('8850007', 24)], [pay(10, 50, 'bank', 'ABA 1180442')]),
-        inv(2, 'CUS-02', 12, 30, [it('8880001', 40), it('8880002', 20), it('8850001', 48)], [pay(5, 40, 'cash')]),
-        inv(3, 'CUS-03', 6, 7, [it('8850002', 48), it('8850006', 48)], [pay(1, 103.2, 'khqr', 'KHQR 55210')]),
-        inv(4, 'CUS-04', 3, 30, [it('8850001', 240), it('8850010', 48)]),
-        inv(5, 'CUS-01', 0, 15, [it('8850003', 12), it('8850009', 48)], [], 'draft')
-    ]);
+    const itAt = (bid, sku, qty) => {
+        const ci = companyItem(sku) || { name: sku, unit: '', price: 0 };
+        return { sku, qty, price: priceAt(sku, bid) || ci.price || 0, name: ci.name, unit: ci.unit || '' };
+    };
+    const ym = `${String(new Date().getFullYear()).slice(2)}${pad2(new Date().getMonth() + 1)}`;
+    const inv = (n, cust, bid, daysAgo, terms, items, payments, extra) => Object.assign({
+        id: `INV-SEED-${String(n).padStart(2, '0')}`,
+        no: `INV-${ym}-${String(n).padStart(4, '0')}`,
+        customerId: cust, branchId: bid,
+        date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms),
+        items, note: '', status: 'confirmed',
+        payments: payments || [], createdBy: 'SLS-01',
+        confirmedBy: 'SLS-01', confirmedAt: opsDaysAgo(daysAgo, '09:30'), seeded: true
+    }, extra || {});
+    const pay = (id, daysAgo, amount, method, ref, by) => ({ id, at: opsDaysAgo(daysAgo, '15:10'), amount, method, ref: ref || '', by: by || 'SLS-01' });
+
+    const seedInvoices = [
+        // BR-01 (បង្កើតដោយ SLS-01៖ ហួសកំណត់ បង់ខ្លះ បង់គ្រប់ ខែនេះ ព្រាង លើសដែនជំពាក់ និងស្នើលុបចោល)
+        inv(1, 'CUS-01', 'BR-01', 20, 15, [itAt('BR-01', '8850001', 96), itAt('BR-01', '8850005', 48), itAt('BR-01', '8850007', 24)], [pay('PAY-INV-01', 2, 50, 'bank', 'ABA 1180442', 'SLS-01')]),
+        inv(2, 'CUS-02', 'BR-01', 5, 30, [itAt('BR-01', '8880001', 60), itAt('BR-01', '8880002', 48), itAt('BR-01', '8850001', 48)], [pay('PAY-INV-02', 1, 45, 'cash', '', 'SLS-01')]),
+        inv(3, 'CUS-03', 'BR-01', 4, 7, [itAt('BR-01', '8850002', 48), itAt('BR-01', '8850006', 48)], [pay('PAY-INV-03', 1, 88.80, 'khqr', 'KHQR 55210', 'FIN-01')]),
+        inv(4, 'CUS-04', 'BR-01', 2, 30, [itAt('BR-01', '8850001', 240), itAt('BR-01', '8850010', 48)], []),
+        inv(5, 'CUS-05', 'BR-01', 10, 7, [itAt('BR-01', '8850002', 48), itAt('BR-01', '8860002', 50)], []),
+        inv(6, 'CUS-05', 'BR-01', 0, 7, [itAt('BR-01', '8850010', 72), itAt('BR-01', '8860008', 24)], [], {
+            status: 'draft', confirmedBy: '', confirmedAt: '', creditHold: true,
+            note: 'អតិថិជនស្នើទិញបន្ថែមសម្រាប់កម្មវិធីជប់លៀង (លើសដែនជំពាក់ $200)'
+        }),
+        inv(7, 'CUS-01', 'BR-01', 0, 15, [itAt('BR-01', '8850003', 12), itAt('BR-01', '8850009', 48)], [], {
+            status: 'draft', confirmedBy: '', confirmedAt: '', note: 'សេចក្តីព្រាងសម្រាប់ដឹកស្អែកព្រឹក'
+        }),
+        inv(8, 'CUS-06', 'BR-01', 1, 15, [itAt('BR-01', '8850004', 24), itAt('BR-01', '8860006', 36)], [], {
+            cancelRequest: { status: 'pending', by: 'SLS-01', at: opsMinutesAgo(45), reason: 'អតិថិជនសុំប្តូរមុខទំនិញ និងចំនួនកេសមុនដឹកចេញ' }
+        }),
+        // BR-02 (បង្កើតដោយ SLS-01៖ ហួសកំណត់ មិនទាន់បង់ បង់គ្រប់ ព្រាង)
+        inv(9, 'CUS-02', 'BR-02', 12, 7, [itAt('BR-02', '8880001', 80), itAt('BR-02', '8880005', 60)], [pay('PAY-INV-09', 2, 30, 'bank', 'ABA 330912', 'SLS-01')]),
+        inv(10, 'CUS-03', 'BR-02', 3, 15, [itAt('BR-02', '8850005', 96), itAt('BR-02', '8860005', 120)], [pay('PAY-INV-10', 0, 110.40, 'khqr', 'KHQR 77401', 'SLS-01')]),
+        inv(11, 'CUS-04', 'BR-02', 0, 30, [itAt('BR-02', '8870002', 20), itAt('BR-02', '8850001', 96)], [], { status: 'draft', confirmedBy: '', confirmedAt: '' }),
+        // BR-03 (វិក្កយបត្រសាខាសែនសុខ សម្រាប់ម្ចាស់ក្រុមហ៊ុន និងហិរញ្ញវត្ថុ)
+        inv(12, 'CUS-06', 'BR-03', 9, 7, [itAt('BR-03', '8850001', 120), itAt('BR-03', '8850012', 48)], []),
+        inv(13, 'CUS-01', 'BR-03', 2, 15, [itAt('BR-03', '8860002', 48), itAt('BR-03', '8850007', 48)], [pay('PAY-INV-13', 1, 100.80, 'bank', 'ACLEDA 90811', 'FIN-01')], { createdBy: 'ADM-01', confirmedBy: 'ADM-01' })
+    ];
+    saveOpsInvoices(seedOpsMergeById(posRead(OPS_KEYS.invoices, []), seedInvoices));
+
+    // វិក្កយបត្រអ្នកផ្គត់ផ្គង់គ្រប់ទីតាំង (BR-06, BR-01..BR-04) + សំណើទូទាត់លើសដែន ($500) + ការទូទាត់ដែលបានលុប
     {
-        const SUP_NAMES = { 'SUP-01': 'ក្រុមហ៊ុន ភេសជ្ជៈកម្ពុជា', 'SUP-02': 'ក្រុមហ៊ុន ទឹកសុទ្ធ វីតាល់', 'SUP-03': 'ក្រុមហ៊ុន ចែកចាយអាហារសម្រន់ ភ្នំពេញ' };
+        const SUP_NAMES = {
+            'SUP-01': 'ក្រុមហ៊ុន ភេសជ្ជៈកម្ពុជា', 'SUP-02': 'ក្រុមហ៊ុន ទឹកសុទ្ធ វីតាល់', 'SUP-03': 'ក្រុមហ៊ុន ចែកចាយអាហារសម្រន់ ភ្នំពេញ',
+            'SUP-04': 'ហាងលក់ដុំ របស់ប្រើប្រាស់ ស្រីមុំ', 'SUP-07': 'រោងកិនកាហ្វេ មណ្ឌលគិរី', 'SUP-08': 'ហាងលក់ដុំ តែ និងទឹកដោះគោ សុខា',
+            'SUP-09': 'អ្នកលក់សាច់ និងបន្លែ ផ្សារដើមគរ'
+        };
         const sup = id => SUP_NAMES[id] || '';
-        const costs = { '8850001': 0.28, '8850005': 0.42, '8850002': 0.8, '8860001': 0.9, '8870002': 1.6 };
-        const bl = (id, sid, inv, daysAgo, terms, lines, payments) => ({ id, supplierId: sid, supplierName: sup(sid), poId: '', supplierInvoice: inv, date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms), lines, payments: payments || [], status: 'open', seeded: true });
-        posWrite(OPS_KEYS.bills, [
-            bl('BILL-01', 'SUP-02', 'VT-55120', 20, 14, [{ sku: '8850001', qty: 480, cost: costs['8850001'] }], [{ id: newId('PAY'), at: opsDaysAgo(9, '10:00'), amount: 134.4, method: 'bank', ref: 'ABA 9921', by: 'ADM-01' }]),
-            bl('BILL-02', 'SUP-01', 'KB-20871', 9, 7, [{ sku: '8850005', qty: 240, cost: costs['8850005'] }, { sku: '8850002', qty: 96, cost: costs['8850002'] }], [{ id: newId('PAY'), at: opsDaysAgo(4, '10:00'), amount: 100, method: 'bank', ref: 'ABA 9988', by: 'ADM-01' }]),
-            bl('BILL-03', 'SUP-03', 'SN-3307', 2, 15, [{ sku: '8860001', qty: 60, cost: costs['8860001'] }])
-        ]);
+        const bl = (id, sid, invNo, bid, daysAgo, terms, lines, payments, extra) => Object.assign({
+            id, supplierId: sid, supplierName: sup(sid), poId: '', supplierInvoice: invNo, branchId: bid,
+            date: addDaysIso(-daysAgo), due: addDaysIso(-daysAgo + terms), lines, payments: payments || [],
+            createdBy: 'FIN-01', status: 'open', seeded: true
+        }, extra || {});
+        const seedBills = [
+            bl('BILL-01', 'SUP-02', 'VT-55120', 'BR-06', 14, 14, [{ sku: '8850001', qty: 2000, cost: 0.28 }], [
+                { id: 'PAY-BILL-01', at: opsDaysAgo(2, '10:00'), amount: 560, method: 'bank', ref: 'ABA 9921', by: 'FIN-01', approvedBy: 'ADM-01', requestId: 'SPR-SEED-02' }
+            ], {
+                payRequests: [{ id: 'SPR-SEED-02', at: opsDaysAgo(2, '09:35'), amount: 560, method: 'bank', ref: 'ABA 9921', by: 'FIN-01', status: 'approved', decidedBy: 'ADM-01', decidedAt: opsDaysAgo(2, '10:00'), note: 'ផ្ទៀងផ្ទាត់វិក្កយបត្រ និងទំនិញទទួលត្រឹមត្រូវ' }]
+            }),
+            bl('BILL-02', 'SUP-01', 'KB-20871', 'BR-06', 11, 7, [{ sku: '8850005', qty: 480, cost: 0.42 }, { sku: '8850002', qty: 120, cost: 0.84 }], [
+                { id: 'PAY-BILL-02A', at: opsDaysAgo(1, '10:30'), amount: 150, method: 'bank', ref: 'ABA 9988', by: 'FIN-01' },
+                { id: 'PAY-VOID-SEED-01', at: opsDaysAgo(3, '11:20'), amount: 85, method: 'cash', ref: '', by: 'FIN-01', voided: true, voidReason: 'វាយចំនួនទឹកប្រាក់ខុសពីបង្កាន់ដៃធនាគារ', voidedBy: 'ADM-01', voidedAt: opsDaysAgo(3, '11:45') }
+            ]),
+            bl('BILL-03', 'SUP-03', 'SN-3307', 'BR-02', 3, 7, [{ sku: '8860002', qty: 120, cost: 0.80 }, { sku: '8860006', qty: 72, cost: 0.70 }], [
+                { id: 'PAY-BILL-03A', at: opsDaysAgo(1, '15:10'), amount: 60, method: 'bank', ref: 'ABA 7741', by: 'FIN-01' }
+            ]),
+            bl('BILL-04', 'SUP-04', 'SM-4410', 'BR-01', 6, 15, [{ sku: '8870001', qty: 40, cost: 2.50 }, { sku: '8870003', qty: 60, cost: 1.22 }], [
+                { id: 'PAY-BILL-04', at: opsDaysAgo(1, '14:20'), amount: 173.20, method: 'khqr', ref: 'KHQR 44109', by: 'FIN-01' }
+            ]),
+            bl('BILL-05', 'SUP-07', 'MK-1204', 'BR-01', 12, 7, [{ sku: '8850002', qty: 360, cost: 0.85 }, { sku: '8850010', qty: 300, cost: 0.82 }], [], {
+                payRequests: [{ id: 'SPR-SEED-03', at: opsDaysAgo(3, '14:15'), amount: 552, method: 'bank', ref: 'ABA-HOLD-12', by: 'FIN-01', status: 'rejected', decidedBy: 'ADM-01', decidedAt: opsDaysAgo(3, '15:00'), note: 'រង់ចាំអ្នកផ្គត់ផ្គង់បញ្ជាក់ចំនួនកេសដែលខ្វះជាមុនសិន' }]
+            }),
+            bl('BILL-06', 'SUP-09', 'DK-7805', 'BR-04', 2, 5, [{ sku: '2015', qty: 35000, cost: 0.011 }, { sku: '2014', qty: 40000, cost: 0.0045 }, { sku: '2013', qty: 100000, cost: 0.00095 }], [], {
+                payRequests: [{ id: 'SPR-SEED-01', at: opsMinutesAgo(55), amount: 660, method: 'bank', ref: 'ABA-REQ-882', by: 'FIN-01', status: 'pending' }]
+            }),
+            bl('BILL-07', 'SUP-01', 'KB-99210', 'BR-06', 1, 14, [{ sku: '8850005', qty: 240, cost: 0.48 }], [], {
+                poId: 'PO-DEMO-WH',
+                check: { status: 'pending', flags: [{ sku: '8850005', kind: 'price', billed: 0.48, expected: 0.42, extra: 14.40 }], at: opsMinutesAgo(95) }
+            }),
+            bl('BILL-08', 'SUP-04', 'SM-4489', 'BR-03', 2, 10, [{ sku: '8870004', qty: 30, cost: 1.92 }, { sku: '8870007', qty: 48, cost: 0.84 }], [], {
+                poId: 'PO-DEMO-BR03',
+                check: { status: 'pending', flags: [{ sku: '8870004', kind: 'qty', billed: 30, expected: 24 }], at: opsMinutesAgo(140) }
+            })
+        ];
+        posWrite(OPS_KEYS.bills, seedOpsMergeById(posRead(OPS_KEYS.bills, []), seedBills));
     }
+
+    // គណនី Telegram បុគ្គលិកដែលបានភ្ជាប់ និងសារជូនដំណឹងគ្រប់ក្រុម (សាខា · អ្នកគ្រប់គ្រង · ម្ចាស់ក្រុមហ៊ុន · ភ្ញៀវ)
+    const tgCfg = opsTgConfig();
+    const curLinks = (tgCfg.links || []).map(x => typeof x === 'string' ? x : (x && x.staffId)).filter(Boolean);
+    if (curLinks.length < 5 || (tgCfg.links || []).some(x => typeof x !== 'string')) {
+        const want = ['ADM-01', 'MGR-01', 'MGR-04', 'MGR-05', 'MGR-07', 'MGR-09', 'FIN-01'];
+        saveOpsTgConfig({ links: Array.from(new Set(curLinks.concat(want))) });
+    }
+    const tgSeeds = [
+        { id: 'TG-SEED-01', at: opsMinutesAgo(5), kind: 'order_new', to: 'branch', branchId: 'BR-01', ref: 'ORD-BR01-14', text: '🛎 ការកម្មង់ថ្មី #014 · ចាន់ ស្រីនាង · $20.80 · បង់ពេលដឹកដល់' },
+        { id: 'TG-SEED-02', at: opsMinutesAgo(4), kind: 'order_new', to: 'branch', branchId: 'BR-04', ref: 'ORD-BR04-09', text: '🛎 ការកម្មង់ថ្មី #009 · ស្រី នីតា · $10.00 · បង់តាម KHQR រួច' },
+        { id: 'TG-SEED-03', at: opsMinutesAgo(18), kind: 'approval', to: 'manager', branchId: 'BR-02', ref: 'REQ-DEMO-BR02-REF', text: '🔐 សំណើប្រគល់ទំនិញវិញ $4.20 · ស៊ាង ស្រីល័ក្ខ (POS-04) · រង់ចាំអនុម័ត' },
+        { id: 'TG-SEED-04', at: opsMinutesAgo(24), kind: 'customer', to: 'customer', branchId: 'BR-01', ref: 'ORD-BR01-08', text: '🛵 គឹម សុផាត៖ ការកម្មង់ #008 បានចាត់អ្នកដឹក កែវ សំណាង (096 771 205)' },
+        { id: 'TG-SEED-05', at: opsMinutesAgo(42), kind: 'customer', to: 'customer', branchId: 'BR-01', ref: 'ORD-BR01-07', text: '✅ ម៉ៅ ចាន់ថន៖ ហាងបានទទួលការកម្មង់ #007 · កំពុងដឹកជូនលោកអ្នក' },
+        { id: 'TG-SEED-06', at: opsMinutesAgo(32), kind: 'customer', to: 'customer', branchId: 'BR-04', ref: 'ORD-BR04-05', text: '🛵 លោក ដារ៉ា៖ ម្ហូប #005 ចេញដឹកហើយដោយ ស៊ុន វិបុល (012 640 118)' },
+        { id: 'TG-SEED-07', at: opsMinutesAgo(95), kind: 'owner', to: 'owner', branchId: 'BR-06', ref: 'BILL-07', text: '⚠️ វិក្កយបត្រ ក្រុមហ៊ុន ភេសជ្ជៈកម្ពុជា KB-99210 ខុសតម្លៃពីការបញ្ជាទិញ ($0.42 → $0.48) · រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត' },
+        { id: 'TG-SEED-08', at: opsMinutesAgo(240), kind: 'low_stock', to: 'manager', branchId: 'BR-01', ref: '', text: '📦 ទំនិញជិតអស់៖ ទឹកដោះគោ ដាច់ឡាក់ · នំប៉័ង សាំងវិច · កាសស្តាប់ចម្រៀង · សូមពិនិត្យបញ្ជាទិញ' },
+        { id: 'TG-SEED-09', at: opsMinutesAgo(360), kind: 'low_stock', to: 'manager', branchId: 'BR-03', ref: '', text: '📦 សាខាសែនសុខ៖ ទំនិញជិតអស់ 2 មុខ · សំណើស្តុកកំពុងរង់ចាំឃ្លាំងរៀបចំ' },
+        { id: 'TG-SEED-10', at: opsMinutesAgo(680), kind: 'close', to: 'owner', branchId: 'BR-04', ref: 'DC-SEED-01', text: '🌙 បិទស្តុកប្រចាំថ្ងៃ (ភោជនីយដ្ឋាន បឹងកេងកង)៖ រាប់ 21 មុខ · មិនបានរាប់ 2 មុខ · ខ្វះ 4 មុខ' },
+        { id: 'TG-SEED-11', at: opsMinutesAgo(720), kind: 'daily', to: 'owner', branchId: 'BR-01', ref: '', text: '📊 សង្ខេបប្រចាំថ្ងៃ SP Group Business៖ លក់សរុបគ្រប់សាខា $2,418.65 · 642 វិក្កយបត្រ · ដឹកជញ្ជូន 18 ជើង' }
+    ];
+    posWrite(OPS_KEYS.tgLog, seedOpsMergeById(posRead(OPS_KEYS.tgLog, []), tgSeeds));
 }
 
 /* ផ្លាកលេខម៉ឺនុយ */
