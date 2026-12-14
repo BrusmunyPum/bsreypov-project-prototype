@@ -671,7 +671,7 @@
             setTerminalLock(false);
             clearCart();
             showToast(`បានបើក ${t.name} · ${shift.id}`, 'success');
-            setTimeout(() => { location.href = '../terminal/pos-terminal.html'; }, 600);
+            setTimeout(() => { location.href = `../../${cashierStartPage()}`; }, 600);
         }
 
         function render() {
@@ -695,7 +695,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             if (typeof initDarkMode === 'function') initDarkMode();
             if (currentShift()) {
-                location.replace('../terminal/pos-terminal.html');
+                location.replace(`../../${cashierStartPage()}`);
                 return;
             }
             const now = new Date();

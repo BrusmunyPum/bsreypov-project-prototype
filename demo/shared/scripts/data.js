@@ -1345,8 +1345,14 @@ function homeOf(personId, branchId) {
     if (!r) return 'index.html';
     if (isMultiBranchOverviewUser(personId) && branchesOf(p).length > 1) return 'admin/dashboard/dashboard.html';
     const b = branchId || sessionBranchFor(personId);
-    const list = [r.home].concat(HOME_FALLBACKS).filter(Boolean);
+    // ភោជនីយដ្ឋាន៖ អ្នកគិតលុយចាប់ផ្តើមនៅទំព័រតុ (ភ្ញៀវញ៉ាំសិន បង់ពេលចប់) · ផ្ទាំងគិតលុយសម្រាប់ទូទាត់ និងខ្ចប់យកទៅ
+    const home = r.home === 'cashier/terminal/pos-terminal.html' ? cashierStartPage(b) : r.home;
+    const list = [home].concat(HOME_FALLBACKS).filter(Boolean);
     return list.find(h => canOpenPathFor(personId, h, b)) || 'apps/home/home.html';
+}
+
+function cashierStartPage(branchId) {
+    return featureOn('tables', branchId) ? 'cashier/tables/tables.html' : 'cashier/terminal/pos-terminal.html';
 }
 
 function normalizeRole(role) {

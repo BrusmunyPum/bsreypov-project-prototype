@@ -92,7 +92,11 @@
             location.href = `table-order.html?tab=${tab.id}`;
         }
         window.onStoreChanged = render;
-        document.addEventListener('DOMContentLoaded', () => { render(); setInterval(render, 30000); });
+        document.addEventListener('DOMContentLoaded', () => {
+            // អ្នកគិតលុយបើកវេនជាមុន (ប្រាក់បាតថត) ទើបទទួលតុ · បើកវេនរួចត្រឡប់មកទំព័រតុវិញ
+            if (SESSION && roleOf(SESSION.userId) === 'cashier' && featureOn('till') && !currentShift()) { location.replace('../shift/open-shift.html'); return; }
+            render(); setInterval(render, 30000);
+        });
     </script>
     <script src="../../shared/i18n/en.js"></script>
     <script src="../../shared/i18n/en.manager.js"></script>
