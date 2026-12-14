@@ -1,384 +1,256 @@
-/* BMS i18n — Khmer / English, plain JS, no libraries.
+/* i18n — Khmer (default) + English
+   ─────────────────────────────────────────────────────────────
+   Two ways to translate, both read the same dictionary (shared/i18n/en.js):
 
-   RULE: Khmer stays as the default text in the markup. Explicit data-en*
-   attributes take priority, and leaf text nodes / common attributes matching
-   PHRASE_EN are translated automatically and restored losslessly when
-   switching back to Khmer. */
+   1) Existing Khmer text needs NO change in the page. The dictionary maps the Khmer
+      text -> English, and this file swaps text nodes and the attributes
+      placeholder / title / aria-label / alt, also for content drawn later by JS.
+        window.I18N_EN['ទំនិញ និងតម្លៃ'] = 'Items & prices'
+
+   2) Text with numbers or names, and new code: use t(key, params).
+        t('ទាញយក {n} ទំនិញ', { n: 5 })   // en: 'Export {n} items'
+      Without an English entry, t() returns the Khmer text itself (safe fallback).
+
+   Language menu: <div data-lang-menu></div> (flag dropdown)
+   Switch language: setLang('en' | 'km') · saved in localStorage 'bms_lang'
+   Event: window 'bms-lang-change' · Missing English text: i18nMissing() in console.
+   Real system: the same keys move to km.json / en.json (ngx-translate). */
 (function () {
-    'use strict';
-    if (window.BMSI18n) return;
+    if (window.__bmsI18nLoaded) return;   // safe if the script tag appears twice
+    window.__bmsI18nLoaded = true;
+    const KEY = 'bms_lang';
+    const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+    const KHMER = /[ក-៿]/;
+    const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE']);
+    const origText = new WeakMap();   // text node -> original Khmer
+    const origAttr = new WeakMap();   // element -> { attr: original Khmer }
+    const missing = new Set();
+    const origTitle = document.title;
+    let lang = 'km';
+    try { lang = localStorage.getItem(KEY) === 'en' ? 'en' : 'km'; } catch (e) {}
+    let busy = false, observer = null;
 
-    var KEY = 'bms.lang';
-    var ATTRS = ['placeholder', 'title', 'aria-label', 'value'];
-    var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1 };
-    var lang = 'km';
+    const dict = () => window.I18N_EN || {};
+    const norm = s => s.replace(/\s+/g, ' ').trim();
 
-    try {
-        var saved = localStorage.getItem(KEY);
-        if (saved === 'en' || saved === 'km') lang = saved;
-    } catch (e) {}
+    const NUM = /[$៛]?\d[\d,.:\/]*%?/g;
+    const DATE_IN = new RegExp('(\\d{1,2}) (' + Object.keys({ 'មករា':1,'កុម្ភៈ':1,'មីនា':1,'មេសា':1,'ឧសភា':1,'មិថុនា':1,'កក្កដា':1,'សីហា':1,'កញ្ញា':1,'តុលា':1,'វិច្ឆិកា':1,'ធ្នូ':1 }).join('|') + ') (\\d{4})');
+    const SEP = /(\s[·→]\s)/;
+    const MONTHS = { 'មករា': 'Jan', 'កុម្ភៈ': 'Feb', 'មីនា': 'Mar', 'មេសា': 'Apr', 'ឧសភា': 'May', 'មិថុនា': 'Jun', 'កក្កដា': 'Jul', 'សីហា': 'Aug', 'កញ្ញា': 'Sep', 'តុលា': 'Oct', 'វិច្ឆិកា': 'Nov', 'ធ្នូ': 'Dec' };
 
-    var PHRASE_EN = {
-        // Navigation, hubs & scope
-        'ទិដ្ឋភាពរួម': 'Overview',
-        'ទាំងអស់': 'All',
-        'សំណើ និងការពិនិត្យ': 'Approvals & Review',
-        'របាយការណ៍': 'Reports',
-        'ទំនិញ និងកាតាឡុក': 'Products & Catalog',
-        'ទំនិញ និងតម្លៃ': 'Products & Pricing',
-        'អាជីវកម្ម និងសាខា': 'Businesses & Sites',
-        'បុគ្គលិក និងតួនាទី': 'Staff & Roles',
-        'អ្នកផ្គត់ផ្គង់ និងវិក្កយបត្រ': 'Suppliers & Bills',
-        'ការកំណត់': 'Settings',
-        'កំណត់ហេតុសវនកម្ម': 'Audit Log',
-        'កំណត់ហេតុសកម្មភាព': 'Activity Log',
-        'ចូលធ្វើការនៅទីតាំង': 'Work at a Site',
-        'ទីតាំងផ្សេងទៀត…': 'Other Sites…',
-        'ផ្ទាំងកម្មវិធី BMS': 'BMS Apps Home',
-        'កម្មវិធី': 'Apps',
-        'ចាកចេញ': 'Sign Out',
-
-        // SP GROUP BUSINESS entities & businesses
-        'អេសភី គ្រុប ប៊ីសនេស (ក្រុមហ៊ុនមេ)': 'SP GROUP BUSINESS (Main Company)',
-        'SP GROUP BUSINESS · ផលិតផលសុខភាព និងសម្រស់': 'SP GROUP BUSINESS · Health & Beauty',
-        'គ្លីនិក SP Clinic និង SP Prevention': 'SP Clinic & SP Prevention',
-        'H4 ម្ហូបអាហារ និងកាហ្វេ': 'H4 Restaurant & Café',
-        'ឃ្លាំងកណ្តាល SP GROUP BUSINESS': 'SP GROUP BUSINESS Central Warehouse',
-        'ហាង SP GROUP BUSINESS កណ្តាល': 'SP GROUP BUSINESS Central Store',
-        'ហាង SP GROUP BUSINESS ទួលគោក': 'SP GROUP BUSINESS Toul Kork',
-        'H4 Shop និងសុខភាព សែនសុខ': 'H4 Shop & Wellness Sen Sok',
-        'H4 ភោជនីយដ្ឋាន បឹងកេងកង': 'H4 Restaurant Boeung Keng Kang',
-        'ឃ្លាំងកណ្តាល ចោមចៅ': 'Chom Chao Central Warehouse',
-        'គ្លីនិក SP Clinic (SP-VS)': 'SP Clinic (SP-VS)',
-        'មណ្ឌលការពារសុខភាព SP Prevention (SP-PVT)': 'SP Prevention Center (SP-PVT)',
-        'ម៉ាត': 'Retail Stores',
-        'គ្លីនិក': 'Clinics',
-        'ភោជនីយដ្ឋាន': 'Restaurant & Café',
-        'ឃ្លាំងកណ្តាល': 'Central Warehouse',
-
-        // Roles
-        'ម្ចាស់ក្រុមហ៊ុន': 'Company Owner (CEO)',
-        'អ្នកគ្រប់គ្រងតំបន់': 'Area Manager',
-        'អ្នកគ្រប់គ្រងសាខា': 'Branch Manager',
-        'អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល': 'Warehouse Manager',
-        'បុគ្គលិកឃ្លាំងកណ្តាល': 'Warehouse Staff',
-        'អ្នកគិតលុយ': 'Cashier',
-        'ចុងភៅ': 'Kitchen',
-        'អ្នកលក់': 'Sales (OWS / OBM)',
-        'អ្នកបញ្ជាទិញ': 'Purchaser',
-        'ហិរញ្ញវត្ថុ': 'Finance',
-        'អ្នកដឹកជញ្ជូន': 'Delivery Rider',
-
-        // Dashboard & OBM Report
-        'ការលក់ថ្ងៃនេះ': 'Sales Today',
-        'ប្រាក់ចំណេញដុលថ្ងៃនេះ': 'Gross Profit Today',
-        'វិក្កយបត្រថ្ងៃនេះ': 'Receipts Today',
-        'មធ្យម / វិក្កយបត្រ': 'Avg / Receipt',
-        'ត្រូវការការយកចិត្តទុកដាក់': 'Needs Attention',
-        'ចំណូល និងប្រាក់ចំណេញ': 'Revenue & Profit',
-        'ចំណូល និងប្រាក់ចំណេញ 14 ថ្ងៃ': '14-Day Revenue & Profit',
-        'ទិដ្ឋភាពស្តុក': 'Stock Overview',
-        'លទ្ធផលតាមបុគ្គលិក (7 ថ្ងៃ)': 'Staff Performance (7 Days)',
-        'ទំនិញរកប្រាក់ចំណេញច្រើន (7 ថ្ងៃ)': 'Top Profit Items (7 Days)',
-        'របាយការណ៍ប្រតិបត្តិ OBM': 'OBM Executive Report',
-        'របាយការណ៍ OBM & ចំណាយ': 'OBM Report & Expenses',
-        'របាយការណ៍ប្រតិបត្តិ CEO & OBM': 'CEO & OBM Executive Report',
-        'របាយការណ៍ OBM & CEO': 'CEO & OBM Report',
-        'សំណើចំណាយ (05_Cash_Out)': 'Cash-Out Expenses (05_Cash_Out)',
-        'ផែនការទីផ្សារ (06_Marketing_Plan)': 'Marketing Plan (06_Marketing_Plan)',
-        'បោះពុម្ពរបាយការណ៍ CEO': 'Print CEO Report',
-        'កត់សំណើចំណាយថ្មី': 'New Cash-Out Request',
-        'បន្ថែមយុទ្ធនាការថ្មី': 'New Marketing Campaign',
-
-        // Products, Stock, Expiry & Unpack
-        'ទំនិញក្រុមហ៊ុន': 'Company Items',
-        'កាតាឡុកអាជីវកម្ម': 'Business Catalog',
-        'បន្ថែមទំនិញ': 'Add Product',
-        'បន្ថែមទំនិញថ្មី': 'New Product',
-        'នាំចូលទំនិញ': 'Import Products',
-        'នាំចូល': 'Import',
-        'ស្តុកទំនិញ': 'Stock & Inventory',
-        'ស្តុក': 'Stock',
-        'ប្រវត្តិចលនាស្តុក': 'Stock History',
-        'រាប់ស្តុក': 'Stock Count',
-        'ផ្ទេរស្តុក': 'Stock Transfers',
-        'សំណើស្តុក': 'Stock Requests',
-        'ទទួលស្តុក': 'Receive Stock',
-        'កែតម្រូវស្តុក': 'Adjust Stock',
-        'ជិតផុតកំណត់': 'Near Expiry',
-        'ជិតអស់': 'Low Stock',
-        'អស់ស្តុក': 'Out of Stock',
-        'មានស្តុក': 'In Stock',
-        'បំបែកប្រអប់ទៅរាយ': 'Unpack Box to Units',
-        'រូបភាពទំនិញ': 'Product Image',
-        'ជ្រើសរូបភាព': 'Choose Image',
-        'ប្រើរូបភាពលំនាំដើម': 'Use Default Image',
-        'ប្តូររូបភាពទំនិញ': 'Change Product Image',
-        'ប្តូរ ឬលុបរូបភាព': 'Change / Reset Image',
-
-        // Purchasing, Bills & Wholesale OWS
-        'បញ្ជាទិញ': 'Purchase Orders',
-        'ការបញ្ជាទិញ': 'Purchase Orders',
-        'បញ្ជាទិញថ្មី': 'New Purchase Order',
-        'អ្នកផ្គត់ផ្គង់': 'Suppliers',
-        'តម្លៃទិញ': 'Purchase Prices',
-        'បោះពុម្ព PO': 'Print PO',
-        'បោះពុម្ព GRR': 'Print GRR',
-        'វិក្កយបត្រអ្នកផ្គត់ផ្គង់': 'Supplier Bills',
-        'កត់វិក្កយបត្រអ្នកផ្គត់ផ្គង់': 'Record Supplier Bill',
-        'វិក្កយបត្រលក់ដុំ': 'Wholesale Invoices (OWS)',
-        'វិក្កយបត្រលក់ដុំថ្មី': 'New Wholesale Invoice',
-        'វិក្កយបត្រ OWS': 'OWS Invoice',
-        'បង្កាន់ដៃប្រាក់': 'Payment Receipt',
-        'អតិថិជន': 'Customers',
-
-        // OBM/OCM Orders, POS & Delivery
-        'ប្រតិបត្តិការ OBM': 'OBM Operations',
-        'ការកម្មង់ OBM/OCM': 'OBM/OCM Orders',
-        'កត់ការកម្មង់ថ្មី': 'New OBM/OCM Order',
-        'ដឹកជញ្ជូន និងប្រាក់ពីអ្នកដឹក': 'Delivery & COD',
-        'ចាត់អ្នកដឹក និងប្រាក់ COD': 'Dispatch & COD',
-        'ដឹកជូនភ្ញៀវ': 'Customer Delivery',
-        'ស្ទីគ័រកេស': 'Box Sticker',
-        'ប័ណ្ណដឹក': 'Delivery Note',
-        'ផ្ទាំងគិតលុយ': 'POS Terminal',
-        'វេន និងថតប្រាក់': 'Shift & Drawer',
-        'វិក្កយបត្រក្នុងវេន': 'Shift Receipts',
-        'ចាប់ផ្តើមវេន': 'Open Shift',
-        'បិទវេន': 'Close Shift',
-
-        // Roster, Leave & Payroll
-        'កាលវិភាគវេន': 'Monthly Roster & Shifts',
-        'តារាងវត្តមានប្រចាំខែ និងកាលវិភាគវេន': 'Monthly Attendance & Shifts',
-        'តារាងវត្តមានប្រចាំខែ (1–31 ថ្ងៃ)': 'Monthly Attendance (1–31)',
-        'កាលវិភាគវេនបញ្ជរប្រចាំសប្តាហ៍': 'Weekly Register Shifts',
-        'ដាក់ពាក្យសុំច្បាប់': 'Request Leave',
-        'បោះពុម្ពពាក្យសុំច្បាប់': 'Print Leave Form',
-        'បោះពុម្ពតារាងវត្តមាន': 'Print Monthly Roster',
-        'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍': 'Attendance & Payroll',
-        'ប្រាក់ខែបុគ្គលិក': 'Staff Payroll',
-        'ប្រាក់បៀវត្សរ៍': 'Payroll',
-        'តារាងសង្ខេប (4 ហត្ថលេខា)': 'Summary Sheet (4 Signatures)',
-        'លិខិតធនាគារ RHB': 'RHB Bank Letter',
-        'CSV ធនាគារ': 'Bank CSV',
-        'គ្រប់ក្រុមហ៊ុនទាំងអស់': 'All Entities',
-        'គ្រប់ធនាគារ': 'All Channels',
-        'សាច់ប្រាក់': 'Cash',
-        'ប័ណ្ណបើកប្រាក់ខែ': 'Payslip',
-        'កត់ត្រាការឈប់សម្រាក': 'Record Leave',
-        'កត់ប្រាក់បុរេប្រទាន': 'Record Advance',
-
-        // Common buttons, headers & statuses
-        'រក្សាទុក': 'Save',
-        'បោះបង់': 'Cancel',
-        'បោះពុម្ព': 'Print',
-        'ត្រឡប់ក្រោយ': 'Back',
-        'កែប្រែ': 'Edit',
-        'កែ': 'Edit',
-        'លុប': 'Delete',
-        'អនុម័ត': 'Approve',
-        'បដិសេធ': 'Reject',
-        'ត្រូវអនុម័ត': 'To Approve',
-        'ត្រូវពិនិត្យ': 'To Review',
-        'ប្រវត្តិ': 'History',
-        'តម្រង': 'Filters',
-        'ស្វែងរក': 'Search',
-        'ស្ថានភាព': 'Status',
-        'សកម្មភាព': 'Actions',
-        'កាលបរិច្ឆេទ': 'Date',
-        'ចំនួន': 'Qty',
-        'តម្លៃ': 'Price',
-        'សរុប': 'Total',
-        'កំណត់ចំណាំ': 'Notes',
-        'បុគ្គលិក': 'Staff',
-        'តួនាទី': 'Roles',
-        'ទីតាំង': 'Location',
-        'សាខា': 'Branches'
-    };
-
-    function lookupEn(str) {
-        if (PHRASE_EN[str]) return PHRASE_EN[str];
-        if (str.indexOf(' · ') !== -1) {
-            var parts = str.split(' · ');
-            var hit = false;
-            var out = [];
-            for (var i = 0; i < parts.length; i++) {
-                var p = parts[i].trim();
-                if (PHRASE_EN[p]) { out.push(PHRASE_EN[p]); hit = true; }
-                else out.push(parts[i]);
-            }
-            if (hit) return out.join(' · ');
+    /* 1) exact text  2) rules in I18N_RULES  3) date like "14 ធ្នូ 2026"
+       4) pieces joined with " · " or " → " (each Khmer piece looked up alone; names and Latin stay) */
+    function translate(k, deep) {
+        const d = dict();
+        if (d[k] != null) return d[k];
+        const tp = !deep && k.match(/^(.*?\S)(\s*[·:៖→,.…]+)$/);   // trailing separator: "ព័ត៌មាន ·"
+        if (tp && KHMER.test(tp[1])) { const h = translate(tp[1], true); if (h != null) return h + tp[2]; }
+        for (const [re, fn] of (window.I18N_RULES || [])) {
+            const m = k.match(re);
+            if (m) { const r = typeof fn === 'function' ? fn(...m.slice(1)) : k.replace(re, fn); if (r != null) return r; }
         }
-        return '';
+        const dm = k.match(/^(\d{1,2}) (\S+) (\d{4})$/);
+        if (dm && MONTHS[dm[2]]) return `${MONTHS[dm[2]]} ${dm[1]}, ${dm[3]}`;
+        // dates inside a sentence: "ថ្ងៃប្រតិបត្តិការ 14 ធ្នូ 2026" -> "ថ្ងៃប្រតិបត្តិការ {D}"
+        const dates = [];
+        const k1 = k.replace(DATE_IN, (m, dd, mo, yy) => { dates.push(`${MONTHS[mo]} ${dd}, ${yy}`); return '{D}'; });
+        if (dates.length && d[k1] != null) return d[k1].replace('{D}', dates[0]);
+        // numbers and amounts: "37 នាទីមុន" is looked up as "{0} នាទីមុន"
+        const args = [];
+        const tpl = k.replace(NUM, m => { args.push(m); return '{' + (args.length - 1) + '}'; });
+        if (args.length && d[tpl] != null) return fill(d[tpl], args);
+        // pieces joined with " · " or " → ": each Khmer piece is looked up alone (names stay)
+        if (!deep && SEP.test(k)) {
+            let any = false;
+            const out = k.split(SEP).map((part, i) => {
+                if (i % 2 || !KHMER.test(part)) return part;
+                const r = translate(part.trim(), true);
+                if (r == null) { missing.add(part.trim()); return part; }
+                any = true;
+                return r;
+            }).join('');
+            return any ? out : null;
+        }
+        // last resort: every Khmer word in the text is in I18N_WORDS (units, short labels) -> swap word by word
+        const W = window.I18N_WORDS || {};
+        if (KHMER.test(k)) {
+            let all = true;
+            const out = k.replace(/[\u1780-\u17DA\u17DC-\u17FF]+/g, w => (W[w] != null ? W[w] : (all = false, w)));
+            if (all) return out;
+        }
+        return null;
     }
 
-    function getLang() { return lang; }
-    function t(km, en) { return lang === 'en' && (en || lookupEn(km)) ? (en || lookupEn(km)) : km; }
-
-    function applyAttrs(el) {
-        for (var i = 0; i < ATTRS.length; i++) {
-            var a = ATTRS[i];
-            var enName = 'data-en-' + a;
-            var kmName = 'data-km-' + a;
-            if (!el.hasAttribute(enName)) {
-                var cur = el.getAttribute(a);
-                var trimmed = cur ? cur.trim() : '';
-                var found = trimmed ? lookupEn(trimmed) : '';
-                if (found) {
-                    el.setAttribute(kmName, cur);
-                    el.setAttribute(enName, found);
-                } else {
-                    continue;
-                }
-            }
-            if (!el.hasAttribute(kmName)) el.setAttribute(kmName, el.getAttribute(a) || '');
-            var v = el.getAttribute(lang === 'en' ? enName : kmName);
-            if (el.getAttribute(a) !== v) el.setAttribute(a, v);
-            if (a === 'value' && 'value' in el && el.value !== v) el.value = v;
-        }
+    function lookup(khmer) {
+        const k = norm(khmer);
+        const r = translate(k);
+        if (r != null) return r;
+        if (KHMER.test(k)) missing.add(k);
+        return null;
     }
 
-    function applyEl(el) {
-        if (!el || el.nodeType !== 1) return;
-        if (el.hasAttribute('data-en')) {
-            if (!el.hasAttribute('data-km')) el.setAttribute('data-km', el.textContent);
-            var txt = lang === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-km');
-            if (el.textContent !== txt) el.textContent = txt;
-        }
-        applyAttrs(el);
+    function fill(str, params) {
+        return params ? str.replace(/\{(\w+)\}/g, (m, n) => (params[n] != null ? params[n] : m)) : str;
     }
 
-    function applyTextNode(node) {
-        var p = node.parentNode;
-        if (!p || p.nodeType !== 1) return;
-        if (SKIP_TAGS[p.tagName]) return;
-        if (p.hasAttribute && p.hasAttribute('data-en')) return;
-        if (p.closest && p.closest('.bms-lang-toggle')) return;
+    function t(khmer, params) {
+        if (typeof params === 'string') return lang === 'en' ? params : khmer;   // t('បិទ', 'Close') also works
+        const en = lang === 'en' ? translate(norm(khmer)) : null;
+        return fill(en != null ? en : khmer, params);
+    }
 
-        var raw = node.__bmsKm !== undefined ? node.__bmsKm : node.nodeValue;
-        if (!raw) return;
-        var m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
-        if (!m || !m[2]) return;
-        var en = lookupEn(m[2]);
-        if (!en) return;
-        if (node.__bmsKm === undefined) node.__bmsKm = raw;
-        var next = lang === 'en' ? (m[1] + en + m[3]) : node.__bmsKm;
+    function doText(node) {
+        if (!origText.has(node)) {
+            if (!KHMER.test(node.nodeValue)) return;
+            origText.set(node, node.nodeValue);
+        }
+        const src = origText.get(node);
+        if (lang === 'km') { if (node.nodeValue !== src) node.nodeValue = src; return; }
+        const en = lookup(src);
+        if (en == null) return;
+        const lead = src.match(/^\s*/)[0], trail = src.match(/\s*$/)[0];
+        const next = lead + en + trail;
         if (node.nodeValue !== next) node.nodeValue = next;
     }
 
+    function doAttrs(el) {
+        for (const a of ATTRS) {
+            if (!el.hasAttribute || !el.hasAttribute(a)) continue;
+            let saved = origAttr.get(el);
+            if (!saved || !(a in saved)) {
+                const v = el.getAttribute(a);
+                if (!KHMER.test(v)) continue;
+                if (!saved) { saved = {}; origAttr.set(el, saved); }
+                saved[a] = v;
+            }
+            const src = saved[a];
+            const en = lang === 'en' ? lookup(src) : null;
+            const next = en != null ? en : src;
+            if (el.getAttribute(a) !== next) el.setAttribute(a, next);
+        }
+    }
+
+    function walk(root) {
+        if (!root) return;
+        if (root.nodeType === 3) { doText(root); return; }
+        if (root.nodeType !== 1 || SKIP.has(root.tagName) || root.hasAttribute('data-lang-menu')) return;
+        doAttrs(root);
+        for (let c = root.firstChild; c; c = c.nextSibling) walk(c);
+    }
+
     function apply(root) {
-        root = root || document;
-        if (root.nodeType === 3) {
-            applyTextNode(root);
-            return;
-        }
-        var scope = root.nodeType === 9 ? (root.body || root.documentElement) : root;
-        if (!scope) return;
-        if (scope.nodeType === 1) applyEl(scope);
-        if (scope.querySelectorAll) {
-            var els = scope.querySelectorAll('[data-en],[placeholder],[title],[aria-label],[data-en-value]');
-            for (var i = 0; i < els.length; i++) applyEl(els[i]);
-        }
-        if (typeof document !== 'undefined' && document.createTreeWalker) {
-            var walker = document.createTreeWalker(scope, 4 /* NodeFilter.SHOW_TEXT */, null, false);
-            var n;
-            while ((n = walker.nextNode())) applyTextNode(n);
-        }
+        busy = true;
+        try { walk(root || document.body); } finally { busy = false; }
+        if (observer) observer.takeRecords();   // drop records caused by our own writes
     }
 
-    function syncToggle() {
-        var btns = document.querySelectorAll('.bms-lang-toggle button[data-lang]');
-        for (var i = 0; i < btns.length; i++) {
-            var on = btns[i].getAttribute('data-lang') === lang;
-            btns[i].classList.toggle('is-active', on);
-            btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-        }
-    }
-
-    function setLang(next) {
-        if (next !== 'en' && next !== 'km') return;
-        lang = next;
+    function setLang(l) {
+        lang = l === 'en' ? 'en' : 'km';
         try { localStorage.setItem(KEY, lang); } catch (e) {}
         document.documentElement.lang = lang;
-        if (observer) observer.disconnect();
-        apply(document);
-        syncToggle();
-        observe();
-        document.dispatchEvent(new CustomEvent('bms:langchange', { detail: { lang: lang } }));
-        window.dispatchEvent(new CustomEvent('bms:langchange', { detail: { lang: lang } }));
+        apply(document.body);
+        document.title = t(origTitle);
+        syncSwitchers();
+        window.dispatchEvent(new CustomEvent('bms-lang-change', { detail: { lang } }));
+        window.dispatchEvent(new CustomEvent('bms:langchange', { detail: { lang } }));   // name used by charts.js / staff-actions.js
     }
 
-    /* ---- toggle ---- */
-    function buildToggle() {
-        var wrap = document.createElement('div');
-        wrap.className = 'bms-lang-toggle';
-        wrap.setAttribute('role', 'group');
-        wrap.setAttribute('aria-label', 'Language');
-        wrap.innerHTML = '<button type="button" data-lang="km">KH</button><span aria-hidden="true">|</span><button type="button" data-lang="en">EN</button>';
-        wrap.addEventListener('click', function (e) {
-            var b = e.target.closest && e.target.closest('button[data-lang]');
-            if (b) setLang(b.getAttribute('data-lang'));
+    /* Flag dropdown: put <div data-lang-menu></div> anywhere (data-size="lg" for the login page).
+       It shows the flag of the current language; click it to pick Khmer or English. */
+    const ROOT = (() => { const c = document.currentScript; return c && c.src ? c.src.replace(/\/shared\/scripts\/i18n\.js(\?.*)?$/, '') : ''; })();
+    const LANGS = [
+        { id: 'km', name: 'ខ្មែរ', flag: ROOT + '/shared/assets/KH.svg' },
+        { id: 'en', name: 'English', flag: ROOT + '/shared/assets/GB.svg' }
+    ];
+    const flagOf = id => (LANGS.find(l => l.id === id) || LANGS[0]).flag;
+
+    function mountMenus() {
+        document.querySelectorAll('[data-lang-menu]:not([data-mounted])').forEach(host => {
+            host.setAttribute('data-mounted', '1');
+            const lg = host.getAttribute('data-size') === 'lg';
+            host.classList.add('relative', 'flex-shrink-0');
+            host.innerHTML = `
+                <button type="button" data-lang-btn aria-haspopup="menu" aria-expanded="false" aria-label="Language"
+                    class="${lg ? 'p-1.5 mt-0' : 'w-10 h-10'} rounded-xl hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
+                    <img data-lang-flag alt="" width="${lg ? 32 : 24}" height="${lg ? 24 : 18}" class="rounded-[3px] shadow-[0_0_0_1px_rgba(23,23,23,0.08)]" style="width:${lg ? 32 : 24}px;height:auto"/>
+                </button>
+                <div data-lang-list role="menu" class="hidden absolute right-0 top-full mt-1 min-w-[150px] bg-white rounded-xl shadow-2xl border border-slate-200 py-1 z-50 text-left">
+                    ${LANGS.map(l => `<button type="button" role="menuitemradio" data-lang-opt="${l.id}"
+                        class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer">
+                        <img src="${l.flag}" alt="" width="20" height="15" class="rounded-[2px] shadow-[0_0_0_1px_rgba(23,23,23,0.08)]" style="width:20px;height:auto"/>
+                        <span class="flex-1 text-left">${l.name}</span>
+                        <i class="fas fa-check text-xs text-emerald-600" data-lang-check></i></button>`).join('')}
+                </div>`;
         });
-        return wrap;
+        syncSwitchers();
     }
 
-    function ensureToggle() {
-        if (!document.body) return;
-        var tg = document.querySelector('.bms-lang-toggle');
-        var anchor = document.getElementById('darkModeToggleBtn');
-        var hdr = anchor ? anchor.parentNode : null;
-        if (!hdr) {
-            var h = document.querySelector('body > header, #portalHeader, header');
-            hdr = h ? (h.lastElementChild && h.lastElementChild.nodeType === 1 ? h.lastElementChild : h) : null;
-        }
-        if (!tg) { tg = buildToggle(); }
-        if (hdr) {
-            if (tg.parentNode !== hdr) {
-                tg.classList.remove('bms-lang-toggle--fixed');
-                hdr.insertBefore(tg, anchor && anchor.parentNode === hdr ? anchor : hdr.firstChild);
-            }
-        } else if (!tg.parentNode) {
-            tg.classList.add('bms-lang-toggle--fixed');
-            document.body.appendChild(tg);
-        }
-        syncToggle();
-    }
-
-    /* ---- observer ---- */
-    var observer = null;
-    function observe() {
-        if (!observer || !document.body) return;
-        observer.observe(document.body, { childList: true, subtree: true });
-    }
-    function startObserver() {
-        if (typeof MutationObserver === 'undefined') return;
-        observer = new MutationObserver(function (records) {
-            observer.disconnect();
-            for (var i = 0; i < records.length; i++) {
-                var added = records[i].addedNodes;
-                for (var j = 0; j < added.length; j++) {
-                    var nd = added[j];
-                    if (nd.nodeType === 1 && !(nd.classList && nd.classList.contains('bms-lang-toggle'))) apply(nd);
-                    else if (nd.nodeType === 3) applyTextNode(nd);
-                }
-            }
-            ensureToggle();
-            observer.takeRecords();
-            observe();
+    function syncSwitchers() {
+        document.querySelectorAll('[data-lang-menu]').forEach(host => {
+            const img = host.querySelector('[data-lang-flag]');
+            if (img && img.getAttribute('src') !== flagOf(lang)) img.setAttribute('src', flagOf(lang));
+            host.querySelectorAll('[data-lang-opt]').forEach(o => {
+                const on = o.getAttribute('data-lang-opt') === lang;
+                o.setAttribute('aria-checked', on);
+                const c = o.querySelector('[data-lang-check]');
+                if (c) c.style.visibility = on ? 'visible' : 'hidden';
+            });
         });
-        observe();
     }
 
-    function init() {
+    function closeMenus(except) {
+        document.querySelectorAll('[data-lang-list]').forEach(l => {
+            if (l === except) return;
+            l.classList.add('hidden');
+            const b = l.parentNode.querySelector('[data-lang-btn]');
+            if (b) b.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    document.addEventListener('click', e => {
+        const opt = e.target.closest && e.target.closest('[data-lang-opt]');
+        if (opt) { closeMenus(); setLang(opt.getAttribute('data-lang-opt')); return; }
+        const btn = e.target.closest && e.target.closest('[data-lang-btn]');
+        if (btn) {
+            const list = btn.parentNode.querySelector('[data-lang-list]');
+            closeMenus(list);
+            const open = list.classList.toggle('hidden') === false;
+            btn.setAttribute('aria-expanded', open);
+            return;
+        }
+        closeMenus();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
+
+    function start() {
         document.documentElement.lang = lang;
-        apply(document);
-        ensureToggle();
-        startObserver();
+        if (lang === 'en') document.title = t(origTitle);
+        mountMenus();
+        apply(document.body);
+        // Content added later (JS render, modals, toasts) is translated as it appears
+        observer = new MutationObserver(muts => {
+            if (busy) return;
+            busy = true;
+            try {
+                for (const m of muts) {
+                    if (m.type === 'characterData') doText(m.target);
+                    else if (m.type === 'attributes') doAttrs(m.target);
+                    else m.addedNodes.forEach(walk);
+                }
+            } finally { busy = false; }
+            mountMenus();
+            observer.takeRecords();
+        }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     }
 
-    window.BMSI18n = { getLang: getLang, setLang: setLang, t: t, apply: apply };
+    window.I18N_MONTHS = MONTHS;
     window.t = t;
+    window.getLang = () => lang;
+    window.setLang = setLang;
+    window.toggleLang = () => setLang(lang === 'en' ? 'km' : 'en');
+    window.i18nApply = apply;
+    window.i18nMissing = () => { const a = [...missing]; console.log(a.length + ' Khmer texts without English'); return a; };
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
 })();

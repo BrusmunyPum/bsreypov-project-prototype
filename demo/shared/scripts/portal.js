@@ -22,14 +22,6 @@ if (!document.querySelector('script[src*="iconify"]')) {
     document.head.appendChild(iconifyScript);
 }
 
-// ផ្ទុក i18n.js (ប៊ូតុងប្តូរភាសា KH | EN) ពីថតតែមួយជាមួយ portal.js
-if (!window.BMSI18n && !document.querySelector('script[src*="i18n.js"]')) {
-    const i18nScript = document.createElement('script');
-    const self = document.currentScript && document.currentScript.src;
-    i18nScript.src = self ? self.replace(/portal\.js(\?.*)?$/, 'i18n.js') : '../../shared/scripts/i18n.js';
-    document.head.appendChild(i18nScript);
-}
-
 function getIconHtml(icon, extraClass = '') {
     if (!icon) return '';
     if (icon.startsWith('mdi:') || icon.startsWith('mdi-')) {
@@ -1618,6 +1610,8 @@ function renderPortalHeader() {
                 <!-- ទូរស័ព្ទ (< 640px)៖ សំណើ + កម្មវិធី ចូលក្នុងប៊ូតុង «⋮» ទុកកន្លែងឲ្យចំណងជើង -->
                 <span class="hd-wide-only">${pendingRequestsBtnHtml()}${appsButtonHtml()}</span>
                 ${headerMoreMenuHtml()}
+                <!-- Language: flag dropdown (shared/scripts/i18n.js) -->
+                <div data-lang-menu></div>
                 <!-- Dark Mode Toggle Button · ទូរស័ព្ទ/ថេប្លេត (មានប៊ូតុងម៉ឺនុយ)៖ លាក់ (មានក្នុងម៉ឺនុយគណនី និង «⋮») ទុកកន្លែងឲ្យចំណងជើងទំព័រ -->
                 <button onclick="toggleDarkMode()" type="button" aria-label="ប្តូររវាងទម្រង់ភ្លឺ និងទម្រង់ងងឹត" id="darkModeToggleBtn"
                     class="max-lg:!hidden w-10 h-10 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
