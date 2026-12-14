@@ -1008,9 +1008,52 @@ SCHEMA_MIGRATIONS[16] = function migrateV16() {
 SCHEMA_MIGRATIONS[17] = function migrateV17() {
     Object.keys(localStorage).filter(k => /^(pos_seed_v3|pos_mgr_seed_v2|pos_shifts|pos_shift_sales|pos_approvals|pos_cash_movements|pos_events)($|#|@)/.test(k)).forEach(k => localStorage.removeItem(k));
 };
-/* v18៖ ការបញ្ចុះតម្លៃ (សម្រេច 2026-12-14)៖ លែងមានការបញ្ចុះលើវិក្កយបត្រនៅបញ្ជរ · ការបញ្ចុះរបស់អ្នកគ្រប់គ្រងទាំងអស់ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុន
-   ដកសិទ្ធិ sale.discount ពីតួនាទីដែលបានកែ · ដែនកំណត់អ្នកគ្រប់គ្រង = 0% · ការបញ្ចុះតម្លៃគំរូបង្កើតឡើងវិញតាមច្បាប់ថ្មី */
+const CLINIC_SERVICE_CATEGORY = { id: 'clinic_service', label: 'សេវាពិគ្រោះ និងពិនិត្យ', icon: 'fa-stethoscope' };
+const CLINIC_SERVICE_SEED = [
+    { sku: 'SVC-CLN-01', barcode: 'SVC-CLN-01', name: 'ពិគ្រោះសុខភាពបន្តពូជ និងអរម៉ូន (SP Clinic)', kind: 'service', brandId: 'sp_clinic', category: 'clinic_service', price: 15.00, wholesalePrice: 11.25, unit: 'ដង', opening: 0, icon: 'fa-stethoscope', tone: 'emerald' },
+    { sku: 'SVC-CLN-02', barcode: 'SVC-CLN-02', name: 'ពិនិត្យ និងតាមដានសុខភាពស្ត្រី', kind: 'service', brandId: 'sp_clinic', category: 'clinic_service', price: 20.00, wholesalePrice: 15.00, unit: 'ដង', opening: 0, icon: 'fa-stethoscope', tone: 'emerald' },
+    { sku: 'SVC-CLN-03', barcode: 'SVC-CLN-03', name: 'ពិគ្រោះការពារសុខភាពមូលដ្ឋាន (SP Prevention)', kind: 'service', brandId: 'sp_clinic', category: 'clinic_service', price: 15.00, wholesalePrice: 11.25, unit: 'ដង', opening: 0, icon: 'fa-stethoscope', tone: 'emerald' },
+    { sku: 'SVC-CLN-04', barcode: 'SVC-CLN-04', name: 'ពិនិត្យសន្ទស្សន៍សុខភាព និងអាហារូបត្ថម្ភ', kind: 'service', brandId: 'sp_clinic', category: 'clinic_service', price: 25.00, wholesalePrice: 18.75, unit: 'ដង', opening: 0, icon: 'fa-stethoscope', tone: 'emerald' },
+    { sku: 'SVC-CLN-05', barcode: 'SVC-CLN-05', name: 'តាមដានលទ្ធផលក្រោយប្រើផលិតផល', kind: 'service', brandId: 'sp_clinic', category: 'clinic_service', price: 0.00, wholesalePrice: 0.00, unit: 'ដង', opening: 0, icon: 'fa-stethoscope', tone: 'emerald' }
+];
+/* v18៖ បន្ថែមប្រភេទ «សេវាពិគ្រោះ និងពិនិត្យ» និងសេវាគ្លីនិកមិនកាត់ស្តុកទាំង 5 មុខ (SVC-CLN-01…SVC-CLN-05) ចូលកាតាឡុក BIZ-CLINIC ដោយមិនលុបទិន្នន័យចាស់ */
 SCHEMA_MIGRATIONS[18] = function migrateV18() {
+    schemaShops().forEach(shop => {
+        if (shop !== 'SHOP-01') return;
+        const itemKey = storeKey(ITEMS_KEY, 'BR-01', shop);
+        const st = lsGet(itemKey, null);
+        if (st) {
+            const seedSkus = new Set(CLINIC_SERVICE_SEED.map(p => p.sku));
+            if (Array.isArray(st.added)) {
+                st.added = st.added.filter(x => {
+                    if (!x || !seedSkus.has(x.sku)) return true;
+                    st.edits = st.edits || {};
+                    st.edits[x.sku] = Object.assign({}, x, st.edits[x.sku] || {}, { kind: 'service' });
+                    return false;
+                });
+            }
+            lsSet(itemKey, st);
+        }
+        const catKey = storeKey(BIZ_CATALOG_KEY, 'BR-01', shop);
+        const allCat = lsGet(catKey, null) || {};
+        const clinicCat = allCat['BIZ-CLINIC'] = Object.assign({ items: {} }, allCat['BIZ-CLINIC'] || {});
+        clinicCat.items = Object.assign({}, clinicCat.items || {});
+        if (Array.isArray(clinicCat.categories) && !clinicCat.categories.some(c => c && c.id === CLINIC_SERVICE_CATEGORY.id)) {
+            clinicCat.categories = [Object.assign({}, CLINIC_SERVICE_CATEGORY)].concat(clinicCat.categories);
+        }
+        CLINIC_SERVICE_SEED.forEach(p => {
+            if (!clinicCat.items[p.sku]) {
+                clinicCat.items[p.sku] = { price: p.price, seedPrice: p.price, category: 'clinic_service', opening: 0 };
+            } else if (!clinicCat.items[p.sku].category) {
+                clinicCat.items[p.sku].category = 'clinic_service';
+            }
+        });
+        lsSet(catKey, allCat);
+    });
+};
+/* v19៖ ការបញ្ចុះតម្លៃ (សម្រេច 2026-12-14)៖ លែងមានការបញ្ចុះលើវិក្កយបត្រនៅបញ្ជរ · ការបញ្ចុះរបស់អ្នកគ្រប់គ្រងទាំងអស់ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុន
+   ដកសិទ្ធិ sale.discount ពីតួនាទីដែលបានកែ · ដែនកំណត់អ្នកគ្រប់គ្រង = 0% · ការបញ្ចុះតម្លៃគំរូបង្កើតឡើងវិញតាមច្បាប់ថ្មី */
+SCHEMA_MIGRATIONS[19] = function migrateV19() {
     Object.keys(localStorage).forEach(k => {
         if (/^pos_ops_roles($|@)/.test(k)) {
             const list = lsGet(k, null);
@@ -1025,17 +1068,17 @@ SCHEMA_MIGRATIONS[18] = function migrateV18() {
         } else if (/^pos_markdowns($|@|#)/.test(k)) localStorage.removeItem(k);
     });
 };
-/* v19៖ តម្លៃសាខា = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ (សម្រេច 2026-12-14) · ដក price.override ពីតួនាទីផ្សេងទាំងអស់ដែលបានកែ */
-SCHEMA_MIGRATIONS[19] = function migrateV19() {
+/* v20៖ តម្លៃសាខា = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ (សម្រេច 2026-12-14) · ដក price.override ពីតួនាទីផ្សេងទាំងអស់ដែលបានកែ */
+SCHEMA_MIGRATIONS[20] = function migrateV20() {
     Object.keys(localStorage).filter(k => /^pos_ops_roles($|@)/.test(k)).forEach(k => {
         const list = lsGet(k, null);
         if (Array.isArray(list)) lsSet(k, list.map(r => r.id === 'owner' ? r : Object.assign(r, { perms: (r.perms || []).filter(x => x !== 'price.override') })));
     });
 };
-/* v20៖ ប្រើតែអ្នកគ្រប់គ្រងសាខា (សម្រេច 2026-12-14) · ដកតួនាទីគំរូ «អ្នកគ្រប់គ្រងតំបន់» និងគណនី MGR-06 ចេញពីទិន្នន័យគំរូ
+/* v21៖ ប្រើតែអ្នកគ្រប់គ្រងសាខា (សម្រេច 2026-12-14) · ដកតួនាទីគំរូ «អ្នកគ្រប់គ្រងតំបន់» និងគណនី MGR-06 ចេញពីទិន្នន័យគំរូ
    ម្ចាស់ក្រុមហ៊ុនបង្កើតតួនាទីនេះវិញបាននៅ «តួនាទី និងសិទ្ធិ» ពេលត្រូវការ · ដកដែនកំណត់ discount ដែលលែងប្រើពីគ្រប់តួនាទី
    បុគ្គលិកដែលបានបន្ថែមជាអ្នកគ្រប់គ្រងតំបន់ → អ្នកគ្រប់គ្រងសាខា (កុំឱ្យបាត់សិទ្ធិចូលប្រើ) */
-SCHEMA_MIGRATIONS[20] = function migrateV20() {
+SCHEMA_MIGRATIONS[21] = function migrateV21() {
     Object.keys(localStorage).filter(k => /^pos_ops_roles($|@)/.test(k)).forEach(k => {
         const list = lsGet(k, null);
         if (!Array.isArray(list)) return;
@@ -2402,6 +2445,7 @@ function companyItemSeed(shopId) {
     const seen = new Set();
     const add = it => { if (seen.has(it.sku)) return; seen.add(it.sku); out.push(it); };
     if (shopId === 'SHOP-01') {
+        CLINIC_SERVICE_SEED.forEach(p => add(Object.assign({ kind: 'service' }, p)));
         MART_SEED.forEach(p => add(Object.assign({ kind: 'goods' }, p)));
         LOCAL_ITEM_SEED.forEach(p => add(Object.assign({ kind: 'goods' }, p)));
     }
@@ -2447,11 +2491,12 @@ function bizCatalogSeed(shopId) {
     MART_SEED.forEach(p => { wh[p.sku] = { price: p.price, category: p.category, opening: p.opening * 3 }; });
     (R.ingredients || []).filter(x => !FRESH_SKUS.includes(x[0])).forEach(x => { wh[x[0]] = { price: 0, category: 'ingredient', opening: x[3] * 2 }; });
     const clinic = {};
+    CLINIC_SERVICE_SEED.forEach(p => { clinic[p.sku] = { price: p.price, category: 'clinic_service', opening: 0 }; });
     MART_SEED.forEach(p => { clinic[p.sku] = { price: p.price, category: p.category, opening: Math.max(20, Math.round(p.opening * 0.4)) }; });
     clinic[DELIVERY_SKU] = { price: DELIVERY_FEE_DEFAULT };
     return {
         'BIZ-MART': { categories: MART_CATEGORIES, items: mart },
-        'BIZ-CLINIC': { categories: MART_CATEGORIES.slice(), items: clinic },
+        'BIZ-CLINIC': { categories: [CLINIC_SERVICE_CATEGORY].concat(MART_CATEGORIES), items: clinic },
         'BIZ-REST': { categories: R.categories, items: rest },
         'BIZ-WH': { categories: MART_CATEGORIES.slice(), items: wh }
     };
@@ -2559,8 +2604,12 @@ function catalogFor(branchId, opts) {
     const list = companyItems().map(it => (withServices || it.kind !== 'service') ? resolveItem(it, cat.items[it.sku], br[it.sku], id) : null).filter(Boolean);
     return (CATALOG_CACHE[key] = list);
 }
-/* លក់បាននៅសាខានេះ (គ្មានគ្រឿងផ្សំ សេវា ឬទំនិញផ្អាក) */
-function sellableAt(branchId) { return catalogFor(branchId).filter(p => p.active !== false && !p.ingredient && p.kind !== 'service'); }
+/* សេវាដែលអាចលក់ផ្ទាល់លើបញ្ជរ ការកម្មង់អនឡាញ និងវិក្កយបត្រលក់ដុំ (ឧ. សេវាពិគ្រោះគ្លីនិក · មិនរួមថ្លៃដឹកស្វ័យប្រវត្តិ SVC-DELIVERY) */
+function isSellableService(p) {
+    return !!(p && p.kind === 'service' && p.sku !== DELIVERY_SKU && p.category !== 'service');
+}
+/* លក់បាននៅសាខានេះ (រួមសេវាគ្លីនិក · គ្មានគ្រឿងផ្សំ ថ្លៃដឹកស្វ័យប្រវត្តិ ឬទំនិញផ្អាក) */
+function sellableAt(branchId) { return catalogFor(branchId, { services: true }).filter(p => p.active !== false && !p.ingredient && (p.kind !== 'service' || isSellableService(p))); }
 /* ទំនិញមានស្តុកពិតនៅសាខានេះ (ទំនិញធម្មតា + គ្រឿងផ្សំ · គ្មានម្ហូបតាមរូបមន្ត និងសេវា) */
 function stockItemsAt(branchId) { return catalogFor(branchId).filter(p => p.active !== false && !isRecipe(p) && p.kind !== 'service'); }
 /* តម្លៃនៅសាខា៖ សាខា → អាជីវកម្ម → ក្រុមហ៊ុន · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាតម្លៃពេលលក់ */
@@ -2749,9 +2798,10 @@ function applyRecipeLevels(lv) {
     return lv;
 }
 
-/* ជួរលក់មួយ → ចលនាលើគ្រឿងផ្សំ [{ sku, qty }] (ទំនិញធម្មតា → ខ្លួនវា) */
+/* ជួរលក់មួយ → ចលនាលើគ្រឿងផ្សំ [{ sku, qty }] (ទំនិញធម្មតា → ខ្លួនវា · សេវា → គ្មានចលនាស្តុក) */
 function expandLine(sku, qty) {
     const p = getProduct(sku);
+    if (p && p.kind === 'service') return [];
     return isRecipe(p) ? p.recipe.map(r => ({ sku: r.sku, qty: r.qty * qty, via: sku })) : [{ sku, qty }];
 }
 
@@ -2798,10 +2848,11 @@ const PRODUCT_SHORT = {
     'SPG-047': 'Fertile Max', 'SPG-053': 'Kalara Max', 'SPG-055': 'Sperm Test', 'SPG-056': 'LH Test',
     'SPG-039': 'Evaran', 'SPG-043': 'Maxicare', 'SPG-049': 'Oysterra', 'SPG-052': 'Alpha Max',
     'SPG-032': 'Performance Gel', 'SPG-035': 'Hydra Vital Gel', 'SPG-079': 'Origin 15', 'SPG-061': 'ខ្សែដៃលុយ',
-    'SPG-060': 'ខ្សែដៃស្នេហ៍', 'SPG-066': 'ចក្រាទាំង 7', 'SPG-065': 'ខ្សែដៃសន្តិភាព', 'SPG-064': 'ខ្សែដៃញាណ'
+    'SPG-060': 'ខ្សែដៃស្នេហ៍', 'SPG-066': 'ចក្រាទាំង 7', 'SPG-065': 'ខ្សែដៃសន្តិភាព', 'SPG-064': 'ខ្សែដៃញាណ',
+    'SVC-CLN-01': 'SP CLINIC', 'SVC-CLN-02': 'ពិនិត្យស្ត្រី', 'SVC-CLN-03': 'PREVENTION', 'SVC-CLN-04': 'សន្ទស្សន៍', 'SVC-CLN-05': 'តាមដាន'
 };
 const CATEGORY_TILE = {
-    fenna: '#2f7a5f', lumiglow: '#9a5a6e', nutraglow: '#9a7a3a', thura: '#b0622f', vetra: '#4f7a3a', accessory: '#6a5a90',
+    fenna: '#2f7a5f', lumiglow: '#9a5a6e', nutraglow: '#9a7a3a', thura: '#b0622f', vetra: '#4f7a3a', accessory: '#6a5a90', clinic_service: '#0d9488',
     coffee: '#6b4f3a', tea: '#4f7a68', bakery: '#9a6a3a', bottle: '#3f6f8f', food: '#c2410c', ingredient: '#475569', service: '#047857', fashion: '#5a6690'
 };
 RESTO_SEED.products.forEach(x => { PRODUCT_SHORT[x[0]] = x[7]; });
@@ -2812,6 +2863,7 @@ function productArchetypeOf(p) {
     const nm = `${p.name || ''} ${p.itemName || ''}`;
     const unit = String(p.unit || '').trim();
     const cat = String(p.category || '').toLowerCase();
+    if (cat === 'clinic_service' || (p.kind === 'service' && p.brandId === 'sp_clinic')) return 'clinic_service';
     if (p.kind === 'service' || p.sku === DELIVERY_SKU || cat === 'service') return 'service';
     if (p.kind === 'ingredient' || p.ingredient || cat === 'ingredient') return 'ingredient';
     if (p.isGiftSku || /ថង់ក្រដាស|កាដូ|\bgift\b/i.test(nm) || (Number(p.price) === 0 && /ថែម|កំប៉ុងទឹក/i.test(nm))) return 'gift';
@@ -2855,7 +2907,7 @@ function productPaletteOf(p) {
         service:    { bg: '#ECFDF5', bg2: '#D1FAE5', main: '#047857', dark: '#064E3B', light: '#6EE7B7', badge: 'DELIVERY' }
     };
     if (p && (p.kind === 'ingredient' || p.ingredient)) return map.ingredient;
-    if (p && p.kind === 'service') return map.service;
+    if (p && p.kind === 'service') return (cat === 'clinic_service' || bid === 'sp_clinic') ? map.sp_clinic : map.service;
     return map[bid] || map[cat] || { bg: '#ECFDF5', bg2: '#D1FAE5', main: '#047857', dark: '#065F46', light: '#6EE7B7', badge: 'SPG' };
 }
 
@@ -2897,6 +2949,8 @@ function productDefaultSvgMarkup(p, standalone) {
         art = `<rect x="38" y="25" width="44" height="9" rx="3.5" fill="${dk}"/><rect x="34" y="34" width="52" height="58" rx="9" fill="${m}"/><rect x="41" y="48" width="38" height="28" rx="5" fill="#fff" opacity=".92"/><path d="M60 54c5 4 6 10 2 14s-10 2-10-4c0-4 4-8 8-10z" fill="${dk}"/>`;
     } else if (arch === 'fashion') {
         art = `<path d="M43 27l17 7 17-7 17 12-8 15-10-5v43H44V49l-10 5-8-15z" fill="${m}"/><path d="M51 28c3 5 15 5 18 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    } else if (arch === 'clinic_service') {
+        art = `<rect x="34" y="25" width="52" height="66" rx="9" fill="#fff" stroke="${m}" stroke-width="3"/><rect x="46" y="19" width="28" height="11" rx="4" fill="${dk}"/><circle cx="60" cy="52" r="14" fill="${pal.bg2}"/><path d="M60 44v16M52 52h16" stroke="${m}" stroke-width="4.2" stroke-linecap="round"/><rect x="44" y="73" width="32" height="3.2" rx="1.6" fill="${dk}" opacity=".75"/><rect x="48" y="80" width="24" height="2.8" rx="1.4" fill="${m}" opacity=".6"/>`;
     } else if (arch === 'service') {
         art = `<rect x="34" y="33" width="52" height="46" rx="7" fill="${m}"/><path d="M34 48h52M60 33v15" stroke="#fff" stroke-width="3" opacity=".55"/><path d="M22 62h16M18 70h20" stroke="${dk}" stroke-width="3.5" stroke-linecap="round"/>`;
     } else {
@@ -2951,7 +3005,7 @@ function productThumb(p, size) {
 function findByBarcode(code) {
     const q = String(code).trim().toLowerCase();
     const list = sellableProducts();
-    return list.find(p => p.barcode === q)
+    return list.find(p => String(p.barcode || '').toLowerCase() === q)
         || list.find(p => p.name.toLowerCase().includes(q));
 }
 
@@ -3561,9 +3615,9 @@ function findSaleByReceipt(q) {
     return no.length >= 14 ? findLiveSale(no) : null;
 }
 
-/* RCP-01-1003-0012 = បញ្ជរ 01 · ថ្ងៃទី 3 ខែ 10 · លេខរៀងប្រចាំថ្ងៃ (លំដាប់ជាប់គ្នា — ស្រាវជ្រាវ §9) */
+/* RCP-01-261003-0012 = បញ្ជរ 01 · ឆ្នាំ 26 ខែ 10 ថ្ងៃទី 03 · លេខរៀងប្រចាំថ្ងៃ (លំដាប់ជាប់គ្នា — ស្រាវជ្រាវ §9) */
 function receiptPrefix(register, date) {
-    return `RCP-${register.slice(-2)}-${pad2(date.getMonth() + 1)}${pad2(date.getDate())}-`;
+    return `RCP-${register.slice(-2)}-${String(date.getFullYear()).slice(-2)}${pad2(date.getMonth() + 1)}${pad2(date.getDate())}-`;
 }
 
 function nextReceiptNumber(register) {
@@ -3891,7 +3945,9 @@ function applyApprovalToSale(req, approverId, updateFn) {
     if (!sale) return;
     recordApprovalStock(req, sale, approverId, at);
     if (req.type === 'void') {
-        update(req.saleId, { status: 'voided', voidedBy: approverId, voidedAt: at, voidReason: req.reason });
+        const voidPatch = { status: 'voided', voidedBy: approverId, voidedAt: at, voidReason: req.reason };
+        if (typeof req.recipeMade === 'boolean') voidPatch.recipeMade = req.recipeMade;
+        update(req.saleId, voidPatch);
     } else if (req.type === 'return') {
         const returns = (sale.returns || []).concat([{
             id: req.id, lines: req.lines, amount: req.amount, method: req.method,
@@ -4685,17 +4741,19 @@ function openingQty(p) {
     return IS_DEMO_DATA ? Math.round((p.opening || 0) * DEMO_SCALE) : 0;
 }
 
-/* ចំនួននៅក្នុងក្រុមហ៊ុនបច្ចុប្បន្ន { sku: qty } — អាចអវិជ្ជមាន ពេលលក់លើសស្តុកក្នុងប្រព័ន្ធ */
+/* ចំនួននៅក្នុងក្រុមហ៊ុនបច្ចុប្បន្ន { sku: qty } — អាចអវិជ្ជមាន ពេលលក់លើសស្តុកក្នុងប្រព័ន្ធ · សេវាមិនកាត់ស្តុកបង្ហាញ '—' */
 function onHandLevels() {
     const lv = {};
     // ស្តុកបើកមានតែសាខាដំបូង · សាខាថ្មីទទួលស្តុកតាមការនាំចូល ឬការរាប់ស្តុក
     PRODUCTS.forEach(p => { lv[p.sku] = openingQty(p); });
     liveStockMoves().forEach(m => { lv[m.sku] = (lv[m.sku] || 0) + m.qty; });
+    SERVICE_ITEMS.forEach(p => { if (isSellableService(p)) lv[p.sku] = '—'; });
     return applyRecipeLevels(lv);
 }
 
 function onHand(sku) {
-    return onHandLevels()[sku] || 0;
+    const v = onHandLevels()[sku];
+    return typeof v === 'number' ? v : 0;
 }
 
 /* ចំនួនក្នុងស្តុកនៅនាទីមួយ (រួមចលនាត្រឹមនាទីនោះ) — ការរាប់ស្តុកប្រៀបធៀបមុខនីមួយៗនឹងពេលដែលវាត្រូវបានរាប់
@@ -4704,11 +4762,13 @@ function onHandLevelsAt(at) {
     const lv = {};
     PRODUCTS.forEach(p => { lv[p.sku] = openingQty(p); });
     liveStockMoves().forEach(m => { if (m.at <= at) lv[m.sku] = (lv[m.sku] || 0) + m.qty; });
+    SERVICE_ITEMS.forEach(p => { if (isSellableService(p)) lv[p.sku] = '—'; });
     return applyRecipeLevels(lv);
 }
 
-/* out = គ្មានក្នុងប្រព័ន្ធ · low = ត្រឹម ឬក្រោមកម្រិតអប្បបរមា */
+/* out = គ្មានក្នុងប្រព័ន្ធ · low = ត្រឹម ឬក្រោមកម្រិតអប្បបរមា · សេវាមិនរាប់ស្តុក = ok ជានិច្ច */
 function stockStatusOf(p, qty) {
+    if (p && p.kind === 'service') return 'ok';
     if (qty <= 0) return 'out';
     return qty <= (p.minStock || 0) ? 'low' : 'ok';
 }
@@ -4722,7 +4782,7 @@ function stockTracked() {
 function stockStatus(sku, levels) {
     const p = getProduct(sku);
     if (p && p.soldOut) return 'out';   // សាខាសម្គាល់ «អស់» ដោយដៃ
-    if (!p || !stockTracked()) return 'ok';
+    if (!p || p.kind === 'service' || !stockTracked()) return 'ok';
     return stockStatusOf(p, (levels || onHandLevels())[sku] || 0);
 }
 
@@ -4730,27 +4790,82 @@ function allowNegativeStock() {
     return posSettings().allowNegativeStock !== false;
 }
 
-/* ការលុបចោល → ស្តុកត្រឡប់ចូលទាំងអស់ (ដកចំនួនដែលបានប្រគល់វិញរួច)
+/* ស្វែងរកការលក់សម្រាប់សំណើអនុម័ត (ទាំងសាខាបច្ចុប្បន្ន និងឆ្លងសាខាពីប្រអប់សំណើរួម) */
+function findSaleForApproval(saleId, branchId) {
+    if (!saleId) return null;
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    if (bid === ACTIVE_BRANCH_ID) {
+        return (typeof findAnySale === 'function' ? findAnySale(saleId) : null) || findLiveSale(saleId);
+    }
+    if (typeof mgrSalesForBranch === 'function') {
+        const s = mgrSalesForBranch(bid).find(x => x.id === saleId);
+        if (s) return s;
+    }
+    return (posReadAt(POS_KEYS.sales, [], bid) || []).find(x => x.id === saleId) || null;
+}
+
+/* ពិនិត្យថាវិក្កយបត្រនៅមានមុខម្ហូប ឬភេសជ្ជៈតាមរូបមន្តដែលមិនទាន់ប្រគល់វិញឬទេ */
+function saleHasRecipe(sale) {
+    if (!sale || !Array.isArray(sale.items)) return false;
+    return sale.items.some(l => (Number(l.qty) || 0) - returnedQty(sale, l) > 0 && isRecipe(getProduct(l.sku)));
+}
+
+/* សួរអ្នកគ្រប់គ្រងពេលលុបចោលវិក្កយបត្រភោជនីយដ្ឋាន → true (ធ្វើរួចហើយ) · false (មិនទាន់ធ្វើ) · null (បោះបង់) */
+function askVoidRecipeOutcome(sale, dark) {
+    if (!saleHasRecipe(sale)) return Promise.resolve(false);
+    const recipeLines = sale.items
+        .map(l => ({ sku: l.sku, qty: (Number(l.qty) || 0) - returnedQty(sale, l) }))
+        .filter(l => l.qty > 0 && isRecipe(getProduct(l.sku)));
+    const names = recipeLines.map(l => `${(getProduct(l.sku) || {}).name || l.sku} × ${l.qty}`).join(' · ');
+    return showOptionDialog({
+        title: 'តើម្ហូប ឬភេសជ្ជៈបានធ្វើរួចហើយឬនៅ?',
+        message: escapeText(names),
+        dark,
+        options: [
+            {
+                value: 'made',
+                icon: 'fa-fire-burner',
+                label: 'ធ្វើរួចហើយ · មិនបញ្ចូលគ្រឿងផ្សំចូលស្តុកវិញ',
+                desc: 'ម្ហូប ឬភេសជ្ជៈបានធ្វើរួច (គ្រឿងផ្សំត្រូវបានប្រើប្រាស់)'
+            },
+            {
+                value: 'unmade',
+                icon: 'fa-rotate-left',
+                label: 'មិនទាន់ធ្វើ · បញ្ចូលគ្រឿងផ្សំចូលស្តុកវិញ',
+                desc: 'ផ្ទះបាយមិនទាន់ធ្វើ គ្រឿងផ្សំត្រឡប់ចូលស្តុក'
+            }
+        ]
+    }).then(v => v === 'made' ? true : v === 'unmade' ? false : null);
+}
+
+/* ការលុបចោល → ស្តុកត្រឡប់ចូលទាំងអស់ (ដកចំនួនដែលបានប្រគល់វិញរួច · លើកលែងម្ហូបតាមរូបមន្តដែលធ្វើរួចហើយ)
    ការប្រគល់វិញ → ចូលស្តុកវិញ · បើអ្នកគ្រប់គ្រងសម្រេចថា «ខូច» កត់ត្រាការកែតម្រូវខូចខាតភ្លាម */
-function recordApprovalStock(req, sale, approverId, at) {
+function buildApprovalStockMoves(req, sale, approverId, at) {
+    if (!sale) return [];
     const base = { at, by: approverId, saleId: sale.id, shiftId: sale.shiftId, register: sale.register, ref: req.id };
     if (req.type === 'void') {
-        saveStockMoves(sale.items
-            .map(l => ({ sku: l.sku, qty: l.qty - returnedQty(sale, l) }))
-            .filter(l => l.qty > 0)
+        return sale.items
+            .map(l => ({ sku: l.sku, qty: (Number(l.qty) || 0) - returnedQty(sale, l) }))
+            .filter(l => l.qty > 0 && !(req.recipeMade === true && isRecipe(getProduct(l.sku))))
             .flatMap(l => expandLine(l.sku, l.qty))
-            .map(l => stockMove(Object.assign({}, base, { type: 'void', sku: l.sku, qty: l.qty, reason: req.reason, via: l.via }))));
-    } else if (req.type === 'return') {
+            .map(l => stockMove(Object.assign({}, base, { type: 'void', sku: l.sku, qty: l.qty, reason: req.reason, via: l.via })));
+    }
+    if (req.type === 'return') {
         const moves = [];
-        // ភេសជ្ជៈដែលធ្វើរួច មិនអាចត្រឡប់ជាគ្រឿងផ្សំវិញទេ → គ្មានចលនាស្តុក
-        req.lines.filter(l => !isRecipe(getProduct(l.sku))).forEach(l => {
+        // ភេសជ្ជៈដែលធ្វើរួច មិនអាចត្រឡប់ជាគ្រឿងផ្សំវិញទេ → គ្មានចលនាស្តុក · សេវាក៏គ្មានស្តុកដែរ
+        (req.lines || []).filter(l => { const p = getProduct(l.sku); return !isRecipe(p) && !(p && p.kind === 'service'); }).forEach(l => {
             moves.push(stockMove(Object.assign({}, base, { type: 'return', sku: l.sku, qty: l.qty, reason: req.reason })));
             if (req.restock === false) {
                 moves.push(stockMove(Object.assign({}, base, { type: 'adjust', sku: l.sku, qty: -l.qty, reason: 'damaged', note: 'ទំនិញប្រគល់វិញខូច' })));
             }
         });
-        saveStockMoves(moves);
+        return moves;
     }
+    return [];
+}
+
+function recordApprovalStock(req, sale, approverId, at) {
+    saveStockMoves(buildApprovalStockMoves(req, sale, approverId, at));
 }
 
 /* សួរអ្នកគ្រប់គ្រងពេលអនុម័តការប្រគល់វិញ → true (ចូលស្តុកវិញ) · false (ខូច) · null (បោះបង់) */
@@ -5727,12 +5842,18 @@ function decideApprovalAt(branchId, reqId, approve, approverId, note, extra) {
             const moves = (rec.lines || []).map(l => ({ id: newId('SM'), type: 'adjust', sku: l.sku, qty: l.qty, at, by: rec.cashierId, approvedBy: approverId, reason: l.reason, ref: rec.id, note: l.note || '' }));
             appendStockMovesAt(branchId, moves);
         } else if (rec.saleId) {
+            const sale = findSaleForApproval(rec.saleId, branchId);
+            if (sale) appendStockMovesAt(branchId, buildApprovalStockMoves(rec, sale, approverId, at));
             const sales = posReadAt(POS_KEYS.sales, [], branchId) || [];
             const si = sales.findIndex(s => s.id === rec.saleId);
+            const voidPatch = Object.assign(
+                { status: 'voided', voidedBy: approverId, voidedAt: at, voidReason: rec.reason },
+                typeof rec.recipeMade === 'boolean' ? { recipeMade: rec.recipeMade } : {}
+            );
             const patch = rec.type === 'void'
-                ? { status: 'voided', voidedBy: approverId, voidedAt: at, voidReason: rec.reason }
+                ? voidPatch
                 : rec.type === 'return'
-                    ? { returns: ((si >= 0 ? sales[si].returns : null) || []).concat([{ id: rec.id, lines: rec.lines || [], amount: rec.amount, method: rec.method || 'usdCash', amountKHR: rec.amountKHR || 0, reason: rec.reason, approvedBy: approverId, at, restock: rec.restock !== false }]) }
+                    ? { returns: ((si >= 0 ? sales[si].returns : (sale && sale.returns)) || []).concat([{ id: rec.id, lines: rec.lines || [], amount: rec.amount, method: rec.method || 'usdCash', amountKHR: rec.amountKHR || 0, reason: rec.reason, approvedBy: approverId, at, restock: rec.restock !== false }]) }
                     : null;
             if (patch) {
                 if (si >= 0) { sales[si] = Object.assign({}, sales[si], patch); posWriteAt(POS_KEYS.sales, sales, branchId); }

@@ -529,6 +529,13 @@
                 const restock = await askReturnOutcome(it.raw.lines || []);
                 if (restock == null) return;
                 extra = { restock };
+            } else if (it.source === 'approval' && it.type === 'void') {
+                const sale = findSaleForApproval(it.raw && it.raw.saleId, it.branchId);
+                if (saleHasRecipe(sale)) {
+                    const recipeMade = await askVoidRecipeOutcome(sale);
+                    if (recipeMade == null) return;
+                    extra = { recipeMade };
+                }
             } else if (it.source === 'bill') {
                 note = await showReasonPrompt({
                     title: 'អនុម័តវិក្កយបត្រខុស PO',

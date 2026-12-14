@@ -1,6 +1,6 @@
 # BMS database design
 
-**Status:** accepted 2026-12-11. 93 tables, 96 tests, tested on PostgreSQL 18 in Docker. Internal: do not send to the client.
+**Status:** accepted 2026-12-11 (updated 2026-12-14 for demo `v18`). 100 tables, 96 tests, tested on PostgreSQL 18 in Docker. Internal: do not send to the client.
 
 | File | What it is |
 |---|---|
@@ -49,16 +49,16 @@ npm run check
 
 ## 2. Problems found in the demo
 
-The demo is the specification, so the team would copy these. The new schema already has a place for the correct answer.
+The demo is the specification, so the team would copy these. Both `schema.sql` and the prototype (`demo/`, migration `v18`) now align on items **#1–#5** below; item **#6** (`person.pin_hmac`) remains a backend-only cryptographic rule because browser `localStorage` cannot hold a server-only HMAC secret.
 
-| # | Problem | Where | What the real system does |
-|---|---|---|---|
-| 1 | The receipt number has no year. `RCP-01-1211-0001` is the same in 2026 and 2027. | `data.js` `nextReceiptNumber` | Add the year: `RCP-01-261211-0001` |
-| 2 | Voiding a restaurant receipt puts the coffee and milk **back into stock**, even if the drink was made. | `data.js` `recordApprovalStock` | `sale_return_line.outcome = already_made` |
-| 3 | 100 cans received, then two bills of 60 each. **Both pass**, so the supplier is paid for 120. | `ops-data.js` `opsBillFlags` | `v_po_line_progress` adds up all bills of the PO |
-| 4 | Cash from riders and from wholesale customers is **not in any drawer or safe**. It can disappear and no report shows it. | `manager-data.js` `safeBalance` | `v_safe_balance` counts it |
-| 5 | The $1 delivery fee is collected from the customer but is **not in the sale**. | `ops-data.js` `opsCompleteOnline` | The fee is a line of the sale |
-| 6 | A PIN stored with a normal password hash cannot be searched, but the till finds people by PIN alone. | `data.js` `verifyPinLogin` | `person.pin_hmac` can be searched, and two people cannot have the same PIN |
+| # | Problem | Where | What the real system does | Status in `demo/` (`v18`) |
+|---|---|---|---|---|
+| 1 | The receipt number has no year. `RCP-01-1211-0001` is the same in 2026 and 2027. | `data.js` `receiptPrefix` / `nextReceiptNumber` | Add the 2-digit year: `RCP-RR-YYMMDD-NNNN` (e.g. `RCP-01-261214-0001`) | **Fixed (`v18`)** — 16-char `RCP-RR-YYMMDD-NNNN` generated; legacy 14-char seeded receipts still resolve |
+| 2 | Voiding a restaurant receipt puts the coffee and milk **back into stock**, even if the drink was made. | `data.js` `askVoidRecipeOutcome` / `recordApprovalStock` | `sale_return_line.outcome = already_made` | **Fixed (`v18`)** — voiding a recipe sale asks `already_made` vs `unmade` and skips restocking prepared ingredients |
+| 3 | 100 cans received, then two bills of 60 each. **Both pass**, so the supplier is paid for 120. | `ops-data.js` `opsBilledQtyForPo` / `opsBillFlags` | `v_po_line_progress` adds up all bills of the PO | **Fixed (`v18`)** — cumulative billed qty checked across all active bills of the PO |
+| 4 | Cash from riders and from wholesale customers is **not in any drawer or safe**. It can disappear and no report shows it. | `manager-data.js` `safeBalance` & `cash.html` | `v_safe_balance` counts it | **Fixed (`v18`)** — `safeBalance` and `cash.html` include settled COD handovers and direct wholesale cash (`OR-...`) |
+| 5 | The $1 delivery fee is collected from the customer but is **not in the sale**. | `ops-data.js` `opsCompleteOnline` | The fee is a line of the sale (`item.kind = 'service'`) | **Fixed (`v18`)** — delivery fee (`DELIVERY_SKU`, e.g. `$1` / order fee) appended as a service line on completed online sales |
+| 6 | A PIN stored with a normal password hash cannot be searched, but the till finds people by PIN alone. | `data.js` `verifyPinLogin` | `person.pin_hmac` can be searched, and two people cannot have the same PIN | **Backend-only** — enforced by the server API + `person.pin_hmac` unique index |
 
 ---
 
@@ -151,11 +151,11 @@ A rule in the **database** holds even if the API has a bug. A rule in the **API*
 
 ## 7. Backup and restore
 
-`npm run backup-test` does a disaster on a copy: it makes a database with the test data, backs it up with `pg_dump`, **deletes the original**, restores it from the file, then compares. Result: **every row of all 93 tables is the same** (count and checksum), and so are the triggers, constraints, indexes, comments, rights, identity counters and the timezone. The restored database still refuses editing the audit log and changing stock by hand. A backup file cut in half is refused with an error, so a broken backup never looks fine.
+`npm run backup-test` does a disaster on a copy: it makes a database with the test data, backs it up with `pg_dump`, **deletes the original**, restores it from the file, then compares. Result: **every row of all 100 tables is the same** (count and checksum), and so are the triggers, constraints, indexes, comments, rights, identity counters and the timezone. The restored database still refuses editing the audit log and changing stock by hand. A backup file cut in half is refused with an error, so a broken backup never looks fine.
 
 | Size | Backup | Restore |
 |---|---|---|
-| 176 rows | 0.5 s | 6 s (mostly rebuilding the 93 tables) |
+| 176 rows | 0.5 s | 6 s (mostly rebuilding the 100 tables) |
 | 1,000,176 rows | 1.5 s | 9.5 s |
 
 This was one computer with test data, so treat it as a guide: a real shop after a year will be bigger. Run the test again with real data size before go-live.

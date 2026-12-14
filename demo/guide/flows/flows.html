@@ -35,7 +35,8 @@
                 <h1 class="text-[24px] font-bold leading-tight">ការណែនាំ៖ លំហូរការងារ និងគណនីគំរូ</h1>
                 <p class="text-slate-500 mt-1">ម៉ាត ភោជនីយដ្ឋាន ឃ្លាំងកណ្តាល លក់ដុំជំពាក់ និងវិក្កយបត្រអ្នកផ្គត់ផ្គង់ · ការកម្មង់ Telegram ដឹកជញ្ជូន និង COD (ពេលក្រោយ)</p>
             </div>
-            <div class="flex gap-2 no-print">
+            <div class="flex flex-wrap items-center gap-2 no-print">
+                <div class="bms-lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="km">KH</button><span aria-hidden="true">|</span><button type="button" data-lang="en">EN</button></div>
                 <a href="../../index.html" class="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-right-to-bracket"></i>ទៅទំព័រចូលប្រើ</a>
                 <button type="button" onclick="window.print()" class="h-11 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold inline-flex items-center gap-2"><i class="fas fa-print"></i>បោះពុម្ព</button>
                 <button type="button" onclick="reset()" class="h-11 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold inline-flex items-center gap-2"><i class="fas fa-rotate-left"></i>ទិន្នន័យថ្មី</button>
@@ -202,7 +203,7 @@
         document.getElementById('flows').innerHTML = FLOWS.map(f => `<article class="card p-5 ${f.later ? 'opacity-60' : ''}">
             <div class="flex items-start gap-3 mb-3"><span class="w-10 h-10 rounded-xl ${f.later ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700'} flex items-center justify-center flex-shrink-0"><i class="fas ${f.icon}"></i></span>
                 <div><h3 class="text-[16.5px] font-semibold leading-snug">${f.title}${f.later ? ' <span class="ml-1 align-middle text-[12px] font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800">ពេលក្រោយ</span>' : ''}</h3><p class="text-[13px] text-slate-500">${f.who}</p></div></div>
-            <ol class="space-y-2.5">${f.steps.map((s, i) => `<li class="flex gap-3"><span class="step-no">${i + 1}</span><span class="text-[14.5px] text-slate-700 flex-1">${s[0]} ${s[1] && !f.later ? '· ' + link(s[1]) : ''}</span></li>`).join('')}</ol></article>`).join('');
+            <ol class="space-y-2.5">${f.steps.map((s, i) => `<li class="flex gap-3"><span class="step-no">${i + 1}</span><span class="text-[14.5px] text-slate-700 flex-1"><span>${s[0]}</span>${s[1] && !f.later ? ' · ' + link(s[1]) : ''}</span></li>`).join('')}</ol></article>`).join('');
         document.getElementById('simulated').innerHTML = SIMULATED.map(t => `<li class="flex gap-2"><i class="fas fa-flask text-slate-400 mt-1"></i><span>${t}</span></li>`).join('');
         document.getElementById('questions').innerHTML = QUESTIONS.map(t => `<li>${t}</li>`).join('');
         async function reset() {

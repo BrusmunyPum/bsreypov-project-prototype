@@ -3,6 +3,21 @@
  * Replaces native browser elements (alert, confirm, select) with elegant enterprise-grade UI
  */
 
+// ផ្ទុក i18n.js (ប៊ូតុងប្តូរភាសា KH | EN) ពីថតតែមួយជាមួយ ui-components.js សម្រាប់ទំព័រដាច់ដោយឡែកដែលគ្មាន portal.js
+(function () {
+    if (typeof document === 'undefined') return;
+    const selfSrc = document.currentScript && document.currentScript.src;
+    const ensureI18n = () => {
+        if (!window.BMSI18n && !window.__bmsI18nLoaded && !document.querySelector('script[src*="i18n.js"]')) {
+            const i18nScript = document.createElement('script');
+            i18nScript.src = selfSrc ? selfSrc.replace(/ui-components\.js(\?.*)?$/, 'i18n.js') : '../../shared/scripts/i18n.js';
+            (document.head || document.documentElement).appendChild(i18nScript);
+        }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureI18n);
+    else ensureI18n();
+})();
+
 /* ផ្ទាំង «រកមិនឃើញ» រួមសម្រាប់ទំព័រមើលលម្អិត (view-*)៖ សារ + ប៊ូតុងត្រឡប់ទៅបញ្ជី
    ប្រើជំនួសការបញ្ជូនទៅបញ្ជីដោយស្ងាត់ៗ ដើម្បីឱ្យអ្នកប្រើដឹងមូលហេតុ */
 function notFoundCard(icon, title, note, backHref, backLabel) {

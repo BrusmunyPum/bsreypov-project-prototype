@@ -642,18 +642,123 @@ function decideApproval(reqId, approve, approverId, note, extra) {
 
 /* ===== ទូដែក ===== */
 
-function safeBalance() {
-    let usd = SAFE_START.usd;
-    let khr = SAFE_START.khr;
+function safeOpsInflows() {
+    if (typeof BRANCH_KEYS !== 'undefined' && Array.isArray(BRANCH_KEYS) && !BRANCH_KEYS.includes('pos_ops_cod')) {
+        BRANCH_KEYS.push('pos_ops_cod');
+    }
+    const codRecords = (posRead('pos_ops_cod', []) || []).filter(rec => rec && typeof rec === 'object');
+    const codUSD = codRecords.reduce((n, rec) => n + (Number(rec.received) || 0), 0);
+    const wholesalePays = [];
+    let wholesaleCashUSD = 0;
+    (posRead('pos_ops_invoices', []) || []).forEach(inv => {
+        if (!inv || inv.status === 'cancelled' || (inv.branchId || 'BR-01') !== ACTIVE_BRANCH_ID) return;
+        (inv.payments || []).forEach(p => {
+            if (!p || p.voided || p.method !== 'cash') return;
+            if (String(p.ref || '').startsWith('COD ')) return;
+            const amt = Number(p.amount) || 0;
+            wholesaleCashUSD += amt;
+            wholesalePays.push({ inv, pay: p, amount: amt });
+        });
+    });
+    return {
+        codUSD: Math.round(codUSD * 100) / 100,
+        codCount: codRecords.length,
+        codRecords,
+        wholesaleCashUSD: Math.round(wholesaleCashUSD * 100) / 100,
+        wholesaleCashCount: wholesalePays.length,
+        wholesalePays
+    };
+}
+
+function safeBalanceBreakdown() {
+    let floatUSD = 0, floatKHR = 0, dropUSD = 0, dropKHR = 0, bankUSD = 0, bankKHR = 0, shiftUSD = 0, shiftKHR = 0;
     mgrAllMovements().forEach(m => {
-        if (m.type === 'float') { usd -= m.usd; khr -= m.khr; }
-        if (m.type === 'drop' && m.status === 'confirmed') { usd += m.receivedUSD != null ? m.receivedUSD : m.usd; khr += m.receivedKHR != null ? m.receivedKHR : m.khr; }
-        if (m.type === 'bank') { usd -= m.usd; khr -= m.khr; }
+        if (m.type === 'float') { floatUSD += Number(m.usd) || 0; floatKHR += Number(m.khr) || 0; }
+        if (m.type === 'drop' && m.status === 'confirmed') {
+            dropUSD += Number(m.receivedUSD != null ? m.receivedUSD : m.usd) || 0;
+            dropKHR += Number(m.receivedKHR != null ? m.receivedKHR : m.khr) || 0;
+        }
+        if (m.type === 'bank') { bankUSD += Number(m.usd) || 0; bankKHR += Number(m.khr) || 0; }
     });
     mgrAllShifts().forEach(s => {
-        if (s.countedUSD != null && s.status !== 'open') { usd += s.countedUSD; khr += s.countedKHR; }
+        if (s.countedUSD != null && s.status !== 'open') {
+            shiftUSD += Number(s.countedUSD) || 0;
+            shiftKHR += Number(s.countedKHR) || 0;
+        }
     });
-    return { usd, khr };
+    const ops = safeOpsInflows();
+    const usd = Math.round((SAFE_START.usd - floatUSD + dropUSD - bankUSD + shiftUSD + ops.codUSD + ops.wholesaleCashUSD) * 100) / 100;
+    const khr = Math.round(SAFE_START.khr - floatKHR + dropKHR - bankKHR + shiftKHR);
+    return {
+        usd, khr,
+        startUSD: SAFE_START.usd, startKHR: SAFE_START.khr,
+        floatUSD: Math.round(floatUSD * 100) / 100, floatKHR: Math.round(floatKHR),
+        dropUSD: Math.round(dropUSD * 100) / 100, dropKHR: Math.round(dropKHR),
+        bankUSD: Math.round(bankUSD * 100) / 100, bankKHR: Math.round(bankKHR),
+        shiftUSD: Math.round(shiftUSD * 100) / 100, shiftKHR: Math.round(shiftKHR),
+        codUSD: ops.codUSD, codCount: ops.codCount,
+        wholesaleCashUSD: ops.wholesaleCashUSD, wholesaleCashCount: ops.wholesaleCashCount
+    };
+}
+
+function mgrSafeInflowMovements() {
+    const ops = safeOpsInflows();
+    const staffList = typeof SHOP_STAFF !== 'undefined' && Array.isArray(SHOP_STAFF) ? SHOP_STAFF : [];
+    const codRows = ops.codRecords.map(rec => {
+        const staff = staffList.find(p => p && p.riderId === rec.riderId);
+        const riderLabel = typeof opsRider === 'function' ? opsRider(rec.riderId).name : (staff ? staff.name : (rec.riderId || 'អ្នកដឹកជញ្ជូន'));
+        const ordCnt = Array.isArray(rec.orders) ? rec.orders.length : 0;
+        const diff = Number(rec.diff) || 0;
+        return {
+            id: rec.id,
+            type: 'cod',
+            register: 'ទូដែក · COD',
+            shiftId: '',
+            usd: Math.round((Number(rec.received) || 0) * 100) / 100,
+            khr: 0,
+            diffUSD: Math.abs(diff) >= 0.005 ? diff : 0,
+            diffKHR: 0,
+            reason: [riderLabel, ordCnt ? `${ordCnt} ការកម្មង់` : '', rec.note || ''].filter(Boolean).join(' · '),
+            ref: rec.id || '',
+            createdBy: staff ? staff.id : '',
+            createdByLabel: riderLabel,
+            createdAt: rec.at || isoLocal(new Date()),
+            confirmedBy: rec.by || '',
+            confirmedAt: rec.at || '',
+            status: 'confirmed'
+        };
+    });
+    const wsRows = ops.wholesalePays.map(({ inv, pay, amount }) => {
+        const cust = typeof opsCustomerById === 'function' ? opsCustomerById(inv.customerId) : null;
+        const custName = cust ? cust.name : '';
+        const at = pay.at || `${inv.date || businessDate()}T12:00`;
+        return {
+            id: pay.id || `${inv.id}-cash`,
+            type: 'wholesale_cash',
+            register: `ទូដែក · ${inv.no || 'OWS'}`,
+            shiftId: '',
+            invoiceId: inv.id,
+            invoiceNo: inv.no || '',
+            usd: Math.round(amount * 100) / 100,
+            khr: 0,
+            diffUSD: 0,
+            diffKHR: 0,
+            reason: [custName, inv.no || '', pay.ref || ''].filter(Boolean).join(' · '),
+            ref: pay.receiptNo || '',
+            createdBy: pay.by || inv.createdBy || '',
+            createdByLabel: custName,
+            createdAt: at,
+            confirmedBy: pay.by || '',
+            confirmedAt: at,
+            status: 'confirmed'
+        };
+    });
+    return codRows.concat(wsRows);
+}
+
+function safeBalance() {
+    const b = safeBalanceBreakdown();
+    return { usd: b.usd, khr: b.khr };
 }
 
 /* ===== ជួរកាលបរិច្ឆេទ ===== */

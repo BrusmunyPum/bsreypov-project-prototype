@@ -7,7 +7,7 @@ Every table of the BMS database: columns, data types, validation rules, relation
 
 | Tables | Columns | Foreign keys | Extra indexes | Triggers | Views |
 |---:|---:|---:|---:|---:|---:|
-| 100 | 972 | 296 | 98 | 100 | 8 |
+| 100 | 978 | 296 | 98 | 100 | 8 |
 
 Database: PostgreSQL 15 or newer (tested on 18). One database = one company.
 
@@ -76,10 +76,10 @@ From the head of `schema.sql` and the design decisions:
 | `int` (21 columns) | counters, sort order, line numbers | `number` |  |
 | `smallint` (3 columns) | small codes (day of week, +1/-1) | `number` |  |
 | `numeric` (133 columns) | money, quantities, rates | `string` | exact decimal, returned as text; never parseFloat for money |
-| `text` (268 columns) | names, codes, statuses, notes | `string` |  |
+| `text` (271 columns) | names, codes, statuses, notes | `string` |  |
 | `boolean` (38 columns) | yes/no switches | `boolean` |  |
 | `timestamptz` (84 columns) | moments in time | `Date` |  |
-| `date` (29 columns) | business days, due dates | `string` | YYYY-MM-DD |
+| `date` (32 columns) | business days, due dates | `string` | YYYY-MM-DD |
 | `time` (4 columns) | shift start and end | `string` | HH:MM:SS |
 | `jsonb` (10 columns) | flexible data (cart, payload, before/after) | `object` |  |
 | `bytea` (2 columns) | scrambled secrets (PIN, 2FA) | `Buffer` |  |
@@ -166,7 +166,7 @@ Numeric sizes used: `numeric(12,2)` USD amounts and prices, `numeric(14,0)` KHR 
 | Restaurant | [bill_part_line](#bill_part_line) | Which dishes a share pays for. Split equally by 3 = one third of every dish. |
 | Restaurant | [kitchen_ticket](#kitchen_ticket) | One card on the kitchen or bar screen. It comes from a table, the counter or a delivery. |
 | Restaurant | [kitchen_ticket_line](#kitchen_ticket_line) | The dishes on the card, with the note of the customer (no sugar). |
-| Wholesale | [customer](#customer) | A customer who buys wholesale or pays later. Walk-in customers are not here. |
+| Wholesale | [customer](#customer) | A customer who buys wholesale, pays later, or has a clinic consultation record. Walk-in customers without an account are not here. |
 | Wholesale | [sales_invoice](#sales_invoice) | A wholesale sale, paid later or in parts. Stock leaves when it is confirmed. Over the credit limit, the owner approves first. |
 | Wholesale | [sales_invoice_line](#sales_invoice_line) | Each item on the invoice, with a copy of its name and price. |
 | Delivery | [rider](#rider) | Our riders, and outside delivery companies (which have no account in the system). |
@@ -997,7 +997,7 @@ Primary key: `id` · [schema.sql line 470](schema.sql#L470)
 | `brand_id` | `bigint` | string |  |  | FK → [brand](#brand) |  |  |
 | `sku` | `text` | string | ✓ |  |  |  |  |
 | `name` | `text` | string | ✓ |  |  |  |  |
-| `kind` | `text` | string | ✓ |  |  | `kind in ('goods','ingredient','recipe','service')` | goods and ingredient have stock. recipe (a dish) uses ingredients. service (delivery fee) has no stock. |
+| `kind` | `text` | string | ✓ |  |  | `kind in ('goods','ingredient','recipe','service')` | goods and ingredient have stock. recipe (a dish) uses ingredients. service (delivery fee, clinic consultation) has no stock. |
 | `unit` | `text` | string | ✓ |  |  |  |  |
 | `wholesale_price` | `numeric(12,2)` | string |  |  |  | `wholesale_price >= 0` |  |
 | `expiry_date` | `date` | string |  |  |  |  |  |
@@ -1705,7 +1705,7 @@ erDiagram
 
 How many are there now, and the average cost. Nobody can edit it: the database updates it from stock_movement.
 
-Primary key: `branch_id, item_id` · [schema.sql line 1278](schema.sql#L1278)
+Primary key: `branch_id, item_id` · [schema.sql line 1290](schema.sql#L1290)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1735,7 +1735,7 @@ Points to:
 
 Stock changed by hand: damaged, expired, lost, found, or kitchen waste.
 
-Primary key: `id` · [schema.sql line 1289](schema.sql#L1289)
+Primary key: `id` · [schema.sql line 1301](schema.sql#L1301)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1775,7 +1775,7 @@ Used by: [stock_adjustment_line](#stock_adjustment_line).`adjustment_id`
 
 Which item, how many (minus = less stock) and why.
 
-Primary key: `id` · [schema.sql line 1304](schema.sql#L1304)
+Primary key: `id` · [schema.sql line 1316](schema.sql#L1316)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1809,7 +1809,7 @@ Used by: [stock_movement](#stock_movement).`adjustment_line_id`
 
 Counting the real stock. The nightly close of the restaurant is one kind of count, and so is the opening stock on day one.
 
-Primary key: `id` · [schema.sql line 1314](schema.sql#L1314)
+Primary key: `id` · [schema.sql line 1326](schema.sql#L1326)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1854,7 +1854,7 @@ Used by: [stock_count_line](#stock_count_line).`count_id`
 
 What the system expects and what the person counted.
 
-Primary key: `id` · [schema.sql line 1330](schema.sql#L1330)
+Primary key: `id` · [schema.sql line 1342](schema.sql#L1342)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1894,7 +1894,7 @@ Used by: [stock_movement](#stock_movement).`count_line_id`
 
 A site asks the central warehouse for goods.
 
-Primary key: `id` · [schema.sql line 1350](schema.sql#L1350)
+Primary key: `id` · [schema.sql line 1362](schema.sql#L1362)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1944,7 +1944,7 @@ Used by: [stock_request_line](#stock_request_line).`request_id`, [stock_transfer
 
 How many were asked, approved and picked.
 
-Primary key: `id` · [schema.sql line 1369](schema.sql#L1369)
+Primary key: `id` · [schema.sql line 1381](schema.sql#L1381)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -1975,7 +1975,7 @@ Points to:
 
 Goods sent from one site to another. While status = sent, they are on the road.
 
-Primary key: `id` · [schema.sql line 1381](schema.sql#L1381)
+Primary key: `id` · [schema.sql line 1393](schema.sql#L1393)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2027,7 +2027,7 @@ Used by: [stock_transfer_line](#stock_transfer_line).`transfer_id`
 
 How many were sent and how many arrived. Different = a reason is required.
 
-Primary key: `id` · [schema.sql line 1403](schema.sql#L1403)
+Primary key: `id` · [schema.sql line 1415](schema.sql#L1415)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2068,7 +2068,7 @@ Used by: [stock_movement](#stock_movement).`transfer_line_id`
 
 The stock ledger. Every piece that comes in or goes out is one row, with the document that caused it. It can never be changed or deleted.
 
-Primary key: `id` · [schema.sql line 1419](schema.sql#L1419)
+Primary key: `id` · [schema.sql line 1431](schema.sql#L1431)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2180,7 +2180,7 @@ erDiagram
 
 One cashier, one drawer, from opening to closing. All cash is checked per shift.
 
-Primary key: `id` · [schema.sql line 823](schema.sql#L823)
+Primary key: `id` · [schema.sql line 827](schema.sql#L827)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2249,7 +2249,7 @@ Used by: [approval_request](#approval_request).`shift_id`, [cash_count](#cash_co
 
 Each time the drawer was counted, with how many of each banknote. The first count is kept after a recount.
 
-Primary key: `id` · [schema.sql line 860](schema.sql#L860)
+Primary key: `id` · [schema.sql line 864](schema.sql#L864)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2282,7 +2282,7 @@ Points to:
 
 Cash that moves but is not a sale: float, drop to the safe, pay-out, pay-in, bank deposit.
 
-Primary key: `id` · [schema.sql line 873](schema.sql#L873)
+Primary key: `id` · [schema.sql line 877](schema.sql#L877)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2335,7 +2335,7 @@ Points to:
 
 A receipt. Saved only when it is paid. A wrong receipt is voided, never deleted.
 
-Primary key: `id` · [schema.sql line 897](schema.sql#L897)
+Primary key: `id` · [schema.sql line 901](schema.sql#L901)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2349,6 +2349,8 @@ Primary key: `id` · [schema.sql line 897](schema.sql#L897)
 | `cashier_id` | `bigint` | string | ✓ |  | FK → [person](#person) |  |  |
 | `customer_id` | `bigint` | string |  |  | FK → [customer](#customer) |  |  |
 | `advisor_name` | `text` | string | ✓ | `''` |  |  |  |
+| `clinical_note` | `text` | string | ✓ | `''` |  |  | Optional clinic consultation and regimen note captured on the receipt. |
+| `follow_up_date` | `date` | string |  |  |  |  | Optional next clinic follow-up date printed on the receipt. |
 | `table_order_id` | `bigint` | string |  |  | FK → [table_order](#table_order) |  |  |
 | `business_date` | `date` | string | ✓ |  |  |  |  |
 | `sold_at` | `timestamptz` | Date | ✓ | `now()` |  |  |  |
@@ -2402,7 +2404,7 @@ Used by: [sale_line](#sale_line).`sale_id`, [khqr_payment](#khqr_payment).`sale_
 
 Each item on the receipt, with a copy of its name, price and cost at that moment.
 
-Primary key: `id` · [schema.sql line 929](schema.sql#L929)
+Primary key: `id` · [schema.sql line 937](schema.sql#L937)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2454,7 +2456,7 @@ Used by: [markdown_sticker](#markdown_sticker).`sale_line_id`, [sale_return_line
 
 A QR code shown to a customer, waiting for the bank. The sale is made only after the bank says paid.
 
-Primary key: `id` · [schema.sql line 952](schema.sql#L952)
+Primary key: `id` · [schema.sql line 960](schema.sql#L960)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2503,7 +2505,7 @@ Used by: [payment](#payment).`khqr_payment_id`
 
 A voided receipt or returned goods. It must always have an approval.
 
-Primary key: `id` · [schema.sql line 974](schema.sql#L974)
+Primary key: `id` · [schema.sql line 982](schema.sql#L982)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2543,7 +2545,7 @@ Used by: [sale_return_line](#sale_return_line).`return_id`, [payment](#payment).
 
 What came back, and where it goes.
 
-Primary key: `id` · [schema.sql line 988](schema.sql#L988)
+Primary key: `id` · [schema.sql line 996](schema.sql#L996)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2580,7 +2582,7 @@ Used by: [stock_movement](#stock_movement).`return_line_id`
 
 All customer money, in one table: till, wholesale invoice and refund. One receipt can have several rows (some USD, some KHR, some KHQR).
 
-Primary key: `id` · [schema.sql line 999](schema.sql#L999)
+Primary key: `id` · [schema.sql line 1007](schema.sql#L1007)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2648,7 +2650,7 @@ Points to:
 
 A cart put aside: the customer went to get something, or it waits for the manager to approve a discount.
 
-Primary key: `id` · [schema.sql line 1030](schema.sql#L1030)
+Primary key: `id` · [schema.sql line 1038](schema.sql#L1038)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2708,7 +2710,7 @@ erDiagram
 
 Tables and private rooms.
 
-Primary key: `id` · [schema.sql line 1068](schema.sql#L1068)
+Primary key: `id` · [schema.sql line 1076](schema.sql#L1076)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2736,7 +2738,7 @@ Used by: [table_order](#table_order).`table_id`
 
 The open bill of one table, from sitting down to paying.
 
-Primary key: `id` · [schema.sql line 1080](schema.sql#L1080)
+Primary key: `id` · [schema.sql line 1088](schema.sql#L1088)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2780,7 +2782,7 @@ Used by: [sale](#sale).`table_order_id`, [order_round](#order_round).`table_orde
 
 One time dishes were sent to the kitchen. A table can have many rounds. Stock leaves here.
 
-Primary key: `id` · [schema.sql line 1097](schema.sql#L1097)
+Primary key: `id` · [schema.sql line 1105](schema.sql#L1105)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2813,7 +2815,7 @@ Used by: [order_line](#order_line).`round_id`, [kitchen_ticket](#kitchen_ticket)
 
 One dish on the table.
 
-Primary key: `id` · [schema.sql line 1107](schema.sql#L1107)
+Primary key: `id` · [schema.sql line 1115](schema.sql#L1115)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2859,7 +2861,7 @@ Used by: [sale_line](#sale_line).`order_line_id`, [bill_part_line](#bill_part_li
 
 One share of a split bill. Each share is its own receipt. The table closes when all shares are paid.
 
-Primary key: `id` · [schema.sql line 1126](schema.sql#L1126)
+Primary key: `id` · [schema.sql line 1134](schema.sql#L1134)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2890,7 +2892,7 @@ Used by: [bill_part_line](#bill_part_line).`bill_part_id`
 
 Which dishes a share pays for. Split equally by 3 = one third of every dish.
 
-Primary key: `bill_part_id, order_line_id` · [schema.sql line 1135](schema.sql#L1135)
+Primary key: `bill_part_id, order_line_id` · [schema.sql line 1143](schema.sql#L1143)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2914,7 +2916,7 @@ Points to:
 
 One card on the kitchen or bar screen. It comes from a table, the counter or a delivery.
 
-Primary key: `id` · [schema.sql line 1143](schema.sql#L1143)
+Primary key: `id` · [schema.sql line 1151](schema.sql#L1151)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -2960,7 +2962,7 @@ Used by: [kitchen_ticket_line](#kitchen_ticket_line).`ticket_id`
 
 The dishes on the card, with the note of the customer (no sugar).
 
-Primary key: `id` · [schema.sql line 1162](schema.sql#L1162)
+Primary key: `id` · [schema.sql line 1170](schema.sql#L1170)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3001,7 +3003,7 @@ erDiagram
 
 ### customer
 
-A customer who buys wholesale or pays later. Walk-in customers are not here.
+A customer who buys wholesale, pays later, or has a clinic consultation record. Walk-in customers without an account are not here.
 
 Primary key: `id` · [schema.sql line 755](schema.sql#L755)
 
@@ -3018,6 +3020,8 @@ Primary key: `id` · [schema.sql line 755](schema.sql#L755)
 | `tin` | `text` | string | ✓ | `''` |  |  |  |
 | `terms_days` | `int` | number | ✓ | `0` |  | `terms_days >= 0` |  |
 | `credit_limit_usd` | `numeric(12,2)` | string |  |  |  | `credit_limit_usd >= 0` | null = no limit. The debt is counted over all sites together. |
+| `clinical_note` | `text` | string | ✓ | `''` |  |  | Optional SP Clinic / SP Prevention consultation and regimen note. |
+| `follow_up_date` | `date` | string |  |  |  |  | Optional next clinic follow-up appointment date. |
 | `is_active` | `boolean` | boolean | ✓ | `true` |  |  |  |
 
 **Unique rules**
@@ -3036,7 +3040,7 @@ Used by: [sales_invoice](#sales_invoice).`customer_id`, [sale](#sale).`customer_
 
 A wholesale sale, paid later or in parts. Stock leaves when it is confirmed. Over the credit limit, the owner approves first.
 
-Primary key: `id` · [schema.sql line 773](schema.sql#L773)
+Primary key: `id` · [schema.sql line 777](schema.sql#L777)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3101,7 +3105,7 @@ Used by: [sales_invoice_line](#sales_invoice_line).`invoice_id`, [payment](#paym
 
 Each item on the invoice, with a copy of its name and price.
 
-Primary key: `id` · [schema.sql line 805](schema.sql#L805)
+Primary key: `id` · [schema.sql line 809](schema.sql#L809)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3160,7 +3164,7 @@ erDiagram
 
 Our riders, and outside delivery companies (which have no account in the system).
 
-Primary key: `id` · [schema.sql line 1177](schema.sql#L1177)
+Primary key: `id` · [schema.sql line 1185](schema.sql#L1185)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3185,7 +3189,7 @@ Used by: [cod_handover](#cod_handover).`rider_id`, [delivery_order](#delivery_or
 
 The rider brings the cash back. A difference is shown to the owner.
 
-Primary key: `id` · [schema.sql line 1188](schema.sql#L1188)
+Primary key: `id` · [schema.sql line 1196](schema.sql#L1196)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3219,7 +3223,7 @@ Used by: [delivery_order](#delivery_order).`cod_handover_id`
 
 Goods to bring to a customer. The first rider to take it gets it.
 
-Primary key: `id` · [schema.sql line 1201](schema.sql#L1201)
+Primary key: `id` · [schema.sql line 1209](schema.sql#L1209)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3241,6 +3245,8 @@ Primary key: `id` · [schema.sql line 1201](schema.sql#L1201)
 | `tracking_no` | `text` | string | ✓ | `''` |  |  |  |
 | `handling_note` | `text` | string | ✓ | `'ប្រយ័ត្ន បែក & សើម'` |  |  |  |
 | `note` | `text` | string | ✓ | `''` |  |  |  |
+| `clinical_note` | `text` | string | ✓ | `''` |  |  | Optional clinic consultation and regimen note for BIZ-CLINIC consultative orders. |
+| `follow_up_date` | `date` | string |  |  |  |  | Optional next clinic follow-up date for consultative orders. |
 | `pay_type` | `text` | string | ✓ |  |  | `pay_type in ('cod','paid','deposit','gift')` | cod = the rider collects cash. paid = the customer already paid by KHQR. |
 | `deposit_usd` | `numeric(12,2)` | string | ✓ | `0` |  | `deposit_usd >= 0` |  |
 | `bank_account_id` | `bigint` | string |  |  | FK → [bank_account](#bank_account) |  |  |
@@ -3301,7 +3307,7 @@ Used by: [kitchen_ticket](#kitchen_ticket).`delivery_order_id`, [delivery_order_
 
 The goods to deliver. The delivery fee is also a line (a service item), so it is inside the sale.
 
-Primary key: `id` · [schema.sql line 1247](schema.sql#L1247)
+Primary key: `id` · [schema.sql line 1259](schema.sql#L1259)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3340,7 +3346,7 @@ Used by: [sale_line](#sale_line).`delivery_order_line_id`, [stock_movement](#sto
 
 The timeline of a delivery: ready 10:02, taken 10:05, delivered 10:31.
 
-Primary key: `id` · [schema.sql line 1264](schema.sql#L1264)
+Primary key: `id` · [schema.sql line 1276](schema.sql#L1276)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3546,7 +3552,7 @@ Points to:
 
 Risky things at the till: wrong PIN, item removed, cart cleared, reprint. The exceptions page reads this.
 
-Primary key: `id` · [schema.sql line 1047](schema.sql#L1047)
+Primary key: `id` · [schema.sql line 1055](schema.sql#L1055)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3590,7 +3596,7 @@ Points to:
 
 OBM marketing campaign budget plan (06_Marketing_Plan) compared against CEO-approved marketing cash-out spend.
 
-Primary key: `id` · [schema.sql line 1605](schema.sql#L1605)
+Primary key: `id` · [schema.sql line 1617](schema.sql#L1617)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3628,7 +3634,7 @@ Used by: [cash_out_expense](#cash_out_expense).`campaign_id`
 
 Operational expense vouchers (05_Cash_Out). Only CEO-approved vouchers reduce Net Cash in the OBM executive report.
 
-Primary key: `id` · [schema.sql line 1623](schema.sql#L1623)
+Primary key: `id` · [schema.sql line 1635](schema.sql#L1635)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3739,7 +3745,7 @@ Points to:
 
 The usual shift and day off of a person. The weekly roster starts from this.
 
-Primary key: `person_id` · [schema.sql line 1469](schema.sql#L1469)
+Primary key: `person_id` · [schema.sql line 1481](schema.sql#L1481)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3758,7 +3764,7 @@ Points to:
 
 Who works which shift on which day.
 
-Primary key: `id` · [schema.sql line 1477](schema.sql#L1477)
+Primary key: `id` · [schema.sql line 1489](schema.sql#L1489)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3798,7 +3804,7 @@ Points to:
 
 4-step staff leave requests (Employee -> Line Manager -> HR -> CEO) with handover person, 18-day AL quota, and 50% maternity (ML) rule.
 
-Primary key: `id` · [schema.sql line 1495](schema.sql#L1495)
+Primary key: `id` · [schema.sql line 1507](schema.sql#L1507)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3838,7 +3844,7 @@ Points to:
 
 1-31 monthly attendance grid cells for all staff across HQ, clinic, warehouse, and branches.
 
-Primary key: `person_id, work_date` · [schema.sql line 1513](schema.sql#L1513)
+Primary key: `person_id, work_date` · [schema.sql line 1525](schema.sql#L1525)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3859,7 +3865,7 @@ Points to:
 
 Salary and HR terms of a person (SP-HQ/SP-VS/SP-PVT entity, 26 vs 22 workday divisor, $1.25/day lunch, RHB/ABA/Cash payout channel).
 
-Primary key: `person_id, valid_from` · [schema.sql line 1523](schema.sql#L1523)
+Primary key: `person_id, valid_from` · [schema.sql line 1535](schema.sql#L1535)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3891,7 +3897,7 @@ Points to:
 
 Salary advances deducted from net pay in the matching payroll period.
 
-Primary key: `id` · [schema.sql line 1545](schema.sql#L1545)
+Primary key: `id` · [schema.sql line 1557](schema.sql#L1557)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3926,7 +3932,7 @@ Points to:
 
 Finance asks the owner to pay salaries. (Only if payroll is in scope.)
 
-Primary key: `id` · [schema.sql line 1557](schema.sql#L1557)
+Primary key: `id` · [schema.sql line 1569](schema.sql#L1569)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -3968,7 +3974,7 @@ Used by: [payroll_request_line](#payroll_request_line).`request_id`
 
 The salary of each person in the request. (Only if payroll is in scope.)
 
-Primary key: `id` · [schema.sql line 1575](schema.sql#L1575)
+Primary key: `id` · [schema.sql line 1587](schema.sql#L1587)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
@@ -4002,7 +4008,7 @@ Used by: [payroll_payment](#payroll_payment).`request_line_id`
 
 A salary that was paid. The same person cannot be paid twice for the same period. (Only if payroll is in scope.)
 
-Primary key: `id` · [schema.sql line 1586](schema.sql#L1586)
+Primary key: `id` · [schema.sql line 1598](schema.sql#L1598)
 
 | Column | Type | TS | Required | Default | Key | Rule | Note |
 |---|---|---|:-:|---|---|---|---|
