@@ -6452,11 +6452,12 @@ function inboxApprovalItems(branchIds, personId) {
         const overLimit = !canOver;
         out.push({
             uid: `inv:${inv.id}`, source: 'credit_invoice', id: inv.id, branchId: bid,
-            category: 'wholesale', type: 'credit_limit', typeLabel: 'លក់ដុំលើសដែនជំពាក់', icon: 'fa-file-invoice',
+            category: 'wholesale', type: 'credit_limit', typeLabel: 'លក់ដុំត្រូវម្ចាស់អនុម័ត', icon: 'fa-file-invoice',
             title: `វិក្កយបត្រ ${inv.no || inv.id}${cust ? ` · ${cust.name}` : ''}`,
             requesterId: inv.createdBy || '', requesterName: personName(inv.createdBy),
             amount: Math.round(total * 100) / 100, amountLabel: fmtUSD(total),
-            reason: cust && cust.creditLimit ? `លើសដែនជំពាក់ ${fmtUSD(cust.creditLimit)}` : 'លើសដែនកំណត់ជំពាក់',
+            reason: typeof opsInvoiceOwnerReasons === 'function' && opsInvoiceOwnerReasons(inv).length ? opsInvoiceOwnerReasons(inv).join(' · ')
+                : cust && cust.creditLimit ? `លើសដែនជំពាក់ ${fmtUSD(cust.creditLimit)}` : 'លើសដែនកំណត់ជំពាក់',
             at: inv.createdAt || inv.date || '',
             selfBlocked, overLimit,
             blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : (overLimit ? 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' : ''),

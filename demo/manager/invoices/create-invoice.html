@@ -42,7 +42,7 @@
                     </div>
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
                         <div class="grid gap-4 sm:grid-cols-3">
-                            <div><span class="sm-td-sub text-slate-500 block mb-1">លក្ខខណ្ឌតម្លៃលក់ដុំ</span><div data-bms-select id="pricingTier" onchange="applyTierToLines()"></div></div>
+                            <div><span class="sm-td-sub text-slate-500 block mb-1">លក្ខខណ្ឌតម្លៃលក់ដុំ</span><div data-bms-select id="pricingTier" onchange="applyTierToLines()"></div><span class="block sm-td-sub text-slate-400 mt-1">តាមអតិថិជន · ម្ចាស់ក្រុមហ៊ុនកំណត់</span></div>
                             <div><span class="sm-td-sub text-slate-500 block mb-1">អ្នកលក់ / ទីប្រឹក្សា</span><div data-bms-select id="advisorSel"></div></div>
                             <label class="block"><span class="sm-td-sub text-slate-500 block mb-1">លេខយោងបញ្ជាទិញអតិថិជន</span><input id="orderRef" class="f-input sm-figure" type="text" placeholder="ឧ. ORD-WS-018"></label>
                         </div>
@@ -94,13 +94,10 @@
         const lines = [];
 
         function currentTier() { return bmsGetSelect('pricingTier') || 'wholesale75'; }
-        function tierPriceOf(sku) {
-            const p = getProduct(sku) || { price: 0 };
-            if (p.isGiftSku || p.price === 0) return 0;
-            const tier = currentTier();
-            if (tier === 'wholesale75') return typeof wholesalePriceOf === 'function' ? wholesalePriceOf(sku) : Math.round(p.price * 75) / 100;
-            if (tier === 'distributor70') return Math.round(p.price * 70) / 100;
-            return p.price;
+        function tierPriceOf(sku) { return opsTierPrice(sku, currentTier()); }
+        // តម្លៃទាបជាងលក្ខខណ្ឌ · ថែមទំនិញធម្មតា · បញ្ចុះបន្ថែម → ម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបញ្ជាក់
+        function priceIssues() {
+            return opsInvoicePriceIssues({ customerId: custId, pricingTier: currentTier(), discountUSD: numVal('discountUSD'), items: lines.map(l => ({ sku: l.sku, qty: l.qty, price: l.isGift ? 0 : l.price, isGift: !!l.isGift })) });
         }
         function numVal(id) {
             const el = document.getElementById(id);
@@ -137,6 +134,9 @@
                     custId = id;
                     document.getElementById('eCust').textContent = '';
                     const c = opsCustomerById(id);
+                    // លក្ខខណ្ឌតម្លៃមកពីអតិថិជន (ម្ចាស់ក្រុមហ៊ុនកំណត់) · ប្តូរនៅទីនេះមិនបាន
+                    bmsSetSelect('pricingTier', opsCustomerTier(c));
+                    applyTierToLines();
                     if (c && c.address && !document.getElementById('shipTo').value.trim()) document.getElementById('shipTo').value = c.address;
                     syncDue();
                     renderLines();
@@ -226,7 +226,8 @@
                 ${disc > 0 ? `<div class="flex justify-between text-amber-700"><span>បញ្ចុះតម្លៃ</span><span class="sm-figure">-${fmtUSD(disc)}</span></div>` : ''}
                 ${fee > 0 ? `<div class="flex justify-between text-slate-500"><span>ថ្លៃដឹកជញ្ជូន</span><span class="sm-figure">${fmtUSD(fee)}</span></div>` : ''}
                 <div class="flex justify-between sm-value text-slate-900 pt-1 border-t border-slate-100"><span>សរុបត្រូវបង់ (OWS Total)</span><span class="sm-figure">${fmtUSD(grand)}</span></div>
-                ${c && c.creditLimit && after > c.creditLimit ? `<p class="sm-td-sub text-amber-800 bg-amber-50 rounded-lg px-3 py-2"><i class="fas fa-triangle-exclamation mr-1"></i>ជំពាក់ក្រោយវិក្កយបត្រនេះ ${fmtUSD(after)} លើសដែនកំណត់ ${fmtUSD(c.creditLimit)}</p>` : ''}`;
+                ${c && c.creditLimit && after > c.creditLimit ? `<p class="sm-td-sub text-amber-800 bg-amber-50 rounded-lg px-3 py-2"><i class="fas fa-triangle-exclamation mr-1"></i>ជំពាក់ក្រោយវិក្កយបត្រនេះ ${fmtUSD(after)} លើសដែនកំណត់ ${fmtUSD(c.creditLimit)}</p>` : ''}
+                ${priceIssues().length ? `<p class="sm-td-sub text-amber-800 bg-amber-50 rounded-lg px-3 py-2"><i class="fas fa-hourglass-half mr-1"></i>ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបញ្ជាក់៖ ${escapeText(priceIssues().join(' · '))}</p>` : ''}`;
         }
         async function save(confirmNow) {
             document.getElementById('eCust').textContent = custId ? '' : 'សូមជ្រើសអតិថិជន';
@@ -236,11 +237,14 @@
             if (!custId || !lines.length || !(due && due >= date)) return;
             const c = opsCustomerById(custId);
             let hold = false;
-            if (confirmNow && c.creditLimit && opsCustomerBalance(c.id) + total() > c.creditLimit) {
-                const owed = `${escapeText(c.name)} នឹងជំពាក់ ${fmtUSD(opsCustomerBalance(c.id) + total())} (ដែនកំណត់ ${fmtUSD(c.creditLimit)})`;
+            const overCredit = c.creditLimit && opsCustomerBalance(c.id) + total() > c.creditLimit;
+            const issues = (overCredit ? [`${c.name} នឹងជំពាក់ ${fmtUSD(opsCustomerBalance(c.id) + total())} (ដែនកំណត់ ${fmtUSD(c.creditLimit)})`] : []).concat(priceIssues());
+            if (confirmNow && issues.length) {
+                const owed = escapeText(issues.join(' · '));
+                const title = overCredit && issues.length === 1 ? 'លើសដែនកំណត់ជំពាក់' : 'ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័ត';
                 const go = opsCan('invoice.overCredit')
-                    ? await showCustomConfirm({ title: 'លើសដែនកំណត់ជំពាក់', message: `${owed}។ អនុម័ត និងបញ្ជាក់?`, confirmText: 'អនុម័ត និងបញ្ជាក់', danger: true })
-                    : await showCustomConfirm({ title: 'លើសដែនកំណត់ជំពាក់', message: `${owed}។ មានតែម្ចាស់ក្រុមហ៊ុនអាចអនុម័តបាន · រក្សាទុកជាព្រាង ហើយផ្ញើទៅម្ចាស់ក្រុមហ៊ុន?`, confirmText: 'ផ្ញើទៅម្ចាស់អនុម័ត' });
+                    ? await showCustomConfirm({ title, message: `${owed}។ អនុម័ត និងបញ្ជាក់?`, confirmText: 'អនុម័ត និងបញ្ជាក់', danger: true })
+                    : await showCustomConfirm({ title, message: `${owed}។ មានតែម្ចាស់ក្រុមហ៊ុនអាចអនុម័តបាន · រក្សាទុកជាព្រាង ហើយផ្ញើទៅម្ចាស់ក្រុមហ៊ុន?`, confirmText: 'ផ្ញើទៅម្ចាស់អនុម័ត' });
                 if (!go) return;
                 hold = !opsCan('invoice.overCredit');
             }
@@ -268,11 +272,9 @@
             location.href = `view-invoice.html?id=${inv.id}`;
         }
         document.addEventListener('DOMContentLoaded', () => {
-            bmsSetSelectOptions('pricingTier', [
-                { value: 'wholesale75', label: 'លក់ដុំ OWS (75%)' },
-                { value: 'distributor70', label: 'តំណាងចែកចាយធំ (70%)' },
-                { value: 'retail100', label: 'តម្លៃរាយពេញ (100%)' }
-            ], 'wholesale75');
+            bmsSetSelectOptions('pricingTier', OPS_PRICING_TIERS);
+            bmsSetSelect('pricingTier', custId ? opsCustomerTier(custId) : 'wholesale75');
+            document.getElementById('pricingTier').disabled = true;
             const meName = opsPersonName(currentActorId());
             const advList = (typeof SPG_ADVISORS !== 'undefined' ? SPG_ADVISORS : ['សម្ផស្ស (OCM)', 'ឈុននី (OBM)', 'វណ្ណោ (OSM)']).slice();
             if (meName && meName !== '—' && !advList.includes(meName)) advList.unshift(meName);

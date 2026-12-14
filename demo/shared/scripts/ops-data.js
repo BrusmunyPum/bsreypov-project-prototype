@@ -1080,6 +1080,30 @@ function opsCustomerSeed() {
     ];
 }
 function opsCustomers() { return opsCustomerSeed().concat(posRead(OPS_KEYS.customers, []) || []); }
+/* លក្ខខណ្ឌតម្លៃលក់ដុំតាមអតិថិជន (សម្រេច 2026-12-14)៖ ម្ចាស់ក្រុមហ៊ុនកំណត់ · អ្នកលក់ប្តូរលើវិក្កយបត្រមិនបាន · លំនាំដើម OWS 75%
+   ទុកដាច់ពីបញ្ជីអតិថិជន (អតិថិជនគំរូក៏កែបាន) · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេប្រើលក្ខខណ្ឌរបស់អតិថិជន មិនមែនពីកម្មវិធី */
+const OPS_TIER_KEY = 'pos_ops_customer_tiers';
+const OPS_PRICING_TIERS = [
+    { value: 'wholesale75', label: 'លក់ដុំ OWS (75%)' },
+    { value: 'distributor70', label: 'តំណាងចែកចាយធំ (70%)' },
+    { value: 'retail100', label: 'តម្លៃរាយពេញ (100%)' }
+];
+function opsTierLabel(t) { return (OPS_PRICING_TIERS.find(x => x.value === t) || OPS_PRICING_TIERS[0]).label; }
+function opsCustomerTier(cOrId) {
+    const c = typeof cOrId === 'string' ? opsCustomerById(cOrId) : cOrId;
+    if (!c) return 'wholesale75';
+    const t = (posRead(OPS_TIER_KEY, {}) || {})[c.id] || c.pricingTier;
+    return OPS_PRICING_TIERS.some(x => x.value === t) ? t : 'wholesale75';
+}
+function opsSetCustomerTier(id, tier) {
+    if (!can('product.manage') || !OPS_PRICING_TIERS.some(x => x.value === tier)) return false;
+    const all = posRead(OPS_TIER_KEY, {}) || {};
+    const before = opsCustomerTier(id);
+    all[id] = tier;
+    posWrite(OPS_TIER_KEY, all);
+    opsAudit('customer', `ប្តូរលក្ខខណ្ឌតម្លៃ ${(opsCustomerById(id) || {}).name || id} · ${opsTierLabel(before)} → ${opsTierLabel(tier)}`, { target: id });
+    return true;
+}
 function opsCustomerById(id) { return opsCustomers().find(c => c.id === id) || null; }
 function opsAddCustomer(c) {
     const list = posRead(OPS_KEYS.customers, []) || [];
@@ -1135,7 +1159,40 @@ function opsInvoiceOverCredit(inv) {
     if (!c || !c.creditLimit || inv.status !== 'draft') return false;
     return opsCustomerBalance(c.id) + opsInvoiceTotal(inv) > c.creditLimit + 0.005;
 }
-function opsCreditHoldCount() { return opsInvoices().filter(i => i.status === 'draft' && i.creditHold && opsInvoiceOverCredit(i)).length; }
+/* តម្លៃលក់ដុំតាមលក្ខខណ្ឌ (OWS 75% · តំណាងចែកចាយ 70% · រាយ 100%) · ទំនិញថែម $0 = 0 */
+function opsTierPrice(sku, tier) {
+    const p = getProduct(sku) || { price: 0 };
+    if (p.isGiftSku || !(Number(p.price) > 0)) return 0;
+    if ((tier || 'wholesale75') === 'wholesale75') return wholesalePriceOf(p);
+    if (tier === 'distributor70') return Math.round(p.price * 70) / 100;
+    return p.price;
+}
+/* ហេតុផលដែលវិក្កយបត្រលក់ដុំត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបញ្ជាក់ (សម្រេច 2026-12-14)៖
+   លើសដែនជំពាក់ · តម្លៃទាបជាងលក្ខខណ្ឌតម្លៃ · ថែមទំនិញធម្មតា (មិនមែនទំនិញថែម $0) · បញ្ចុះតម្លៃបន្ថែម
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាហេតុផលទាំងនេះម្តងទៀត ហើយបដិសេធការបញ្ជាក់ដោយគ្មានម្ចាស់ក្រុមហ៊ុន */
+function opsInvoicePriceIssues(inv) {
+    const out = [];
+    // លក្ខខណ្ឌតម្លៃរបស់អតិថិជន (ម្ចាស់ក្រុមហ៊ុនកំណត់) មិនមែនតម្លៃដែលរក្សាលើវិក្កយបត្រ
+    const tier = inv && inv.customerId ? opsCustomerTier(inv.customerId) : (inv && inv.pricingTier);
+    (inv && inv.items || []).forEach(l => {
+        if (typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku)) return;
+        const p = getProduct(l.sku);
+        const floor = opsTierPrice(l.sku, tier);
+        if (!p || !(floor > 0)) return;
+        if (l.isGift) out.push(`ថែម ${p.name}`);
+        else if ((Number(l.price) || 0) < floor - 0.005) out.push(`${p.name} ${fmtUSD(Number(l.price) || 0)} ទាបជាង ${fmtUSD(floor)}`);
+    });
+    const disc = Math.max(0, Number(inv && inv.discountUSD) || 0);
+    if (disc > 0.005) out.push(`បញ្ចុះបន្ថែម ${fmtUSD(disc)}`);
+    return out;
+}
+function opsInvoiceOwnerReasons(inv) {
+    if (!inv || inv.status !== 'draft') return [];
+    const c = opsCustomerById(inv.customerId);
+    return (opsInvoiceOverCredit(inv) ? [`លើសដែនជំពាក់ ${fmtUSD((c && c.creditLimit) || 0)}`] : []).concat(opsInvoicePriceIssues(inv));
+}
+function opsInvoiceNeedsOwner(inv) { return opsInvoiceOwnerReasons(inv).length > 0; }
+function opsCreditHoldCount() { return opsInvoices().filter(i => i.status === 'draft' && i.creditHold && opsInvoiceNeedsOwner(i)).length; }
 /* កំណត់ហេតុសវនកម្ម (ដូច adminLog) · ទំព័រអ្នកគ្រប់គ្រងមិនផ្ទុក admin-data.js */
 function opsAudit(type, note, extra) {
     const list = posRead('pos_admin_log', []) || [];
@@ -1177,13 +1234,15 @@ function opsConfirmInvoice(id) {
     // ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យមុខងារទីតាំង និងដែនសិទ្ធិលើរាល់ API
     const site = inv.branchId || ACTIVE_BRANCH_ID;
     if (!featureOn('invoices', site)) return null;
-    const over = opsInvoiceOverCredit(inv);
+    // លើសដែនជំពាក់ ឬតម្លៃទាប/ថែម/បញ្ចុះបន្ថែម = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ (invoice.overCredit)
+    const reasons = opsInvoiceOwnerReasons(inv);
+    const over = reasons.length > 0;
     if (over && !can('invoice.overCredit', { branchId: site })) return null;
     if (!over && !can('invoice.confirm', { branchId: site }) && !can('invoice.overCredit', { branchId: site })) return null;
     Object.assign(inv, { status: 'confirmed', confirmedAt: opsNow(), confirmedBy: currentActorId(), branchId: site });
     if (over) {
         Object.assign(inv, { creditHold: false, creditApprovedBy: currentActorId(), creditApprovedAt: opsNow() });
-        opsAudit('invoice', `អនុម័តវិក្កយបត្រ ${inv.no} លើសដែនកំណត់ជំពាក់ (${(opsCustomerById(inv.customerId) || {}).name || ''})`, { target: inv.id });
+        opsAudit('invoice', `អនុម័តវិក្កយបត្រ ${inv.no} (${(opsCustomerById(inv.customerId) || {}).name || ''}) · ${reasons.join(' · ')}`, { target: inv.id });
     }
     inv.items.forEach(l => { const p = getProduct(l.sku); l.name = p ? p.name : l.sku; l.unit = p ? p.unit : ''; });
     saveOpsInvoices(list);
@@ -1204,12 +1263,12 @@ function opsDecideCreditInvoice(id, approve, note) {
     if (approve) {
         const res = opsConfirmInvoice(id);
         if (!res) return { error: 'មិនអាចអនុម័តវិក្កយបត្រនេះបានទេ' };
-        approvalAudit({ id: inv.id, type: 'credit_limit', ref: inv.no || inv.id, amount: opsInvoiceTotal(inv), reason: note || '', branchId: site }, 'អនុម័តវិក្កយបត្រលើសដែនជំពាក់', me);
+        approvalAudit({ id: inv.id, type: 'credit_limit', ref: inv.no || inv.id, amount: opsInvoiceTotal(inv), reason: note || '', branchId: site }, 'អនុម័តវិក្កយបត្រលក់ដុំ', me);
         return res;
     }
     Object.assign(inv, { creditHold: false, creditRejectedBy: me, creditRejectedAt: opsNow(), creditRejectReason: note || '' });
     saveOpsInvoices(list);
-    approvalAudit({ id: inv.id, type: 'credit_limit', ref: inv.no || inv.id, amount: opsInvoiceTotal(inv), reason: note || '', branchId: site }, 'បដិសេធវិក្កយបត្រលើសដែនជំពាក់', me);
+    approvalAudit({ id: inv.id, type: 'credit_limit', ref: inv.no || inv.id, amount: opsInvoiceTotal(inv), reason: note || '', branchId: site }, 'បដិសេធវិក្កយបត្រលក់ដុំ', me);
     return inv;
 }
 
