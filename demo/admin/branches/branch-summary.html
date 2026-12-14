@@ -19,5 +19,8 @@
             parent.postMessage(Object.assign({ type: 'branchSummary' }, branchSummaryHere(q.get('from') && { start: new Date(q.get('from') + 'T12:00'), end: new Date((q.get('to') || q.get('from')) + 'T12:00') })), location.origin);
         })();
     </script>
+    <script src="../../shared/i18n/en.js"></script>
+    <script src="../../shared/i18n/en.manager.js"></script>
+    <script src="../../shared/scripts/i18n.js"></script>
 </body>
 </html>

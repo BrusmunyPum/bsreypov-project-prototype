@@ -770,6 +770,8 @@ function renderPortalHeader() {
             <div class="flex items-center gap-1.5 flex-shrink-0">
                 ${branchSwitcherHtml()}
                 ${appsButtonHtml()}
+                <!-- Language: flag dropdown (shared/scripts/i18n.js) -->
+                <div data-lang-menu></div>
                 <!-- Dark Mode Toggle Button -->
                 <button onclick="toggleDarkMode()" type="button" aria-label="ប្តូររវាងទម្រង់ភ្លឺ និងទម្រង់ងងឹត" id="darkModeToggleBtn"
                     class="w-10 h-10 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
