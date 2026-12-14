@@ -114,7 +114,7 @@
             document.getElementById('name').classList.toggle('is-error', !name || dup);
             if (!name || dup) return;
             Object.assign(role, { name, home: document.getElementById('home').value, multiApp: document.getElementById('multiApp').checked,
-                limits: { discount: role.limits.discount, refund: limParse('lRef'), adjust: limParse('lAdj') } });
+                limits: { refund: limParse('lRef'), adjust: limParse('lAdj') } });
             opsSaveRole(role);
             if (typeof adminLog === 'function') adminLog('staff', `${IS_NEW ? 'បង្កើត' : 'កែ'}តួនាទី ${name} · សិទ្ធិ ${role.perms.length}`);
             flashToast(`បានរក្សាទុកតួនាទី ${name}`);
