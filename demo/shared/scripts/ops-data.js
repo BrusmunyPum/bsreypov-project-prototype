@@ -226,7 +226,7 @@ function opsSendRound(tabId, items) {
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេផ្ញើទៅម៉ាស៊ីនបោះពុម្ពវិក្កយបត្រនៅស្ថានីយនីមួយៗ */
 const KITCHEN_STATION_LABEL = { kitchen: 'ផ្ទះបាយ', bar: 'បារ' };
 function opsKitchenTicketHtml(tab, items, o) {
-    const table = opsTable(tab.tableId) || { name: tab.tableId };
+    const table = tab ? (opsTable(tab.tableId) || { name: tab.tableId }) : { name: '' };
     const by = {};
     items.forEach(l => { const st = stationOf(getProduct(l.sku)); if (st) (by[st] = by[st] || []).push(l); });
     const cancelled = !!o.cancelled;
@@ -234,8 +234,8 @@ function opsKitchenTicketHtml(tab, items, o) {
     return Object.entries(by).map(([st, its]) => `<section class="tk">
         ${cancelled ? '<div class="cx">លុបចោល / CANCELLED</div>' : ''}
         <div class="st">${KITCHEN_STATION_LABEL[st] || st}</div>
-        <div class="tb">${escapeText(table.name)}</div>
-        <div class="mt">${tab.guests} នាក់ · ជុំទី ${o.round} · ${time}</div>
+        <div class="tb">${escapeText(o.title || table.name)}</div>
+        <div class="mt">${o.meta ? escapeText(o.meta) : `${tab.guests} នាក់ · ជុំទី ${o.round}`} · ${time}</div>
         <hr>
         ${its.map(l => `<div class="ln${cancelled ? ' dead' : ''}"><span class="q">${l.qty}×</span><span class="nm">${escapeText(getProduct(l.sku).name)}${l.note ? `<br><span class="nt">${escapeText(l.note)}</span>` : ''}${cancelled && l.cancelReason ? `<br><span class="nt">${escapeText(l.cancelReason)}</span>` : ''}</span></div>`).join('')}
         <hr><div class="mt">${escapeText(opsPersonName(o.by || currentActorId()))}</div></section>`).join('');
@@ -244,6 +244,14 @@ function opsPrintKitchenTicket(tab, items, o) {
     const body = opsKitchenTicketHtml(tab, items, o || {});
     if (!body) return false;
     return opsPrintSlip('សំបុត្រផ្ទះបាយ', body);
+}
+
+/* ខ្ចប់យកទៅ (លក់នៅបញ្ជរ បង់មុន)៖ ផ្ទះបាយគ្មានអេក្រង់ → បោះពុម្ពសំបុត្រផ្ទះបាយ/បារ ដាក់លេខវិក្កយបត្រ
+   ឱ្យចុងភៅដឹងថាត្រូវធ្វើ ហើយភ្ញៀវមកយកតាមលេខ */
+function opsPrintTakeawayTicket(sale) {
+    const items = sale.items.filter(l => stationOf(getProduct(l.sku)) && l.qty > 0);
+    if (!items.length) return false;
+    return opsPrintKitchenTicket(null, items, { title: `លេខ ${sale.id.slice(-4)}`, meta: 'ខ្ចប់យកទៅ', at: sale.time, by: sale.cashierId });
 }
 
 /* វិក្កយបត្រតុ (80mm)៖ ដាក់លើតុឱ្យភ្ញៀវពិនិត្យមុនបង់ · មិនមែនបង្កាន់ដៃបង់ប្រាក់ទេ */
@@ -414,6 +422,8 @@ function opsAfterSale(sale) {
         return;
     }
     // លក់នៅបញ្ជរ (បង់មុន)៖ ម្ហូប និងភេសជ្ជៈទៅផ្ទះបាយ · ស្តុកចេញពេលផ្ញើ (kitchen) ហើយជួរលក់មិនកាត់ម្តងទៀត
+    // ភោជនីយដ្ឋានគ្មានអេក្រង់ផ្ទះបាយ → បោះពុម្ពសំបុត្រ (ស្តុកចេញតាមការលក់ធម្មតា)
+    if (!opsBranchCfg().kitchen && featureOn('recipe')) opsPrintTakeawayTicket(sale);
     if (opsBranchCfg().kitchen) {
         const label = `លេខ ${sale.id.slice(-4)}`;
         opsCreateTickets(sale.items, { type: 'counter', id: sale.id, label });
