@@ -178,19 +178,19 @@
         }
 
         const HEADER_ALIASES = {
-            barcode: ['លេខកូដ/sku', 'លេខកូដ', 'បាកូដ', 'sku', 'code', 'is_unit_barcode'],
-            name: ['ឈ្មោះ', 'name', 'name_en', 'product_name'],
-            nameNative: ['name_native'],
+            barcode: ['លេខកូដ/sku', 'លេខកូដ', 'បាកូដ', 'sku', 'code', 'barcode', 'is_unit_barcode'],
+            name: ['ឈ្មោះ', 'name', 'name_en', 'product_name', 'product name'],
+            nameNative: ['name_native', 'name native'],
             brand: ['ម៉ាក', 'brand'],
             category: ['ប្រភេទ', 'category'],
             unit: ['ឯកតា', 'unit', 'is_unit'],
-            price: ['តម្លៃលក់', 'price', 'sale_price_usd', 'is_unit_retail_price'],
-            wholesalePrice: ['តម្លៃលក់ដុំ', 'wholesale', 'is_unit_wholesale_price'],
+            price: ['តម្លៃលក់', 'price', 'retail_price', 'retail price', 'sale_price_usd', 'is_unit_retail_price'],
+            wholesalePrice: ['តម្លៃលក់ដុំ', 'wholesale', 'wholesale_price', 'wholesale price', 'is_unit_wholesale_price'],
             cost: ['ថ្លៃដើម', 'cost', 'cost_usd', 'cost_is_unit'],
-            qty: ['ស្តុក', 'stock', 'opening_stock', 'qty'],
-            expiryDate: ['ថ្ងៃផុតកំណត់', 'expire', 'expiry', 'expiry_date'],
-            packUnit: ['កេស', 'pack_unit'],
-            packQty: ['ចំនួនក្នុងកេស', 'pack_qty']
+            qty: ['ស្តុក', 'stock', 'opening_stock', 'opening stock', 'qty'],
+            expiryDate: ['ថ្ងៃផុតកំណត់', 'expire', 'expiry', 'expiry_date', 'expiry date'],
+            packUnit: ['កេស', 'pack_unit', 'pack unit'],
+            packQty: ['ចំនួនក្នុងកេស', 'pack_qty', 'pack qty']
         };
 
         function parseText(text) {
@@ -266,15 +266,18 @@
                 <th class="sm-th py-2.5 px-3 text-right text-slate-500">ថ្លៃដើម</th>
                 <th class="sm-th py-2.5 px-3 text-right text-slate-500">ស្តុក</th>
                 <th class="sm-th py-2.5 px-4 text-left text-slate-500">កូដ · ផុតកំណត់</th></tr></thead>
-                <tbody class="divide-y divide-slate-100">${rows.map(r => `<tr class="${r.errors.length ? 'bg-rose-50/40' : ''}">
+                <tbody class="divide-y divide-slate-100">${rows.map(r => {
+                    const draft = { sku: r.code || r.barcode || 'NEW', name: r.name || 'ទំនិញថ្មី', unit: r.unit, brandId: r.brandId, category: r.cat, ingredient: r.ingredient, price: r.price, isGiftSku: r.price === 0 && !r.ingredient };
+                    return `<tr class="${r.errors.length ? 'bg-rose-50/40' : ''}">
                     <td class="py-2.5 px-4 sm-td sm-figure text-slate-400">${r.line}</td>
-                    <td class="py-2.5 px-3"><span class="block sm-td font-medium text-slate-800">${cell(r.name)}</span>
-                        <span class="block sm-td-sub ${r.errors.length ? 'text-rose-600' : 'text-slate-400'}">${r.errors.length ? r.errors.join(' · ') : `${escapeText(spgBrandById(r.brandId).name)} · ${escapeText(categoryLabel(r.cat) !== '—' ? categoryLabel(r.cat) : INGREDIENT_CATEGORY.label)} · ${escapeText(r.unit)}`}</span></td>
+                    <td class="py-2.5 px-3"><span class="flex items-center gap-3 min-w-0">${productThumb(draft, 'w-9 h-9')}<span class="min-w-0"><span class="block sm-td font-medium text-slate-800 truncate">${cell(r.name)}</span>
+                        <span class="block sm-td-sub ${r.errors.length ? 'text-rose-600' : 'text-slate-400'}">${r.errors.length ? r.errors.join(' · ') : `${escapeText(spgBrandById(r.brandId).name)} · ${escapeText(categoryLabel(r.cat) !== '—' ? categoryLabel(r.cat) : INGREDIENT_CATEGORY.label)} · ${escapeText(r.unit)}`}</span></span></span></td>
                     <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-700">${r.ingredient ? '<span class="text-slate-400">មិនលក់</span>' : r.price >= 0 ? `${fmtUSD(r.price)}<span class="block sm-td-sub text-slate-400">ដុំ ${fmtUSD(r.wholesalePrice || 0)}</span>` : cell(r.priceRaw)}</td>
                     <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${r.cost >= 0 && r.cost != null ? `$${Number(r.cost.toFixed(2))}` : cell(r.costRaw)}</td>
                     <td class="py-2.5 px-3 text-right sm-td sm-figure text-slate-600">${cell(r.qtyRaw)}</td>
                     <td class="py-2.5 px-4 sm-td sm-figure text-slate-500">${r.code ? r.code : cell(r.barcode)}${r.expiryDate ? `<span class="block sm-td-sub text-amber-700">ផុត ${fmtDate(r.expiryDate)}</span>` : ''}</td>
-                </tr>`).join('')}</tbody></table></div>`;
+                </tr>`;
+                }).join('')}</tbody></table></div>`;
         }
 
         function renderSummary() {

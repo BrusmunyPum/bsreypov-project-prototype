@@ -338,7 +338,10 @@
             if (document.fullscreenElement || !document.documentElement.requestFullscreen) return;
             document.documentElement.requestFullscreen().catch(() => {});
         }
-        ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, ev => { if (!(t === 'keydown' && ev.key === 'Escape')) goFullscreen(); }));
+        ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, ev => {
+            if (ev.target && ev.target.closest && ev.target.closest('.bms-lang-toggle')) return;
+            if (!(t === 'keydown' && ev.key === 'Escape')) goFullscreen();
+        }));
 
         window.addEventListener('storage', ev => {
             if (ev.key === CFD_CMD_KEY && ev.newValue) {

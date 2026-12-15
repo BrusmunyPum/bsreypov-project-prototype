@@ -37,6 +37,7 @@
                     <a href="create-movement.html" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm"><i class="fas fa-plus"></i> កត់ត្រាចលនាថ្មី</a>
                 </div>
                 <div id="kpiRow" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up"></div>
+                <section id="safeOverviewCard"></section>
                 <section id="pendingCard"></section>
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
                     <div id="typeTabs" class="flex flex-wrap items-center gap-2"></div>
@@ -98,16 +99,71 @@
         let tab = 'all';
         let receiving = null;
 
+        const CASH_LEDGER_TYPE = Object.assign({}, MOVEMENT_TYPE, {
+            cod: { label: 'ប្រាក់ពីអ្នកដឹក (COD)', icon: 'fa-motorcycle', tone: 'slate' },
+            wholesale_cash: { label: 'សាច់ប្រាក់ · វិក្កយបត្រលក់ដុំ', icon: 'fa-file-invoice-dollar', tone: 'slate' }
+        });
+
         function renderKpis() {
             const safe = safeBalance();
+            const br = typeof safeBalanceBreakdown === 'function' ? safeBalanceBreakdown() : null;
             const today = mgrToday();
             const payouts = mgrAllMovements().filter(m => m.type === 'payout' && inRange(m.createdAt, today));
             const pend = mgrPendingDropCount();
+            const usdSub = br && (br.codUSD || br.wholesaleCashUSD)
+                ? `រួម COD ${fmtUSD(br.codUSD)} · លក់ដុំ ${fmtUSD(br.wholesaleCashUSD)}`
+                : 'គណនាពីចលនាទាំងអស់';
             document.getElementById('kpiRow').innerHTML =
-                kpiCard('ទូដែក · ដុល្លារ', fmtUSD(safe.usd), 'គណនាពីចលនាទាំងអស់', 'text-blue-700') +
+                kpiCard('ទូដែក · ដុល្លារ', fmtUSD(safe.usd), usdSub, 'text-blue-700') +
                 kpiCard('ទូដែក · រៀល', fmtKHR(safe.khr), 'គណនាពីចលនាទាំងអស់', 'text-blue-700') +
                 kpiCard('ផ្ទេររង់ចាំទទួល', `${pend}`, pend ? 'ត្រូវរាប់ និងបញ្ជាក់' : 'គ្មាន', pend ? 'text-amber-600' : 'text-slate-800') +
                 kpiCard('ប្រាក់ចំណាយថ្ងៃនេះ', fmtUSD(payouts.reduce((n, m) => n + m.usd, 0)), `${payouts.length} ដង`);
+        }
+
+        function renderSafeOverview() {
+            const el = document.getElementById('safeOverviewCard');
+            if (!el || typeof safeBalanceBreakdown !== 'function') return;
+            const b = safeBalanceBreakdown();
+            const posInUSD = b.startUSD + b.shiftUSD + b.dropUSD;
+            const posInKHR = b.startKHR + b.shiftKHR + b.dropKHR;
+            const outUSD = b.floatUSD + b.bankUSD;
+            const outKHR = b.floatKHR + b.bankKHR;
+            el.innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div>
+                            <h3 class="sm-card-title text-slate-800">ផ្ទៀងផ្ទាត់សមតុល្យទូដែក</h3>
+                            <p class="sm-card-sub text-slate-500">បូកបញ្ចូលប្រាក់បិទវេន POS · ប្រាក់ផ្ទេរចូលទូដែក · ប្រាក់ពីអ្នកដឹក (COD) · សាច់ប្រាក់វិក្កយបត្រលក់ដុំ (OR)</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-3">
+                        <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+                            <p class="sm-td-sub text-slate-500">ដើមគ្រា + វេន និងផ្ទេរចូល</p>
+                            <p class="sm-value sm-figure text-slate-800 mt-0.5">${fmtUSD(posInUSD)}</p>
+                            <p class="sm-td-sub sm-figure text-slate-500">${fmtKHR(posInKHR)}</p>
+                        </div>
+                        <button type="button" onclick="tab='cod'; renderTabs(); renderList()" class="rounded-xl bg-slate-50 hover:bg-slate-100 border ${tab === 'cod' ? 'border-blue-600 ring-1 ring-blue-600' : 'border-slate-200/70'} p-3 text-left transition">
+                            <p class="sm-td-sub text-slate-500"><i class="fas fa-motorcycle mr-1 text-slate-400"></i>ប្រាក់ពីអ្នកដឹក (COD)</p>
+                            <p class="sm-value sm-figure text-slate-800 mt-0.5">+${fmtUSD(b.codUSD)}</p>
+                            <p class="sm-td-sub text-slate-500"><span class="sm-figure">${b.codCount}</span> ដងប្រគល់ចូលទូដែក</p>
+                        </button>
+                        <button type="button" onclick="tab='wholesale_cash'; renderTabs(); renderList()" class="rounded-xl bg-slate-50 hover:bg-slate-100 border ${tab === 'wholesale_cash' ? 'border-blue-600 ring-1 ring-blue-600' : 'border-slate-200/70'} p-3 text-left transition">
+                            <p class="sm-td-sub text-slate-500"><i class="fas fa-file-invoice-dollar mr-1 text-slate-400"></i>សាច់ប្រាក់ · វិក្កយបត្រលក់ដុំ</p>
+                            <p class="sm-value sm-figure text-slate-800 mt-0.5">+${fmtUSD(b.wholesaleCashUSD)}</p>
+                            <p class="sm-td-sub text-slate-500"><span class="sm-figure">${b.wholesaleCashCount}</span> បង្កាន់ដៃ (OR)</p>
+                        </button>
+                        <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+                            <p class="sm-td-sub text-slate-500">ដកបាតថត និងដាក់ធនាគារ</p>
+                            <p class="sm-value sm-figure text-slate-800 mt-0.5">−${fmtUSD(outUSD)}</p>
+                            <p class="sm-td-sub sm-figure text-slate-500">−${fmtKHR(outKHR)}</p>
+                        </div>
+                        <div class="col-span-2 sm:col-span-1 rounded-xl bg-blue-50/70 border border-blue-200 p-3">
+                            <p class="sm-td-sub text-blue-800 font-medium">សមតុល្យទូដែកបច្ចុប្បន្ន</p>
+                            <p class="sm-value sm-figure text-slate-900 mt-0.5">${fmtUSD(b.usd)}</p>
+                            <p class="sm-td-sub sm-figure text-slate-600">${fmtKHR(b.khr)}</p>
+                        </div>
+                    </div>
+                </div>`;
         }
 
         function renderPending() {
@@ -128,14 +184,20 @@
         }
 
         function renderTabs() {
-            const types = ['all', 'float', 'drop', 'payout', 'payin', 'bank'];
-            document.getElementById('typeTabs').innerHTML = types.map(t => `<button onclick="tab='${t}'; renderTabs(); renderList()" class="sm-badge px-3.5 py-2 rounded-xl transition ${tab === t
-                ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100 font-medium'}">${t === 'all' ? 'ទាំងអស់' : MOVEMENT_TYPE[t].label}</button>`).join('');
+            const types = ['all', 'float', 'drop', 'cod', 'wholesale_cash', 'payout', 'payin', 'bank'];
+            document.getElementById('typeTabs').innerHTML = types.map(t => `<button onclick="tab='${t}'; renderSafeOverview(); renderTabs(); renderList()" class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center ${tab === t
+                ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100 font-medium'}">${t === 'all' ? 'ទាំងអស់' : CASH_LEDGER_TYPE[t].label}</button>`).join('');
+            renderSafeOverview();
+        }
+
+        function allLedgerMovements() {
+            const extra = typeof mgrSafeInflowMovements === 'function' ? mgrSafeInflowMovements() : [];
+            return mgrAllMovements().concat(extra).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
         }
 
         function renderList() {
             const range = getSelectedRange();
-            const pg = pagerSlice('cash', mgrAllMovements().filter(m => (tab === 'all' || m.type === tab) && inRange(m.createdAt, range)),
+            const pg = pagerSlice('cash', allLedgerMovements().filter(m => (tab === 'all' || m.type === tab) && inRange(m.createdAt, range)),
                 { render: 'renderList', sig: [tab, dateRangeKey()].join('|') });
             document.getElementById('pager').innerHTML = pg.html;
             const rows = pg.rows;
@@ -149,27 +211,41 @@
                 return;
             }
             empty.classList.add('hidden');
-            const typeChip = m => `<span class="sm-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border bg-${MOVEMENT_TYPE[m.type].tone}-50 text-${MOVEMENT_TYPE[m.type].tone}-700 border-${MOVEMENT_TYPE[m.type].tone}-200"><i class="fas ${MOVEMENT_TYPE[m.type].icon} text-[10px]"></i>${MOVEMENT_TYPE[m.type].label}</span>`;
+            const typeMeta = m => CASH_LEDGER_TYPE[m.type] || { label: m.type, icon: 'fa-coins', tone: 'slate' };
+            const typeChip = m => {
+                const meta = typeMeta(m);
+                return `<span class="sm-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border bg-${meta.tone}-50 text-${meta.tone}-700 border-${meta.tone}-200"><i class="fas ${meta.icon} text-[10px]"></i>${meta.label}</span>`;
+            };
             const shiftLink = canOpenPage('../shifts/view-shift.html'); // ហិរញ្ញវត្ថុមើលចលនាបាន តែមិនមានសិទ្ធិលើវេន
-            const where = m => m.shiftId && !shiftLink ? `${m.register} · ${m.shiftId.split('-').slice(-1)[0]}` : m.shiftId ? `<a href="../shifts/view-shift.html?id=${m.shiftId}" class="text-blue-700 hover:underline">${m.register} · ${m.shiftId.split('-').slice(-1)[0]}</a>` : (m.register || 'ទូដែក');
+            const invLink = canOpenPage('../invoices/view-invoice.html');
+            const codLink = canOpenPage('../../ops/delivery/deliveries.html');
+            const where = m => {
+                if (m.type === 'wholesale_cash' && m.invoiceId && invLink) return `<a href="../invoices/view-invoice.html?id=${encodeURIComponent(m.invoiceId)}" class="text-blue-700 hover:underline">${escapeText(m.register || 'ទូដែក')}</a>`;
+                if (m.type === 'cod' && codLink) return `<a href="../../ops/delivery/deliveries.html" class="text-blue-700 hover:underline">${escapeText(m.register || 'ទូដែក · COD')}</a>`;
+                if (m.shiftId && !shiftLink) return `${m.register} · ${m.shiftId.split('-').slice(-1)[0]}`;
+                if (m.shiftId) return `<a href="../shifts/view-shift.html?id=${m.shiftId}" class="text-blue-700 hover:underline">${m.register} · ${m.shiftId.split('-').slice(-1)[0]}</a>`;
+                return escapeText(m.register || 'ទូដែក');
+            };
+            const actorHtml = m => (m.createdBy && personById(m.createdBy)) ? personChip(m.createdBy) : (m.createdByLabel ? `<span class="text-slate-700">${escapeText(m.createdByLabel)}</span>` : '<span class="text-slate-400">—</span>');
+            const actorName = m => (m.createdBy && personById(m.createdBy)) ? personName(m.createdBy) : (m.createdByLabel || '—');
             document.getElementById('rows').innerHTML = rows.map(m => `
                 <tr class="hover:bg-slate-50">
                     <td class="py-2.5 px-4"><p class="sm-td-strong">${fmtTime(m.createdAt)}</p><p class="sm-td-sub text-slate-400">${fmtDate(m.createdAt)}</p></td>
-                    <td class="py-2.5 px-4">${typeChip(m)}${m.reason ? `<p class="sm-td-sub text-slate-400 mt-1">${escapeText(m.reason)}${m.ref ? ' · ' + escapeText(m.ref) : ''}</p>` : ''}</td>
+                    <td class="py-2.5 px-4">${typeChip(m)}${m.reason || m.ref ? `<p class="sm-td-sub text-slate-400 mt-1">${escapeText([m.reason, m.ref].filter(Boolean).join(' · '))}</p>` : ''}</td>
                     <td class="py-2.5 px-4 sm-td">${where(m)}</td>
                     <td class="py-2.5 px-4 text-right sm-td sm-figure">${fmtUSD(m.usd)}</td>
                     <td class="py-2.5 px-4 text-right sm-td sm-figure">${fmtKHR(m.khr)}</td>
-                    <td class="py-2.5 px-4 sm-td">${personChip(m.createdBy)}</td>
+                    <td class="py-2.5 px-4 sm-td">${actorHtml(m)}</td>
                     <td class="py-2.5 px-4 sm-td">${m.confirmedBy ? personChip(m.confirmedBy) : '<span class="text-slate-400">—</span>'}${m.diffUSD || m.diffKHR ? `<p class="sm-td-sub text-rose-600">ខុស ${fmtSigned(m.diffUSD || 0, fmtUSD)} · ${fmtSigned(m.diffKHR || 0, fmtKHR, 0.5)}</p>` : ''}</td>
                     <td class="py-2.5 px-4">${statusChip(MOVEMENT_STATUS[m.status])}</td>
                 </tr>`).join('');
             document.getElementById('cards').innerHTML = rows.map(m => `
                 <div class="p-4">
                     <div class="flex items-start justify-between gap-3">
-                        <div>${typeChip(m)}<p class="sm-td-sub text-slate-500 mt-1">${fmtDate(m.createdAt)} ${fmtTime(m.createdAt)} · ${where(m)}</p></div>
+                        <div>${typeChip(m)}<p class="sm-td-sub text-slate-500 mt-1">${fmtDate(m.createdAt)} ${fmtTime(m.createdAt)} · ${where(m)}</p>${m.reason || m.ref ? `<p class="sm-td-sub text-slate-400 mt-0.5">${escapeText([m.reason, m.ref].filter(Boolean).join(' · '))}</p>` : ''}</div>
                         <div class="text-right"><p class="sm-value sm-figure">${fmtUSD(m.usd)}</p><p class="sm-td-sub sm-figure text-slate-500">${fmtKHR(m.khr)}</p></div>
                     </div>
-                    <div class="mt-1.5 flex items-center justify-between">${statusChip(MOVEMENT_STATUS[m.status])}<span class="sm-td-sub text-slate-500">${personName(m.createdBy)}</span></div>
+                    <div class="mt-1.5 flex items-center justify-between">${statusChip(MOVEMENT_STATUS[m.status])}<span class="sm-td-sub text-slate-500">${escapeText(actorName(m))}</span></div>
                 </div>`).join('');
         }
 
@@ -222,6 +298,7 @@
 
         function renderAll() {
             renderKpis();
+            renderSafeOverview();
             renderPending();
             renderTabs();
             renderList();

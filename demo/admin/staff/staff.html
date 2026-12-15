@@ -88,7 +88,10 @@
         let listReady = false; // រក្សាទុកតម្រងបន្ទាប់ពីស្តារឡើងវិញរួចប៉ុណ្ណោះ
 
         function lastShift(p) {
-            const s = mgrAllShifts().filter(x => x.cashierId === p.id).sort((a, b) => b.openedAt.localeCompare(a.openedAt))[0];
+            const list = typeof mgrShiftsOfPerson === 'function'
+                ? mgrShiftsOfPerson(p.id)
+                : mgrAllShifts().filter(x => x.cashierId === p.id).sort((a, b) => b.openedAt.localeCompare(a.openedAt));
+            const s = list[0];
             if (!s) return '<span class="text-slate-400">—</span>';
             return `<span class="text-slate-700 sm-figure">${fmtDate(s.openedAt)}</span><span class="block sm-td-sub text-slate-400">${s.register}${s.status === 'open' ? ' · កំពុងបើក' : ''}</span>`;
         }

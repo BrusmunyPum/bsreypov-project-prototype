@@ -33,12 +33,12 @@
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="បញ្ចុះតម្លៃទំនិញ"
-             data-subtitle="ស្លាកសម្រាប់ទំនិញជិតផុតកំណត់ និងការបញ្ចុះតាមថ្ងៃ · បញ្ជរអនុវត្តដោយខ្លួនឯង"></div>
+             data-subtitle="ស្លាកសម្រាប់ទំនិញជិតផុតកំណត់ និងការបញ្ចុះតាមថ្ងៃ · ម្ចាស់ក្រុមហ៊ុនអនុម័ត ហើយបញ្ជរអនុវត្តដោយខ្លួនឯង"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full space-y-5">
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
                     <div id="tabs" class="flex flex-wrap gap-1"></div>
-                    <button type="button" onclick="location.href='create-discount.html'" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> បញ្ចុះតម្លៃទំនិញ</button>
+                    <button type="button" onclick="location.href='create-discount.html'" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> <span id="newMdLabel">ស្នើបញ្ចុះតម្លៃ</span></button>
                 </div>
                 <div id="limitNote" class="sm-td-sub text-slate-500 px-1"></div>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
@@ -148,7 +148,7 @@
                 <span class="text-[12px] sm-figure ${tab === x.id ? 'text-blue-100' : x.id === 'suggest' && count(x) ? 'text-amber-600 font-semibold' : 'text-slate-400'}">${count(x)}</span></button>`).join('');
             document.getElementById('limitNote').innerHTML = isAdminId(ME_MANAGER)
                 ? '<i class="fas fa-circle-info text-slate-400 mr-1.5"></i>ម្ចាស់ក្រុមហ៊ុនបញ្ចុះបានគ្រប់កម្រិត · អនុម័តការស្នើរបស់អ្នកគ្រប់គ្រងនៅទំព័រ «ការបញ្ចុះតម្លៃ» របស់ម្ចាស់ក្រុមហ៊ុន'
-                : `<i class="fas fa-circle-info text-slate-400 mr-1.5"></i>អ្នកបញ្ចុះបានដល់ <span class="sm-figure font-semibold text-slate-700">${managerDiscountLimit()}%</span> · លើសនេះ ម្ចាស់ក្រុមហ៊ុនត្រូវអនុម័តមុនបញ្ជរប្រើ`;
+                : `<i class="fas fa-circle-info text-slate-400 mr-1.5"></i>${markdownRuleText()}`;
             if (listReady) saveListState('discounts', { tab });
             if (tab === 'suggest') return renderSuggest();
 
@@ -185,7 +185,7 @@
             empty.classList.toggle('hidden', !!list.length);
             const msg = {
                 live: ['គ្មានការបញ្ចុះតម្លៃកំពុងប្រើ', 'បញ្ជរលក់តាមតម្លៃធម្មតា · ចុច «បញ្ចុះតម្លៃទំនិញ» ដើម្បីចាប់ផ្តើម'],
-                pending: ['គ្មានការស្នើរង់ចាំ', 'ការបញ្ចុះលើសដែនកំណត់របស់អ្នក នឹងរង់ចាំម្ចាស់ក្រុមហ៊ុននៅទីនេះ'],
+                pending: ['គ្មានការស្នើរង់ចាំ', managerDiscountLimit() > 0 ? 'ការបញ្ចុះលើសដែនកំណត់របស់អ្នក នឹងរង់ចាំម្ចាស់ក្រុមហ៊ុននៅទីនេះ' : 'ការស្នើបញ្ចុះតម្លៃរបស់អ្នក នឹងរង់ចាំម្ចាស់ក្រុមហ៊ុននៅទីនេះ'],
                 scheduled: ['គ្មានការបញ្ចុះតម្លៃនឹងចាប់ផ្តើម', 'កំណត់ថ្ងៃចាប់ផ្តើមនៅថ្ងៃក្រោយ ពេលបង្កើតការបញ្ចុះតម្លៃ'],
                 ended: ['មិនទាន់មានការបញ្ចុះតម្លៃបានបញ្ចប់', 'ការបញ្ចុះតម្លៃដែលផុតពេល ឬបានបញ្ចប់ នៅទីនេះជាមួយលទ្ធផល']
             }[tab];
@@ -199,6 +199,7 @@
             const saved = loadListState('discounts') || {};
             const url = new URLSearchParams(location.search).get('tab');
             tab = TABS.some(x => x.id === url) ? url : TABS.some(x => x.id === saved.tab) ? saved.tab : (markdownSuggestions().length ? 'suggest' : 'live');
+            if (isAdminId(ME_MANAGER) || managerDiscountLimit() > 0) document.getElementById('newMdLabel').textContent = 'បញ្ចុះតម្លៃទំនិញ';
             render();
             listReady = true;
         });

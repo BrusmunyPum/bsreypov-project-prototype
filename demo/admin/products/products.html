@@ -135,11 +135,12 @@
 
         // គ្រឿងផ្សំ៖ គ្មានតម្លៃលក់ · ទំនិញមានរូបមន្ត៖ ថ្លៃដើម និងស្តុកមកពីគ្រឿងផ្សំ
         function menu(p, mid) {
+            const photoItem = menuItem('fa-image', p.photo ? 'ប្តូរ ឬលុបរូបភាព' : 'ប្តូររូបភាពទំនិញ', 'editProductPhoto', p.sku);
             const items = p.ingredient
-                ? [menuItem('fa-truck-ramp-box', 'កែថ្លៃដើម', 'editCost', p.sku), menuItem('fa-boxes-stacked', 'កែដែនស្តុក និងកេស', 'editStockLevels', p.sku)]
+                ? [menuItem('fa-truck-ramp-box', 'កែថ្លៃដើម', 'editCost', p.sku), menuItem('fa-boxes-stacked', 'កែដែនស្តុក និងកេស', 'editStockLevels', p.sku), photoItem]
                 : isRecipe(p)
-                    ? [menuItem('fa-tag', 'ប្តូរតម្លៃលក់', 'editPrice', p.sku), menuItem('fa-mug-hot', 'កែរូបមន្ត', 'openRecipe', p.sku)]
-                    : [menuItem('fa-tag', 'ប្តូរតម្លៃលក់', 'editPrice', p.sku), menuItem('fa-handshake', 'តម្លៃដុំ · ម៉ាក · ផុតកំណត់', 'editSpgDetails', p.sku), menuItem('fa-truck-ramp-box', 'កែថ្លៃដើម', 'editCost', p.sku), menuItem('fa-boxes-stacked', 'កែដែនស្តុក និងកេស', 'editStockLevels', p.sku)]
+                    ? [menuItem('fa-tag', 'ប្តូរតម្លៃលក់', 'editPrice', p.sku), menuItem('fa-mug-hot', 'កែរូបមន្ត', 'openRecipe', p.sku), photoItem]
+                    : [menuItem('fa-tag', 'ប្តូរតម្លៃលក់', 'editPrice', p.sku), menuItem('fa-handshake', 'តម្លៃដុំ · ម៉ាក · ផុតកំណត់', 'editSpgDetails', p.sku), menuItem('fa-truck-ramp-box', 'កែថ្លៃដើម', 'editCost', p.sku), menuItem('fa-boxes-stacked', 'កែដែនស្តុក និងកេស', 'editStockLevels', p.sku), photoItem]
                         .concat(HAS_ING ? [menuItem('fa-mug-hot', 'ធ្វើពីគ្រឿងផ្សំ', 'openRecipe', p.sku)] : []);
             const pause = p.ingredient
                 ? (p.active === false ? menuItem('fa-circle-play', 'ប្រើវិញ', 'toggleActive', p.sku) : menuItem('fa-circle-pause', 'ឈប់ប្រើ', 'toggleActive', p.sku, true))
@@ -179,7 +180,7 @@
             const tabs = CATEGORIES.map(c => ({ id: c.id, label: c.label }))
                 .concat(PRODUCTS.some(isRecipe) ? [{ id: 'recipe', label: 'រូបមន្ត' }] : [])
                 .concat([{ id: 'low', label: 'ចំណេញទាប' }, { id: 'paused', label: 'បានផ្អាក' }]);
-            document.getElementById('catTabs').innerHTML = tabs.map(t => `<button type="button" onclick="cat='${t.id}'; renderAll()"
+            document.getElementById('catTabs').innerHTML = tabs.map(t => `<button type="button" onclick="cat='${t.id}'; history.replaceState(null, '', cat === 'all' ? 'products.html' : '?cat=' + cat); renderAll()"
                 class="sm-badge h-9 px-3.5 rounded-xl transition whitespace-nowrap flex-shrink-0 ${cat === t.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${t.label}</button>`).join('');
         }
 
@@ -375,6 +376,57 @@
             Object.assign(p, patch);
             renderAll();
             showToast(`បានរក្សាទុកព័ត៌មាន ${p.name}`);
+        }
+
+        let _photoTargetSku = '';
+        async function editProductPhoto(sku) {
+            const p = getProduct(sku);
+            if (!p) return;
+            if (p.photo) {
+                const act = await showOptionDialog({
+                    title: `រូបភាពទំនិញ · ${p.name}`,
+                    options: [
+                        { value: 'upload', icon: 'fa-upload', label: 'ជ្រើសរូបថតថ្មីពីឧបករណ៍', desc: 'PNG / JPG / WebP / SVG (ក្រោម 3 MB)' },
+                        { value: 'reset', icon: 'fa-rotate-left', label: 'ត្រឡប់ទៅរូបភាព SVG លំនាំដើម', desc: 'បង្កើតស្វ័យប្រវត្តិតាមប្រភេទ និងម៉ាក' }
+                    ]
+                });
+                if (!act) return;
+                if (act === 'reset') {
+                    updateItem(sku, { photo: '' });
+                    updateBizItem(ACTIVE_BUSINESS_ID, sku, { photo: '' });
+                    p.photo = '';
+                    renderAll();
+                    showToast(`បានត្រឡប់ទៅរូបភាពលំនាំដើម (${sku})`, 'success');
+                    return;
+                }
+            }
+            let inp = document.getElementById('prodPhotoPicker');
+            if (!inp) {
+                inp = document.createElement('input');
+                inp.type = 'file';
+                inp.id = 'prodPhotoPicker';
+                inp.accept = 'image/*';
+                inp.className = 'hidden';
+                inp.addEventListener('change', async () => {
+                    const f = inp.files && inp.files[0];
+                    inp.value = '';
+                    const target = getProduct(_photoTargetSku);
+                    if (!f || !target) return;
+                    try {
+                        const dataUrl = await readLogoFile(f);
+                        updateItem(target.sku, { photo: dataUrl });
+                        updateBizItem(ACTIVE_BUSINESS_ID, target.sku, { photo: dataUrl });
+                        target.photo = dataUrl;
+                        renderAll();
+                        showToast(`បានប្តូររូបភាពទំនិញ ${target.name} (${target.sku})`, 'success');
+                    } catch (err) {
+                        showToast(String(err || 'អានរូបភាពមិនបាន'), 'error');
+                    }
+                });
+                document.body.appendChild(inp);
+            }
+            _photoTargetSku = sku;
+            inp.click();
         }
 
         async function toggleActive(sku) {

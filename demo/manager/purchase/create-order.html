@@ -101,8 +101,8 @@
         function renderSups() {
             document.getElementById('supPick').innerHTML = SUPS.length ? SUPS.map(s => {
                 const n = lowStockForSupplier(s).length;
-                return `<button type="button" onclick="pickSup('${s.id}')" class="text-left px-4 py-3 rounded-xl border transition flex items-start gap-3 ${supId === s.id ? 'border-blue-600 ring-1 ring-blue-600' : 'border-slate-200 hover:border-slate-300'}">
-                    <i class="fas fa-truck mt-1 ${supId === s.id ? 'text-blue-600' : 'text-slate-400'}"></i>
+                return `<button type="button" onclick="pickSup('${s.id}')" class="text-left px-4 py-3 rounded-xl border transition flex items-center gap-3 ${supId === s.id ? 'border-blue-600 ring-1 ring-blue-600' : 'border-slate-200 hover:border-slate-300'}">
+                    ${partyAvatarHtml(s, 'supplier', 'w-10 h-10')}
                     <span class="min-w-0 flex-1"><span class="block sm-td font-semibold text-slate-800 truncate">${escapeText(s.name)}</span>
                         <span class="block sm-td-sub ${n ? 'text-amber-700 font-semibold' : 'text-slate-500'}">${n ? `ត្រូវទិញ ${n} មុខ` : 'គ្មានទំនិញជិតអស់'} · ដឹក ${s.leadDays || 1} ថ្ងៃ</span></span></button>`;
             }).join('') : `<div class="md:col-span-2">${emptyState('fa-truck', 'មិនទាន់មានអ្នកផ្គត់ផ្គង់', 'បន្ថែមអ្នកផ្គត់ផ្គង់ជាមុនសិន', '<a href="../suppliers/create-supplier.html" class="mt-4 sm-badge h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-plus"></i> បន្ថែមអ្នកផ្គត់ផ្គង់</a>')}</div>`;

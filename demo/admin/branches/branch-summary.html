@@ -19,7 +19,8 @@
             try {
                 const q = new URLSearchParams(location.search);
                 const range = q.get('from') ? { start: new Date(q.get('from') + 'T12:00'), end: new Date((q.get('to') || q.get('from')) + 'T12:00') } : null;
-                const payload = Object.assign({ type: 'branchSummary' }, branchSummaryHere(range));
+                const payload = Object.assign({}, branchSummaryHere(range), { msgType: 'branchSummary' });
+                window.__BRANCH_SUMMARY_PAYLOAD = payload;
                 if (window.parent && window.parent !== window) {
                     if (typeof window.parent.__receiveBranchSummary === 'function') {
                         try { window.parent.__receiveBranchSummary(payload); } catch (e) {}

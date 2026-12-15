@@ -48,7 +48,7 @@ Since migration v16 the system runs **SP GROUP BUSINESS** as the main parent com
 - 1–31 monthly attendance matrix (12 SP Group codes), 4-step staff leave approval (18 days/year quota, handover person), SP Group multi-entity payroll (`SP-HQ`, `SP-VS`, `SP-PVT`, `÷26` / `÷22`, `$1.25/day` lunch, 50% maternity leave, CEO Hold, 4-signature summary, RHB Bank transfer letter);
 - CEO OBM executive report, operational cash-out expenses (`05_Cash_Out`), marketing budget tracker (`06_Marketing_Plan`), and the owner's company overview and inbox.
 
-**Template role (in the data, not in active use):** area manager. It is not in the login quick-pick. The owner can assign it later from the staff page. Sales, purchaser, finance and rider are seeded roles with demo accounts; the rider works at sites where delivery is switched on (`BR-01`, `BR-07`, `BR-08`).
+**No area manager:** only branch managers are used (removed 2026-12-14). The owner can create a multi-branch role later under «តួនាទី និងសិទ្ធិ» if needed. Sales, purchaser, finance and rider are seeded roles with demo accounts; the rider works at sites where delivery is switched on (`BR-01`, `BR-07`, `BR-08`).
 
 ## Key decisions on this branch
 

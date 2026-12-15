@@ -496,16 +496,17 @@ function auditTrail() {
     mgrAllShifts().forEach(s => { shiftById[s.id] = s; });
     const shiftText = id => { const s = shiftById[id]; return s ? `${s.templateName || 'វេន'} · ${s.register} · ${fmtDate(s.date)}` : (id || ''); };
     adminLogList().forEach(x => out.push({
-        at: x.at, by: x.by, kind: x.type === 'pin' || x.type === 'device' || x.type === 'support' ? 'security' : x.type === 'cost' || x.type === 'stock_cost' ? 'stock' : x.type,
+        at: x.at, by: x.by, branchId: x.branchId || ACTIVE_BRANCH_ID, flags: x.flags || [],
+        kind: x.type === 'pin' || x.type === 'device' || x.type === 'support' ? 'security' : x.type === 'cost' || x.type === 'stock_cost' ? 'stock' : x.type,
         title: x.note, detail: x.extra && x.extra.invoice ? `វិក្កយបត្រ: ${x.extra.invoice}` : ''
     }));
     settingsHistory().forEach(h => h.changes.forEach(c => out.push(c.key === 'pin'
-        ? { at: h.at, by: h.by, kind: 'security', title: `កំណត់លេខសម្ងាត់ថ្មីឱ្យ ${personName(c.who)}`, detail: '' }
-        : { at: h.at, by: h.by, kind: 'settings', title: SETTING_LABELS[c.key] || c.key, detail: typeof c.to === 'object' ? 'បានកែ' : `${c.from} → ${c.to}` })));
+        ? { at: h.at, by: h.by, branchId: ACTIVE_BRANCH_ID, kind: 'security', title: `កំណត់លេខសម្ងាត់ថ្មីឱ្យ ${personName(c.who)}`, detail: '' }
+        : { at: h.at, by: h.by, branchId: ACTIVE_BRANCH_ID, kind: 'settings', title: SETTING_LABELS[c.key] || c.key, detail: typeof c.to === 'object' ? 'បានកែ' : `${c.from} → ${c.to}` })));
     mgrAllApprovals().filter(a => a.decidedBy).forEach(a => out.push({
-        at: a.decidedAt, by: a.decidedBy, kind: 'approval',
-        title: `${a.status === 'approved' ? 'អនុម័ត' : 'បដិសេធ'}${APPROVAL_TYPE[a.type].label} ${a.saleId}`,
-        detail: `${fmtUSD(a.amount)} · ${personName(a.cashierId)} · ${a.reason}`, tone: a.status === 'approved' ? '' : 'rose'
+        at: a.decidedAt, by: a.decidedBy, branchId: a.branchId || ACTIVE_BRANCH_ID, flags: a.flags || [], kind: 'approval',
+        title: `${a.status === 'approved' ? 'អនុម័ត' : 'បដិសេធ'}${(APPROVAL_TYPE[a.type] || { label: a.type }).label} ${a.saleId || approvalRef(a) || ''}`.trim(),
+        detail: `${fmtUSD(a.amount)} · ${personName(a.cashierId)}${a.reason ? ` · ${a.reason}` : ''}`, tone: a.status === 'approved' ? '' : 'rose'
     }));
     mgrAllEvents().forEach(e => {
         if (e.type === 'override_denied') out.push({ at: e.at, by: e.approverId || e.actorId, kind: 'security', title: 'លេខសម្ងាត់អ្នកគ្រប់គ្រងខុស', detail: `${e.register || ''} · ${personName(e.cashierId)}` });
@@ -808,6 +809,24 @@ const DEFAULT_STAFF_COMPENSATION = {
         payType: 'monthly', baseSalaryUSD: 230, allowanceBonusUSD: 0, attendanceBonusUSD: 10,
         payoutChannel: 'cash', bankName: 'សាច់ប្រាក់សុទ្ធ (Cash)', accountName: 'CHHIM RATANA', accountNumber: 'CASH'
     },
+    'MGR-08': {
+        employeeCode: 'SPG-024', phone: '012 889 701', joinedDate: '2025-10-01', contractDate: '2026-01-01',
+        payrollEntity: 'SP-VS', brandDept: 'SP-VS', employmentStatus: 'regular', standardWorkDays: 22, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 650, allowanceBonusUSD: 50, attendanceBonusUSD: 0, taxNssfUSD: 15,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'SOK CHANNY', accountNumber: '105-00-12088-2'
+    },
+    'CAS-18': {
+        employeeCode: 'SPG-025', phone: '093 889 702', joinedDate: '2026-03-01', contractDate: '2026-06-01',
+        payrollEntity: 'SP-VS', brandDept: 'SP-VS', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 260, allowanceBonusUSD: 20, attendanceBonusUSD: 15, taxNssfUSD: 9,
+        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'HENG SREYPICH', accountNumber: '105-00-12091-6'
+    },
+    'CAS-19': {
+        employeeCode: 'SPG-026', phone: '096 889 703', joinedDate: '2026-05-01', contractDate: '2026-08-01',
+        payrollEntity: 'SP-PVT', brandDept: 'SP-PVT', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
+        payType: 'monthly', baseSalaryUSD: 250, allowanceBonusUSD: 15, attendanceBonusUSD: 15, taxNssfUSD: 9,
+        payoutChannel: 'aba', bankName: 'ABA Bank', accountName: 'LY MONICA', accountNumber: '000 891 442'
+    },
     'MGR-03': {
         employeeCode: 'SPG-010', phone: '011 606 275', joinedDate: '2026-05-10', contractDate: '2026-08-10',
         payrollEntity: 'SP-PVT', brandDept: 'VETRA', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
@@ -832,12 +851,6 @@ const DEFAULT_STAFF_COMPENSATION = {
         payType: 'monthly', baseSalaryUSD: 380, allowanceBonusUSD: 25, attendanceBonusUSD: 15,
         payoutChannel: 'aba', bankName: 'ABA Bank', accountName: 'KONG BUNTHOEUN', accountNumber: '001 445 882'
     },
-    'MGR-06': {
-        employeeCode: 'SPG-014', phone: '012 810 442', joinedDate: '2025-09-15', contractDate: '2025-12-15',
-        payrollEntity: 'SP-VS', brandDept: 'SP-VS', employmentStatus: 'regular', standardWorkDays: 22, dailyLunchUSD: 1.25,
-        payType: 'monthly', baseSalaryUSD: 660, allowanceBonusUSD: 50, attendanceBonusUSD: 25, taxNssfUSD: 18,
-        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'SOK SOVANN', accountNumber: '105-00-10008-4'
-    },
     'MGR-09': {
         employeeCode: 'SPG-015', phone: '012 535 909', joinedDate: '2025-12-01', contractDate: '2026-03-01',
         payrollEntity: 'SP-HQ', brandDept: 'SP-HQ', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,
@@ -857,72 +870,65 @@ const DEFAULT_STAFF_COMPENSATION = {
     }
 };
 
-/* ទិន្នន័យគំរូបើកប្រាក់បៀវត្សរ៍ប្រវត្តិ និងខែបច្ចុប្បន្ន */
-const SEED_PAYROLL_DISBURSEMENTS = [
-    // ប្រវត្តិបើកប្រាក់បៀវត្សរ៍ខែកញ្ញា 2026 (កន្លងទៅ)
-    {
-        id: 'PAY-CAS-01-202609', staffId: 'CAS-01', staffName: 'ចន្ទ មករា', role: 'cashier',
-        periodKey: '2026-09-01_2026-09-30', periodLabel: '01/09/2026 ដល់ 30/09/2026',
-        baseSalaryUSD: 250, grossUSD: 318.80, deductionsUSD: 0, netUSD: 318.80,
-        method: 'ABA Bank (ផ្ទេរ)', at: '2026-09-30T17:15:00', by: 'ADM-01'
-    },
-    {
-        id: 'PAY-CAS-02-202609', staffId: 'CAS-02', staffName: 'សុខ ដារ៉ា', role: 'cashier',
-        periodKey: '2026-09-01_2026-09-30', periodLabel: '01/09/2026 ដល់ 30/09/2026',
-        baseSalaryUSD: 250, grossUSD: 338.20, deductionsUSD: 0, netUSD: 338.20,
-        method: 'ABA Bank (ផ្ទេរ)', at: '2026-09-30T17:18:00', by: 'ADM-01'
-    },
-    {
-        id: 'PAY-CAS-03-202609', staffId: 'CAS-03', staffName: 'លី សុភា', role: 'cashier',
-        periodKey: '2026-09-01_2026-09-30', periodLabel: '01/09/2026 ដល់ 30/09/2026',
-        baseSalaryUSD: 250, grossUSD: 418.60, deductionsUSD: 0, netUSD: 418.60,
-        method: 'ABA Bank (ផ្ទេរ)', at: '2026-09-30T17:20:00', by: 'ADM-01'
-    },
-    {
-        id: 'PAY-MGR-01-202609', staffId: 'MGR-01', staffName: 'សុខ វណ្ណា', role: 'manager',
-        periodKey: '2026-09-01_2026-09-30', periodLabel: '01/09/2026 ដល់ 30/09/2026',
-        baseSalaryUSD: 450, grossUSD: 495.00, deductionsUSD: 0, netUSD: 495.00,
-        method: 'ABA Bank (ផ្ទេរ)', at: '2026-09-30T17:22:00', by: 'ADM-01'
-    },
-    {
-        id: 'PAY-MGR-02-202609', staffId: 'MGR-02', staffName: 'ម៉ៅ ស្រីនាង', role: 'manager',
-        periodKey: '2026-09-01_2026-09-30', periodLabel: '01/09/2026 ដល់ 30/09/2026',
-        baseSalaryUSD: 450, grossUSD: 520.92, deductionsUSD: 0, netUSD: 520.92,
-        method: 'ABA Bank (ផ្ទេរ)', at: '2026-09-30T17:25:00', by: 'ADM-01'
-    },
-    {
-        id: 'PAY-CAS-04-202609', staffId: 'CAS-04', staffName: 'ពេជ្រ សុវណ្ណារី', role: 'cashier',
-        periodKey: '2026-09-01_2026-09-30', periodLabel: '01/09/2026 ដល់ 30/09/2026',
-        baseSalaryUSD: 250, grossUSD: 326.40, deductionsUSD: 0, netUSD: 326.40,
-        method: 'ACLEDA Bank (ផ្ទេរ)', at: '2026-09-30T17:27:00', by: 'ADM-01'
-    },
-    {
-        id: 'PAY-CAS-05-202609', staffId: 'CAS-05', staffName: 'គឹម វិសាល', role: 'cashier',
-        periodKey: '2026-09-01_2026-09-30', periodLabel: '01/09/2026 ដល់ 30/09/2026',
-        baseSalaryUSD: 240, grossUSD: 296.70, deductionsUSD: 0, netUSD: 296.70,
-        method: 'ABA Bank (ផ្ទេរ)', at: '2026-09-30T17:29:00', by: 'ADM-01'
-    },
-    // ចូលធ្វើការថ្ងៃទី 15 កញ្ញា៖ បើកតាមចំនួនថ្ងៃធ្វើការពិត (ពាក់កណ្តាលខែ វេនយប់)
-    {
-        id: 'PAY-CAS-06-202609', staffId: 'CAS-06', staffName: 'ឈឹម រតនា', role: 'cashier',
-        periodKey: '2026-09-01_2026-09-30', periodLabel: '01/09/2026 ដល់ 30/09/2026',
-        baseSalaryUSD: 240, grossUSD: 187.40, deductionsUSD: 0, netUSD: 187.40,
-        method: 'Wing Bank (ផ្ទេរ)', at: '2026-09-30T17:31:00', by: 'ADM-01'
-    },
-    {
-        id: 'PAY-MGR-03-202609', staffId: 'MGR-03', staffName: 'នួន សុខលី', role: 'manager',
-        periodKey: '2026-09-01_2026-09-30', periodLabel: '01/09/2026 ដល់ 30/09/2026',
-        baseSalaryUSD: 420, grossUSD: 465.00, deductionsUSD: 0, netUSD: 465.00,
-        method: 'ABA Bank (ផ្ទេរ)', at: '2026-09-30T17:33:00', by: 'ADM-01'
-    },
-    // ខែតុលា 2026 (ខែបច្ចុប្បន្ន)៖ បានបើកជូនអ្នកគ្រប់គ្រងម្នាក់រួចរាល់
-    {
-        id: 'PAY-MGR-01-202610', staffId: 'MGR-01', staffName: 'សុខ វណ្ណា', role: 'manager',
-        periodKey: '2026-10-01_2026-10-31', periodLabel: '01/10/2026 ដល់ 31/10/2026',
-        baseSalaryUSD: 450, grossUSD: 495.00, deductionsUSD: 0, netUSD: 495.00,
-        method: 'ABA Bank (ផ្ទេរ)', at: '2026-10-01T09:30:00', by: 'ADM-01'
-    }
-];
+/* ទិន្នន័យគំរូបើកប្រាក់បៀវត្សរ៍ (គណនាតាមខែមុន និងខែបច្ចុប្បន្នដោយស្វ័យប្រវត្តិ ដើម្បីកុំឱ្យហួសសម័យ) */
+const SEED_PAYROLL_DISBURSEMENTS = (() => {
+    const now = new Date();
+    const prevStart = isoDate(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    const prevEnd = isoDate(new Date(now.getFullYear(), now.getMonth(), 0));
+    const prevKey = `${prevStart}_${prevEnd}`;
+    const prevLabel = `${fmtDate(prevStart)} ដល់ ${fmtDate(prevEnd)}`;
+    const prevTag = prevStart.slice(0, 7).replace('-', '');
+
+    const curStart = isoDate(new Date(now.getFullYear(), now.getMonth(), 1));
+    const curEnd = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+    const curKey = `${curStart}_${curEnd}`;
+    const curLabel = `${fmtDate(curStart)} ដល់ ${fmtDate(curEnd)}`;
+    const curTag = curStart.slice(0, 7).replace('-', '');
+    const curPayDate = isoDate(new Date(now.getFullYear(), now.getMonth(), Math.max(1, Math.min(now.getDate(), 5))));
+
+    const prevList = [
+        ['CAS-01', 'ចន្ទ មករា', 'cashier', 250, 318.80, 'ABA Bank (ផ្ទេរ)', '17:15:00'],
+        ['CAS-02', 'សុខ ដារ៉ា', 'cashier', 250, 338.20, 'ABA Bank (ផ្ទេរ)', '17:18:00'],
+        ['CAS-03', 'លី សុភា', 'cashier', 250, 418.60, 'ABA Bank (ផ្ទេរ)', '17:20:00'],
+        ['CAS-04', 'ពេជ្រ សុវណ្ណារី', 'cashier', 250, 326.40, 'ACLEDA Bank (ផ្ទេរ)', '17:24:00'],
+        ['CAS-05', 'គឹម វិសាល', 'cashier', 240, 296.70, 'ABA Bank (ផ្ទេរ)', '17:27:00'],
+        ['CAS-06', 'ឈឹម រតនា', 'cashier', 240, 312.40, 'Wing Bank (ផ្ទេរ)', '17:30:00'],
+        ['MGR-01', 'សុខ វណ្ណា', 'manager', 450, 495.00, 'ABA Bank (ផ្ទេរ)', '17:32:00'],
+        ['MGR-02', 'ម៉ៅ ស្រីនាង', 'manager', 450, 520.92, 'ABA Bank (ផ្ទេរ)', '17:35:00'],
+        ['MGR-03', 'នួន សុខលី', 'manager', 420, 465.00, 'ABA Bank (ផ្ទេរ)', '17:38:00'],
+        ['MGR-04', 'ហ៊ុន សុផល', 'manager', 450, 495.00, 'ABA Bank (ផ្ទេរ)', '17:40:00'],
+        ['CAS-07', 'ស៊ាង ស្រីល័ក្ខ', 'cashier', 250, 295.00, 'ABA Bank (ផ្ទេរ)', '17:42:00'],
+        ['MGR-05', 'កែវ ចិន្តា', 'manager', 450, 495.00, 'ABA Bank (ផ្ទេរ)', '17:45:00'],
+        ['MGR-07', 'ទេព សុជាតា', 'manager', 450, 495.00, 'ABA Bank (ផ្ទេរ)', '17:48:00'],
+        ['CAS-16', 'យឹម សុខណា', 'cashier', 250, 298.50, 'ABA Bank (ផ្ទេរ)', '17:50:00'],
+        ['KIT-02', 'មាស វុទ្ធី', 'kitchen', 280, 325.00, 'ABA Bank (ផ្ទេរ)', '17:52:00'],
+        ['MGR-09', 'ជា វិរៈ', 'manager', 450, 495.00, 'ABA Bank (ផ្ទេរ)', '17:54:00'],
+        ['FIN-01', 'សុខ សុវណ្ណា', 'finance', 420, 465.00, 'ABA Bank (ផ្ទេរ)', '17:56:00'],
+        ['PUR-01', 'គង់ ប៊ុនធឿន', 'purchaser', 350, 395.00, 'ABA Bank (ផ្ទេរ)', '17:58:00'],
+        ['SLS-01', 'លឹម ស្រីមុំ', 'sales', 320, 365.00, 'ABA Bank (ផ្ទេរ)', '18:00:00'],
+        ['DEL-01', 'ស៊ុន វិបុល', 'delivery', 260, 305.00, 'ABA Bank (ផ្ទេរ)', '18:02:00']
+    ].map(([staffId, staffName, role, baseSalaryUSD, netUSD, method, hhmm]) => ({
+        id: `PAY-${staffId}-${prevTag}`, staffId, staffName, role,
+        periodKey: prevKey, periodLabel: prevLabel,
+        baseSalaryUSD, grossUSD: netUSD, deductionsUSD: 0, netUSD,
+        method, at: `${prevEnd}T${hhmm}`, by: 'ADM-01'
+    }));
+
+    const curList = [
+        ['MGR-01', 'សុខ វណ្ណា', 'manager', 450, 495.00, 'ABA Bank (ផ្ទេរ)', '09:30:00'],
+        ['MGR-04', 'ហ៊ុន សុផល', 'manager', 450, 495.00, 'ABA Bank (ផ្ទេរ)', '09:35:00'],
+        ['MGR-07', 'ទេព សុជាតា', 'manager', 450, 495.00, 'ABA Bank (ផ្ទេរ)', '09:40:00'],
+        ['MGR-09', 'ជា វិរៈ', 'manager', 450, 495.00, 'ABA Bank (ផ្ទេរ)', '09:45:00'],
+        ['STK-01', 'ប៊ុន សារ៉េត', 'storekeeper', 250, 295.00, 'ABA Bank (ផ្ទេរ)', '09:50:00']
+    ].map(([staffId, staffName, role, baseSalaryUSD, netUSD, method, hhmm]) => ({
+        id: `PAY-${staffId}-${curTag}`, staffId, staffName, role,
+        periodKey: curKey, periodLabel: curLabel,
+        baseSalaryUSD, grossUSD: netUSD, deductionsUSD: 0, netUSD,
+        method, at: `${curPayDate}T${hhmm}`, by: 'ADM-01'
+    }));
+
+    return prevList.concat(curList);
+})();
 
 function getStaffCompensationStore() {
     return posRead(COMPENSATION_KEY, {});
@@ -1187,10 +1193,11 @@ function payIsNight(ms) {
     return h >= 22 || h < 5;
 }
 
-/* វេនបញ្ជររបស់បុគ្គលិកម្នាក់ (ថ្ងៃប្រតិបត្តិការ from…to) តាមលំដាប់ពេលបើក */
+/* វេនបញ្ជររបស់បុគ្គលិកម្នាក់ (ថ្ងៃប្រតិបត្តិការ from…to) តាមលំដាប់ពេលបើក (គាំទ្រគ្រប់សាខារបស់បុគ្គលិក) */
 function workSessions(personId, from, to) {
     const now = Date.now();
-    return mgrAllShifts()
+    const shifts = typeof mgrShiftsOfPerson === 'function' ? mgrShiftsOfPerson(personId) : mgrAllShifts().filter(s => s.cashierId === personId);
+    return shifts
         .filter(s => s.cashierId === personId && s.openedAt && s.date >= from && s.date <= to)
         .map(s => ({ shift: s, open: new Date(s.openedAt).getTime(), close: s.closedAt ? new Date(s.closedAt).getTime() : now, live: !s.closedAt }))
         .filter(x => x.close > x.open)
@@ -1234,16 +1241,20 @@ function classifyWork(personId, start, end) {
     return { totals, perShift };
 }
 
-/* កាលវិភាគធៀបនឹងវត្តមានពិត៖ ថ្ងៃនីមួយៗ វេននីមួយៗ (រួមទាំងវេនដែលមិនមានក្នុងកាលវិភាគ) */
+/* កាលវិភាគធៀបនឹងវត្តមានពិត៖ ថ្ងៃនីមួយៗ វេននីមួយៗ (រួមទាំងវេនដែលមិនមានក្នុងកាលវិភាគ · គាំទ្រសាខាផ្ទាល់របស់បុគ្គលិក) */
 function attendanceRows(personId, start, end) {
     const now = new Date();
     const sessions = workSessions(personId, start, end);
     const used = new Set();
     const rows = [];
+    const person = personById(personId);
+    const pBranch = (person && person.branchId) || (person && branchesOf(person)[0]) || ACTIVE_BRANCH_ID;
+    const tpls = typeof mgrShiftTemplatesForBranch === 'function' ? mgrShiftTemplatesForBranch(pBranch) : shiftTemplates();
+    const getRoster = (date, code) => typeof mgrRosterForBranch === 'function' ? mgrRosterForBranch(pBranch, date, code) : rosterFor(date, code);
     for (let d = new Date(start + 'T12:00'); isoDate(d) <= end; d = addDays(d, 1)) {
         const date = isoDate(d);
-        shiftTemplates().forEach(t => {
-            const a = rosterFor(date, t.code).find(x => x.cashierId === personId);
+        tpls.forEach(t => {
+            const a = getRoster(date, t.code).find(x => x.cashierId === personId);
             if (!a) return;
             const planStart = dateAt(date, a.from || t.start);
             let planEnd = a.until ? dateAt(date, a.until) : shiftEndDate({ date, start: t.start, end: t.end });
@@ -1254,7 +1265,7 @@ function attendanceRows(personId, start, end) {
         });
     }
     sessions.filter(s => !used.has(s)).forEach(x => {
-        const t = shiftTemplates().find(y => y.code === x.shift.templateCode) || { code: x.shift.templateCode, name: x.shift.templateName, start: x.shift.start, end: x.shift.end };
+        const t = tpls.find(y => y.code === x.shift.templateCode) || { code: x.shift.templateCode, name: x.shift.templateName, start: x.shift.start, end: x.shift.end };
         rows.push({ date: x.shift.date, template: t, register: x.shift.register, cover: true, unplanned: true, planStart: null, planEnd: null, session: x });
     });
     const grace = PAY_RULES.graceMin * 60000;
@@ -1354,7 +1365,8 @@ function calculateStaffPayroll(range) {
         const deductionsUSD = r2(joinProrationUSD + absencePay + unpaidLeavePay + maternityHalfCutUSD + advanceUSD + taxNssfUSD);
         const netUSD = Math.max(0, r2(grossUSD - deductionsUSD));
 
-        const disb = disbursements.find(d => d.staffId === person.id && (d.periodKey === periodKey || (fullMonth && d.periodKey.startsWith(start.slice(0, 7)))));
+        const sameMonthFromFirst = start.slice(8) === '01' && end.slice(0, 7) === start.slice(0, 7);
+        const disb = disbursements.find(d => d.staffId === person.id && (d.periodKey === periodKey || ((fullMonth || sameMonthFromFirst) && d.periodKey.startsWith(start.slice(0, 7) + '-01_'))));
         return {
             staff: person,
             role: person.role,
@@ -1504,7 +1516,7 @@ function branchTodayFor(branchId) {
 
 function loadBranchSummaries(root, onUpdate) {
     window.addEventListener('message', e => {
-        if (e.origin !== location.origin || !e.data || e.data.type !== 'branchSummary') return;
+        if (e.origin !== location.origin || !e.data || !e.data.branchId || !e.data.stock) return;
         BRANCH_SUMMARIES[e.data.branchId] = e.data;
         onUpdate();
     });

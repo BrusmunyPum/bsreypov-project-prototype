@@ -108,6 +108,11 @@
             }).join('') || `<div class="col-span-full">${opsEmpty('fa-utensils', 'រកមិនឃើញ', 'សាកល្បងពាក្យផ្សេង')}</div>`;
         }
         function addItem(sku) {
+            const p = getProduct(sku);
+            if (p && p.soldOut) {
+                showToast(`${p.name} ត្រូវបានផ្ទះបាយ/បារសម្គាល់ថា «អស់» · មិនអាចកម្មង់បានទេ`, 'error');
+                return;
+            }
             const ex = pending.find(l => l.sku === sku && !l.note);
             if (ex) ex.qty += 1; else pending.push({ sku, qty: 1, note: '' });
             renderPending();

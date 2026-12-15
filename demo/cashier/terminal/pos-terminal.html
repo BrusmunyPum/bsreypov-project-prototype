@@ -287,6 +287,12 @@
                 <span id="receiptCount" class="pos-nav-count">0</span>
             </a>
 
+            <a id="posDeliveryLink" href="../../ops/delivery/new-delivery.html" aria-label="ដឹកជូនភ្ញៀវ"
+               class="hidden pos-nav-btn pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center gap-2 transition">
+                <i class="fas fa-motorcycle text-sm"></i>
+                <span class="sm-badge hidden lg:!inline">ដឹកជូន</span>
+            </a>
+
             <!-- ចាក់សោរពេលសម្រាក — មិនបិទវេន មិនរាប់ប្រាក់ (ផែនការកែលម្អ C22) -->
             <button onclick="lockTerminal()" type="button" aria-label="ចាក់សោរបញ្ជរ"
                 class="pos-nav-btn pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center gap-2 transition">
@@ -295,6 +301,11 @@
             </button>
 
             <span class="pos-nav-sep h-7 mx-2"></span>
+
+            <button id="posDarkBtn" onclick="togglePosDark()" type="button" aria-label="ប្តូរពន្លឺ/ងងឹត" title="ប្តូរពន្លឺ/ងងឹត"
+                class="pos-tap-sm rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center transition">
+                <i class="fas fa-moon text-sm"></i>
+            </button>
 
             <div class="relative">
                 <button onclick="toggleRowActionMenu(event, 'portalNotifMenu')" type="button" aria-label="ការជូនដំណឹង"
@@ -417,7 +428,6 @@
             <div id="cartLines" class="pos-scroll divide-y divide-white/5"></div>
 
             <div class="flex-shrink-0 border-t-2 border-blue-600 bg-[#292929]">
-                <div id="saleOptions" class="px-4 pt-3 space-y-2"></div>
                 <div id="cartTotals" class="px-4 py-3 space-y-1.5"></div>
                 <div id="paymentPanel" class="px-4 pb-4 space-y-3"></div>
             </div>
@@ -611,11 +621,13 @@
         let activeCategory = 'all';
         let pay = { usdCash: 0, khrCash: 0, khqr: 0 };
         /* អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · តម្លៃបញ្ចុះមកពីអ្នកគ្រប់គ្រង (តាមថ្ងៃ ឬស្លាក) ហើយអនុវត្តដោយខ្លួនឯង */
-        let customerId = '';
-        /* បញ្ចុះលើវិក្កយបត្រ (%) · ក្នុងដែនកំណត់តួនាទី (sale.discount) · លើសដែន = អ្នកគ្រប់គ្រងវាយ PIN នៅបញ្ជរ
-           ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាតម្លៃ និងពិនិត្យដែនកំណត់/ការអនុម័តម្តងទៀតពេលរក្សាទុកការលក់ */
-        let billPct = 0;
-        let billPctBy = null;
+        /* លែងជ្រើសអតិថិជននៅបញ្ជរ (សម្រេច 2026-12-14)៖ បញ្ជរលក់សាច់ប្រាក់/បាគងតែប៉ុណ្ណោះ · ឥណទាន និងវិក្កយបត្រអាករ = វិក្កយបត្រលក់ដុំ (អ្នកលក់) */
+        const customerId = '';
+        /* លែងមានការបញ្ចុះលើវិក្កយបត្រនៅបញ្ជរ (សម្រេច 2026-12-14) · តម្លៃបញ្ចុះមកពីការបញ្ចុះតម្លៃទំនិញដែលម្ចាស់ក្រុមហ៊ុនអនុម័តតែប៉ុណ្ណោះ
+           billPct នៅតែ 0 ជានិច្ច ដើម្បីឱ្យទម្រង់ការលក់ដូចមុន (វិក្កយបត្រចាស់ៗនៅតែបង្ហាញ discountPercent)
+           ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាតម្លៃ ហើយបដិសេធការលក់ដែលមាន discountPercent */
+        const billPct = 0;
+        const billPctBy = null;
         /* null = តាមលំនាំដើម (មានដុល្លារ → ចម្រុះ · រៀលសុទ្ធ → រៀលទាំងអស់) */
         let changeMode = null;
         /*
@@ -1224,15 +1236,6 @@
         function lineKey(l) {
             return l.isGift ? `${l.sku}~GIFT` : isStickerLine(l) ? `${l.sku}~${l.mdId}` : l.sku;
         }
-        function toggleCartGift(key) {
-            const l = findLine(key);
-            if (!l || isStickerLine(l) || tableBillLocked()) return;
-            const p = getProduct(l.sku);
-            l.isGift = !l.isGift;
-            if (l.isGift) { l.listPrice = p.price; l.price = 0; }
-            else { delete l.price; delete l.listPrice; priceLine(l); }
-            renderCart();
-        }
 
         function findLine(key) {
             return cart.find(l => lineKey(l) === key);
@@ -1241,7 +1244,8 @@
         /* តម្លៃក្នុងកន្ត្រកតាមការបញ្ចុះតម្លៃបច្ចុប្បន្ន (អ្នកគ្រប់គ្រងអាចបញ្ចប់ ឬអនុម័តពេលកំពុងលក់) */
         function repriceCart() {
             const mds = loadMarkdowns();
-            cart.forEach(l => { if (l.isGift || (getProduct(l.sku) || {}).isGiftSku) { l.isGift = true; l.listPrice = (getProduct(l.sku) || {}).price || 0; l.price = 0; } else priceLine(l, null, mds); });
+            // ថែមជូន = តែទំនិញថែម (តម្លៃ $0 · isGiftSku) · អ្នកគិតលុយលែងធ្វើទំនិញធម្មតាឱ្យទៅ $0 បានទៀតហើយ (សម្រេច 2026-12-14)
+            cart.forEach(l => { if ((getProduct(l.sku) || {}).isGiftSku) { l.isGift = true; l.listPrice = (getProduct(l.sku) || {}).price || 0; l.price = 0; } else { delete l.isGift; priceLine(l, null, mds); } });
         }
 
         /* ស្លាកដែលនៅក្នុងកន្ត្រក ឬការលក់ព្យួរ ក៏ចាត់ទុកថាបានប្រើ (កុំឱ្យស្កេនស្លាកតែមួយពីរដង) */
@@ -1305,6 +1309,11 @@
             if (!requireOpenShift()) return false;
             if (tableBillLocked()) return false;
             const p = getProduct(sku);
+            if (p && p.soldOut) {
+                if (navigator.vibrate) navigator.vibrate(120);
+                showToast(`${p.name} ត្រូវបានផ្ទះបាយ/បារសម្គាល់ថា «អស់» · មិនអាចលក់បានទេ`, 'error');
+                return false;
+            }
             if (stockBlocked(sku)) {
                 if (navigator.vibrate) navigator.vibrate(120);
                 showToast(`${p.name} អស់ស្តុកហើយ មិនអាចបន្ថែមបានទេ`, 'error');
@@ -1396,9 +1405,6 @@
             cart = [];
             Object.keys(zeroStockOk).forEach(k => delete zeroStockOk[k]);
             pay = { usdCash: 0, khrCash: 0, khqr: 0 };
-            customerId = '';
-            billPct = 0;
-            billPctBy = null;
             changeMode = null;
             tenderMode = 'usd';
             entry = '';
@@ -1477,11 +1483,9 @@
             if (!h) return;
             if (cart.length) return showToast('សូមព្យួរ ឬបញ្ចប់ការលក់បច្ចុប្បន្នជាមុនសិន', 'warning');
             const a = heldApproval(h);
-            if (a && a.status === 'pending') return showToast(`${h.label} នៅរង់ចាំអនុម័ត · ${approvalWhy('discount', a.pct || 0)}`, 'info');
             cart = h.items.map(l => ({ ...l }));
-            customerId = h.customerId || '';
-            if (a && a.status === 'approved') { billPct = a.pct || 0; billPctBy = { approverId: a.decidedBy, approverName: personName(a.decidedBy), reason: a.reason }; }
-            else if (a) showToast(`${APPROVAL_TYPE[a.type].label} ${APPROVAL_STATUS[a.status].label}${a.decisionNote ? ' · ' + a.decisionNote : ''} · បន្តដោយគ្មានការបញ្ចុះ`, 'warning', 6000);
+            // ការលក់ព្យួរចាស់ដែលរង់ចាំការបញ្ចុះលើវិក្កយបត្រ៖ បន្តតាមតម្លៃធម្មតា (លែងមានការបញ្ចុះលើវិក្កយបត្រហើយ)
+            if (a && a.type === 'discount') showToast(`${h.label} បន្តតាមតម្លៃធម្មតា · លែងមានការបញ្ចុះលើវិក្កយបត្រនៅបញ្ជរ`, 'info', 6000);
             removeHeld(id);
             persistCart();
             renderHeld();
@@ -1596,7 +1600,6 @@
                                     <p class="sm-td-sub text-slate-400 sm-figure truncate">${priceText}</p>
                                     <div class="flex items-center gap-1 flex-shrink-0">
                                         ${bill ? `<span class="sm-value text-white sm-figure px-2">× ${l.qty}</span>` : `
-                                        ${sticker ? '' : `<button onclick="toggleCartGift('${key}')" type="button" title="ថែមជូនហ្វ្រី ($0)" class="pos-tap-sm px-2 rounded-lg border ${l.isGift ? 'bg-emerald-600 border-emerald-500 text-white font-semibold' : 'border-white/15 text-slate-300 hover:bg-white/10'} text-[11px]"><i class="fas fa-gift"></i></button>`}
                                         <button onclick="changeQty('${key}', -1)" type="button" aria-label="${last ? 'ដកចេញពីកន្ត្រក' : 'បន្ថយចំនួន'}"
                                             class="pos-tap-sm rounded-lg border border-white/15 inline-flex items-center justify-center transition ${last
                                                 ? 'text-slate-400 hover:text-rose-300 hover:bg-white/10'
@@ -1616,7 +1619,6 @@
                 }).join('');
             }
 
-            renderSaleOptions();
             renderTotals(t);
             renderChargeButton(t);
         }
@@ -1649,102 +1651,6 @@
                     <span class="inline-flex items-center gap-2.5"><i class="fas fa-cash-register"></i> គិតលុយ</span>
                     <span class="inline-flex items-center gap-3"><kbd class="pos-kbd">F8</kbd><i class="fas fa-arrow-right"></i></span>
                 </button>`;
-        }
-
-        /* ===== អតិថិជនឥណទាន ===== */
-
-        function renderSaleOptions() {
-            const c = getCreditCustomer(customerId);
-            if (!cart.length) {
-                document.getElementById('saleOptions').innerHTML = '';
-                return;
-            }
-            document.getElementById('saleOptions').innerHTML = `
-                <div>
-                    <div>
-                        <label class="sm-td-sub text-slate-400 block mb-1">អតិថិជន</label>
-                        <button onclick="toggleRowActionMenu(event, 'customerMenu')" type="button"
-                            class="w-full px-3 rounded-lg bg-[#171717] border border-white/10 hover:border-blue-600 text-left inline-flex items-center justify-between gap-2 transition">
-                            <span class="sm-td ${c ? 'text-slate-100' : 'text-slate-400'} truncate">${c ? c.name : 'អតិថិជនដើរចូល'}</span>
-                            <i class="fas fa-chevron-down text-[10px] text-slate-500 flex-shrink-0"></i>
-                        </button>
-                        <div id="customerMenu" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 p-2 text-left">
-                            <p class="px-3 pt-1.5 pb-2 mb-1 border-b border-slate-100 sm-td-sub font-semibold text-slate-500">អតិថិជនដែលមានគណនីឥណទាន</p>
-                            <button onclick="pickCustomer('')" type="button" class="sm-row-menu-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 transition text-left">
-                                <span>អតិថិជនដើរចូល</span>
-                                ${!customerId ? '<i class="fas fa-check text-[11px] text-blue-600"></i>' : ''}
-                            </button>
-                            ${CREDIT_CUSTOMERS.map(x => `
-                                <button onclick="pickCustomer('${x.id}')" type="button" class="sm-row-menu-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-slate-700 hover:bg-slate-50 transition text-left">
-                                    <span class="min-w-0">
-                                        <span class="block truncate">${x.name}</span>
-                                        <span class="block sm-td-sub text-slate-400 sm-figure">${x.phone} · ពិដាន ${fmtUSD(x.creditLimit)}${x.vattin ? ' · ចុះបញ្ជីអាករ' : ''}</span>
-                                    </span>
-                                    ${customerId === x.id ? '<i class="fas fa-check text-[11px] text-blue-600 flex-shrink-0"></i>' : ''}
-                                </button>`).join('')}
-                        </div>
-                    </div>
-                </div>
-                <button id="billDiscountBtn" onclick="askBillDiscount()" type="button"
-                    class="w-full mt-2 px-3 rounded-lg bg-[#171717] border ${billPct ? 'border-amber-500/60 text-amber-200' : 'border-white/10 text-slate-300'} hover:border-blue-600 text-left inline-flex items-center justify-between gap-2 transition">
-                    <span class="sm-td truncate"><i class="fas fa-percent mr-2 text-[11px] text-slate-500"></i>${billPct ? `បញ្ចុះលើវិក្កយបត្រ ${billPct}%${billPctBy ? ` · អនុម័ត ${escapeText(billPctBy.approverName)}` : ''}` : 'បញ្ចុះលើវិក្កយបត្រ'}</span>
-                    <span class="sm-td-sub text-slate-500 flex-shrink-0">ដែន ${limitText(roleLimit(ME_CASHIER, 'discount'), v => v + '%')}</span>
-                </button>`;
-        }
-
-        /* បញ្ចុះលើវិក្កយបត្រ៖ ក្នុងដែនកំណត់ = អនុវត្តភ្លាម · លើសដែន ឬគ្មានសិទ្ធិ = អ្នកអនុម័តដែលមានដែនគ្រប់វាយ PIN (ប្រភេទ discount) */
-        async function askBillDiscount() {
-            if (!cart.length) return;
-            const v = await showFormDialog({
-                title: 'បញ្ចុះលើវិក្កយបត្រ', icon: 'fa-percent', dark: true,
-                message: `ដែនកំណត់របស់លោកអ្នក៖ ${limitText(can('sale.discount') ? roleLimit(ME_CASHIER, 'discount') : 0, x => x + '%')} · លើសដែន ត្រូវការអ្នកគ្រប់គ្រងអនុម័ត · វាយ 0 ដើម្បីដកចេញ`,
-                fields: [{ key: 'pct', label: 'ភាគរយបញ្ចុះ', value: String(billPct || ''), type: 'number', suffix: '%' }],
-                confirmText: 'អនុវត្ត',
-                validate: x => { const n = Number(x.pct); return !(n >= 0 && n <= 100) ? 'សូមវាយលេខពី 0 ដល់ 100' : ''; }
-            });
-            if (!v) return;
-            const pct = Math.round(Number(v.pct) * 100) / 100;
-            let by = null;
-            const due = saleTotals(cart).gross;
-            const amount = Math.round(due * pct) / 100;
-            const REASONS = ['អតិថិជនទិញច្រើន', 'អតិថិជនប្រចាំ', 'ទំនិញមានស្នាម', 'ការផ្សព្វផ្សាយ', 'ផ្សេងៗ'];
-            // ច្បាប់តឹងរ៉ឹង៖ អ្នកគ្រប់គ្រង/ម្ចាស់នៅបញ្ជរ ក្នុងដែន → ធ្វើភ្លាម + review · អ្នកគិតលុយក្នុងដែនខ្លួន → អនុវត្ត · លើសដែន → gate (PIN ឬផ្ញើទៅទូរស័ព្ទ)
-            const route = pct > 0 ? approvalRoute('sale.approve', 'discount', pct) : null;
-            const mine = can('sale.discount') && withinLimit(ME_CASHIER, 'discount', pct);
-            if (route && route.mode === 'review') {
-                const reason = await showReasonPicker({ title: `បញ្ចុះ ${pct}% · ${fmtUSD(amount)}`, message: route.flag === 'by_owner' ? 'ម្ចាស់ក្រុមហ៊ុន៖ មិនត្រូវការអនុម័ត · កត់ត្រាក្នុងកំណត់ហេតុសវនកម្ម' : 'អ្នកគ្រប់គ្រងនៅបញ្ជរ៖ អនុវត្តភ្លាម · ម្ចាស់ក្រុមហ៊ុនពិនិត្យក្រោយ', reasons: REASONS, confirmText: 'អនុវត្ត', dark: true });
-                if (!reason) return;
-                recordReview({ type: 'discount', amount, pct, reason, flags: [route.flag] });
-                by = { approverId: ME_CASHIER, approverName: personName(ME_CASHIER), reason, flag: route.flag };
-            } else if (pct > 0 && !mine) {
-                const ok = await showManagerOverride({
-                    title: `អនុម័តបញ្ចុះ ${pct}%`, dark: true, approvers: route.onsite, why: route.why,
-                    lines: [['សរុបមុនបញ្ចុះ', fmtUSD(due)], ['បញ្ចុះ', `${pct}% · − ${fmtUSD(amount)}`], ['ដែនកំណត់អ្នកគិតលុយ', limitText(roleLimit(ME_CASHIER, 'discount'), x => x + '%')]],
-                    reasons: REASONS,
-                    remote: { label: 'ផ្ញើទៅទូរស័ព្ទអ្នកគ្រប់គ្រង', who: route.needOwner ? 'ម្ចាស់ក្រុមហ៊ុនអនុម័តពីទូរស័ព្ទ' : 'អ្នកគ្រប់គ្រងអនុម័តពីទូរស័ព្ទ' }
-                });
-                if (!ok) return;
-                if (ok.remote) return holdForApproval({ type: 'discount', saleId: '', amount, pct, reason: ok.reason || REASONS[0] });
-                by = { approverId: ok.approverId, approverName: ok.approverName, reason: ok.reason };
-                // កំណត់ត្រាការអនុម័ត (ប្រភេទ discount) ក្នុងបញ្ជីសំណើ · សម្រេចនៅបញ្ជរដោយ PIN
-                const rec = saveApproval({ id: newId('REQ'), type: 'discount', saleId: '', amount, pct, reason: ok.reason,
-                    shiftId: (SH() || {}).id, register: MY_REGISTER, cashierId: ME_CASHIER, raisedAt: isoLocal(new Date()),
-                    status: 'approved', decidedBy: ok.approverId, decidedAt: isoLocal(new Date()), mode: 'onsite' });
-                approvalAudit(rec, 'អនុម័តនៅបញ្ជរ (PIN)', ok.approverId);
-                logPosEvent('request_approved', { approverId: ok.approverId, amount, reason: ok.reason, note: `បញ្ចុះលើវិក្កយបត្រ ${pct}%` });
-            }
-            billPct = pct;
-            billPctBy = by;
-            persistCart();
-            renderCart();
-            showToast(pct ? `បញ្ចុះ ${pct}% លើវិក្កយបត្រ` : 'បានដកការបញ្ចុះចេញ', 'info');
-        }
-
-        function pickCustomer(id) {
-            customerId = id;
-            closeAllFloatingDropdowns();
-            persistCart();
-            renderCart();
         }
 
         /* ===== សង្ខេបហិរញ្ញវត្ថុ (ដំណាក់កាលកន្ត្រក) ===== */
@@ -1995,7 +1901,6 @@
                     ${body}
                 </div>`;
 
-            document.getElementById('saleOptions').innerHTML = '';
 
             const state = paid < 0.005 ? 'idle' : remaining > 0.005 ? 'short' : 'ok';
             const ch = currentChange();
@@ -2459,9 +2364,6 @@
 
             const saved = loadCart();
             cart = saved.items || [];
-            customerId = saved.customerId || '';
-            billPct = Number(saved.billPct) || 0;
-            billPctBy = saved.billPctBy || null;
 
             renderShiftChip();
             renderHeld();
@@ -2531,6 +2433,24 @@
             }, 120);
             document.addEventListener('focusout', refocusScan);
             document.addEventListener('click', refocusScan);
+            const delLink = document.getElementById('posDeliveryLink');
+            if (delLink && typeof featureOn === 'function' && featureOn('delivery') && typeof can === 'function' && can('delivery.create')) {
+                delLink.classList.remove('hidden');
+            }
+            const syncPosDark = () => {
+                const dark = localStorage.getItem('bms_theme') === 'dark';
+                document.documentElement.classList.toggle('dark', dark);
+                document.body.classList.toggle('dark', dark);
+                const btn = document.getElementById('posDarkBtn');
+                if (btn) btn.innerHTML = `<i class="fas ${dark ? 'fa-sun text-amber-400' : 'fa-moon'} text-sm"></i>`;
+            };
+            window.togglePosDark = () => {
+                const next = localStorage.getItem('bms_theme') !== 'dark';
+                localStorage.setItem('bms_theme', next ? 'dark' : 'light');
+                syncPosDark();
+            };
+            syncPosDark();
+
             // ផ្ទាំងសន្ទនាដែលត្រូវដកចេញពីទំព័រមិនបញ្ចេញព្រឹត្តិការណ៍ focusout ទេ ដូច្នេះពិនិត្យស្រាលៗរៀងរាល់វិនាទី
             setInterval(refocusScan, 1000);
         });

@@ -29,26 +29,33 @@
 </head>
 <!-- អេក្រង់ផ្ទះបាយ (KDS) សម្រាប់គណនីផ្ទះបាយ៖ ពេញអេក្រង់ គ្មានរបារចំហៀង តែរចនាដូចទំព័រផ្សេងទៀត
      (ពណ៌ ប៊ូតុង ផ្ទាំង និងកាតសំបុត្ររួម opsTicketCardHtml ក្នុង ops-data.js) -->
-<body id="kitchenPortal" data-role-root="../.." class="bg-slate-50 font-sans text-gray-800 text-[16px] flex flex-col h-screen overflow-hidden">
-    <header class="bg-white border-b border-slate-200 px-4 md:px-5 py-3 flex items-center gap-4 flex-shrink-0">
+<body id="kitchenPortal" data-role-root="../.." class="bg-slate-50 font-sans text-gray-800 text-[16px] flex flex-col min-h-screen md:h-screen md:overflow-hidden">
+    <header class="bg-white border-b border-slate-200 px-3 md:px-5 py-3 flex flex-wrap items-center gap-2.5 md:gap-4 flex-shrink-0">
         <a id="backLink" href="../../index.html" class="w-10 h-10 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0 transition" aria-label="ត្រឡប់ទៅផ្ទាំងដើម" title="ត្រឡប់ទៅផ្ទាំងដើម"><i class="fas fa-table-cells text-[15px]"></i></a>
         <div class="min-w-0">
             <h1 id="kdsTitle" class="sm-card-title text-slate-900 leading-tight">អេក្រង់ផ្ទះបាយ</h1>
             <p id="shopLine" class="sm-card-sub text-slate-500 truncate"></p>
         </div>
-        <div id="stations" class="ml-2 overflow-x-auto"></div>
-        <div class="ml-auto flex items-center gap-3 flex-shrink-0">
-            <span id="counts" class="sm-badge text-slate-500 hidden md:inline"></span>
-            <span id="clock" class="text-[22px] font-semibold text-slate-900 sm-figure"></span>
-            <span class="w-px h-6 bg-slate-200 hidden sm:inline-block"></span>
+        <div id="stations" class="order-3 md:order-none w-full md:w-auto md:ml-2 overflow-x-auto"></div>
+        <div class="ml-auto flex items-center gap-2 md:gap-3 flex-shrink-0">
+            <span id="counts" class="sm-badge text-slate-500 max-md:hidden"></span>
+            <span id="clock" class="text-[20px] md:text-[22px] font-semibold text-slate-900 sm-figure"></span>
+            <span class="w-px h-6 bg-slate-200 max-sm:hidden inline-block"></span>
+            <button type="button" id="soldOutBtn" onclick="opsOpenSoldOutModal(station, render)" class="sm-badge h-9 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap transition" aria-label="មុខម្ហូបអស់">
+                <i class="fas fa-ban text-rose-500"></i><span class="max-sm:hidden">មុខម្ហូបអស់</span>
+            </button>
+            <div class="bms-lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="km">KH</button><span aria-hidden="true">|</span><button type="button" data-lang="en">EN</button></div>
+            <button type="button" id="kitchenDarkBtn" onclick="toggleKitchenDark()" class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0 transition" aria-label="ប្តូរពន្លឺ/ងងឹត" title="ប្តូរពន្លឺ/ងងឹត">
+                <i class="fas fa-moon text-[14px]"></i>
+            </button>
             <div id="kitchenLinks" class="flex items-center gap-2"></div>
-            <div id="userChip" class="hidden sm:flex items-center gap-2"></div>
-            <button type="button" onclick="kitchenLogout()" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 font-semibold inline-flex items-center gap-2 whitespace-nowrap transition" aria-label="ចាកចេញ">
-                <i class="fas fa-right-from-bracket text-slate-400"></i><span class="hidden lg:inline">ចាកចេញ</span>
+            <div id="userChip" class="max-sm:hidden flex items-center gap-2"></div>
+            <button type="button" onclick="kitchenLogout()" class="sm-badge h-9 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 font-semibold inline-flex items-center gap-2 whitespace-nowrap transition" aria-label="ចាកចេញ">
+                <i class="fas fa-right-from-bracket text-slate-400"></i><span class="max-lg:hidden">ចាកចេញ</span>
             </button>
         </div>
     </header>
-    <main class="flex-1 min-h-0 grid grid-cols-3 gap-4 p-4">
+    <main class="flex-1 md:min-h-0 grid grid-cols-1 md:grid-cols-3 gap-4 p-3 md:p-4">
         <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col min-h-0 overflow-hidden">
             <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between"><h2 class="sm-card-title text-slate-800">ថ្មី</h2><span id="nNew" class="sm-badge text-slate-400 sm-figure"></span></div>
             <div id="colNew" class="flex-1 overflow-y-auto p-3 space-y-3"></div>
@@ -93,6 +100,18 @@
         }
         function bump(id) { opsBumpTicket(id); render(); }
         function recall(id) { opsRecallTicket(id); render(); }
+        function applyKitchenTheme() {
+            const dark = localStorage.getItem('bms_theme') === 'dark';
+            document.documentElement.classList.toggle('dark', dark);
+            document.body.classList.toggle('dark', dark);
+            const btn = document.getElementById('kitchenDarkBtn');
+            if (btn) btn.innerHTML = `<i class="fas ${dark ? 'fa-sun text-amber-400' : 'fa-moon'} text-[14px]"></i>`;
+        }
+        function toggleKitchenDark() {
+            const next = localStorage.getItem('bms_theme') !== 'dark';
+            localStorage.setItem('bms_theme', next ? 'dark' : 'light');
+            applyKitchenTheme();
+        }
         function tick() { const d = new Date(); document.getElementById('clock').textContent = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
         async function kitchenLogout() {
             const ok = await showCustomConfirm({ title: 'ចាកចេញពីប្រព័ន្ធ', message: 'តើលោកអ្នកពិតជាចង់ចាកចេញពីអេក្រង់ផ្ទះបាយមែនទេ?', confirmText: 'ចាកចេញ', cancelText: 'បោះបង់', danger: true });
@@ -102,6 +121,7 @@
         }
         window.addEventListener('storage', render);
         document.addEventListener('DOMContentLoaded', () => {
+            applyKitchenTheme();
             if (!SESSION) { location.replace(`../../index.html?next=${encodeURIComponent('cashier/display/kitchen.html')}`); return; }
             const person = personById(SESSION.userId);
             const role = roleOf(SESSION.userId);

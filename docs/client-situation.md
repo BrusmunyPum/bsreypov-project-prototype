@@ -1,6 +1,6 @@
 # The client's real situation (from `client-docs/`)
 
-What SP GROUP BUSINESS's 51 client documents show and how the BMS prototype (`demo/`, migration `v16`) and PostgreSQL schema (`docs/database/schema.sql`) now cover every operational workflow. Source files in `client-docs/` hold real customer names, phone numbers, and HR records, so `client-docs/` remains gitignored.
+What SP GROUP BUSINESS's 51 client documents show and how the BMS prototype (`demo/`, migration `v18`) and PostgreSQL schema (`docs/database/schema.sql`) now cover every operational workflow. Source files in `client-docs/` hold real customer names, phone numbers, and HR records, so `client-docs/` remains gitignored.
 
 ## Who the client is
 
@@ -18,7 +18,7 @@ What SP GROUP BUSINESS's 51 client documents show and how the BMS prototype (`de
 | `h4_shop` | H4 Shop | Health & wellness retail branches | `demo/shared/assets/brands/h4-shop.png` |
 | `h4_restaurant` | H4 Restaurant & Café | Healthy food & beverages ("Cooking for you") | `demo/shared/assets/brands/h4-restaurant.png` |
 
-## What the demo implements now (Migration v16)
+## What the demo implements now (Migration v18)
 
 1. **Full 89-SKU SP Group Catalog (`SPG-001` … `SPG-089`):**
    - All **89 real SKUs** (88 company items + `SPG-063` local item, including `SPG-089` Veltor Gel and `$0` promotional gift SKUs `SPG-084`, `SPG-085`, `SPG-086`) are seeded with official `brandId`, retail `price`, **75% `wholesalePrice`**, batch `expiryDate` (including near-expiry alerts ≤60 days), and **`unpackTo` box-to-sub-unit conversion** across 10 multi-unit parent boxes.
@@ -44,10 +44,19 @@ What SP GROUP BUSINESS's 51 client documents show and how the BMS prototype (`de
    - **Multi-Company Payroll (`admin/reports/payroll.html`):** groups staff by **`SP GROUP BUSINESS` (`SP-HQ`)**, **`SP Clinic` (`SP-VS`)**, and **`SP Prevention` (`SP-PVT`)**; supports **`÷26` and `÷22`** workday divisors, **`$1.25 × actualWorkingDays`** lunch allowance, **`50%` Maternity Leave (`ML`)** with `$0` lunch, join-date proration, separate `Allowance` & `Good Performance`, full deduction subtraction, CEO `Approve / Hold (ពន្យារ) / Reject`, 4-signature Summary Sheet, per-bank CSV export, and formal English **RHB Bank Debit Authorization Letter** issued by **SP GROUP BUSINESS**.
 7. **CEO & OBM Executive Report, Cash-Out Expenses & Marketing Plan (`admin/reports/obm-report.html`):**
    - Daily / Weekly / Monthly executive KPIs (`Sales Total`, `Cash In`, `Approved Cash Out`, `Net Cash`, `Outstanding AR`, `Marketing Spend`, `Near-Expiry / Low Stock`, `Stock Value`), operational closing checklists, CEO PIN-approved `05_Cash_Out` expense vouchers, and `06_Marketing_Plan` campaign budget vs. actual approved spend.
+8. **SP Clinic & SP Prevention Service SKUs, Clinical Consultation Notes & `v18` Spec-Freeze Alignment:**
+   - **5 Non-Stock Clinical Service SKUs (`CLINIC_SERVICE_SEED`, `kind: 'service'`, `brandId: 'sp_clinic'`, category `'clinic_service'` / `សេវាពិគ្រោះ និងពិនិត្យ`, unit `'ដង'`):** active on `BIZ-CLINIC` (`BR-07` SP Clinic, `BR-08` SP Prevention) across POS, consultative OBM online orders, and OWS invoices without tracking or deducting physical stock (mapped to `item.kind = 'service'` in `docs/database/schema.sql`):
+     - `SVC-CLN-01`: `ពិគ្រោះសុខភាពបន្តពូជ និងអរម៉ូន (SP Clinic)` — `$15.00` retail / `$11.25` wholesale
+     - `SVC-CLN-02`: `ពិនិត្យ និងតាមដានសុខភាពស្ត្រី` — `$20.00` retail / `$15.00` wholesale
+     - `SVC-CLN-03`: `ពិគ្រោះការពារសុខភាពមូលដ្ឋាន (SP Prevention)` — `$15.00` retail / `$11.25` wholesale
+     - `SVC-CLN-04`: `ពិនិត្យសន្ទស្សន៍សុខភាព និងអាហារូបត្ថម្ភ` — `$25.00` retail / `$18.75` wholesale
+     - `SVC-CLN-05`: `តាមដានលទ្ធផលក្រោយប្រើផលិតផល` — `$0.00` free post-regimen follow-up
+   - **Optional Clinical Consultation & Follow-Up Metadata (`clinicalNote` & `followUpDate`):** captured and displayed on `BIZ-CLINIC` consultative online orders (`ops/online/create-order.html`, `view-order.html`, A5 order/delivery printouts) and customer records (`manager/customers/view-customer.html` via `opsUpdateCustomerClinical`), mapping 1:1 to `clinical_note` and `follow_up_date` columns on `customer`, `sale`, and `delivery_order` in `docs/database/schema.sql`.
+   - **`v18` Prototype ↔ PostgreSQL Spec-Alignment Fixes:** 16-char 2-digit year receipt IDs (`RCP-RR-YYMMDD-NNNN`, keeping legacy 14-char seeded receipt lookup); restaurant void `already_made` vs `unmade` recipe ingredient stock rule (`askVoidRecipeOutcome` / `recordApprovalStock`); cumulative PO over-billing check across supplier bills (`opsBilledQtyForPo` / `opsBillFlags`); `safeBalance()` & `manager/cash/cash.html` reconciliation for settled Rider COD handovers and direct wholesale cash receipts (`OR-...`); `$1`/order delivery fee service line (`DELIVERY_SKU`) on completed online sales; and standalone-screen `KH | EN` language toggle parity (`telegram/order`, `telegram/staff`, `kitchen`, `customer-display`, `guide/flows`).
 
 ## Status of all 17 previously identified gaps
 
-| # | Client need | Current status in `demo/` (v15) |
+| # | Client need | Current status in `demo/` (v18) |
 |---|---|---|
 | 1 | Separate **wholesale price** per product (75% of retail) | **Done** (`wholesalePrice` on all 89 SKUs + 75%/70%/100% tier picker on OWS invoices) |
 | 2 | **3rd-party Carrier** (`VET`, `J&T`, `Capitol`, `Taxi`, `Own`, `Other`) | **Done** (courier dispatch with tracking No., isolated from internal rider COD) |
@@ -58,7 +67,7 @@ What SP GROUP BUSINESS's 51 client documents show and how the BMS prototype (`de
 | 7 | **Multi-unit box unpacking** (`Box → Bottle / Pack / Sachet`) | **Done** (`unpackTo` across 10 parent boxes + 1-click `បំបែកប្រអប់ទៅរាយ` in `stock.html`) |
 | 8 | **Recalibrated approval limits** for $25–$85 basket sizes | **Done** (Discount 30%, Void $100, Refund $50, Stock/Count/Transfer $100, PO $1,000, Supplier Pay $1,000) |
 | 9 | **Cost isolation & confirmation** | **Done** (all 89 SKUs seeded in `COST_SEED`; owner confirms real incoming costs in `stock-in.html`) |
-| 10 | **SP Clinic / SP Prevention & official C42–C43 HQ** | **Done** (`BIZ-CLINIC` with `BR-07` & `BR-08`, plus official `BR-01` C42–C43 address) |
+| 10 | **SP Clinic / SP Prevention & official C42–C43 HQ** | **Done** (`BIZ-CLINIC` with `BR-07` & `BR-08`, 5 non-stock service SKUs `SVC-CLN-01`–`SVC-CLN-05`, optional `clinicalNote` & `followUpDate`, plus official `BR-01` C42–C43 address) |
 | 11 | **Official 9-brand bilingual printouts** (A5 Invoice, PO, GRR, Supplier Bill, OWS Invoice, Payment Receipt, Delivery Note) | **Done** (all 9 brand logos in `demo/shared/assets/brands/` + dedicated print generators) |
 | 12 | **Lot and expiry** captured on GRR & Delivery Note | **Done** (captured per line at PO receiving and printed on GRR & Delivery Note) |
 | 13 | **Accepted / Rejected QC quantities** & **Complete / Partial / Refused delivery** | **Done** (only accepted GRR qty enters stock; partial/refused deliveries auto-restock returns) |

@@ -160,7 +160,31 @@ const ACTIVE_BRANCH_ID = (() => {
         const tb = new URLSearchParams(location.search).get('branch');
         if (tb && /\/telegram\/order\/order\.html$/.test(location.pathname)) return tb;
         const s = JSON.parse(localStorage.getItem('pos_session') || 'null');
-        if (s && s.branchId && String(s.branchId).toUpperCase() !== 'ALL') return s.branchId;
+        // ម្ចាស់ក្រុមហ៊ុន (មានទិដ្ឋភាពច្រើនសាខា)៖ មើល អនុម័ត ឬបង្កើតការបញ្ចុះតម្លៃនៅសាខាណាមួយ (?branch=BR-02) ដោយមិនប្តូរវិសាលភាព
+        if (tb && s && s.viewScope && /\/manager\/discounts\/(view|create)-discount\.html$/.test(location.pathname)) return tb;
+        if (s && s.branchId && String(s.branchId).toUpperCase() !== 'ALL') {
+            const path = location.pathname;
+            const search = new URLSearchParams(location.search);
+            const isDailyVar = /\/admin\/reports\/daily-variance\.html$/.test(path) && (!s.viewScope || s.viewScope.level !== 'branch');
+            const isRecipePage = /\/admin\/products\/edit-recipe\.html$/.test(path)
+                || (/\/admin\/products\/products\.html$/.test(path) && search.get('cat') === 'recipe');
+            if ((isDailyVar || isRecipePage) && ACTIVE_SHOP_ID === 'SHOP-01') {
+                const brs = JSON.parse(localStorage.getItem('pos_branches') || 'null') || [];
+                const bzs = JSON.parse(localStorage.getItem('pos_businesses') || 'null') || [];
+                const hasRec = bid => {
+                    const b = brs.find(x => x.id === bid);
+                    const z = b ? bzs.find(x => x.id === b.businessId) : null;
+                    if (b && b.features && b.features.recipe !== undefined) return !!b.features.recipe;
+                    if (z) return z.features && z.features.recipe !== undefined ? !!z.features.recipe : (z.type === 'restaurant' || z.type === 'cafe');
+                    return bid === 'BR-04';
+                };
+                if (!hasRec(s.branchId)) {
+                    const alt = brs.map(x => x.id).concat(['BR-04']).find(hasRec);
+                    if (alt) return alt;
+                }
+            }
+            return s.branchId;
+        }
         const id = JSON.parse(localStorage.getItem('pos_device') || 'null');
         const dev = (JSON.parse(localStorage.getItem('pos_devices') || '[]') || []).find(d => d.id === id);
         return dev && dev.shopId === ACTIVE_SHOP_ID && dev.branchId ? dev.branchId : 'BR-01';
@@ -170,7 +194,7 @@ const ACTIVE_BRANCH_ID = (() => {
 })();
 /* ទិន្នន័យគំរូ (ប្រវត្តិ 14 ថ្ងៃ វេនបើក ការលក់)៖ សាខាទាំងបីនៃ DIGITECHKH និងហាងកាហ្វេ
    តម្លៃ = ទំហំការលក់ និងស្តុកធៀបនឹងសាខាកណ្តាល · ហាង ឬសាខាផ្សេងទៀតចាប់ផ្តើមទទេ */
-const DEMO_SCOPES = { 'SHOP-01|BR-01': 1, 'SHOP-01|BR-02': 0.6, 'SHOP-01|BR-03': 0.4, 'SHOP-01|BR-04': 0.8, 'SHOP-01|BR-06': 1 };
+const DEMO_SCOPES = { 'SHOP-01|BR-01': 0.8, 'SHOP-01|BR-02': 0.42, 'SHOP-01|BR-03': 0.3, 'SHOP-01|BR-04': 0.35, 'SHOP-01|BR-06': 1, 'SHOP-01|BR-07': 0.68, 'SHOP-01|BR-08': 0.62 };
 const DEMO_SCALE = DEMO_SCOPES[`${ACTIVE_SHOP_ID}|${ACTIVE_BRANCH_ID}`] || 0;
 const IS_DEMO_DATA = DEMO_SCALE > 0;
 // គ្រាប់ពូជចៃដន្យដាច់តាមសាខា (សាខាកណ្តាលរក្សាប្រវត្តិដដែល)
@@ -460,10 +484,12 @@ const STAFF_SEED = [
     // v9៖ អ្នកបញ្ជាទិញ ហិរញ្ញវត្ថុ អ្នកដឹកជញ្ជូន (អ្នកលក់ SLS-01 ខាងលើ) · អ្នកដឹកជញ្ជូនប្រើបានពេលម្ចាស់បើកមុខងារ «delivery» (ឥឡូវ «ពេលក្រោយ»)
     { id: 'PUR-01', name: 'គង់ ប៊ុនធឿន', initials: 'គប', pin: '111111', phone: '017 620 334', email: 'purchaser@digitechkh.com', password: '111111', roleId: 'purchaser' },
     { id: 'FIN-01', name: 'សុខ សុវណ្ណា', initials: 'សស', pin: '111111', phone: '011 830 445', email: 'finance@digitechkh.com', password: '111111', roleId: 'finance' },
-    { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '111111', phone: '012 640 118', email: 'vibol@digitechkh.com', password: '111111', roleId: 'rider', branchId: 'BR-01', riderId: 'RD-01' },
+    { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '111111', phone: '012 640 118', email: 'vibol@digitechkh.com', password: '111111', roleId: 'rider', branchId: 'BR-01', branches: ['BR-01', 'BR-04'], riderId: 'RD-01' },
     { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '111111', phone: '096 771 205', email: 'samnang@digitechkh.com', password: '111111', roleId: 'rider', branchId: 'BR-01', riderId: 'RD-02' },
-    // អ្នកគ្រប់គ្រងតំបន់គំរូ (ម៉ាត 2 សាខា៖ កណ្តាល + ទួលគោក)
-    { id: 'MGR-06', name: 'សុខ សុវណ្ណ', initials: 'សស', pin: '111111', phone: '012 810 442', email: 'area.manager@digitechkh.com', password: '111111', roleId: 'area_manager', branchIds: ['BR-01', 'BR-02'] },
+    // គ្លីនិក SP Clinic (BR-07 · SP-VS) និង មណ្ឌលការពារសុខភាព SP Prevention (BR-08 · SP-PVT)
+    { id: 'MGR-08', name: 'វេជ្ជ. សុខ ចាន់នី', initials: 'សច', pin: '111111', phone: '012 889 701', email: 'clinic.manager@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-07' },
+    { id: 'CAS-18', name: 'ហេង ស្រីពេជ្រ', initials: 'ហស', pin: '111111', phone: '093 889 702', email: 'clinic.cashier@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-07' },
+    { id: 'CAS-19', name: 'លី ម៉ូនីកា', initials: 'លម', pin: '111111', phone: '096 889 703', email: 'prev.cashier@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-08' },
 ];
 const STAFF_KEY = 'pos_staff';
 
@@ -613,13 +639,13 @@ function siteCountText(list) {
    តាម «ប្រភេទ» (base) នៃតួនាទីគំរូ។
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យសិទ្ធិ វិសាលភាពសាខា និងដែនកំណត់គ្រប់សំណើ API — ការលាក់ប៊ូតុងនៅទីនេះមិនមែនជាសុវត្ថិភាពទេ */
 const PERMISSIONS = [
-    { group: 'លក់នៅបញ្ជរ', items: [['sale.sell', 'លក់ និងទទួលប្រាក់នៅបញ្ជរ'], ['sale.discount', 'បញ្ចុះតម្លៃលើវិក្កយបត្រ (ក្នុងដែនកំណត់)'], ['sale.request', 'ស្នើលុបចោល ឬប្រគល់ទំនិញវិញ'], ['sale.approve', 'អនុម័តសំណើ (លុបចោល ប្រគល់ប្រាក់ កែស្តុក)'], ['sale.negativeStock', 'លក់ពេលស្តុកបង្ហាញ 0'], ['discount.manage', 'កំណត់ការបញ្ចុះតម្លៃទំនិញ'], ['shift.review', 'ពិនិត្យ និងបិទវេនអ្នកគិតលុយ'], ['review.mark', 'ពិនិត្យការងារអ្នកគ្រប់គ្រងនៅបញ្ជរ (ម្ចាស់ក្រុមហ៊ុន · អ្នកគ្រប់គ្រងតំបន់)'], ['cash.manage', 'ចលនាសាច់ប្រាក់ និងទូដែក']] },
+    { group: 'លក់នៅបញ្ជរ', items: [['sale.sell', 'លក់ និងទទួលប្រាក់នៅបញ្ជរ'], ['sale.request', 'ស្នើលុបចោល ឬប្រគល់ទំនិញវិញ'], ['sale.approve', 'អនុម័តសំណើ (លុបចោល ប្រគល់ប្រាក់ កែស្តុក)'], ['sale.negativeStock', 'លក់ពេលស្តុកបង្ហាញ 0'], ['discount.manage', 'ស្នើការបញ្ចុះតម្លៃទំនិញ (ម្ចាស់ក្រុមហ៊ុនអនុម័ត)'], ['shift.review', 'ពិនិត្យ និងបិទវេនអ្នកគិតលុយ'], ['review.mark', 'ពិនិត្យការងារអ្នកគ្រប់គ្រងនៅបញ្ជរ (ម្ចាស់ក្រុមហ៊ុន)'], ['cash.manage', 'ចលនាសាច់ប្រាក់ និងទូដែក']] },
     { group: 'តុ និងផ្ទះបាយ', items: [['table.serve', 'បើកតុ និងបញ្ជូនម្ហូប'], ['table.cancel', 'លុបម្ហូបដែលបានបញ្ជូនទៅផ្ទះបាយ'], ['kitchen.view', 'មើលអេក្រង់ផ្ទះបាយ'], ['kitchen.waste', 'កត់ត្រាម្ហូប និងគ្រឿងផ្សំខូច']] },
     { group: 'អនឡាញ និងដឹកជញ្ជូន', items: [['online.view', 'មើលការកម្មង់ពីផេក ទូរស័ព្ទ និងអ្នកផ្តល់ប្រឹក្សា (OBM/OCM/OSM)'], ['online.accept', 'បញ្ចូល និងទទួលការកម្មង់ OBM/OCM/OSM'], ['delivery.create', 'បង្កើតការដឹកជូនភ្ញៀវ (ពីបញ្ជរ ឬអ្នកលក់)'], ['delivery.assign', 'ចាត់អ្នកដឹក'], ['delivery.deliver', 'ដឹកការងារដែលចាត់ឱ្យខ្លួន និងប្រមូលប្រាក់ពីភ្ញៀវ'], ['cod.settle', 'ទទួលប្រាក់ពីអ្នកដឹក']] },
     // វិក្កយបត្រលក់ដុំ៖ អ្នកលក់ធ្វើ (ទីតាំងដែលបានចាត់ · មុខងារ invoices) · អ្នកគ្រប់គ្រងលែងធ្វើលក់ដុំ (v13) · អនុម័តលើសដែន លុបចោលវិក្កយបត្របានបញ្ជាក់ និងលុបការបង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
     { group: 'វិក្កយបត្រ និងការទូទាត់', items: [['invoice.create', 'បង្កើតវិក្កយបត្រលក់ដុំ'], ['invoice.confirm', 'បញ្ជាក់វិក្កយបត្រ (ក្នុងដែនកំណត់ជំពាក់)'], ['customer.manage', 'បន្ថែម និងកែអតិថិជន'], ['payment.receive', 'ទទួលប្រាក់ពីអតិថិជន'], ['invoice.overCredit', 'អនុម័តវិក្កយបត្រលើសដែនកំណត់ជំពាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['invoice.cancel', 'លុបចោលវិក្កយបត្រដែលបានបញ្ជាក់ (ម្ចាស់ក្រុមហ៊ុន)'], ['payment.void', 'លុបការទូទាត់ដែលកត់ខុស (ម្ចាស់ក្រុមហ៊ុន)'], ['bill.create', 'កត់វិក្កយបត្រអ្នកផ្គត់ផ្គង់'], ['supplier.pay', 'កត់ការទូទាត់អ្នកផ្គត់ផ្គង់ (ក្នុងដែនកំណត់ · លើសដែន = ម្ចាស់ក្រុមហ៊ុន)'], ['bill.pay', 'អនុម័ត និងបង់វិក្កយបត្រអ្នកផ្គត់ផ្គង់ (ម្ចាស់ក្រុមហ៊ុន)']] },
     { group: 'ស្តុក និងការទិញ', items: [['stock.view', 'មើលចំនួនស្តុក'], ['stock.receive', 'ទទួលទំនិញ'], ['stock.adjust', 'កែតម្រូវស្តុក'], ['stock.count', 'រាប់ស្តុក និងបិទស្តុកប្រចាំថ្ងៃ'], ['stock.transfer', 'ផ្ទេរស្តុករវាងទីតាំង'], ['stock.request', 'ស្នើសុំស្តុកពីឃ្លាំងកណ្តាល'], ['stock.request.approve', 'អនុម័ត រៀបចំ និងផ្ញើសំណើស្តុក (ឃ្លាំងកណ្តាល)'], ['po.create', 'បញ្ជាទិញពីអ្នកផ្គត់ផ្គង់'], ['cost.view', 'មើលថ្លៃដើម និងប្រាក់ចំណេញ']] },
-    { group: 'ទំនិញ និងតម្លៃ', items: [['product.manage', 'កែទំនិញ កាតាឡុក និងតម្លៃ'], ['price.override', 'ប្តូរតម្លៃនៅសាខា (±10%)']] },
+    { group: 'ទំនិញ និងតម្លៃ', items: [['product.manage', 'កែទំនិញ កាតាឡុក និងតម្លៃ'], ['price.override', 'ប្តូរតម្លៃនៅសាខា (ម្ចាស់ក្រុមហ៊ុន)']] },
     { group: 'គ្រប់គ្រងប្រព័ន្ធ', items: [['dashboard.branch', 'ផ្ទាំងគ្រប់គ្រងសាខា'], ['dashboard.owner', 'ទិដ្ឋភាពរួមអាជីវកម្ម'], ['report.sales', 'របាយការណ៍លក់'], ['roster.manage', 'កាលវិភាគវេន'], ['branch.settings', 'ការកំណត់សាខា (អត្រាប្តូរប្រាក់ ដែនសាច់ប្រាក់)'], ['staff.manage', 'បន្ថែម និងកែបុគ្គលិក'], ['role.manage', 'កំណត់តួនាទី និងសិទ្ធិ'], ['settings.manage', 'ការកំណត់ក្រុមហ៊ុន និងសាខា'], ['payroll.view', 'ម៉ោងការងារ និងប្រាក់បៀវត្សរ៍'], ['payroll.request', 'ស្នើបើកប្រាក់ខែ (ហិរញ្ញវត្ថុ · ម្ចាស់ក្រុមហ៊ុនអនុម័ត)'], ['payroll.pay', 'បើកប្រាក់ខែ និងអនុម័តសំណើបើកប្រាក់ខែ (ម្ចាស់ក្រុមហ៊ុន)'], ['audit.view', 'កំណត់ហេតុសវនកម្ម'], ['telegram.manage', 'ការកំណត់ Telegram']] }
 ];
 const ALL_PERMS = PERMISSIONS.flatMap(g => g.items.map(i => i[0]));
@@ -651,33 +677,31 @@ const LEGACY_ROLE_IDS = { admin: 'owner', owner: 'owner', manager: 'branch_manag
 
 /* តួនាទីគំរូ · limits៖ null = គ្មានដែនកំណត់ · 0 = មិនអនុញ្ញាត · ចំនួន = អតិបរមា
    discount = % បញ្ចុះលើវិក្កយបត្រ · refund = $ ប្រគល់ប្រាក់ដែលអាចអនុម័ត · adjust = $ តម្លៃកែស្តុកក្នុងមួយដង */
-const DELIVERY_ROLE_PERMS = { branch_manager: 'online.view online.accept delivery.create delivery.assign cod.settle', area_manager: 'online.view online.accept delivery.create delivery.assign cod.settle', cashier: 'online.view online.accept delivery.create', sales: 'online.view online.accept delivery.create', finance: 'cod.settle' };
+const DELIVERY_ROLE_PERMS = { branch_manager: 'online.view online.accept delivery.create delivery.assign cod.settle', cashier: 'online.view online.accept delivery.create', sales: 'online.view online.accept delivery.create', finance: 'cod.settle' };
 /* English role names for the KH | EN toggle (i18n.js). Khmer stays in `name`. */
 const ROLE_NAME_EN = {
     owner: 'Owner', branch_manager: 'Branch manager', warehouse_manager: 'Central warehouse manager',
-    warehouse_staff: 'Central warehouse staff', cashier: 'Cashier', kitchen: 'Cook', area_manager: 'Area manager',
+    warehouse_staff: 'Central warehouse staff', cashier: 'Cashier', kitchen: 'Cook',
     sales: 'Sales', purchaser: 'Purchaser', finance: 'Finance', rider: 'Rider',
 };
 function roleSeed() {
     const P = s => s.split(' ');
     const R = (id, name, base, scope, perms, limits, extra) => Object.assign({ id, name, nameEn: ROLE_NAME_EN[id], base, scope, perms, limits, home: ROLE_REGISTRY[base].home, multiApp: true }, extra || {});
     const list = [
-        R('owner', 'ម្ចាស់ក្រុមហ៊ុន', 'admin', 'all', ALL_PERMS.slice(), { discount: null, refund: null, adjust: null }, { system: true }),
-        R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste delivery.assign cod.settle stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }),
+        R('owner', 'ម្ចាស់ក្រុមហ៊ុន', 'admin', 'all', ALL_PERMS.slice(), { refund: null, adjust: null }, { system: true }),
+        R('branch_manager', 'អ្នកគ្រប់គ្រងសាខា', 'manager', 'own', P('sale.sell sale.request sale.approve sale.negativeStock discount.manage shift.review cash.manage table.serve table.cancel kitchen.view kitchen.waste delivery.assign cod.settle stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create dashboard.branch report.sales roster.manage branch.settings'), { refund: 100, adjust: 50 }),
         // ឃ្លាំងកណ្តាល៖ អនុម័តសំណើស្តុក បញ្ជាទិញសម្រាប់ឃ្លាំង បញ្ជាក់ភាពខុសគ្នាពេលផ្ទេរ · បុគ្គលិកឃ្លាំង៖ ទទួល រៀបចំ វេចខ្ចប់ រាប់
-        R('warehouse_manager', 'អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល', 'manager', 'own', P('stock.view stock.receive stock.adjust stock.count stock.transfer stock.request.approve po.create cost.view dashboard.branch roster.manage branch.settings'), { discount: 0, refund: 0, adjust: 200 }),
-        R('warehouse_staff', 'បុគ្គលិកឃ្លាំងកណ្តាល', 'storekeeper', 'own', P('stock.view stock.receive stock.count stock.transfer'), { discount: 0, refund: 0, adjust: 20 }, { multiApp: false }),
-        R('cashier', 'អ្នកគិតលុយ', 'cashier', 'own', P('sale.sell sale.discount sale.request table.serve kitchen.view payment.receive'), { discount: 5, refund: 0, adjust: 0 }),
-        R('kitchen', 'ចុងភៅ', 'kitchen', 'own', P('kitchen.view kitchen.waste stock.view stock.count'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false }),
-        // អ្នកគ្រប់គ្រងតំបន់ (គំរូ)៖ សិទ្ធិដូចអ្នកគ្រប់គ្រងសាខា · ទីតាំងជ្រើសតាមបុគ្គលិក (branchIds) · ពិនិត្យការងារអ្នកគ្រប់គ្រងនៅបញ្ជរ
-        R('area_manager', 'អ្នកគ្រប់គ្រងតំបន់', 'manager', 'some', P('sale.sell sale.discount sale.request sale.approve sale.negativeStock discount.manage shift.review review.mark cash.manage table.serve table.cancel kitchen.view kitchen.waste delivery.assign cod.settle stock.view stock.receive stock.adjust stock.count stock.transfer stock.request po.create price.override dashboard.branch report.sales roster.manage branch.settings'), { discount: 30, refund: 100, adjust: 50 }, { template: true }),
+        R('warehouse_manager', 'អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល', 'manager', 'own', P('stock.view stock.receive stock.adjust stock.count stock.transfer stock.request.approve po.create cost.view dashboard.branch roster.manage branch.settings'), { refund: 0, adjust: 200 }),
+        R('warehouse_staff', 'បុគ្គលិកឃ្លាំងកណ្តាល', 'storekeeper', 'own', P('stock.view stock.receive stock.count stock.transfer'), { refund: 0, adjust: 20 }, { multiApp: false }),
+        R('cashier', 'អ្នកគិតលុយ', 'cashier', 'own', P('sale.sell sale.request table.serve kitchen.view payment.receive'), { refund: 0, adjust: 0 }),
+        R('kitchen', 'ចុងភៅ', 'kitchen', 'own', P('kitchen.view kitchen.waste stock.view stock.count'), { refund: 0, adjust: 0 }, { multiApp: false }),
         // អ្នកលក់ = លក់ដុំ (ទីតាំងជ្រើសតាមបុគ្គលិក · តែទីតាំងបើក invoices) · មិនមានអនឡាញ មិនចាត់អ្នកដឹក
-        R('sales', 'អ្នកលក់', 'sales', 'some', P('invoice.create invoice.confirm customer.manage payment.receive stock.view report.sales'), { discount: 10, refund: 0, adjust: 0 }),
+        R('sales', 'អ្នកលក់', 'sales', 'some', P('invoice.create invoice.confirm customer.manage payment.receive stock.view report.sales'), { refund: 0, adjust: 0 }),
         // v9៖ អ្នកលក់ អ្នកបញ្ជាទិញ ហិរញ្ញវត្ថុ អ្នកដឹកជញ្ជូន ជាតួនាទីគំរូប្រើពិត (មានគណនីគំរូ) · សិទ្ធិម្ចាស់ក្រុមហ៊ុនតែមួយ (bill.pay payment.void …) មិនផ្តល់ឱ្យទេ
-        R('purchaser', 'អ្នកបញ្ជាទិញ', 'purchaser', 'all', P('stock.view po.create'), { discount: 0, refund: 0, adjust: 0 }),
+        R('purchaser', 'អ្នកបញ្ជាទិញ', 'purchaser', 'all', P('stock.view po.create'), { refund: 0, adjust: 0 }),
         // ប្រាក់ខែ៖ ហិរញ្ញវត្ថុមើល និងស្នើបើកបាន (payroll.request) · ម្ចាស់ក្រុមហ៊ុនអនុម័ត និងបើកក្នុង «សំណើ និងការពិនិត្យ» (payroll.pay)
-        R('finance', 'ហិរញ្ញវត្ថុ', 'finance', 'all', P('payment.receive bill.create supplier.pay cost.view report.sales audit.view cash.manage payroll.view payroll.request'), { discount: 0, refund: 0, adjust: 0 }),
-        R('rider', 'អ្នកដឹកជញ្ជូន', 'delivery', 'own', P('delivery.deliver'), { discount: 0, refund: 0, adjust: 0 }, { multiApp: false })
+        R('finance', 'ហិរញ្ញវត្ថុ', 'finance', 'all', P('payment.receive bill.create supplier.pay cost.view report.sales audit.view cash.manage payroll.view payroll.request'), { refund: 0, adjust: 0 }),
+        R('rider', 'អ្នកដឹកជញ្ជូន', 'delivery', 'own', P('delivery.deliver'), { refund: 0, adjust: 0 }, { multiApp: false })
         // v3៖ តួនាទីគំរូដែលមិនទាន់ប្រើ (អ្នកគ្រប់គ្រងតំបន់ អ្នករត់តុ អ្នកឆុងភេសជ្ជៈ អ្នកថែស្តុក អ្នកបញ្ជាទិញ អ្នកដឹកជញ្ជូន ហិរញ្ញវត្ថុ) ត្រូវបានដកចេញ
         // ម្ចាស់ក្រុមហ៊ុនបង្កើតវិញនៅ «តួនាទី និងសិទ្ធិ» ពេលត្រូវការ (ប្រភេទមូលដ្ឋាននៅ ROLE_REGISTRY នៅតែមាន)
     ];
@@ -717,7 +741,7 @@ SCHEMA_MIGRATIONS[1] = function migrateRolesV1() {
         (st.added || []).forEach(p => { if (!p.roleId) p.roleId = LEGACY_ROLE_IDS[p.role] || ''; });
         lsSet('pos_staff', st);
     }
-    const NEW_V1 = ['sale.discount', 'sale.negativeStock', 'cash.manage', 'online.view', 'product.manage', 'price.override', 'dashboard.branch', 'dashboard.owner', 'roster.manage', 'branch.settings', 'payroll.view'];
+    const NEW_V1 = ['sale.negativeStock', 'cash.manage', 'online.view', 'product.manage', 'price.override', 'dashboard.branch', 'dashboard.owner', 'roster.manage', 'branch.settings', 'payroll.view'];
     const seed = roleSeed();
     schemaShops().forEach(shop => {
         const key = storeKey(ROLES_KEY, 'BR-01', shop);
@@ -876,11 +900,6 @@ SCHEMA_MIGRATIONS[8] = function migrateV8() {
                 r.perms = r.perms.filter(x => !OWNER_ONLY_PERMS.includes(x));
             }
         });
-        if (!roles.some(r => r.id === 'area_manager')) {
-            const seed = roleSeed().find(r => r.id === 'area_manager');
-            const i = roles.findIndex(r => r.id === 'sales');
-            roles.splice(i >= 0 ? i : roles.length, 0, Object.assign({}, seed, { perms: seed.perms.filter(x => !OWNER_ONLY_PERMS.includes(x)) }));
-        }
         lsSet(key, roles);
     });
 };
@@ -904,6 +923,8 @@ SCHEMA_MIGRATIONS[10] = function migrateV10() {
     const cfg = lsGet(key, {}) || {};
     cfg['BR-01'] = Object.assign({}, cfg['BR-01'] || {});
     if (cfg['BR-01'].delivery === undefined) cfg['BR-01'].delivery = true;
+    cfg['BR-04'] = Object.assign({}, cfg['BR-04'] || {});
+    if (cfg['BR-04'].delivery === undefined) cfg['BR-04'].delivery = true;
     lsSet(key, cfg);
 };
 /* v11៖ សិទ្ធិថ្មី delivery.create + ការចែកសិទ្ធិដឹកជូនទៅតួនាទីដែលបានរក្សាទុក · អ្នកដឹកលែងមាន online.view */
@@ -983,6 +1004,99 @@ SCHEMA_MIGRATIONS[16] = function migrateV16() {
     localStorage.removeItem('pos_businesses');
     localStorage.removeItem('pos_branches');
 };
+/* v17៖ កែតម្រូវបរិមាណលក់គំរូប្រចាំថ្ងៃឱ្យសមស្របទំហំហាងពិត (~35–48 វិក្កយបត្រ/ថ្ងៃ ទូទាំងក្រុមហ៊ុន) និងបើកទិន្នន័យគំរូនៅគ្លីនិក BR-07/BR-08 */
+SCHEMA_MIGRATIONS[17] = function migrateV17() {
+    Object.keys(localStorage).filter(k => /^(pos_seed_v3|pos_mgr_seed_v2|pos_shifts|pos_shift_sales|pos_approvals|pos_cash_movements|pos_events)($|#|@)/.test(k)).forEach(k => localStorage.removeItem(k));
+};
+const CLINIC_SERVICE_CATEGORY = { id: 'clinic_service', label: 'សេវាពិគ្រោះ និងពិនិត្យ', icon: 'fa-stethoscope' };
+const CLINIC_SERVICE_SEED = [
+    { sku: 'SVC-CLN-01', barcode: 'SVC-CLN-01', name: 'ពិគ្រោះសុខភាពបន្តពូជ និងអរម៉ូន (SP Clinic)', kind: 'service', brandId: 'sp_clinic', category: 'clinic_service', price: 15.00, wholesalePrice: 11.25, unit: 'ដង', opening: 0, icon: 'fa-stethoscope', tone: 'emerald' },
+    { sku: 'SVC-CLN-02', barcode: 'SVC-CLN-02', name: 'ពិនិត្យ និងតាមដានសុខភាពស្ត្រី', kind: 'service', brandId: 'sp_clinic', category: 'clinic_service', price: 20.00, wholesalePrice: 15.00, unit: 'ដង', opening: 0, icon: 'fa-stethoscope', tone: 'emerald' },
+    { sku: 'SVC-CLN-03', barcode: 'SVC-CLN-03', name: 'ពិគ្រោះការពារសុខភាពមូលដ្ឋាន (SP Prevention)', kind: 'service', brandId: 'sp_clinic', category: 'clinic_service', price: 15.00, wholesalePrice: 11.25, unit: 'ដង', opening: 0, icon: 'fa-stethoscope', tone: 'emerald' },
+    { sku: 'SVC-CLN-04', barcode: 'SVC-CLN-04', name: 'ពិនិត្យសន្ទស្សន៍សុខភាព និងអាហារូបត្ថម្ភ', kind: 'service', brandId: 'sp_clinic', category: 'clinic_service', price: 25.00, wholesalePrice: 18.75, unit: 'ដង', opening: 0, icon: 'fa-stethoscope', tone: 'emerald' },
+    { sku: 'SVC-CLN-05', barcode: 'SVC-CLN-05', name: 'តាមដានលទ្ធផលក្រោយប្រើផលិតផល', kind: 'service', brandId: 'sp_clinic', category: 'clinic_service', price: 0.00, wholesalePrice: 0.00, unit: 'ដង', opening: 0, icon: 'fa-stethoscope', tone: 'emerald' }
+];
+/* v18៖ បន្ថែមប្រភេទ «សេវាពិគ្រោះ និងពិនិត្យ» និងសេវាគ្លីនិកមិនកាត់ស្តុកទាំង 5 មុខ (SVC-CLN-01…SVC-CLN-05) ចូលកាតាឡុក BIZ-CLINIC ដោយមិនលុបទិន្នន័យចាស់ */
+SCHEMA_MIGRATIONS[18] = function migrateV18() {
+    schemaShops().forEach(shop => {
+        if (shop !== 'SHOP-01') return;
+        const itemKey = storeKey(ITEMS_KEY, 'BR-01', shop);
+        const st = lsGet(itemKey, null);
+        if (st) {
+            const seedSkus = new Set(CLINIC_SERVICE_SEED.map(p => p.sku));
+            if (Array.isArray(st.added)) {
+                st.added = st.added.filter(x => {
+                    if (!x || !seedSkus.has(x.sku)) return true;
+                    st.edits = st.edits || {};
+                    st.edits[x.sku] = Object.assign({}, x, st.edits[x.sku] || {}, { kind: 'service' });
+                    return false;
+                });
+            }
+            lsSet(itemKey, st);
+        }
+        const catKey = storeKey(BIZ_CATALOG_KEY, 'BR-01', shop);
+        const allCat = lsGet(catKey, null) || {};
+        const clinicCat = allCat['BIZ-CLINIC'] = Object.assign({ items: {} }, allCat['BIZ-CLINIC'] || {});
+        clinicCat.items = Object.assign({}, clinicCat.items || {});
+        if (Array.isArray(clinicCat.categories) && !clinicCat.categories.some(c => c && c.id === CLINIC_SERVICE_CATEGORY.id)) {
+            clinicCat.categories = [Object.assign({}, CLINIC_SERVICE_CATEGORY)].concat(clinicCat.categories);
+        }
+        CLINIC_SERVICE_SEED.forEach(p => {
+            if (!clinicCat.items[p.sku]) {
+                clinicCat.items[p.sku] = { price: p.price, seedPrice: p.price, category: 'clinic_service', opening: 0 };
+            } else if (!clinicCat.items[p.sku].category) {
+                clinicCat.items[p.sku].category = 'clinic_service';
+            }
+        });
+        lsSet(catKey, allCat);
+    });
+};
+/* v19៖ ការបញ្ចុះតម្លៃ (សម្រេច 2026-12-14)៖ លែងមានការបញ្ចុះលើវិក្កយបត្រនៅបញ្ជរ · ការបញ្ចុះរបស់អ្នកគ្រប់គ្រងទាំងអស់ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុន
+   ដកសិទ្ធិ sale.discount ពីតួនាទីដែលបានកែ · ដែនកំណត់អ្នកគ្រប់គ្រង = 0% · ការបញ្ចុះតម្លៃគំរូបង្កើតឡើងវិញតាមច្បាប់ថ្មី */
+SCHEMA_MIGRATIONS[19] = function migrateV19() {
+    Object.keys(localStorage).forEach(k => {
+        if (/^pos_ops_roles($|@)/.test(k)) {
+            const list = lsGet(k, null);
+            if (Array.isArray(list)) lsSet(k, list.map(r => Object.assign(r, { perms: (r.perms || []).filter(x => x !== 'sale.discount') })));
+        } else if (/^pos_settings($|@|#)/.test(k)) {
+            const st = lsGet(k, null);
+            if (st && st.values) {
+                st.values.managerDiscountLimit = 0;
+                if (st.values.approvalRules) st.values.approvalRules.markdownPct = 0;
+                lsSet(k, st);
+            }
+        } else if (/^pos_markdowns($|@|#)/.test(k)) localStorage.removeItem(k);
+    });
+};
+/* v20៖ តម្លៃសាខា = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ (សម្រេច 2026-12-14) · ដក price.override ពីតួនាទីផ្សេងទាំងអស់ដែលបានកែ */
+SCHEMA_MIGRATIONS[20] = function migrateV20() {
+    Object.keys(localStorage).filter(k => /^pos_ops_roles($|@)/.test(k)).forEach(k => {
+        const list = lsGet(k, null);
+        if (Array.isArray(list)) lsSet(k, list.map(r => r.id === 'owner' ? r : Object.assign(r, { perms: (r.perms || []).filter(x => x !== 'price.override') })));
+    });
+};
+/* v21៖ ប្រើតែអ្នកគ្រប់គ្រងសាខា (សម្រេច 2026-12-14) · ដកតួនាទីគំរូ «អ្នកគ្រប់គ្រងតំបន់» និងគណនី MGR-06 ចេញពីទិន្នន័យគំរូ
+   ម្ចាស់ក្រុមហ៊ុនបង្កើតតួនាទីនេះវិញបាននៅ «តួនាទី និងសិទ្ធិ» ពេលត្រូវការ · ដកដែនកំណត់ discount ដែលលែងប្រើពីគ្រប់តួនាទី
+   បុគ្គលិកដែលបានបន្ថែមជាអ្នកគ្រប់គ្រងតំបន់ → អ្នកគ្រប់គ្រងសាខា (កុំឱ្យបាត់សិទ្ធិចូលប្រើ) */
+SCHEMA_MIGRATIONS[21] = function migrateV21() {
+    Object.keys(localStorage).filter(k => /^pos_ops_roles($|@)/.test(k)).forEach(k => {
+        const list = lsGet(k, null);
+        if (!Array.isArray(list)) return;
+        lsSet(k, list.filter(r => r.id !== 'area_manager').map(r => {
+            const limits = Object.assign({}, r.limits || {});
+            delete limits.discount;
+            return Object.assign(r, { limits });
+        }));
+    });
+    Object.keys(localStorage).filter(k => /^pos_staff($|@)/.test(k)).forEach(k => {
+        const st = lsGet(k, null);
+        if (!st) return;
+        (st.added || []).forEach(p => { if (p.roleId === 'area_manager') p.roleId = 'branch_manager'; });
+        Object.keys(st.changes || {}).forEach(id => { if (st.changes[id].roleId === 'area_manager') st.changes[id].roleId = 'branch_manager'; });
+        if (st.changes) delete st.changes['MGR-06'];
+        lsSet(k, st);
+    });
+};
 function runSchemaMigrations() {
     const from = Number(lsGet(SCHEMA_KEY, 0)) || 0;
     /* បរាជ័យ → ឈប់ត្រង់នោះ ហើយរក្សាកំណែចុងក្រោយដែលជោគជ័យ (migration ដែលខូចនឹងរត់ម្តងទៀតពេលផ្ទុកលើកក្រោយ) */
@@ -1050,6 +1164,8 @@ function roleLimit(personId, kind) {
     if (!r) return 0;
     // ម្ចាស់ក្រុមហ៊ុន៖ គ្មានដែនជានិច្ច · អ្នកផ្សេង៖ ដែនតួនាទី កាត់ត្រឹមច្បាប់អនុម័តរបស់ម្ចាស់ក្រុមហ៊ុន (លើសនេះ = ម្ចាស់ក្រុមហ៊ុន)
     if (r.id === 'owner') return null;
+    // លែងមានការបញ្ចុះលើវិក្កយបត្រនៅបញ្ជរ (2026-12-14)៖ សំណើបញ្ចុះចាស់ៗ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ
+    if (kind === 'discount') return 0;
     const raw = (r.limits || {})[kind];
     const cap = approvalCap(kind);
     if (raw === undefined) return cap == null ? 0 : cap;
@@ -1411,18 +1527,75 @@ function isMemberOf(personId, shopId) {
     return membershipsOf(personId).some(m => m.shopId === shopId);
 }
 
-/* រូបប្រវត្តិរូប — shared/assets/avatars/<លេខសម្គាល់>.svg (ឬ .jpg ពេលមានរូបថតពិត)
-   បើឯកសារមិនមាន បង្ហាញអក្សរកាត់ឈ្មោះជំនួស ដូច្នេះមិនដែលឃើញរូបខូច */
-function avatarSrc(id) {
-    const root = (document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
-    return `${root}/shared/assets/avatars/${id}.svg`;
+/* រូបប្រវត្តិរូប — shared/assets/avatars/<លេខសម្គាល់>.svg (ឬ data URI បង្កើតស្វ័យប្រវត្តិសម្រាប់បុគ្គលិកបន្ថែមថ្មី · គ្មាន 404) */
+const SEEDED_AVATAR_IDS = new Set([
+    'ADM-01', 'ADM-02',
+    'MGR-01', 'MGR-02', 'MGR-03', 'MGR-04', 'MGR-05', 'MGR-07', 'MGR-08', 'MGR-09',
+    'CAS-01', 'CAS-02', 'CAS-03', 'CAS-04', 'CAS-05', 'CAS-06', 'CAS-07', 'CAS-08', 'CAS-09', 'CAS-10',
+    'CAS-11', 'CAS-12', 'CAS-13', 'CAS-14', 'CAS-15', 'CAS-16', 'CAS-17', 'CAS-18', 'CAS-19',
+    'DEL-01', 'DEL-02', 'DEL-03', 'FIN-01', 'KIT-01', 'KIT-02', 'PUR-01', 'SLS-01', 'STK-01'
+]);
+
+function defaultAvatarDataUri(idOrPerson) {
+    const p = typeof idOrPerson === 'object' && idOrPerson ? idOrPerson : personById(idOrPerson);
+    const key = String((p && p.id) || idOrPerson || 'STAFF');
+    const h = Math.abs(hashStr(key));
+    const palettes = [
+        ['#ECFDF5', '#047857'], ['#E0F2FE', '#0369A1'], ['#FEF3C7', '#D97706'],
+        ['#FCE7F3', '#BE185D'], ['#EDE9FE', '#6D28D9'], ['#FFEDD5', '#C2410C'], ['#E2E8F0', '#334155']
+    ];
+    const roleMap = { admin: ['#ECFDF5', '#047857'], manager: ['#E0E7FF', '#4338CA'], cashier: ['#CFFAFE', '#0891B2'], kitchen: ['#ECFDF5', '#047857'], sales: ['#FCE7F3', '#BE185D'], finance: ['#FEF3C7', '#B45309'], purchaser: ['#E0F2FE', '#0369A1'], rider: ['#FFEDD5', '#EA580C'] };
+    const [bg, coat] = (p && roleMap[p.role]) || palettes[h % palettes.length];
+    const skins = ['#E8B48C', '#E3A97C', '#D89B6C', '#CF9164'];
+    const skin = skins[h % skins.length];
+    const longHair = (h >> 2) % 2 === 1;
+    const hair = longHair
+        ? '<path d="M58 150V96c0-28 19-46 42-46s42 18 42 46v54h-15V101c-8-12-20-18-27-18s-19 6-27 18v49z" fill="#1E293B"/><path d="M64 90c6-20 20-32 36-32 18 0 31 12 36 32-11-9-23-13-36-13s-25 4-36 13z" fill="#1E293B"/>'
+        : '<path d="M62 92c0-26 18-42 38-42s38 16 38 42c-8-10-20-16-38-16s-30 6-38 16z" fill="#0F172A"/>';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><rect width="200" height="200" fill="${bg}"/>${longHair ? hair.split('</path>')[0] + '</path>' : ''}<path d="M30 200c4-38 34-58 70-58s66 20 70 58z" fill="${coat}"/><path d="M86 128h28v22c0 8-28 8-28 0z" fill="${skin}" opacity=".88"/><ellipse cx="100" cy="98" rx="36" ry="40" fill="${skin}"/>${longHair ? hair.split('</path>')[1] + '</path>' : hair}<circle cx="87" cy="100" r="3.6" fill="#1f2937"/><circle cx="113" cy="100" r="3.6" fill="#1f2937"/><path d="M89 117c6 5 16 5 22 0" stroke="#7c3f2a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M70 168c10 8 50 8 60 0" stroke="#ffffff" stroke-opacity=".35" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
+
+function avatarSrc(id) {
+    if (pHasCustomAvatar(id)) return pCustomAvatar(id);
+    if (SEEDED_AVATAR_IDS.has(String(id || ''))) {
+        const root = (typeof document !== 'undefined' && document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
+        return `${root}/shared/assets/avatars/${id}.svg`;
+    }
+    return defaultAvatarDataUri(id);
+}
+function pCustomAvatar(id) { const p = personById(id); return (p && p.avatar) || ''; }
+function pHasCustomAvatar(id) { return !!pCustomAvatar(id); }
 
 function avatarHtml(id, cls) {
     const p = personById(id);
     if (!p) return '';
     const c = cls || 'w-8 h-8';
-    return `<span class="${c} rounded-full overflow-hidden inline-flex items-center justify-center flex-shrink-0 bg-slate-200 text-slate-600 font-semibold text-[11px] relative">${p.initials}<img src="${avatarSrc(id)}" alt="${p.name}" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()"></span>`;
+    return `<span class="${c} rounded-full overflow-hidden inline-flex items-center justify-center flex-shrink-0 bg-slate-200 text-slate-600 font-semibold text-[11px] relative">${p.initials || '?'}<img src="${avatarSrc(id)}" alt="${escapeText(p.name || '')}" class="absolute inset-0 w-full h-full object-cover" onerror="this.src='${defaultAvatarDataUri(p)}'"></span>`;
+}
+
+/* រូបតំណាងលំនាំដើមសម្រាប់អតិថិជន (ក្រុមហ៊ុន/បុគ្គល) និងអ្នកផ្គត់ផ្គង់ (SVG ស្អាតច្បាស់) */
+function partyAvatarSvgUri(party, kind) {
+    const obj = party || {};
+    const isSupplier = kind === 'supplier';
+    const isPerson = !isSupplier && obj.type === 'person';
+    const bg = isSupplier ? '#FFF7ED' : isPerson ? '#EFF6FF' : '#ECFDF5';
+    const fg = isSupplier ? '#C2410C' : isPerson ? '#1D4ED8' : '#047857';
+    const ac = isSupplier ? '#FDBA74' : isPerson ? '#93C5FD' : '#6EE7B7';
+    let art = '';
+    if (isSupplier) {
+        art = `<rect x="20" y="44" width="46" height="34" rx="5" fill="${fg}"/><path d="M66 54h18l12 13v11H66z" fill="${ac}"/><rect x="70" y="58" width="12" height="9" rx="2" fill="#fff" opacity=".85"/><circle cx="35" cy="80" r="8" fill="#1E293B"/><circle cx="35" cy="80" r="3.5" fill="#fff"/><circle cx="80" cy="80" r="8" fill="#1E293B"/><circle cx="80" cy="80" r="3.5" fill="#fff"/>`;
+    } else if (isPerson) {
+        art = `<circle cx="58" cy="44" r="16" fill="${fg}"/><path d="M30 88c3-18 15-26 28-26s25 8 28 26z" fill="${fg}"/>`;
+    } else {
+        art = `<rect x="28" y="28" width="40" height="60" rx="5" fill="${fg}"/><rect x="68" y="46" width="22" height="42" rx="4" fill="${ac}"/><rect x="36" y="37" width="8" height="8" rx="1.5" fill="#fff" opacity=".9"/><rect x="52" y="37" width="8" height="8" rx="1.5" fill="#fff" opacity=".9"/><rect x="36" y="51" width="8" height="8" rx="1.5" fill="#fff" opacity=".9"/><rect x="52" y="51" width="8" height="8" rx="1.5" fill="#fff" opacity=".9"/><rect x="43" y="70" width="10" height="18" rx="2" fill="#fff" opacity=".9"/>`;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 116"><rect width="116" height="116" rx="24" fill="${bg}"/>${art}</svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function partyAvatarHtml(party, kind, sizeCls) {
+    const sz = sizeCls || 'w-10 h-10';
+    return `<span class="${sz} rounded-xl overflow-hidden border border-slate-200/80 flex-shrink-0 inline-flex items-center justify-center bg-slate-50"><img src="${partyAvatarSvgUri(party, kind)}" alt="" class="w-full h-full object-cover"></span>`;
 }
 
 /* លេខសម្ងាត់ដែលអ្នកគ្រប់គ្រងកំណត់ឡើងវិញ (ទំព័រការកំណត់) ឈ្នះលើតម្លៃលំនាំដើម */
@@ -1529,14 +1702,14 @@ function currentActorId() {
 const PAY_BANKS = {
     aba: { name: 'ABA Bank', short: 'ABA', logo: 'shared/assets/ABA.png' },
     acleda: { name: 'ACLEDA Bank', short: 'AC', logo: 'shared/assets/AC.png' },
-    canadia: { name: 'Canadia Bank', short: 'CB' },
-    wing: { name: 'Wing', short: 'W' },
-    truemoney: { name: 'TrueMoney', short: 'TM' },
-    emoney: { name: 'eMoney', short: 'eM' },
-    rhb: { name: 'RHB Bank', short: 'RHB' },
-    prince: { name: 'Prince', short: 'PB' },
-    sathapana: { name: 'Sathapana', short: 'SB' },
-    chipmong: { name: 'Chip Mong', short: 'CM' }
+    canadia: { name: 'Canadia Bank', short: 'CB', logo: 'shared/assets/banks/canadia.svg' },
+    wing: { name: 'Wing', short: 'W', logo: 'shared/assets/banks/wing.svg' },
+    truemoney: { name: 'TrueMoney', short: 'TM', logo: 'shared/assets/banks/truemoney.svg' },
+    emoney: { name: 'eMoney', short: 'eM', logo: 'shared/assets/banks/emoney.svg' },
+    rhb: { name: 'RHB Bank', short: 'RHB', logo: 'shared/assets/banks/rhb.svg' },
+    prince: { name: 'Prince', short: 'PB', logo: 'shared/assets/banks/prince.svg' },
+    sathapana: { name: 'Sathapana', short: 'SB', logo: 'shared/assets/banks/sathapana.svg' },
+    chipmong: { name: 'Chip Mong', short: 'CM', logo: 'shared/assets/banks/chipmong.svg' }
 };
 
 const POS_SETTINGS_DEFAULTS = {
@@ -1568,10 +1741,10 @@ const POS_SETTINGS_DEFAULTS = {
         { icon: 'fa-qrcode', text: 'ទូទាត់ងាយស្រួលដោយស្កេនបាគង', on: true },
         { icon: 'fa-receipt', text: 'សូមទទួលវិក្កយបត្រគ្រប់ពេលទិញទំនិញ', on: true }
     ],
-    /* អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញបានដល់ % នេះ · លើសនេះ ឬទាបជាងថ្លៃដើម ម្ចាស់ក្រុមហ៊ុនអនុម័ត */
-    managerDiscountLimit: 30,
+    /* អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញដោយខ្លួនឯងបានដល់ % នេះ · 0 = គ្រប់ការបញ្ចុះត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុន (លំនាំដើម) */
+    managerDiscountLimit: 0,
     /* ច្បាប់អនុម័ត (ម្ចាស់ក្រុមហ៊ុនកែ)៖ លើសចំនួននេះ = ទៅម្ចាស់ក្រុមហ៊ុន · cashAutoUSD = ប្រាក់ខុសតិចជាងនេះទទួលដោយស្វ័យប្រវត្តិ */
-    approvalRules: { discountPct: 30, voidUSD: 100, refundUSD: 50, dishCancelUSD: 25, cashAutoUSD: 1, cashOwnerUSD: 10, payoutUSD: 50, adjustUSD: 100, countUSD: 100, transferUSD: 100, poUSD: 1000, markdownPct: 30, supplierPayUSD: 1000 },
+    approvalRules: { discountPct: 30, voidUSD: 100, refundUSD: 50, dishCancelUSD: 25, cashAutoUSD: 1, cashOwnerUSD: 10, payoutUSD: 50, adjustUSD: 100, countUSD: 100, transferUSD: 100, poUSD: 1000, markdownPct: 0, supplierPayUSD: 1000 },
     /* វេនព្រឹក រសៀល យប់ — ហាងបើក 24 ម៉ោង · ចំនួនវេន = ម៉ោងបើកហាង ÷ ប្រមាណ 8 ម៉ោង (ស្រាវជ្រាវ §11) */
     shiftTemplates: [
         { code: 'A', name: 'វេនព្រឹក', start: '06:00', end: '14:00' },
@@ -1621,7 +1794,11 @@ const POS_SETTINGS_DEFAULTS = {
         // ភោជនីយដ្ឋានបឹងកេងកង (BR-04) បើក 06:00–22:00 · អ្នកគិតលុយមួយនាក់ក្នុងមួយវេន
         'CAS-16': { template: 'A', dayOff: 1 },
         'CAS-17': { template: 'B', dayOff: 4 },
-        'MGR-07': { template: '', dayOff: 2 }
+        'MGR-07': { template: '', dayOff: 2 },
+        // គ្លីនិក SP Clinic (BR-07) និង SP Prevention (BR-08)
+        'CAS-18': { template: 'A', dayOff: 0 },
+        'CAS-19': { template: 'A', dayOff: 0 },
+        'MGR-08': { template: '', dayOff: 0 }
     }
 };
 
@@ -1706,7 +1883,7 @@ function managerDiscountLimit() {
     // ច្បាប់អនុម័ត (markdownPct) ឈ្នះ · តម្លៃចាស់ managerDiscountLimit សម្រាប់ទិន្នន័យដែលមិនទាន់កែច្បាប់
     const r = (posRead(POS_KEYS.settings, {}) || {}).values || {};
     const v = r.approvalRules && r.approvalRules.markdownPct != null ? Number(r.approvalRules.markdownPct) : Number(posSettings().managerDiscountLimit);
-    return v >= 0 ? v : 30;
+    return v >= 0 ? v : 0;
 }
 
 function toKHR(usd, rate) {
@@ -2004,7 +2181,7 @@ const RESTO_SEED = {
         ['1204', 'នំម៉ាហ្វីនប្លូបឺរី', 'bakery', 1.25, 'ដុំ', 18, 2, 'ម៉ាហ្វីន', 0.55],
         ['1205', 'នំខូឃីសូកូឡា', 'bakery', 0.75, 'ដុំ', 40, 2, 'ខូឃី', 0.30],
         ['1301', 'ទឹកសុទ្ធ 500 មីលីលីត្រ', 'bottle', 0.50, 'ដប', 96, 3, 'ទឹកសុទ្ធ', 0.25],
-        ['1302', 'ទឹកដូងស្រស់', 'bottle', 1.25, 'ផ្លែ', 24, 1, 'ទឹកដូង', 0.70],
+        ['1302', 'ទឹកដូងស្រស់', 'bottle', 1.25, 'ផ្លែ', 24, 1, 'ទឹកដូង', 0.95],
         // ម្ហូប (ភោជនីយដ្ឋាន · កាត់គ្រឿងផ្សំតាមរូបមន្ត)
         ['1401', 'បាយឆាសាច់មាន់', 'food', 3.50, 'ចាន', 0, 6, 'បាយឆា', 0],
         ['1402', 'ឡុកឡាក់សាច់គោ', 'food', 5.50, 'ចាន', 0, 4, 'ឡុកឡាក់', 0],
@@ -2274,6 +2451,7 @@ function companyItemSeed(shopId) {
     const seen = new Set();
     const add = it => { if (seen.has(it.sku)) return; seen.add(it.sku); out.push(it); };
     if (shopId === 'SHOP-01') {
+        CLINIC_SERVICE_SEED.forEach(p => add(Object.assign({ kind: 'service' }, p)));
         MART_SEED.forEach(p => add(Object.assign({ kind: 'goods' }, p)));
         LOCAL_ITEM_SEED.forEach(p => add(Object.assign({ kind: 'goods' }, p)));
     }
@@ -2319,11 +2497,12 @@ function bizCatalogSeed(shopId) {
     MART_SEED.forEach(p => { wh[p.sku] = { price: p.price, category: p.category, opening: p.opening * 3 }; });
     (R.ingredients || []).filter(x => !FRESH_SKUS.includes(x[0])).forEach(x => { wh[x[0]] = { price: 0, category: 'ingredient', opening: x[3] * 2 }; });
     const clinic = {};
+    CLINIC_SERVICE_SEED.forEach(p => { clinic[p.sku] = { price: p.price, category: 'clinic_service', opening: 0 }; });
     MART_SEED.forEach(p => { clinic[p.sku] = { price: p.price, category: p.category, opening: Math.max(20, Math.round(p.opening * 0.4)) }; });
     clinic[DELIVERY_SKU] = { price: DELIVERY_FEE_DEFAULT };
     return {
         'BIZ-MART': { categories: MART_CATEGORIES, items: mart },
-        'BIZ-CLINIC': { categories: MART_CATEGORIES.slice(), items: clinic },
+        'BIZ-CLINIC': { categories: [CLINIC_SERVICE_CATEGORY].concat(MART_CATEGORIES), items: clinic },
         'BIZ-REST': { categories: R.categories, items: rest },
         'BIZ-WH': { categories: MART_CATEGORIES.slice(), items: wh }
     };
@@ -2431,8 +2610,12 @@ function catalogFor(branchId, opts) {
     const list = companyItems().map(it => (withServices || it.kind !== 'service') ? resolveItem(it, cat.items[it.sku], br[it.sku], id) : null).filter(Boolean);
     return (CATALOG_CACHE[key] = list);
 }
-/* លក់បាននៅសាខានេះ (គ្មានគ្រឿងផ្សំ សេវា ឬទំនិញផ្អាក) */
-function sellableAt(branchId) { return catalogFor(branchId).filter(p => p.active !== false && !p.ingredient && p.kind !== 'service'); }
+/* សេវាដែលអាចលក់ផ្ទាល់លើបញ្ជរ ការកម្មង់អនឡាញ និងវិក្កយបត្រលក់ដុំ (ឧ. សេវាពិគ្រោះគ្លីនិក · មិនរួមថ្លៃដឹកស្វ័យប្រវត្តិ SVC-DELIVERY) */
+function isSellableService(p) {
+    return !!(p && p.kind === 'service' && p.sku !== DELIVERY_SKU && p.category !== 'service');
+}
+/* លក់បាននៅសាខានេះ (រួមសេវាគ្លីនិក · គ្មានគ្រឿងផ្សំ ថ្លៃដឹកស្វ័យប្រវត្តិ ឬទំនិញផ្អាក) */
+function sellableAt(branchId) { return catalogFor(branchId, { services: true }).filter(p => p.active !== false && !p.ingredient && (p.kind !== 'service' || isSellableService(p))); }
 /* ទំនិញមានស្តុកពិតនៅសាខានេះ (ទំនិញធម្មតា + គ្រឿងផ្សំ · គ្មានម្ហូបតាមរូបមន្ត និងសេវា) */
 function stockItemsAt(branchId) { return catalogFor(branchId).filter(p => p.active !== false && !isRecipe(p) && p.kind !== 'service'); }
 /* តម្លៃនៅសាខា៖ សាខា → អាជីវកម្ម → ក្រុមហ៊ុន · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាតម្លៃពេលលក់ */
@@ -2512,7 +2695,7 @@ const BRANCH_ITEMS_DEMO = {
 };
 (function seedDemoAssortment() {
     const flag = storeKey(ASSORT_SEED_KEY, 'BR-01', 'SHOP-01');
-    if (lsGet(flag, '')) return;
+    if (lsGet(flag, '') === 'v2') return;
     const k = storeKey(BRANCH_ITEMS_KEY, 'BR-01', 'SHOP-01');
     const all = lsGet(k, null) || {};
     Object.entries(BRANCH_ITEMS_DEMO).forEach(([br, items]) => {
@@ -2520,7 +2703,7 @@ const BRANCH_ITEMS_DEMO = {
         Object.entries(items).forEach(([sku, v]) => { all[br][sku] = Object.assign({}, v, all[br][sku] || {}); });
     });
     lsSet(k, all);
-    lsSet(flag, 'v1');
+    lsSet(flag, 'v2');
     invalidateCatalog();
 })();
 
@@ -2621,9 +2804,10 @@ function applyRecipeLevels(lv) {
     return lv;
 }
 
-/* ជួរលក់មួយ → ចលនាលើគ្រឿងផ្សំ [{ sku, qty }] (ទំនិញធម្មតា → ខ្លួនវា) */
+/* ជួរលក់មួយ → ចលនាលើគ្រឿងផ្សំ [{ sku, qty }] (ទំនិញធម្មតា → ខ្លួនវា · សេវា → គ្មានចលនាស្តុក) */
 function expandLine(sku, qty) {
     const p = getProduct(sku);
+    if (p && p.kind === 'service') return [];
     return isRecipe(p) ? p.recipe.map(r => ({ sku: r.sku, qty: r.qty * qty, via: sku })) : [{ sku, qty }];
 }
 
@@ -2670,56 +2854,170 @@ const PRODUCT_SHORT = {
     'SPG-047': 'Fertile Max', 'SPG-053': 'Kalara Max', 'SPG-055': 'Sperm Test', 'SPG-056': 'LH Test',
     'SPG-039': 'Evaran', 'SPG-043': 'Maxicare', 'SPG-049': 'Oysterra', 'SPG-052': 'Alpha Max',
     'SPG-032': 'Performance Gel', 'SPG-035': 'Hydra Vital Gel', 'SPG-079': 'Origin 15', 'SPG-061': 'ខ្សែដៃលុយ',
-    'SPG-060': 'ខ្សែដៃស្នេហ៍', 'SPG-066': 'ចក្រាទាំង 7', 'SPG-065': 'ខ្សែដៃសន្តិភាព', 'SPG-064': 'ខ្សែដៃញាណ'
+    'SPG-060': 'ខ្សែដៃស្នេហ៍', 'SPG-066': 'ចក្រាទាំង 7', 'SPG-065': 'ខ្សែដៃសន្តិភាព', 'SPG-064': 'ខ្សែដៃញាណ',
+    'SVC-CLN-01': 'SP CLINIC', 'SVC-CLN-02': 'ពិនិត្យស្ត្រី', 'SVC-CLN-03': 'PREVENTION', 'SVC-CLN-04': 'សន្ទស្សន៍', 'SVC-CLN-05': 'តាមដាន'
 };
-const CATEGORY_TILE = { fenna: '#2f7a5f', lumiglow: '#9a5a6e', nutraglow: '#9a7a3a', thura: '#b0622f', vetra: '#4f7a3a', accessory: '#6a5a90',
-    coffee: '#6b4f3a', tea: '#4f7a68', bakery: '#9a6a3a', bottle: '#3f6f8f' };
+const CATEGORY_TILE = {
+    fenna: '#2f7a5f', lumiglow: '#9a5a6e', nutraglow: '#9a7a3a', thura: '#b0622f', vetra: '#4f7a3a', accessory: '#6a5a90', clinic_service: '#0d9488',
+    coffee: '#6b4f3a', tea: '#4f7a68', bakery: '#9a6a3a', bottle: '#3f6f8f', food: '#c2410c', ingredient: '#475569', service: '#047857', fashion: '#5a6690'
+};
 RESTO_SEED.products.forEach(x => { PRODUCT_SHORT[x[0]] = x[7]; });
-CATEGORY_TILE.fashion = '#5a6690';
+
+/* កំណត់ទម្រង់រូបភាព SVG លំនាំដើមដោយស្វ័យប្រវត្តិតាមប្រភេទ ឯកតា និងឈ្មោះទំនិញ (17 ទម្រង់វេចខ្ចប់) */
+function productArchetypeOf(p) {
+    if (!p) return 'box';
+    const nm = `${p.name || ''} ${p.itemName || ''}`;
+    const unit = String(p.unit || '').trim();
+    const cat = String(p.category || '').toLowerCase();
+    if (cat === 'clinic_service' || (p.kind === 'service' && p.brandId === 'sp_clinic')) return 'clinic_service';
+    if (p.kind === 'service' || p.sku === DELIVERY_SKU || cat === 'service') return 'service';
+    if (p.kind === 'ingredient' || p.ingredient || cat === 'ingredient') return 'ingredient';
+    if (p.isGiftSku || /ថង់ក្រដាស|កាដូ|\bgift\b/i.test(nm) || (Number(p.price) === 0 && /ថែម|កំប៉ុងទឹក/i.test(nm))) return 'gift';
+    if (cat === 'coffee') return 'coffee';
+    if (cat === 'tea') return 'tea';
+    if (cat === 'bakery') return 'bakery';
+    if (cat === 'bottle') return 'bottle';
+    if (cat === 'food' || p.kind === 'recipe') return 'food';
+    if (cat === 'fashion' || /អាវ|ខោ|\bshirt\b/i.test(nm)) return 'fashion';
+    if (cat === 'accessory' || unit === 'ខ្សែ' || /ខ្សែដៃ|ចក្រា|bracelet/i.test(nm)) return 'bracelet';
+    if (/តេស្ត|\btest\b/i.test(nm)) return 'testkit';
+    if (/សេរ៉ូម|serum|essence|\boil\b|ប្រេងរិត|luby/i.test(nm)) return 'serum';
+    if (/គ្រីម|cream|balm|ប្រេងកូឡា|foundation|ម្សៅផាត់|powder|ផៅដ័រ/i.test(nm)) return 'jar';
+    if (/ម៉ាស|mask|តែធូរស្រាល|herbal tea|ស្ពុង|aroma|detox heat|woman care|សំឡី|\bpad\b|blend|ម្សៅរមៀត/i.test(nm) || unit === 'កញ្ចប់' || unit === 'សន្លឹក') return 'pouch';
+    if (/wash|ទឹកអនាម័យ|shampoo|សាប៊ូ|cleansing|ហ្វូម|\bgel\b|ជែល|ជេល|hair spa|ស្ពាសក់|conditioner/i.test(nm) || unit === 'ដប') return 'pump';
+    if (/វីតាមីន|vitamin|hormonal|fertility|fertile|kalara|oysterra|evaran|maxicare|alpha max|origin/i.test(nm) || unit === 'បន្ទះ' || unit === 'គ្រាប់') return 'supplement';
+    return 'box';
+}
+
+function productPaletteOf(p) {
+    const bid = (p && p.brandId) || '';
+    const cat = String((p && p.category) || '').toLowerCase();
+    const map = {
+        fenna:      { bg: '#ECFDF5', bg2: '#D1FAE5', main: '#059669', dark: '#065F46', light: '#6EE7B7', badge: 'FENNA' },
+        sp_clinic:  { bg: '#F0FDFA', bg2: '#CCFBF1', main: '#0D9488', dark: '#115E59', light: '#5EEAD4', badge: 'SP CLINIC' },
+        lumiglow:   { bg: '#FDF2F8', bg2: '#FCE7F3', main: '#DB2777', dark: '#9D174D', light: '#F9A8D4', badge: 'LUMIGLOW' },
+        nutraglow:  { bg: '#FFFBEB', bg2: '#FEF3C7', main: '#D97706', dark: '#92400E', light: '#FCD34D', badge: 'NUTRAGLOW' },
+        thura:      { bg: '#FFF7ED', bg2: '#FFEDD5', main: '#EA580C', dark: '#9A3412', light: '#FDBA74', badge: 'THURA' },
+        vetra:      { bg: '#F7FEE7', bg2: '#ECFCCB', main: '#65A30D', dark: '#3F6212', light: '#BEF264', badge: 'VETRA' },
+        spg:        { bg: '#F5F3FF', bg2: '#EDE9FE', main: '#7C3AED', dark: '#5B21B6', light: '#C4B5FD', badge: 'SPG' },
+        accessory:  { bg: '#F5F3FF', bg2: '#EDE9FE', main: '#7C3AED', dark: '#5B21B6', light: '#C4B5FD', badge: 'SPG' },
+        h4_shop:    { bg: '#FEF2F2', bg2: '#FEE2E2', main: '#DC2626', dark: '#991B1B', light: '#FCA5A5', badge: 'H4 SHOP' },
+        h4_rest:    { bg: '#FFF7ED', bg2: '#FFEDD5', main: '#EA580C', dark: '#9A3412', light: '#FDBA74', badge: 'H4' },
+        coffee:     { bg: '#FEF3C7', bg2: '#FDE68A', main: '#92400E', dark: '#78350F', light: '#FBBF24', badge: 'H4 CAFÉ' },
+        tea:        { bg: '#F0FDF4', bg2: '#DCFCE7', main: '#16A34A', dark: '#166534', light: '#86EFAC', badge: 'H4 TEA' },
+        food:       { bg: '#FFF7ED', bg2: '#FFEDD5', main: '#EA580C', dark: '#9A3412', light: '#FDBA74', badge: 'H4 FOOD' },
+        bakery:     { bg: '#FEFCE8', bg2: '#FEF08A', main: '#CA8A04', dark: '#854D0E', light: '#FDE047', badge: 'BAKERY' },
+        bottle:     { bg: '#F0F9FF', bg2: '#E0F2FE', main: '#0284C7', dark: '#075985', light: '#7DD3FC', badge: 'DRINK' },
+        ingredient: { bg: '#F8FAFC', bg2: '#E2E8F0', main: '#475569', dark: '#1E293B', light: '#CBD5E1', badge: 'STOCK' },
+        fashion:    { bg: '#EEF2FF', bg2: '#E0E7FF', main: '#4F46E5', dark: '#3730A3', light: '#A5B4FC', badge: 'SPG' },
+        service:    { bg: '#ECFDF5', bg2: '#D1FAE5', main: '#047857', dark: '#064E3B', light: '#6EE7B7', badge: 'DELIVERY' }
+    };
+    if (p && (p.kind === 'ingredient' || p.ingredient)) return map.ingredient;
+    if (p && p.kind === 'service') return (cat === 'clinic_service' || bid === 'sp_clinic') ? map.sp_clinic : map.service;
+    return map[bid] || map[cat] || { bg: '#ECFDF5', bg2: '#D1FAE5', main: '#047857', dark: '#065F46', light: '#6EE7B7', badge: 'SPG' };
+}
+
+function productDefaultSvgMarkup(p, standalone) {
+    const pal = productPaletteOf(p);
+    const arch = productArchetypeOf(p);
+    const m = pal.main, dk = pal.dark, lt = pal.light;
+    let art = '';
+    if (arch === 'serum') {
+        art = `<rect x="52" y="16" width="16" height="11" rx="5" fill="${dk}"/><rect x="48" y="26" width="24" height="7" rx="2.5" fill="#CBD5E1"/><rect x="55" y="33" width="10" height="7" fill="${lt}"/><rect x="38" y="39" width="44" height="54" rx="12" fill="${m}"/><rect x="42" y="54" width="36" height="26" rx="5" fill="#fff" opacity=".92"/><rect x="48" y="61" width="24" height="3.5" rx="1.7" fill="${dk}"/><rect x="51" y="68" width="18" height="2.8" rx="1.4" fill="${m}" opacity=".7"/><path d="M44 45v40" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".32"/>`;
+    } else if (arch === 'pump') {
+        art = `<path d="M55 21h18c4 0 6 2 7 5l-4 2c-1-1.5-2.5-2-5-2H55z" fill="${dk}"/><rect x="56" y="21" width="8" height="12" rx="2" fill="${dk}"/><rect x="50" y="32" width="20" height="7" rx="2.5" fill="#E2E8F0"/><path d="M39 48c0-6 5-10 11-10h20c6 0 11 4 11 10v41c0 3.5-2.8 6-6.2 6H45.2C41.8 95 39 92.5 39 89z" fill="${m}"/><rect x="43" y="54" width="34" height="28" rx="6" fill="#fff" opacity=".93"/><circle cx="60" cy="64" r="5" fill="${lt}"/><rect x="49" y="73" width="22" height="3" rx="1.5" fill="${dk}" opacity=".8"/><path d="M44 48v39" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".28"/>`;
+    } else if (arch === 'jar') {
+        art = `<rect x="33" y="34" width="54" height="13" rx="5" fill="${dk}"/><rect x="36" y="37" width="48" height="3" rx="1.5" fill="#fff" opacity=".28"/><path d="M30 49h60v30c0 9-7 15-16 15H46c-9 0-16-6-16-15z" fill="${m}"/><rect x="38" y="58" width="44" height="22" rx="7" fill="#fff" opacity=".93"/><rect x="46" y="65" width="28" height="3.5" rx="1.7" fill="${dk}"/><rect x="50" y="72" width="20" height="2.8" rx="1.4" fill="${m}" opacity=".7"/>`;
+    } else if (arch === 'supplement') {
+        art = `<rect x="31" y="24" width="50" height="68" rx="7" fill="${m}"/><path d="M31 35h50" stroke="#fff" stroke-width="2" opacity=".35"/><rect x="37" y="42" width="38" height="36" rx="6" fill="#fff" opacity=".93"/><path d="M56 49v14M49 56h14" stroke="${dk}" stroke-width="4" stroke-linecap="round"/><rect x="44" y="68" width="24" height="3" rx="1.5" fill="${m}" opacity=".75"/><g transform="translate(76,72) rotate(-28)"><rect x="-14" y="-7" width="14" height="14" rx="7" fill="${dk}"/><rect x="0" y="-7" width="14" height="14" rx="7" fill="#fff" stroke="${dk}" stroke-width="2"/></g>`;
+    } else if (arch === 'pouch') {
+        art = `<path d="M34 23h52l-3 70H37z" fill="${m}"/><rect x="33" y="21" width="54" height="8" rx="3" fill="${dk}"/><circle cx="35" cy="31" r="2.2" fill="${pal.bg}"/><circle cx="85" cy="31" r="2.2" fill="${pal.bg}"/><rect x="41" y="40" width="38" height="38" rx="8" fill="#fff" opacity=".93"/><path d="M60 48c7 5 9 13 3 19-6 6-14 3-14-5 0-6 5-11 11-14z" fill="${m}"/><path d="M55 64c3-4 6-7 10-10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
+    } else if (arch === 'testkit') {
+        art = `<rect x="24" y="43" width="72" height="30" rx="10" fill="#fff" stroke="${m}" stroke-width="3.5"/><circle cx="40" cy="58" r="6.5" fill="${pal.bg2}" stroke="${dk}" stroke-width="2"/><rect x="55" y="50" width="28" height="16" rx="4" fill="${pal.bg}" stroke="${m}" stroke-width="1.8"/><line x1="64" y1="53" x2="64" y2="63" stroke="${dk}" stroke-width="3" stroke-linecap="round"/><line x1="73" y1="53" x2="73" y2="63" stroke="${m}" stroke-width="3" stroke-linecap="round" opacity=".65"/>`;
+    } else if (arch === 'bracelet') {
+        const pts = [[60,30],[76,34],[86,47],[86,64],[76,77],[60,81],[44,77],[34,64],[34,47],[44,34]];
+        art = `<circle cx="60" cy="55.5" r="25.5" fill="none" stroke="${dk}" stroke-width="2" opacity=".35"/>`
+            + pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="6.8" fill="${i % 2 ? dk : m}"/><circle cx="${x - 2}" cy="${y - 2}" r="1.8" fill="#fff" opacity=".65"/>`).join('')
+            + `<circle cx="60" cy="91" r="5" fill="#F59E0B" stroke="${dk}" stroke-width="1.8"/>`;
+    } else if (arch === 'gift') {
+        art = `<rect x="30" y="46" width="60" height="46" rx="6" fill="${m}"/><rect x="27" y="37" width="66" height="12" rx="4" fill="${dk}"/><rect x="55" y="37" width="10" height="55" fill="#FBBF24"/><path d="M60 37c-7-13-22-11-20-2 1 6 12 5 20 2zm0 0c7-13 22-11 20-2-1 6-12 5-20 2z" fill="#F59E0B"/>`;
+    } else if (arch === 'coffee') {
+        art = `<path d="M49 21c0-4 4-5 4-9M61 21c0-4 4-5 4-9" stroke="${dk}" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".55"/><rect x="35" y="26" width="50" height="8" rx="3.5" fill="${dk}"/><path d="M38 34h44l-5 58H43z" fill="#fff" stroke="${dk}" stroke-width="2.5"/><path d="M39.8 51h40.4l-2 23H41.8z" fill="${m}"/><circle cx="60" cy="62.5" r="5.5" fill="#fff" opacity=".9"/>`;
+    } else if (arch === 'tea') {
+        art = `<line x1="68" y1="15" x2="58" y2="84" stroke="${dk}" stroke-width="4" stroke-linecap="round"/><path d="M38 36c0-11 10-16 22-16s22 5 22 16z" fill="#fff" stroke="${m}" stroke-width="2.5"/><path d="M38 36h44l-5 56H43z" fill="${lt}" opacity=".55"/><path d="M38 36h44l-5 56H43z" fill="none" stroke="${m}" stroke-width="2.8"/><circle cx="49" cy="83" r="3.3" fill="${dk}"/><circle cx="58" cy="85" r="3.3" fill="${dk}"/><circle cx="67" cy="83" r="3.3" fill="${dk}"/><circle cx="54" cy="77" r="3" fill="${dk}"/>`;
+    } else if (arch === 'bakery') {
+        art = `<path d="M24 68c2-20 18-32 36-32s34 12 36 32c-10 8-22 4-36 4s-26 4-36-4z" fill="${m}"/><path d="M38 42c6 10 8 20 6 30M60 36v36M82 42c-6 10-8 20-6 30" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>`;
+    } else if (arch === 'bottle') {
+        art = `<rect x="52" y="17" width="16" height="8" rx="2.5" fill="${dk}"/><path d="M51 25h18l6 14v50c0 3.3-2.7 6-6 6H51c-3.3 0-6-2.7-6-6V39z" fill="${m}"/><rect x="45" y="51" width="30" height="20" fill="#fff" opacity=".9"/><rect x="50" y="59" width="20" height="3.5" rx="1.7" fill="${dk}"/>`;
+    } else if (arch === 'food') {
+        art = `<path d="M47 26c0-4 3-5 3-9M60 24c0-4 3-5 3-9M73 26c0-4 3-5 3-9" stroke="${dk}" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".55"/><path d="M31 54c4-13 16-20 29-20s25 7 29 20z" fill="${lt}"/><circle cx="50" cy="46" r="4" fill="${dk}"/><circle cx="65" cy="44" r="4.5" fill="#16A34A"/><path d="M25 54h70c-2 22-16 34-35 34S27 76 25 54z" fill="${m}"/><rect x="45" y="88" width="30" height="5" rx="2.5" fill="${dk}"/>`;
+    } else if (arch === 'ingredient') {
+        art = `<rect x="38" y="25" width="44" height="9" rx="3.5" fill="${dk}"/><rect x="34" y="34" width="52" height="58" rx="9" fill="${m}"/><rect x="41" y="48" width="38" height="28" rx="5" fill="#fff" opacity=".92"/><path d="M60 54c5 4 6 10 2 14s-10 2-10-4c0-4 4-8 8-10z" fill="${dk}"/>`;
+    } else if (arch === 'fashion') {
+        art = `<path d="M43 27l17 7 17-7 17 12-8 15-10-5v43H44V49l-10 5-8-15z" fill="${m}"/><path d="M51 28c3 5 15 5 18 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    } else if (arch === 'clinic_service') {
+        art = `<rect x="34" y="25" width="52" height="66" rx="9" fill="#fff" stroke="${m}" stroke-width="3"/><rect x="46" y="19" width="28" height="11" rx="4" fill="${dk}"/><circle cx="60" cy="52" r="14" fill="${pal.bg2}"/><path d="M60 44v16M52 52h16" stroke="${m}" stroke-width="4.2" stroke-linecap="round"/><rect x="44" y="73" width="32" height="3.2" rx="1.6" fill="${dk}" opacity=".75"/><rect x="48" y="80" width="24" height="2.8" rx="1.4" fill="${m}" opacity=".6"/>`;
+    } else if (arch === 'service') {
+        art = `<rect x="34" y="33" width="52" height="46" rx="7" fill="${m}"/><path d="M34 48h52M60 33v15" stroke="#fff" stroke-width="3" opacity=".55"/><path d="M22 62h16M18 70h20" stroke="${dk}" stroke-width="3.5" stroke-linecap="round"/>`;
+    } else {
+        art = `<path d="M32 38l28-13 28 13v44L60 95 32 82z" fill="${m}"/><path d="M32 38l28 13 28-13" stroke="#fff" stroke-width="2.5" fill="none" opacity=".55"/><path d="M60 51v44" stroke="${dk}" stroke-width="2.5" opacity=".45"/><rect x="40" y="56" width="14" height="16" rx="2.5" fill="#fff" opacity=".85"/>`;
+    }
+    const badgeText = String((PRODUCT_SHORT[p && p.sku] || pal.badge || 'SPG')).slice(0, 12).replace(/[<&>"]/g, '');
+    const attr = standalone ? ' xmlns="http://www.w3.org/2000/svg"' : '';
+    return `<svg${attr} viewBox="0 0 120 120" class="w-full h-full block select-none" aria-hidden="true"><rect width="120" height="120" fill="${pal.bg}"/><circle cx="60" cy="54" r="42" fill="${pal.bg2}" opacity=".75"/>${art}<rect x="16" y="98" width="88" height="15" rx="7.5" fill="${dk}" opacity=".12"/><text x="60" y="108.5" text-anchor="middle" font-family="'Kantumruy Pro',Arial,sans-serif" font-size="9.5" font-weight="700" fill="${dk}">${badgeText}</text></svg>`;
+}
+
+function productDefaultSvgDataUri(p) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(productDefaultSvgMarkup(p || {}, true));
+}
 
 function productImageSrc(p) {
-    const root = (document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
-    return `${root}/shared/assets/products/${p.sku}.png`;
+    if (p && p.photo) return p.photo;
+    if (p && PRODUCT_PHOTOS.includes(p.sku)) {
+        const root = (typeof document !== 'undefined' && document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
+        return `${root}/shared/assets/products/${p.sku}.png`;
+    }
+    return productDefaultSvgDataUri(p);
 }
 
 function productTileHtml(p) {
-    const label = PRODUCT_SHORT[p.sku] || p.name.split(' ')[0];
-    return `<span class="w-full h-full flex items-center justify-center" style="container-type:size">
-            <span class="w-[78%] h-[78%] rounded-md flex items-center justify-center text-white font-semibold text-center leading-tight px-[6%]"
-                  style="color:#fff !important;background:${CATEGORY_TILE[p.category] || '#737373'};font-size:clamp(9px,17cqmin,22px)">${label}</span>
-        </span>`;
+    return productDefaultSvgMarkup(p || {}, false);
 }
 
-/* រូបខូច (404) → ប្តូរទៅប្លុកពណ៌ជំនួស ជំនួសឱ្យរូបខូច និង alt text */
+/* រូបខូច (404) → ប្តូរទៅរូបភាព SVG លំនាំដើមរបស់ទំនិញ ជំនួសឱ្យរូបខូច */
 function productImgFallback(img) {
-    const p = getProduct(img.dataset.sku);
+    const p = getProduct(img && img.dataset ? img.dataset.sku : '');
     if (p) img.outerHTML = productTileHtml(p);
-    else img.style.visibility = 'hidden';
+    else if (img) img.outerHTML = productTileHtml({});
 }
 
 function productImgHtml(p) {
+    if (!p) return productTileHtml({});
+    if (p.photo) {
+        return `<img src="${escapeText(p.photo)}" alt="${escapeText(p.name || '')}" data-sku="${escapeText(p.sku || '')}" loading="lazy" onerror="productImgFallback(this)" class="w-full h-full object-contain">`;
+    }
     if (PRODUCT_PHOTOS.includes(p.sku)) {
-        return `<img src="${productImageSrc(p)}" alt="${p.name}" data-sku="${p.sku}" loading="lazy" onerror="productImgFallback(this)" class="w-full h-full object-contain">`;
+        return `<img src="${productImageSrc(p)}" alt="${escapeText(p.name || '')}" data-sku="${escapeText(p.sku || '')}" loading="lazy" onerror="productImgFallback(this)" class="w-full h-full object-contain">`;
     }
     return productTileHtml(p);
 }
 
-/* រូបតូចទំនិញក្នុងបញ្ជី/តារាង (ប្រើគ្រប់កន្លែងដែលបង្ហាញទំនិញ) · size = ថ្នាក់ទំហំ Tailwind · p ទទេ → មិនបង្ហាញអ្វី */
+/* រូបតូចទំនិញក្នុងបញ្ជី/តារាង (ប្រើគ្រប់កន្លែងដែលបង្ហាញទំនិញ) · size = ថ្នាក់ទំហំ Tailwind · p ទទេ → ប្រអប់ទំនិញលំនាំដើម */
 function productThumb(p, size) {
-    if (!p || !p.sku) return '';
-    return `<span class="${size || 'w-10 h-10'} rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0 inline-block align-middle">${productImgHtml(p)}</span>`;
+    const item = p && (p.sku || p.name) ? p : { name: 'ទំនិញ' };
+    return `<span class="${size || 'w-10 h-10'} rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0 inline-block align-middle">${productImgHtml(item)}</span>`;
 }
 
 function findByBarcode(code) {
     const q = String(code).trim().toLowerCase();
     const list = sellableProducts();
-    return list.find(p => p.barcode === q)
+    return list.find(p => String(p.barcode || '').toLowerCase() === q)
         || list.find(p => p.name.toLowerCase().includes(q));
 }
 
-/* ===== អតិថិជនឥណទាន =====
-   មានតែឈ្មោះ ទូរស័ព្ទ ពិដានឥណទាន និងព័ត៌មានអាករ (សម្រាប់អតិថិជនដែលចុះបញ្ជីអាករ
-   ដើម្បីឱ្យវិក្កយបត្រក្លាយជាវិក្កយបត្រអាករ — ស្រាវជ្រាវ §9)។ គ្មានថ្លៃដើម គ្មានប្រវត្តិទិញ។ */
+/* ===== អតិថិជនឥណទាន (ចាស់) =====
+   បញ្ជរលែងជ្រើសអតិថិជនហើយ (សម្រេច 2026-12-14) · ទុកតែសម្រាប់បោះពុម្ពវិក្កយបត្រចាស់ៗដែលមាន customerId ឡើងវិញ
+   ឥណទាន និងវិក្កយបត្រអាករ = វិក្កយបត្រលក់ដុំ (អ្នកលក់ · opsCustomers) */
 
 const CREDIT_CUSTOMERS = [
     { id: 'POS-C-01', name: 'ហាង សុខសប្បាយ', phone: '012 884 221', creditLimit: 500 },
@@ -2752,7 +3050,7 @@ function lineListPrice(line) {
 
 /* អាករលើតម្លៃបន្ថែម 10% រួមក្នុងតម្លៃលក់រាយរួចហើយ ដូច្នេះត្រូវបំបែកចេញវិញ។
    list = តម្លៃដើម · lineDiscount = ការបញ្ចុះតម្លៃទំនិញ (តម្លៃជួរទាបជាងតម្លៃដើម)
-   billDiscount = ការបញ្ចុះលើវិក្កយបត្រទាំងមូល (មានតែវិក្កយបត្រចាស់ៗ · អ្នកគិតលុយលែងបញ្ចុះតម្លៃបានហើយ)
+   billDiscount = ការបញ្ចុះលើវិក្កយបត្រទាំងមូល (មានតែវិក្កយបត្រចាស់ៗ · លែងមានការបញ្ចុះលើវិក្កយបត្រនៅបញ្ជរហើយ)
    អាករគណនាលើតម្លៃក្រោយបញ្ចុះ។ */
 function saleTotals(items, discountPercent) {
     const list = items.reduce((sum, it) => sum + lineListPrice(it) * it.qty, 0);
@@ -2780,7 +3078,8 @@ function saleTotals(items, discountPercent) {
    • date    — គ្រប់ឯកតានៃទំនិញ ពីថ្ងៃ from ដល់ថ្ងៃ to (លក់យឺត ការផ្សព្វផ្សាយ)
    • sticker — តែឯកតាដែលមានស្លាក (បាកូដ MD0007-03 ប្រើបានម្តង) ទំនិញជិតផុតកំណត់ ឬកញ្ចប់ខូច
    មួយជួរមានការបញ្ចុះតែមួយ · ច្រើនត្រូវគ្នា → តម្លៃទាបបំផុតសម្រាប់អតិថិជន។
-   អ្នកគ្រប់គ្រងបញ្ចុះបានដល់ managerDiscountLimit · លើសនេះ = pending រហូតម្ចាស់ក្រុមហ៊ុនអនុម័ត
+   អ្នកគ្រប់គ្រងបញ្ចុះដោយខ្លួនឯងបានដល់ managerDiscountLimit (លំនាំដើម 0%) · លើសនេះ = pending រហូតម្ចាស់ក្រុមហ៊ុនអនុម័ត
+   ស្លាក (ជិតផុតកំណត់ ឬខូច) ដែលរង់ចាំ = បន្ទាន់ · បង្ហាញមុនគេនៅម្ចាស់ក្រុមហ៊ុន
    status៖ pending · active · rejected · ended (បញ្ចប់មុនពេល) · ទុកដាច់តាមសាខា */
 const MARKDOWN_KEY = 'pos_markdowns';
 const STICKER_RE = /^MD(\d{4})-(\d{2,3})$/;
@@ -3004,7 +3303,7 @@ function endMarkdown(id, byId, reason) {
     return out;
 }
 
-/* ការបញ្ចុះតម្លៃគំរូ (ហាងគំរូ សាខាកណ្តាល)៖ មួយបានបញ្ចប់ (ប្រវត្តិ) មួយកំពុងប្រើ ស្លាកនំប៉័ង និងមួយរង់ចាំម្ចាស់ក្រុមហ៊ុន */
+/* ការបញ្ចុះតម្លៃគំរូ (គ្រប់សាខាម៉ាត និងភោជនីយដ្ឋាន BR-01..BR-04)៖ បានបញ្ចប់ · កំពុងប្រើ · ស្លាកទាបជាងថ្លៃដើម · រង់ចាំម្ចាស់ក្រុមហ៊ុន · នឹងចាប់ផ្តើម */
 function ensureDemoMarkdowns() {
     if (`${ACTIVE_SHOP_ID}|${ACTIVE_BRANCH_ID}` !== 'SHOP-01|BR-01' || posRead(MARKDOWN_KEY, null)) return;
     const day = n => addDaysIso(n);
@@ -3013,13 +3312,15 @@ function ensureDemoMarkdowns() {
         listPrice: (getProduct(x.sku) || {}).price || 0 }, x);
     posWrite(MARKDOWN_KEY, [
         mk(1, { kind: 'date', sku: 'SPG-057', type: 'pct', value: 20, from: day(-12), to: day(-6), reason: 'លក់យឺត',
-            status: 'active', by: 'MGR-01', at: at(-12, 8) }),
+            status: 'active', by: 'MGR-01', at: at(-12, 8), decidedBy: 'ADM-01', decidedAt: at(-12, 9) }),
         mk(2, { kind: 'date', sku: 'SPG-024', type: 'pct', value: 15, from: day(-2), to: day(4), reason: 'ការផ្សព្វផ្សាយ',
-            status: 'active', by: 'MGR-02', at: at(-2, 7) }),
+            status: 'active', by: 'MGR-02', at: at(-2, 7), decidedBy: 'ADM-01', decidedAt: at(-2, 8) }),
         mk(3, { kind: 'sticker', sku: 'SPG-006', type: 'price', value: 25, qty: 6, from: day(0), to: day(1), reason: 'ទំនិញជិតផុតកំណត់',
             status: 'active', by: 'MGR-01', at: at(0, 7), decidedBy: 'ADM-01', decidedAt: at(0, 7), printedAt: at(0, 7) }),
         mk(4, { kind: 'date', sku: 'SPG-003', type: 'pct', value: 40, from: day(0), to: day(3), reason: 'ទំនិញជិតផុតកំណត់',
-            note: 'នំខេកនៅសល់ច្រើន ផុតកំណត់ថ្ងៃសៅរ៍', status: 'pending', by: 'MGR-01', at: at(0, 8) })
+            note: 'នំខេកនៅសល់ច្រើន ផុតកំណត់ថ្ងៃសៅរ៍', status: 'pending', by: 'MGR-01', at: at(0, 8) }),
+        mk(5, { kind: 'sticker', sku: 'SPG-016', type: 'pct', value: 30, qty: 4, from: day(0), to: day(2), reason: 'ទំនិញជិតផុតកំណត់',
+            note: 'ដបនៅសល់ 4 ផុតកំណត់ក្នុង 2 ថ្ងៃ', status: 'pending', by: 'MGR-01', at: at(0, 9) })
     ]);
 }
 
@@ -3081,11 +3382,11 @@ function bankName(id) {
 function bankMark(id, size, tile) {
     const b = PAY_BANKS[id];
     const sz = size || 'w-9 h-9';
+    const root = (typeof document !== 'undefined' && document.body && document.body.dataset.roleRoot) || DATA_SCRIPT_ROOT || '.';
     if (b && b.logo) {
-        const root = (document.body && document.body.dataset.roleRoot) || '.';
         return `<img src="${root}/${b.logo}" alt="${b.name}" class="${sz} rounded-lg object-cover flex-shrink-0">`;
     }
-    return `<span class="${sz} rounded-lg border ${tile || 'border-slate-200 bg-slate-50 text-slate-600'} text-[12px] font-bold flex items-center justify-center flex-shrink-0">${b ? b.short : 'KH'}</span>`;
+    return `<img src="${root}/shared/assets/banks/khqr.svg" alt="${b ? b.name : 'KHQR'}" class="${sz} rounded-lg object-cover flex-shrink-0">`;
 }
 
 /* គណនីដែលបើក និងមានលេខសម្គាល់ — បញ្ជីទទេ = ហាងមិនទទួលកូដស្កេន */
@@ -3320,9 +3621,9 @@ function findSaleByReceipt(q) {
     return no.length >= 14 ? findLiveSale(no) : null;
 }
 
-/* RCP-01-1003-0012 = បញ្ជរ 01 · ថ្ងៃទី 3 ខែ 10 · លេខរៀងប្រចាំថ្ងៃ (លំដាប់ជាប់គ្នា — ស្រាវជ្រាវ §9) */
+/* RCP-01-261003-0012 = បញ្ជរ 01 · ឆ្នាំ 26 ខែ 10 ថ្ងៃទី 03 · លេខរៀងប្រចាំថ្ងៃ (លំដាប់ជាប់គ្នា — ស្រាវជ្រាវ §9) */
 function receiptPrefix(register, date) {
-    return `RCP-${register.slice(-2)}-${pad2(date.getMonth() + 1)}${pad2(date.getDate())}-`;
+    return `RCP-${register.slice(-2)}-${String(date.getFullYear()).slice(-2)}${pad2(date.getMonth() + 1)}${pad2(date.getDate())}-`;
 }
 
 function nextReceiptNumber(register) {
@@ -3509,12 +3810,14 @@ function approvalRoute(perm, kind, amount, opts) {
     return { mode: 'gate', approvers, onsite, needOwner: !onsite.length, why: kind ? approvalWhy(kind, amount) : 'ត្រូវការអ្នកគ្រប់គ្រងអនុម័ត (PIN)' };
 }
 /* កំណត់ហេតុសវនកម្ម (pos_admin_log · កែ ឬលុបមិនបាន · សូម្បីម្ចាស់ក្រុមហ៊ុន)៖ អ្នកណា ពេលណា សាខា ចំនួន មូលហេតុ */
+const APPROVAL_FLAG_KH = { by_owner: 'ម្ចាស់ក្រុមហ៊ុនធ្វើ', owner_approved: 'ម្ចាស់ក្រុមហ៊ុនអនុម័ត', manager_on_till: 'អ្នកគ្រប់គ្រងនៅបញ្ជរ', needs_owner: 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' };
 function approvalAudit(rec, action, by) {
     const list = posRead('pos_admin_log', []) || [];
     const t = (APPROVAL_TYPE[rec.type] || {}).label || rec.type;
     const amt = rec.type === 'discount' && rec.pct ? `${rec.pct}% · ${fmtUSD(rec.amount || 0)}` : fmtUSD(rec.amount || 0);
     const reason = rec.decisionNote || rec.reason || '';
-    list.unshift({ id: newId('AL'), type: 'approval', action, note: `${action} · ${t} · ${approvalRef(rec)} · ${amt}${reason ? ` · ${reason}` : ''}${(rec.flags || []).length ? ` · ${rec.flags.join(', ')}` : ''}`,
+    const flagText = (rec.flags || []).map(f => APPROVAL_FLAG_KH[f] || f).join(', ');
+    list.unshift({ id: newId('AL'), type: 'approval', action, note: `${action} · ${t} · ${approvalRef(rec)} · ${amt}${reason ? ` · ${reason}` : ''}${flagText ? ` · ${flagText}` : ''}`,
         at: isoLocal(new Date()), by: by || currentActorId(), branchId: rec.branchId || ACTIVE_BRANCH_ID, amount: rec.amount || 0, reason, target: rec.id, flags: rec.flags || [] });
     posWrite('pos_admin_log', list);
 }
@@ -3553,8 +3856,10 @@ function reviewBlock(rec, reviewerId) {
 }
 function reviewItems(branchIds) {
     const ids = branchIds || shopBranches().map(b => b.id);
-    return ids.flatMap(bid => (lsGet(storeKey(POS_KEYS.approvals, bid), []) || []).filter(a => a.approvalMode === 'review').map(a => Object.assign({ branchId: bid }, a)))
-        .sort((a, b) => b.raisedAt.localeCompare(a.raisedAt));
+    return ids.flatMap(bid => (lsGet(storeKey(POS_KEYS.approvals, bid), []) || [])
+        .filter(a => a.approvalMode === 'review' || a.status === 'expired')
+        .map(a => Object.assign({ branchId: bid }, a, a.status === 'expired' ? { reviewStatus: 'expired' } : {})))
+        .sort((a, b) => (b.raisedAt || '').localeCompare(a.raisedAt || ''));
 }
 function reviewPendingFor(reviewerId) { return reviewItems().filter(a => !reviewBlock(a, reviewerId)); }
 /* verdict៖ 'reviewed' (បានពិនិត្យ) · 'ask' (សួរមូលហេតុ · ត្រូវមានសំណួរ) */
@@ -3646,7 +3951,9 @@ function applyApprovalToSale(req, approverId, updateFn) {
     if (!sale) return;
     recordApprovalStock(req, sale, approverId, at);
     if (req.type === 'void') {
-        update(req.saleId, { status: 'voided', voidedBy: approverId, voidedAt: at, voidReason: req.reason });
+        const voidPatch = { status: 'voided', voidedBy: approverId, voidedAt: at, voidReason: req.reason };
+        if (typeof req.recipeMade === 'boolean') voidPatch.recipeMade = req.recipeMade;
+        update(req.saleId, voidPatch);
     } else if (req.type === 'return') {
         const returns = (sale.returns || []).concat([{
             id: req.id, lines: req.lines, amount: req.amount, method: req.method,
@@ -4263,9 +4570,9 @@ function ensureDemoTransfers() {
     posWrite(TRANSFERS_KEY, list);
 }
 
-/* ទិន្នន័យគំរូឃ្លាំងកណ្តាល (BR-06) និងភោជនីយដ្ឋាន (BR-04) ដើម្បីឱ្យផ្ទាំងគ្រប់គ្រងគ្រប់តួនាទីមានទិន្នន័យ
-   សំណើពីសាខាគ្រប់ដំណាក់កាល · ឡានដឹកមួយកំពុងដឹក · ការបញ្ជាទិញរបស់ឃ្លាំង · ម្ហូបខូចថ្ងៃនេះនៅភោជនីយដ្ឋាន
-   សរសេរម្តងគត់ (pos_demo_ops_v1) · បន្ថែមលើទិន្នន័យដែលមានស្រាប់ មិនលុបអ្វីទេ */
+/* ទិន្នន័យគំរូប្រតិបត្តិការគ្រប់ទីតាំង (BR-01..BR-04, BR-06) ដើម្បីឱ្យគ្រប់តួនាទី និងគ្រប់ផ្ទាំងមានទិន្នន័យ
+   ការផ្ទេរគ្រប់ស្ថានភាព · សំណើស្តុកគ្រប់ដំណាក់កាល · ការបញ្ជាទិញ និងតម្លៃប្រៀបធៀបគ្រប់ទីតាំង · ម្ហូបខូចច្រើនថ្ងៃ
+   សរសេរម្តងគត់ (pos_demo_ops_v2) ដោយបញ្ចូលតាម id មិនស្ទួន និងមិនលុបអ្វីដែលមានស្រាប់ */
 const DEMO_OPS_KEY = 'pos_demo_ops_v1';
 function ensureDemoOps() {
     const wh = warehouseBranchId();
@@ -4440,17 +4747,19 @@ function openingQty(p) {
     return IS_DEMO_DATA ? Math.round((p.opening || 0) * DEMO_SCALE) : 0;
 }
 
-/* ចំនួននៅក្នុងក្រុមហ៊ុនបច្ចុប្បន្ន { sku: qty } — អាចអវិជ្ជមាន ពេលលក់លើសស្តុកក្នុងប្រព័ន្ធ */
+/* ចំនួននៅក្នុងក្រុមហ៊ុនបច្ចុប្បន្ន { sku: qty } — អាចអវិជ្ជមាន ពេលលក់លើសស្តុកក្នុងប្រព័ន្ធ · សេវាមិនកាត់ស្តុកបង្ហាញ '—' */
 function onHandLevels() {
     const lv = {};
     // ស្តុកបើកមានតែសាខាដំបូង · សាខាថ្មីទទួលស្តុកតាមការនាំចូល ឬការរាប់ស្តុក
     PRODUCTS.forEach(p => { lv[p.sku] = openingQty(p); });
     liveStockMoves().forEach(m => { lv[m.sku] = (lv[m.sku] || 0) + m.qty; });
+    SERVICE_ITEMS.forEach(p => { if (isSellableService(p)) lv[p.sku] = '—'; });
     return applyRecipeLevels(lv);
 }
 
 function onHand(sku) {
-    return onHandLevels()[sku] || 0;
+    const v = onHandLevels()[sku];
+    return typeof v === 'number' ? v : 0;
 }
 
 /* ចំនួនក្នុងស្តុកនៅនាទីមួយ (រួមចលនាត្រឹមនាទីនោះ) — ការរាប់ស្តុកប្រៀបធៀបមុខនីមួយៗនឹងពេលដែលវាត្រូវបានរាប់
@@ -4459,11 +4768,13 @@ function onHandLevelsAt(at) {
     const lv = {};
     PRODUCTS.forEach(p => { lv[p.sku] = openingQty(p); });
     liveStockMoves().forEach(m => { if (m.at <= at) lv[m.sku] = (lv[m.sku] || 0) + m.qty; });
+    SERVICE_ITEMS.forEach(p => { if (isSellableService(p)) lv[p.sku] = '—'; });
     return applyRecipeLevels(lv);
 }
 
-/* out = គ្មានក្នុងប្រព័ន្ធ · low = ត្រឹម ឬក្រោមកម្រិតអប្បបរមា */
+/* out = គ្មានក្នុងប្រព័ន្ធ · low = ត្រឹម ឬក្រោមកម្រិតអប្បបរមា · សេវាមិនរាប់ស្តុក = ok ជានិច្ច */
 function stockStatusOf(p, qty) {
+    if (p && p.kind === 'service') return 'ok';
     if (qty <= 0) return 'out';
     return qty <= (p.minStock || 0) ? 'low' : 'ok';
 }
@@ -4477,7 +4788,7 @@ function stockTracked() {
 function stockStatus(sku, levels) {
     const p = getProduct(sku);
     if (p && p.soldOut) return 'out';   // សាខាសម្គាល់ «អស់» ដោយដៃ
-    if (!p || !stockTracked()) return 'ok';
+    if (!p || p.kind === 'service' || !stockTracked()) return 'ok';
     return stockStatusOf(p, (levels || onHandLevels())[sku] || 0);
 }
 
@@ -4485,27 +4796,82 @@ function allowNegativeStock() {
     return posSettings().allowNegativeStock !== false;
 }
 
-/* ការលុបចោល → ស្តុកត្រឡប់ចូលទាំងអស់ (ដកចំនួនដែលបានប្រគល់វិញរួច)
+/* ស្វែងរកការលក់សម្រាប់សំណើអនុម័ត (ទាំងសាខាបច្ចុប្បន្ន និងឆ្លងសាខាពីប្រអប់សំណើរួម) */
+function findSaleForApproval(saleId, branchId) {
+    if (!saleId) return null;
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    if (bid === ACTIVE_BRANCH_ID) {
+        return (typeof findAnySale === 'function' ? findAnySale(saleId) : null) || findLiveSale(saleId);
+    }
+    if (typeof mgrSalesForBranch === 'function') {
+        const s = mgrSalesForBranch(bid).find(x => x.id === saleId);
+        if (s) return s;
+    }
+    return (posReadAt(POS_KEYS.sales, [], bid) || []).find(x => x.id === saleId) || null;
+}
+
+/* ពិនិត្យថាវិក្កយបត្រនៅមានមុខម្ហូប ឬភេសជ្ជៈតាមរូបមន្តដែលមិនទាន់ប្រគល់វិញឬទេ */
+function saleHasRecipe(sale) {
+    if (!sale || !Array.isArray(sale.items)) return false;
+    return sale.items.some(l => (Number(l.qty) || 0) - returnedQty(sale, l) > 0 && isRecipe(getProduct(l.sku)));
+}
+
+/* សួរអ្នកគ្រប់គ្រងពេលលុបចោលវិក្កយបត្រភោជនីយដ្ឋាន → true (ធ្វើរួចហើយ) · false (មិនទាន់ធ្វើ) · null (បោះបង់) */
+function askVoidRecipeOutcome(sale, dark) {
+    if (!saleHasRecipe(sale)) return Promise.resolve(false);
+    const recipeLines = sale.items
+        .map(l => ({ sku: l.sku, qty: (Number(l.qty) || 0) - returnedQty(sale, l) }))
+        .filter(l => l.qty > 0 && isRecipe(getProduct(l.sku)));
+    const names = recipeLines.map(l => `${(getProduct(l.sku) || {}).name || l.sku} × ${l.qty}`).join(' · ');
+    return showOptionDialog({
+        title: 'តើម្ហូប ឬភេសជ្ជៈបានធ្វើរួចហើយឬនៅ?',
+        message: escapeText(names),
+        dark,
+        options: [
+            {
+                value: 'made',
+                icon: 'fa-fire-burner',
+                label: 'ធ្វើរួចហើយ · មិនបញ្ចូលគ្រឿងផ្សំចូលស្តុកវិញ',
+                desc: 'ម្ហូប ឬភេសជ្ជៈបានធ្វើរួច (គ្រឿងផ្សំត្រូវបានប្រើប្រាស់)'
+            },
+            {
+                value: 'unmade',
+                icon: 'fa-rotate-left',
+                label: 'មិនទាន់ធ្វើ · បញ្ចូលគ្រឿងផ្សំចូលស្តុកវិញ',
+                desc: 'ផ្ទះបាយមិនទាន់ធ្វើ គ្រឿងផ្សំត្រឡប់ចូលស្តុក'
+            }
+        ]
+    }).then(v => v === 'made' ? true : v === 'unmade' ? false : null);
+}
+
+/* ការលុបចោល → ស្តុកត្រឡប់ចូលទាំងអស់ (ដកចំនួនដែលបានប្រគល់វិញរួច · លើកលែងម្ហូបតាមរូបមន្តដែលធ្វើរួចហើយ)
    ការប្រគល់វិញ → ចូលស្តុកវិញ · បើអ្នកគ្រប់គ្រងសម្រេចថា «ខូច» កត់ត្រាការកែតម្រូវខូចខាតភ្លាម */
-function recordApprovalStock(req, sale, approverId, at) {
+function buildApprovalStockMoves(req, sale, approverId, at) {
+    if (!sale) return [];
     const base = { at, by: approverId, saleId: sale.id, shiftId: sale.shiftId, register: sale.register, ref: req.id };
     if (req.type === 'void') {
-        saveStockMoves(sale.items
-            .map(l => ({ sku: l.sku, qty: l.qty - returnedQty(sale, l) }))
-            .filter(l => l.qty > 0)
+        return sale.items
+            .map(l => ({ sku: l.sku, qty: (Number(l.qty) || 0) - returnedQty(sale, l) }))
+            .filter(l => l.qty > 0 && !(req.recipeMade === true && isRecipe(getProduct(l.sku))))
             .flatMap(l => expandLine(l.sku, l.qty))
-            .map(l => stockMove(Object.assign({}, base, { type: 'void', sku: l.sku, qty: l.qty, reason: req.reason, via: l.via }))));
-    } else if (req.type === 'return') {
+            .map(l => stockMove(Object.assign({}, base, { type: 'void', sku: l.sku, qty: l.qty, reason: req.reason, via: l.via })));
+    }
+    if (req.type === 'return') {
         const moves = [];
-        // ភេសជ្ជៈដែលធ្វើរួច មិនអាចត្រឡប់ជាគ្រឿងផ្សំវិញទេ → គ្មានចលនាស្តុក
-        req.lines.filter(l => !isRecipe(getProduct(l.sku))).forEach(l => {
+        // ភេសជ្ជៈដែលធ្វើរួច មិនអាចត្រឡប់ជាគ្រឿងផ្សំវិញទេ → គ្មានចលនាស្តុក · សេវាក៏គ្មានស្តុកដែរ
+        (req.lines || []).filter(l => { const p = getProduct(l.sku); return !isRecipe(p) && !(p && p.kind === 'service'); }).forEach(l => {
             moves.push(stockMove(Object.assign({}, base, { type: 'return', sku: l.sku, qty: l.qty, reason: req.reason })));
             if (req.restock === false) {
                 moves.push(stockMove(Object.assign({}, base, { type: 'adjust', sku: l.sku, qty: -l.qty, reason: 'damaged', note: 'ទំនិញប្រគល់វិញខូច' })));
             }
         });
-        saveStockMoves(moves);
+        return moves;
     }
+    return [];
+}
+
+function recordApprovalStock(req, sale, approverId, at) {
+    saveStockMoves(buildApprovalStockMoves(req, sale, approverId, at));
 }
 
 /* សួរអ្នកគ្រប់គ្រងពេលអនុម័តការប្រគល់វិញ → true (ចូលស្តុកវិញ) · false (ខូច) · null (បោះបង់) */
@@ -5073,7 +5439,7 @@ function pickWeighted(rng, list, weightOf) {
 
 const HOUR_WEIGHT = [0.35, 0.2, 0.12, 0.08, 0.1, 0.35, 0.8, 1.3, 1.2, 0.9, 0.85, 1.2, 1.4, 1.0, 0.8, 0.85, 1.0, 1.4, 1.6, 1.5, 1.2, 0.9, 0.7, 0.5];
 // ហាង SP Group លក់តិចដង តែទឹកប្រាក់ធំ (ឯកសារ CEO ថ្ងៃ 1 ធ្នូ 2026៖ 33 វិក្កយបត្រ · $1,885 ទូទាំងក្រុមហ៊ុន) · ភោជនីយដ្ឋានលក់ញឹកជាង
-const SALES_PER_HOUR = activeBusinessType() === 'mart' ? 1.5 : 5.5;
+const SALES_PER_HOUR = ['mart', 'clinic'].includes(activeBusinessType()) ? 0.72 : 2.1;
 
 /* ម៉ោងលក់ចន្លោះ fromMs–toMs តាមទម្រង់ម៉ោងមមាញឹក (dayFactor៖ ចុងសប្តាហ៍ ឬថ្ងៃស្ងាត់) */
 function genSaleTimes(rng, fromMs, toMs, dayFactor) {
@@ -5091,11 +5457,13 @@ function genSaleTimes(rng, fromMs, toMs, dayFactor) {
 }
 
 function genBasket(rng) {
+    const pool = PRODUCTS.filter(p => !p.ingredient && p.kind !== 'service');
+    if (!pool.length) return [];
     const lines = [];
     const br = rng();
     const n = br < 0.45 ? 1 : br < 0.75 ? 2 : br < 0.9 ? 3 : br < 0.97 ? 4 : 5;
     for (let k = 0; k < n; k++) {
-        const p = pickWeighted(rng, PRODUCTS, x => PRODUCT_WEIGHT[x.sku] || 1); // ប្រវត្តិ៖ រួមទាំងទំនិញដែលផ្អាកលក់ពេលក្រោយ
+        const p = pickWeighted(rng, pool, x => PRODUCT_WEIGHT[x.sku] !== undefined ? PRODUCT_WEIGHT[x.sku] : 1); // ប្រវត្តិ៖ រួមទាំងទំនិញដែលផ្អាកលក់ពេលក្រោយ មិនរាប់គ្រឿងផ្សំ
         if (lines.some(l => l.sku === p.sku)) continue;
         const qr = rng();
         let qty = qr < 0.8 ? 1 : qr < 0.95 ? 2 : 3;
@@ -5480,12 +5848,18 @@ function decideApprovalAt(branchId, reqId, approve, approverId, note, extra) {
             const moves = (rec.lines || []).map(l => ({ id: newId('SM'), type: 'adjust', sku: l.sku, qty: l.qty, at, by: rec.cashierId, approvedBy: approverId, reason: l.reason, ref: rec.id, note: l.note || '' }));
             appendStockMovesAt(branchId, moves);
         } else if (rec.saleId) {
+            const sale = findSaleForApproval(rec.saleId, branchId);
+            if (sale) appendStockMovesAt(branchId, buildApprovalStockMoves(rec, sale, approverId, at));
             const sales = posReadAt(POS_KEYS.sales, [], branchId) || [];
             const si = sales.findIndex(s => s.id === rec.saleId);
+            const voidPatch = Object.assign(
+                { status: 'voided', voidedBy: approverId, voidedAt: at, voidReason: rec.reason },
+                typeof rec.recipeMade === 'boolean' ? { recipeMade: rec.recipeMade } : {}
+            );
             const patch = rec.type === 'void'
-                ? { status: 'voided', voidedBy: approverId, voidedAt: at, voidReason: rec.reason }
+                ? voidPatch
                 : rec.type === 'return'
-                    ? { returns: ((si >= 0 ? sales[si].returns : null) || []).concat([{ id: rec.id, lines: rec.lines || [], amount: rec.amount, method: rec.method || 'usdCash', amountKHR: rec.amountKHR || 0, reason: rec.reason, approvedBy: approverId, at, restock: rec.restock !== false }]) }
+                    ? { returns: ((si >= 0 ? sales[si].returns : (sale && sale.returns)) || []).concat([{ id: rec.id, lines: rec.lines || [], amount: rec.amount, method: rec.method || 'usdCash', amountKHR: rec.amountKHR || 0, reason: rec.reason, approvedBy: approverId, at, restock: rec.restock !== false }]) }
                     : null;
             if (patch) {
                 if (si >= 0) { sales[si] = Object.assign({}, sales[si], patch); posWriteAt(POS_KEYS.sales, sales, branchId); }
@@ -5571,7 +5945,8 @@ const INBOX_REVIEW_FILTERS = [
     { id: 'asked', status: 'asked', label: 'បានសួរមូលហេតុ' },
     { id: 'done', status: 'reviewed', label: 'បានពិនិត្យ' },
     { id: 'auto', status: 'auto', label: 'ទទួលដោយស្វ័យប្រវត្តិ' },
-    { id: 'owner', status: 'none', label: 'ម្ចាស់ក្រុមហ៊ុនធ្វើ' }
+    { id: 'owner', status: 'none', label: 'ម្ចាស់ក្រុមហ៊ុនធ្វើ' },
+    { id: 'expired', status: 'expired', label: 'ផុតកំណត់' }
 ];
 
 function approvalCategoryOf(type) {
@@ -5589,7 +5964,7 @@ function approvalCategoryOf(type) {
 function canSeeReviewTab(personId) {
     const me = personId || sessionUserId();
     if (!me) return false;
-    return isOwnerId(me) || isAreaManagerId(me);
+    return isOwnerId(me) || isAreaManagerId(me) || canFor(me, 'shift.review');
 }
 
 /* សាខាដែលប្រអប់សំណើត្រូវបង្ហាញសម្រាប់អ្នកប្រើបច្ចុប្បន្ន */
@@ -6180,7 +6555,7 @@ function inboxApprovalItems(branchIds, personId) {
         });
     });
 
-    // 7. ការបញ្ចុះតម្លៃទំនិញលើស 30% (pos_markdowns status=pending)
+    // 7. ការបញ្ចុះតម្លៃទំនិញដែលអ្នកគ្រប់គ្រងស្នើ (pos_markdowns status=pending)
     ids.forEach(bid => {
         (posReadAt(MARKDOWN_KEY, [], bid) || []).filter(md => md.status === 'pending').forEach(md => {
             const p = getProduct(md.sku) || { name: md.sku, price: md.listPrice || 0 };
@@ -6192,16 +6567,16 @@ function inboxApprovalItems(branchIds, personId) {
             const overLimit = !owner;
             out.push({
                 uid: `md:${bid}:${md.id}`, source: 'markdown', id: md.id, branchId: bid,
-                category: 'price', type: 'markdown', typeLabel: 'បញ្ចុះតម្លៃទំនិញលើស 30%', icon: 'fa-tag',
+                category: 'price', type: 'markdown', typeLabel: 'បញ្ចុះតម្លៃទំនិញ', icon: 'fa-tag',
                 title: `${p.name} · បញ្ចុះ ${pct}% (${fmtUSD(listP)} → ${fmtUSD(newP)})`,
                 requesterId: md.by || '', requesterName: personName(md.by),
                 amount: Math.round(diff * 100) / 100, amountLabel: `−${pct}% · ${fmtUSD(newP)}`,
-                reason: md.reason || 'បញ្ចុះតម្លៃលើសដែនកំណត់',
+                reason: md.reason || 'អ្នកគ្រប់គ្រងស្នើបញ្ចុះតម្លៃ',
                 at: md.at || '',
                 selfBlocked, overLimit,
                 blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : (overLimit ? 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' : ''),
                 canDecide: owner,
-                detailHref: `manager/discounts/view-discount.html?id=${encodeURIComponent(md.id)}`,
+                detailHref: `manager/discounts/view-discount.html?id=${encodeURIComponent(md.id)}&branch=${encodeURIComponent(bid)}`,
                 raw: md
             });
         });
@@ -6219,11 +6594,12 @@ function inboxApprovalItems(branchIds, personId) {
         const overLimit = !canOver;
         out.push({
             uid: `inv:${inv.id}`, source: 'credit_invoice', id: inv.id, branchId: bid,
-            category: 'wholesale', type: 'credit_limit', typeLabel: 'លក់ដុំលើសដែនជំពាក់', icon: 'fa-file-invoice',
+            category: 'wholesale', type: 'credit_limit', typeLabel: 'លក់ដុំត្រូវម្ចាស់អនុម័ត', icon: 'fa-file-invoice',
             title: `វិក្កយបត្រ ${inv.no || inv.id}${cust ? ` · ${cust.name}` : ''}`,
             requesterId: inv.createdBy || '', requesterName: personName(inv.createdBy),
             amount: Math.round(total * 100) / 100, amountLabel: fmtUSD(total),
-            reason: cust && cust.creditLimit ? `លើសដែនជំពាក់ ${fmtUSD(cust.creditLimit)}` : 'លើសដែនកំណត់ជំពាក់',
+            reason: typeof opsInvoiceOwnerReasons === 'function' && opsInvoiceOwnerReasons(inv).length ? opsInvoiceOwnerReasons(inv).join(' · ')
+                : cust && cust.creditLimit ? `លើសដែនជំពាក់ ${fmtUSD(cust.creditLimit)}` : 'លើសដែនកំណត់ជំពាក់',
             at: inv.createdAt || inv.date || '',
             selfBlocked, overLimit,
             blockReason: selfBlocked ? 'សំណើរបស់អ្នក · រង់ចាំអ្នកផ្សេង' : (overLimit ? 'ត្រូវការម្ចាស់ក្រុមហ៊ុន' : ''),
@@ -6359,8 +6735,12 @@ function inboxReviewItems(branchIds, personId) {
     const owner = isOwnerId(me);
     let list = reviewItems(ids);
     if (!owner) {
-        // អ្នកគ្រប់គ្រងតំបន់៖ មិនដែលឃើញការងាររបស់ខ្លួនឯងក្នុង «ត្រូវពិនិត្យ»
-        list = list.filter(a => ![a.cashierId, a.decidedBy].includes(me) && !(a.flags || []).includes('needs_owner'));
+        // អ្នកគ្រប់គ្រងសាខា / តំបន់៖ មិនដែលឃើញការងាររបស់ខ្លួនឯង ឬធាតុដែលត្រូវការម្ចាស់ក្រុមហ៊ុនក្នុង «ត្រូវពិនិត្យ»
+        const area = isAreaManagerId(me);
+        list = list.filter(a => ![a.cashierId, a.decidedBy].includes(me)
+            && !(a.flags || []).includes('needs_owner')
+            && !(a.flags || []).includes('by_owner')
+            && (area || !(a.flags || []).includes('manager_on_till')));
     }
     return list.sort((a, b) => ((Number(b.amount) || 0) - (Number(a.amount) || 0)) || (a.raisedAt || '').localeCompare(b.raisedAt || ''));
 }
@@ -6553,7 +6933,7 @@ function ownerPendingBadgeCount() {
     return typeof inboxBadgeCount === 'function' ? inboxBadgeCount() : 0;
 }
 
-/* ទិន្នន័យគំរូសម្រាប់ទិដ្ឋភាពរួមម្ចាស់ក្រុមហ៊ុន (សរសេរចូលតែសាខាពិត BR-01 / BR-02 / BR-04 / BR-06 · មិនដែលបង្កើត ALL) */
+/* ទិន្នន័យគំរូសម្រាប់ទិដ្ឋភាពរួម ប្រអប់សំណើគ្រប់ប្រភេទ កំណត់ហេតុសវនកម្ម និងប្រវត្តិការកំណត់ (សរសេរចូលតែសាខាពិត · មិនដែលបង្កើត ALL) */
 function ensureDemoOverviewAttention() {
     if (!IS_DEMO_SHOP || posRead('pos_demo_overview_v1', '')) return;
     const ago = m => isoLocal(new Date(Date.now() - m * 60000));
@@ -6566,15 +6946,6 @@ function ensureDemoOverviewAttention() {
             lines: [{ sku: 'SPG-042', qty: 2 }], amount: 160.00, method: 'usdCash',
             reason: 'ទំនិញខូច ឬមានបញ្ហា', shiftId: '', register: 'POS-04', cashierId: 'CAS-07',
             raisedAt: ago(18), status: 'pending', approvalMode: 'gate', mode: 'remote'
-        });
-    }
-    if (!br2Aprs.some(a => a.id === 'REQ-DEMO-BR02-REV')) {
-        br2Aprs.push({
-            id: 'REQ-DEMO-BR02-REV', type: 'discount', saleId: `RCP-04-${ymd(0)}-0005`, branchId: 'BR-02',
-            pct: 10, amount: 3.50, reason: 'អតិថិជនប្រចាំ', shiftId: '', register: 'POS-04',
-            cashierId: 'MGR-04', decidedBy: 'MGR-04', decidedAt: ago(42), raisedAt: ago(42),
-            status: 'approved', approvalMode: 'review', mode: 'onsite',
-            flags: ['manager_on_till'], reviewStatus: 'pending'
         });
     }
     posWriteAt(POS_KEYS.approvals, br2Aprs, 'BR-02');
@@ -6699,9 +7070,22 @@ function verifyPinLogin(pin, shopId, branchId) {
 /* ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS)៖ ចាប់ផ្តើមជាទំព័រចូលប្រើទូទៅ (មិនចាក់សោជាបញ្ជរ POS-01 ទេ)
    បញ្ជរ DEV-01 នៅតែបានចុះឈ្មោះក្នុងបញ្ជីឧបករណ៍ហាង · អាចជ្រើសរបៀបបញ្ជរក្នុងផ្ទាំងគំរូ ដើម្បីសាកល្បង PIN */
 (function seedDevice() {
+    const devSeeds = [
+        { id: 'DEV-01', shopId: 'SHOP-01', branchId: 'BR-01', register: 'POS-01', at: addDaysIso(-25) + 'T08:30', by: 'ADM-01' },
+        { id: 'DEV-02', shopId: 'SHOP-01', branchId: 'BR-01', register: 'POS-02', at: addDaysIso(-24) + 'T09:00', by: 'ADM-01' },
+        { id: 'DEV-04', shopId: 'SHOP-01', branchId: 'BR-02', register: 'POS-04', at: addDaysIso(-20) + 'T09:15', by: 'ADM-01' },
+        { id: 'DEV-06', shopId: 'SHOP-01', branchId: 'BR-03', register: 'POS-06', at: addDaysIso(-18) + 'T10:00', by: 'ADM-01' },
+        { id: 'DEV-07', shopId: 'SHOP-01', branchId: 'BR-04', register: 'POS-07', at: addDaysIso(-15) + 'T08:45', by: 'ADM-01' }
+    ];
     if (posRead(DEVICES_KEY, null) === null) {
-        posWrite(DEVICES_KEY, [{ id: 'DEV-01', shopId: 'SHOP-01', branchId: 'BR-01', register: 'POS-01', at: isoLocal(new Date()), by: 'ADM-01' }]);
+        posWrite(DEVICES_KEY, devSeeds);
         posWrite(THIS_DEVICE_KEY, null);
+        posWrite('pos_devices_seed_v2', true);
+    } else if (!posRead('pos_devices_seed_v2', false)) {
+        const cur = posRead(DEVICES_KEY, []) || [];
+        const regs = new Set(cur.map(d => `${d.shopId}|${d.register}`));
+        posWrite(DEVICES_KEY, cur.concat(devSeeds.filter(d => !regs.has(`${d.shopId}|${d.register}`))));
+        posWrite('pos_devices_seed_v2', true);
     }
     if (!posRead('pos_bms_login_v1', false)) {
         posWrite('pos_bms_login_v1', true);

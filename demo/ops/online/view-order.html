@@ -83,7 +83,7 @@
         }
         async function acceptOrder(id) {
             const o = opsOnlineById(id);
-            const out = o.items.filter(l => stockStatus(l.sku, onHandLevels()) === 'out');
+            const out = o.items.filter(l => !(typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku)) && stockStatus(l.sku, onHandLevels()) === 'out');
             if (out.length) {
                 const go = await showCustomConfirm({ title: 'ទំនិញខ្លះអស់ស្តុក', message: `${out.map(l => escapeText(getProduct(l.sku).name)).join(' · ')} អស់ពីស្តុក។ ទទួលដដែល ឬបដិសេធ?`, confirmText: 'ទទួលដដែល' });
                 if (!go) return;
@@ -132,8 +132,10 @@
                 return;
             }
             const busy = r => opsOnlineOrders().filter(x => x.status === 'out' && x.riderId === r.id).length;
+            const riders = typeof opsRidersForBranch === 'function' ? opsRidersForBranch(ACTIVE_BRANCH_ID) : OPS_RIDERS;
+            if (!riders.length) { showToast('គ្មានអ្នកដឹកជញ្ជូននៅសាខានេះទេ · សូមបន្ថែមអ្នកដឹកនៅសាខានេះជាមុន', 'warning'); return; }
             const rid = await showOptionDialog({ title: `ចាត់អ្នកដឹក ${opsOnlineNo(o)}`, message: `${escapeText(o.customer.address || '')}`,
-                options: OPS_RIDERS.map(r => ({ value: r.id, label: r.name, icon: r.type === 'courier' ? 'fa-truck' : 'fa-motorcycle', desc: `${r.typeLabel} · ${r.phone} · កំពុងដឹក ${busy(r)}` })) });
+                options: riders.map(r => ({ value: r.id, label: r.name, icon: r.type === 'courier' ? 'fa-truck' : 'fa-motorcycle', desc: `${r.typeLabel} · ${r.phone} · កំពុងដឹក ${busy(r)}` })) });
             if (!rid) return;
             opsAssignRider(id, rid);
             showToast(`${opsOnlineNo(o)} កំពុងដឹកដោយ ${opsRider(rid).name}`);
@@ -177,7 +179,8 @@
                     <div class="overflow-x-auto"><table class="w-full">
                         <thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">ទំនិញ</th><th class="text-right px-3 py-2.5 font-medium">ចំនួន</th><th class="text-right px-3 py-2.5 font-medium">តម្លៃ</th><th class="text-right px-5 py-2.5 font-medium">សរុប</th></tr></thead>
                         <tbody class="divide-y divide-slate-100">${o.items.map(l => `<tr class="sm-td"><td class="px-5 py-3"><span class="flex items-center gap-3">${productThumb(getProduct(l.sku))}<span class="min-w-0"><span class="text-slate-800 font-medium">${escapeText(getProduct(l.sku).name)}</span>${l.note ? `<span class="block sm-td-sub text-amber-700">${escapeText(l.note)}</span>` : ''}</span></span></td>
-                            <td class="px-3 py-3 text-right sm-figure">${l.qty}</td><td class="px-3 py-3 text-right sm-figure text-slate-500">${fmtUSD(l.price)}</td><td class="px-5 py-3 text-right sm-figure font-semibold">${fmtUSD(l.qty * l.price)}</td></tr>`).join('')}</tbody>
+                            <td class="px-3 py-3 text-right sm-figure">${l.qty}</td><td class="px-3 py-3 text-right sm-figure text-slate-500">${fmtUSD(l.price)}</td><td class="px-5 py-3 text-right sm-figure font-semibold">${fmtUSD(l.qty * l.price)}</td></tr>`).join('')}${o.fulfil === 'delivery' && Number(o.fee) > 0 ? `<tr class="sm-td"><td class="px-5 py-3"><span class="flex items-center gap-3"><span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0"><i class="fas fa-motorcycle"></i></span><span class="min-w-0"><span class="text-slate-800 font-medium">សេវាដឹកជញ្ជូន</span><span class="block sm-td-sub text-slate-400">ជួរសេវាលើការលក់</span></span></span></td>
+                            <td class="px-3 py-3 text-right sm-figure">1</td><td class="px-3 py-3 text-right sm-figure text-slate-500">${fmtUSD(Number(o.fee))}</td><td class="px-5 py-3 text-right sm-figure font-semibold">${fmtUSD(Number(o.fee))}</td></tr>` : ''}</tbody>
                     </table></div>
                     <div class="px-5 py-4 border-t border-slate-100 space-y-1.5 sm-td">
                         <div class="flex justify-between text-slate-500"><span>ទំនិញ</span><span class="sm-figure">${fmtUSD(opsOnlineSubtotal(o))}</span></div>
@@ -202,6 +205,11 @@
                         ${o.customer.pin ? `<p class="sm-td-sub text-slate-500"><i class="fas fa-map-pin w-5 text-slate-400"></i>ទីតាំងពី Telegram៖ <span class="sm-figure">${escapeText(o.customer.pin)}</span></p>` : ''}
                         ${o.riderId ? `<p class="sm-td text-slate-600 pt-2 border-t border-slate-100"><i class="fas fa-motorcycle w-5 text-slate-400"></i>${opsRider(o.riderId).name} · <span class="sm-figure">${opsRider(o.riderId).phone}</span></p>` : ''}
                     </section>
+                    ${(o.clinicalNote || o.followUpDate) ? `<section id="clinicalOrderCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+                        <h3 class="sm-card-title text-slate-800 flex items-center gap-2"><i class="fas fa-stethoscope text-blue-600"></i><span>ពិគ្រោះ និងតាមដានសុខភាព</span></h3>
+                        ${o.clinicalNote ? `<div><p class="sm-td-sub text-slate-500">កំណត់ត្រាពិគ្រោះ និងណែនាំ</p><p class="sm-td text-slate-800 mt-0.5 whitespace-pre-line">${escapeText(o.clinicalNote)}</p></div>` : ''}
+                        ${o.followUpDate ? `<div class="${o.clinicalNote ? 'pt-2 border-t border-slate-100' : ''}"><p class="sm-td-sub text-slate-500">ថ្ងៃណាត់តាមដានបន្ទាប់</p><p class="sm-value sm-figure text-slate-800 mt-0.5"><i class="fas fa-calendar-check text-blue-600 mr-1.5"></i>${fmtDate(o.followUpDate)}</p></div>` : ''}
+                    </section>` : ''}
                     <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
                         <h3 class="sm-card-title text-slate-800 mb-3">ប្រវត្តិ</h3>
                         <ol class="space-y-3">${o.timeline.slice().reverse().map((t, i) => `<li class="flex gap-3"><span class="w-2.5 h-2.5 mt-1.5 rounded-full ${i === 0 ? 'bg-blue-600' : 'bg-slate-300'} flex-shrink-0"></span>

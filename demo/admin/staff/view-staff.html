@@ -59,7 +59,9 @@
         }
 
         function shiftsOf(id) {
-            return mgrAllShifts().filter(s => s.cashierId === id && s.openedAt).sort((a, b) => b.openedAt.localeCompare(a.openedAt));
+            return typeof mgrShiftsOfPerson === 'function'
+                ? mgrShiftsOfPerson(id)
+                : mgrAllShifts().filter(s => s.cashierId === id && s.openedAt).sort((a, b) => b.openedAt.localeCompare(a.openedAt));
         }
 
         function hoursOf(sh) {
@@ -94,7 +96,7 @@
         function shiftRows(id) {
             const list = shiftsOf(id);
             const pg = pagerSlice('staffShifts', list, { size: 15, render: 'renderAll', sig: id });
-            const go = sh => `location.href='../../manager/shifts/view-shift.html?id=${sh.id}&back=${encodeURIComponent(SELF_URL)}'`;
+            const go = sh => `${sh.branchId && sh.branchId !== ACTIVE_BRANCH_ID ? `posSwitchBranch('${sh.branchId}'); ` : ''}location.href='../../manager/shifts/view-shift.html?id=${sh.id}&back=${encodeURIComponent(SELF_URL)}'`;
             const variance = sh => {
                 if (sh.status === 'open') return '<span class="text-slate-400">—</span>';
                 const v = shiftVariance(sh);

@@ -31,10 +31,11 @@
 
     <div class="flex flex-col w-full sm:max-w-[420px]">
     <div class="phone flex-1 flex flex-col w-full sm:rounded-[28px] sm:shadow-2xl overflow-hidden min-h-0">
-        <header class="tg-head text-white px-4 h-14 flex items-center gap-3 flex-shrink-0">
-            <a href="../../index.html" class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center" aria-label="បិទ"><i class="fas fa-xmark"></i></a>
+        <header class="tg-head text-white px-4 h-14 flex items-center gap-2.5 flex-shrink-0">
+            <a href="../../index.html" class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center flex-shrink-0" aria-label="បិទ"><i class="fas fa-xmark"></i></a>
             <div class="min-w-0 flex-1"><p id="bot" class="text-[15px] font-semibold leading-tight truncate"></p><p class="text-[12px] text-white/75">mini app</p></div>
-            <button type="button" onclick="go('history')" class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center" aria-label="ការកម្មង់របស់ខ្ញុំ"><i class="fas fa-clock-rotate-left"></i></button>
+            <div class="bms-lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="km">KH</button><span aria-hidden="true">|</span><button type="button" data-lang="en">EN</button></div>
+            <button type="button" onclick="go('history')" class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center flex-shrink-0" aria-label="ការកម្មង់របស់ខ្ញុំ"><i class="fas fa-clock-rotate-left"></i></button>
         </header>
         <div id="view" class="flex-1 overflow-y-auto min-h-0"></div>
         <div id="bar" class="flex-shrink-0"></div>
@@ -49,10 +50,21 @@
         /* បូតកម្មង់សម្រាប់ភ្ញៀវ (Telegram Mini App)៖ ម៉ឺនុយ → កន្ត្រក → ព័ត៌មានដឹក និងបង់ប្រាក់ → តាមដានស្ថានភាព
            ការកម្មង់បង្កើតក្នុងប្រព័ន្ធដូចគ្នា → លោតនៅ «ការកម្មង់អនឡាញ» និងសារទៅក្រុមបុគ្គលិក */
         const LAST_KEY = 'pos_tg_demo_orders';
+        const ORDER_BRANCH_ID = sellableProducts().length ? ACTIVE_BRANCH_ID : 'BR-01';
+        const orderProducts = () => ORDER_BRANCH_ID === ACTIVE_BRANCH_ID ? sellableProducts() : sellableAt(ORDER_BRANCH_ID);
+        const orderProduct = sku => orderProducts().find(p => p.sku === sku) || getProduct(sku) || companyItem(sku) || { sku, name: sku, price: 0 };
+        const orderCategories = () => ORDER_BRANCH_ID === ACTIVE_BRANCH_ID ? saleCategories() : categoriesFor(branchBusinessId(branchById(ORDER_BRANCH_ID))).filter(c => c.id !== 'ingredient');
+        const branchOrders = () => ((ORDER_BRANCH_ID === ACTIVE_BRANCH_ID ? opsOnlineOrders() : (posReadAt(OPS_KEYS.online, [], ORDER_BRANCH_ID) || [])).slice().sort((a, b) => (b.at || '').localeCompare(a.at || '')));
+        const findOrder = id => opsOnlineById(id) || branchOrders().find(o => o.id === id) || null;
         let view = 'menu', cat = 'all', cart = [], form = { name: '', phone: '', address: '', fulfil: 'delivery', pay: 'cod', pin: '', paid: false }, current = '';
-        const myOrders = () => (JSON.parse(sessionStorage.getItem(LAST_KEY) || '[]') || []).map(opsOnlineById).filter(Boolean);
+        const myOrders = () => {
+            const sess = (JSON.parse(sessionStorage.getItem(LAST_KEY) || '[]') || []).map(findOrder).filter(Boolean);
+            const seen = new Set(sess.map(o => o.id));
+            const seeded = branchOrders().filter(o => o.channel === 'telegram' && !seen.has(o.id)).slice(0, 5);
+            return sess.concat(seeded);
+        };
         const cartQty = sku => (cart.find(l => l.sku === sku) || { qty: 0 }).qty;
-        const sub = () => opsItemsTotal(cart.map(l => ({ sku: l.sku, qty: l.qty, price: getProduct(l.sku).price })));
+        const sub = () => opsItemsTotal(cart.map(l => ({ sku: l.sku, qty: l.qty, price: orderProduct(l.sku).price })));
         const fee = () => form.fulfil === 'delivery' ? DELIVERY_FEE : 0;
         const mainBtn = (label, act, disabled) => `<button type="button" ${disabled ? 'disabled' : `onclick="${act}"`} class="tg-main w-full h-14 text-white text-[15px] font-semibold disabled:opacity-50">${label}</button>`;
 
@@ -63,13 +75,14 @@
             render();
         }
         function menuView() {
-            const lv = onHandLevels();
-            const cats = [{ id: 'all', label: 'ទាំងអស់' }].concat(saleCategories().filter(c => c.id !== 'all' && sellableProducts().some(p => p.category === c.id)));
-            const list = sellableProducts().filter(p => cat === 'all' || p.category === cat);
-            return `<div class="px-4 pt-4 pb-2"><p class="text-[18px] font-semibold">${escapeText(MERCHANT.nameKh)}</p><p class="text-[13px] text-slate-500">${typeof branchName === 'function' ? branchName(ACTIVE_BRANCH_ID) : ''} · ដឹកជញ្ជូន ${fmtUSD(DELIVERY_FEE)} · ឬមកយកផ្ទាល់</p></div>
+            const lv = ORDER_BRANCH_ID === ACTIVE_BRANCH_ID ? onHandLevels() : {};
+            const prods = orderProducts();
+            const cats = [{ id: 'all', label: 'ទាំងអស់' }].concat(orderCategories().filter(c => c.id !== 'all' && prods.some(p => p.category === c.id)));
+            const list = prods.filter(p => cat === 'all' || p.category === cat);
+            return `<div class="px-4 pt-4 pb-2"><p class="text-[18px] font-semibold">${escapeText(MERCHANT.nameKh)}</p><p class="text-[13px] text-slate-500">${typeof branchName === 'function' ? branchName(ORDER_BRANCH_ID) : ''} · ដឹកជញ្ជូន ${fmtUSD(DELIVERY_FEE)} · ឬមកយកផ្ទាល់</p></div>
                 <div class="px-4 py-2 flex gap-1.5 overflow-x-auto sticky top-0 bg-white z-10">${cats.map(c => `<button type="button" onclick="cat='${c.id}'; render()" class="h-9 px-3.5 rounded-full text-[13.5px] whitespace-nowrap ${cat === c.id ? 'bg-sky-700 text-white font-semibold' : 'bg-slate-100 text-slate-600'}">${c.label}</button>`).join('')}</div>
                 <div class="p-4 pt-2 grid grid-cols-2 gap-3">${list.map(p => {
-                    const out = stockStatus(p.sku, lv) === 'out';
+                    const out = ORDER_BRANCH_ID === ACTIVE_BRANCH_ID ? stockStatus(p.sku, lv) === 'out' : !!p.soldOut;
                     const q = cartQty(p.sku);
                     return `<div class="rounded-2xl border border-slate-200 overflow-hidden flex flex-col ${out ? 'opacity-50' : ''}">
                         <div class="h-24 bg-slate-50">${productImgHtml(p)}</div>
@@ -86,7 +99,7 @@
             const total = sub() + fee();
             return `<div class="p-4 space-y-4">
                 <div class="rounded-2xl border border-slate-200 divide-y divide-slate-100">${cart.map(l => {
-                    const p = getProduct(l.sku);
+                    const p = orderProduct(l.sku);
                     return `<div class="px-3 py-2.5 flex items-center gap-2"><span class="flex-1 min-w-0"><span class="block text-[14px] truncate">${escapeText(p.name)}</span><span class="text-[12.5px] text-slate-500 tabular-nums">${fmtUSD(p.price)}</span></span>
                         <button type="button" onclick="add('${l.sku}', -1)" class="w-8 h-8 rounded-full bg-slate-100" aria-label="ដក"><i class="fas fa-minus text-[11px]"></i></button><span class="w-6 text-center font-semibold tabular-nums">${l.qty}</span><button type="button" onclick="add('${l.sku}', 1)" class="w-8 h-8 rounded-full bg-slate-100" aria-label="បន្ថែម"><i class="fas fa-plus text-[11px]"></i></button></div>`;
                 }).join('')}</div>
@@ -126,7 +139,7 @@
         const STEPS = [['pending', 'ផ្ញើរួច · រង់ចាំហាងទទួល'], ['preparing', 'ហាងកំពុងរៀបចំ'], ['ready', 'រួចរាល់'], ['out', 'កំពុងដឹក'], ['done', 'ទទួលបាន']];
         function stepIndex(o) { return { pending: 0, accepted: 1, preparing: 1, ready: 2, out: 3, delivered: 4, picked: 4 }[o.status]; }
         function statusView() {
-            const o = opsOnlineById(current);
+            const o = findOrder(current);
             if (!o) return '<p class="p-6 text-center text-slate-500">រកមិនឃើញការកម្មង់</p>';
             const bad = ['rejected', 'failed'].includes(o.status);
             const si = stepIndex(o);
@@ -142,16 +155,16 @@
                         <span class="text-[14px] ${idx === si ? 'font-semibold text-slate-900' : done ? 'text-slate-600' : 'text-slate-400'}">${s[0] === 'done' && o.fulfil === 'pickup' ? 'បានមកយក' : s[0] === 'ready' && o.fulfil === 'pickup' ? 'រួចរាល់ · អញ្ជើញមកយក' : s[1]}</span></li>`;
                 }).join('')}</ol>`}
                 ${o.riderId && o.status === 'out' ? `<div class="rounded-2xl bg-slate-50 p-4 text-[14px] flex items-center gap-3"><i class="fas fa-motorcycle text-sky-600"></i><span>${opsRider(o.riderId).name} · <span class="tabular-nums">${opsRider(o.riderId).phone}</span></span></div>` : ''}
-                <div class="rounded-2xl border border-slate-200 divide-y divide-slate-100 text-[14px]">${o.items.map(l => `<div class="px-3 py-2 flex justify-between"><span>${l.qty}× ${escapeText(getProduct(l.sku).name)}</span><span class="tabular-nums">${fmtUSD(l.qty * l.price)}</span></div>`).join('')}
+                <div class="rounded-2xl border border-slate-200 divide-y divide-slate-100 text-[14px]">${o.items.map(l => `<div class="px-3 py-2 flex justify-between"><span>${l.qty}× ${escapeText(orderProduct(l.sku).name)}</span><span class="tabular-nums">${fmtUSD(l.qty * l.price)}</span></div>`).join('')}
                     <div class="px-3 py-2 flex justify-between font-semibold"><span>សរុប${o.pay === 'paid' ? ' · បង់រួច' : ' · បង់ពេលទទួល'}</span><span class="tabular-nums">${fmtUSD(opsOnlineTotal(o))}</span></div></div>
                 <p class="text-center text-[12.5px] text-slate-500">ស្ថានភាពធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិ · បូតផ្ញើសារមកអ្នកពេលស្ថានភាពប្តូរ</p>
-                <a href="../../ops/online/online-orders.html" target="_blank" class="block text-center text-[13px] text-sky-700 font-semibold">គំរូ៖ បើកផ្ទាំងបុគ្គលិកដើម្បីទទួលការកម្មង់នេះ <i class="fas fa-arrow-up-right-from-square text-[11px]"></i></a>
+                <a href="../../ops/delivery/delivery.html" target="_blank" class="block text-center text-[13px] text-sky-700 font-semibold">គំរូ៖ បើកផ្ទាំងដឹកជញ្ជូនរបស់បុគ្គលិក <i class="fas fa-arrow-up-right-from-square text-[11px]"></i></a>
             </div>`;
         }
         function historyView() {
             const list = myOrders();
             return `<div class="p-4"><p class="text-[16px] font-semibold mb-3">ការកម្មង់របស់ខ្ញុំ</p>${list.map(o => `<button type="button" onclick="go('status', '${o.id}')" class="w-full text-left rounded-2xl border border-slate-200 p-3 mb-2 flex items-center gap-3">
-                <span class="text-[15px] font-semibold tabular-nums">${opsOnlineNo(o)}</span><span class="flex-1 text-[13px] text-slate-500 truncate">${o.items.map(l => getProduct(l.sku).name).join(' · ')}</span><span class="text-[12.5px] ${['rejected', 'failed'].includes(o.status) ? 'text-rose-600' : 'text-sky-700'}">${ONLINE_STATUS[o.status].label}</span></button>`).join('') || '<p class="text-slate-500 text-[14px]">មិនទាន់មានការកម្មង់</p>'}
+                <span class="text-[15px] font-semibold tabular-nums">${opsOnlineNo(o)}</span><span class="flex-1 text-[13px] text-slate-500 truncate">${o.items.map(l => orderProduct(l.sku).name).join(' · ')}</span><span class="text-[12.5px] ${['rejected', 'failed'].includes(o.status) ? 'text-rose-600' : 'text-sky-700'}">${ONLINE_STATUS[o.status].label}</span></button>`).join('') || '<p class="text-slate-500 text-[14px]">មិនទាន់មានការកម្មង់</p>'}
                 <button type="button" onclick="go('menu')" class="mt-2 w-full h-11 rounded-xl bg-slate-100 text-[14px] font-semibold">ត្រឡប់ទៅម៉ឺនុយ</button></div>`;
         }
         function render() {

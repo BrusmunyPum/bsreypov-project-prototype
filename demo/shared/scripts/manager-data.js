@@ -40,27 +40,29 @@ function fxForDate(dateStr) {
     return base + Math.round((r - 0.5) * 6) * 5;
 }
 
-function genShift(dateStr, register, tpl, cashierId, ctx) {
-    const rng = rngFor(`${dateStr}|${register}|${tpl.code}`);
+function genShiftForBranch(branchId, dateStr, register, tpl, cashierId, ctx, bctx) {
+    const rng = bctx.rngFor(`${dateStr}|${register}|${tpl.code}`);
+    const xrng = bctx.rngFor(`extra|${dateStr}|${register}|${tpl.code}`);
     const id = `SHIFT-${dateStr.replace(/-/g, '')}-${register.replace('-', '')}-${tpl.code}`;
     const start = dateAt(dateStr, tpl.start);
     let end = dateAt(dateStr, tpl.end);
     if (end <= start) end = addDays(end, 1);
     // អ្នកដែលមានករណីមិនប្រក្រតីញឹកជាងគេ (ម្នាក់ក្នុងមួយសាខា ឬហាង)
-    const risky = ['CAS-03', 'CAS-09', 'CAS-12'].includes(cashierId);
-    const managers = MANAGERS.map(m => m.id);
-    const st = posSettings();
-    const reasons = st.reasons;
-    const mds = loadMarkdowns().filter(m => m.kind === 'date');
+    const risky = ['CAS-03', 'CAS-09', 'CAS-12', 'CAS-17'].includes(cashierId);
+    const managers = bctx.managers.length ? bctx.managers : [demoManagerId()];
+    const st = bctx.settings;
+    const reasons = st.reasons || POS_SETTINGS_DEFAULTS.reasons;
+    const mds = bctx.mds;
+    const prods = bctx.sellable;
 
-    const rate = fxForDate(dateStr);
+    const rate = bctx.fxForDate(dateStr);
     // ភាគច្រើនបើកវេនមុនម៉ោង 2 ទៅ 10 នាទី ម្តងម្កាលយឺត (អ្នកមានហានិភ័យយឺតញឹកជាង)
     const late = rng() < (risky ? 0.18 : 0.06);
     let openOffset = late ? 8 + Math.floor(rng() * 20) : -2 - Math.floor(rng() * 9);
     // បញ្ជរដែលអ្នកវេនមុនទើបបិទ៖ បើកចាប់ពីម៉ោងចាប់ផ្តើម (0–4 នាទី)
     if (ctx.notBefore && openOffset < 0) openOffset = Math.floor(rng() * 5);
     const shift = {
-        id, date: dateStr, register, cashierId,
+        id, branchId, date: dateStr, register, cashierId,
         templateCode: tpl.code, templateName: tpl.name, start: tpl.start, end: tpl.end,
         openedAt: isoLocal(new Date(start.getTime() + openOffset * 60000)),
         fxRate: rate, floatUSD: 200, floatKHR: 400000, floatIssuedUSD: 200, floatIssuedKHR: 400000,
@@ -72,7 +74,7 @@ function genShift(dateStr, register, tpl, cashierId, ctx) {
     const dow = start.getDay();
     const dayFactor = (dow === 6 ? 1.15 : dow === 0 ? 1.1 : 1) * (0.85 + rng() * 0.3);
     const lastSaleMs = Math.min(end.getTime() - 5 * 60000, ctx.closeBy ? ctx.closeBy - 2 * 60000 : Infinity);
-    const times = genSaleTimes(rng, new Date(shift.openedAt).getTime() + 2 * 60000, lastSaleMs, dayFactor);
+    const times = bctx.genSaleTimes(rng, new Date(shift.openedAt).getTime() + 2 * 60000, lastSaleMs, dayFactor);
     const prefix = receiptPrefix(register, start);
     const sales = [];
     const events = [];
@@ -83,35 +85,37 @@ function genShift(dateStr, register, tpl, cashierId, ctx) {
     }, extra || {}));
 
     times.forEach((t, i) => {
-        if (t > nowMs) return;
+        if (t > nowMs || !prods.length) return;
         // អ្នកគិតលុយមិនបញ្ចុះតម្លៃទេ · ការបញ្ចុះតម្លៃទំនិញរបស់អ្នកគ្រប់គ្រងអនុវត្តតាមម៉ោងលក់
-        const lines = genBasket(rng).map(l => priceLine(l, new Date(t), mds, l.price));
-        const discountPercent = 0;
-        const due = saleTotals(lines).gross;
-        const pay = genPay(rng, due, rate);
+        const lines = bctx.genBasket(rng).map(l => bctx.priceLine(l, new Date(t), mds, l.price));
+        if (!lines.length) return;
+        let discountPercent = 0;
+        let due = saleTotals(lines).gross;
+        let pay = genPay(rng, due, rate);
         const sale = {
-            id: prefix + String(i + 1).padStart(4, '0'), time: isoLocal(new Date(t)), shiftId: id, cashierId, register,
+            id: prefix + String(i + 1).padStart(4, '0'), time: isoLocal(new Date(t)), shiftId: id, branchId, cashierId, register,
             fxRate: rate, items: lines, pay, discountPercent, customerId: '',
             status: 'completed', generated: true
         };
         sale.change = splitChange(paidTotal(pay, rate) - due, rate, defaultChangeMode(pay));
 
-        if (rng() < (risky ? 0.12 : 0.05)) ev('line_removed', t - 60000, { amount: pick(rng, PRODUCTS).price });
+        if (rng() < (risky ? 0.12 : 0.05)) ev('line_removed', t - 60000, { amount: pick(rng, prods).price });
         if (rng() < 0.012) ev('cart_cleared', t - 90000, { amount: 2 + rng() * 10 });
-        if (rng() < (risky ? 0.012 : 0.003)) ev('override_denied', t - 45000, { approverId: pick(rng, managers) });
+        if (rng() < (risky ? 0.012 : 0.004)) ev('override_denied', t - 45000, { approverId: pick(rng, managers) });
         if (rng() < 0.03) {
             ev('hold', t - 300000, { amount: 3 + rng() * 8 });
             if (rng() < 0.4) ev('hold_discarded', t + 600000, { amount: 3 + rng() * 8, reason: pick(rng, reasons.holdDiscard) });
         }
 
         const vr = rng();
-        const approver = pick(rng, managers);
+        const otherMgrs = managers.filter(m => m !== cashierId);
+        const approver = pick(rng, otherMgrs.length ? otherMgrs : managers);
         const mode = rng() < 0.6 ? 'onsite' : 'remote';
         const decidedAt = isoLocal(new Date(t + (mode === 'onsite' ? 60000 : (5 + rng() * 30) * 60000)));
         if (vr < (risky ? 0.045 : 0.012)) {
             const reason = pick(rng, reasons.void);
             Object.assign(sale, { status: 'voided', voidedBy: approver, voidedAt: decidedAt, voidReason: reason });
-            approvals.push({ id: `REQG-${sale.id}`, type: 'void', saleId: sale.id, amount: due, reason, shiftId: id, register, cashierId,
+            approvals.push({ id: `REQG-${sale.id}`, type: 'void', saleId: sale.id, branchId, amount: due, reason, shiftId: id, register, cashierId,
                 raisedAt: isoLocal(new Date(t + 30000)), status: 'approved', decidedBy: approver, decidedAt, mode, generated: true });
             ev(mode === 'onsite' ? 'override_approved' : 'request_approved', t + 60000, { saleId: sale.id, approverId: approver, actorId: approver, amount: due, reason, note: 'លុបចោលវិក្កយបត្រ' });
         } else if (vr < (risky ? 0.06 : 0.022)) {
@@ -121,14 +125,22 @@ function genShift(dateStr, register, tpl, cashierId, ctx) {
             const reason = pick(rng, reasons.return);
             sale.returns = [{ id: `REQG-${sale.id}`, lines: [{ sku: line.sku, qty: 1 }], amount, method,
                 amountKHR: method === 'khrCash' ? Math.round(amount * rate / 100) * 100 : 0, reason, approvedBy: approver, at: decidedAt }];
-            approvals.push({ id: `REQG-${sale.id}`, type: 'return', saleId: sale.id, lines: [{ sku: line.sku, qty: 1 }], amount, method, reason,
+            approvals.push({ id: `REQG-${sale.id}`, type: 'return', saleId: sale.id, branchId, lines: [{ sku: line.sku, qty: 1 }], amount, method, reason,
                 shiftId: id, register, cashierId, raisedAt: isoLocal(new Date(t + 30000)), status: 'approved', decidedBy: approver, decidedAt, mode, generated: true });
             ev(mode === 'onsite' ? 'override_approved' : 'request_approved', t + 60000, { saleId: sale.id, approverId: approver, actorId: approver, amount, reason, note: 'ប្រគល់ទំនិញវិញ' });
         } else if (vr < 0.026) {
-            approvals.push({ id: `REQG-R-${sale.id}`, type: 'void', saleId: sale.id, amount: due, reason: pick(rng, reasons.void),
+            approvals.push({ id: `REQG-R-${sale.id}`, type: 'void', saleId: sale.id, branchId, amount: due, reason: pick(rng, reasons.void),
                 shiftId: id, register, cashierId, raisedAt: isoLocal(new Date(t + 30000)), status: 'rejected', decidedBy: approver,
                 decidedAt, decisionNote: 'អតិថិជនបានយកទំនិញទៅហើយ', mode: 'remote', generated: true });
             ev('request_rejected', t + 90000, { saleId: sale.id, approverId: approver, actorId: approver, amount: due });
+        }
+        if (xrng() < (risky ? 0.03 : 0.012)) {
+            const ml = lines[0];
+            const mp = bctx.productMap[ml.sku] || getProduct(ml.sku);
+            ev('stock_mismatch', t - 10000, {
+                saleId: sale.id, sku: ml.sku, amount: Math.round(linePrice(ml) * ml.qty * 100) / 100,
+                reason: 'លក់ពេលស្តុកក្នុងប្រព័ន្ធបង្ហាញ 0', note: mp ? mp.name : ml.sku
+            });
         }
         sales.push(sale);
     });
@@ -139,7 +151,9 @@ function genShift(dateStr, register, tpl, cashierId, ctx) {
         receivedUSD: 200, receivedKHR: 400000, generated: true
     }];
     const usdIn = sales.filter(s => !isVoided(s)).reduce((n, s) => n + s.pay.usdCash, 0);
-    if (usdIn > 120 && sales.length > 6) {
+    const dropMinUSD = bctx.scale < 0.6 ? 45 : 120;
+    const dropMinSales = bctx.scale < 0.6 ? 4 : 6;
+    if (usdIn > dropMinUSD && sales.length > dropMinSales) {
         const at = new Date(sales[Math.floor(sales.length * 0.7)].time).getTime();
         const pending = !ctx.closed && rng() < 0.7;
         const dropUSD = Math.max(Math.floor((usdIn * 0.7 - 20) / 50) * 50, 50);
@@ -156,6 +170,14 @@ function genShift(dateStr, register, tpl, cashierId, ctx) {
         movements.push({
             id: `MVG-${id}-P`, type: 'payout', register, shiftId: id, usd, khr: 0, reason: pick(rng, reasons.payout), ref: `PO-${Math.floor(rng() * 900 + 100)}`,
             createdBy: pick(rng, managers), createdAt: isoLocal(new Date(at)), status: 'confirmed', generated: true
+        });
+    }
+    if (xrng() < 0.22 && sales.length > 3) {
+        const atIn = new Date(sales[Math.floor(sales.length * 0.35)].time).getTime();
+        movements.push({
+            id: `MVG-${id}-I`, type: 'payin', register, shiftId: id, usd: 20, khr: 80000,
+            reason: 'បន្ថែមប្រាក់អាប់ក្រដាសតូច', ref: '',
+            createdBy: pick(xrng, managers), createdAt: isoLocal(new Date(atIn)), status: 'confirmed', generated: true
         });
     }
 
@@ -194,24 +216,167 @@ function genShift(dateStr, register, tpl, cashierId, ctx) {
     return { shift, sales, events, approvals, movements };
 }
 
-let MGR_CACHE = null;
+function genShift(dateStr, register, tpl, cashierId, ctx) {
+    return genShiftForBranch(ACTIVE_BRANCH_ID, dateStr, register, tpl, cashierId, ctx, branchHistoryContext(ACTIVE_BRANCH_ID));
+}
 
-function generateHistory() {
-    if (MGR_CACHE) return MGR_CACHE;
+let MGR_CACHE = null;
+let MGR_BRANCH_CACHE = {};
+
+function mgrShiftTemplatesForBranch(branchId) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    if (bid === ACTIVE_BRANCH_ID) return shiftTemplates();
+    const rawSet = posReadAt(POS_KEYS.settings, null, bid);
+    const all = ((rawSet && rawSet.values && rawSet.values.shiftTemplates) || posSettings().shiftTemplates || []);
+    const b = branchById(bid);
+    return b && b.shiftCodes && b.shiftCodes.length ? all.filter(t => b.shiftCodes.includes(t.code)) : all;
+}
+
+function mgrRosterForBranch(branchId, dateStr, code) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    if (bid === ACTIVE_BRANCH_ID) return rosterFor(dateStr, code);
+    const all = posReadAt(ROSTER_KEY, {}, bid) || {};
+    const k = rosterKey(dateStr, code);
+    if (Object.prototype.hasOwnProperty.call(all, k)) {
+        return all[k].map(a => (a.register && !a.pin) ? Object.assign({}, a, { register: undefined }) : a);
+    }
+    const dow = new Date(dateStr + 'T12:00').getDay();
+    const rawSet = posReadAt(POS_KEYS.settings, null, bid);
+    const defs = Object.assign({}, posSettings().staffDefaults || {}, (rawSet && rawSet.values && rawSet.values.staffDefaults) || {});
+    const bStaff = SHOP_STAFF.filter(p => p.active && (p.role === 'cashier' || p.role === 'manager') && branchesOf(p).includes(bid));
+    const bManagers = bStaff.filter(p => p.role === 'manager');
+    const owners = bStaff.filter(p => defs[p.id] && defs[p.id].template === code);
+    const list = owners.filter(p => Number(defs[p.id].dayOff) !== dow).map(p => ({ cashierId: p.id }));
+    if (!list.length && owners.length && bManagers.length) {
+        const day = Math.floor(new Date(dateStr + 'T12:00').getTime() / 86400000);
+        list.push({ cashierId: bManagers[day % bManagers.length].id, cover: true });
+    }
+    return list;
+}
+
+function mgrRosterSeatsForBranch(branchId, dateStr, code) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    if (bid === ACTIVE_BRANCH_ID) return rosterSeats(dateStr, code);
+    const regs = branchRegisters(bid);
+    if (!regs.length) return [];
+    const list = mgrRosterForBranch(bid, dateStr, code);
+    const drawers = (posReadAt(POS_KEYS.shifts, [], bid) || []).filter(s => s.date === dateStr && s.templateCode === code);
+    const bStaff = SHOP_STAFF.filter(p => p.active && (p.role === 'cashier' || p.role === 'manager') && branchesOf(p).includes(bid));
+    const homeReg = pid => {
+        const i = bStaff.findIndex(p => p.id === pid);
+        return regs[Math.max(0, i) % regs.length];
+    };
+    const used = new Set();
+    const seat = {};
+    list.forEach(a => {
+        const d = drawers.find(s => s.cashierId === a.cashierId);
+        if (d) { seat[a.cashierId] = d.register; used.add(d.register); }
+    });
+    list.forEach(a => {
+        if (!seat[a.cashierId] && a.pin && a.register && !used.has(a.register)) { seat[a.cashierId] = a.register; used.add(a.register); }
+    });
+    list.forEach(a => {
+        if (seat[a.cashierId]) return;
+        const u = homeReg(a.cashierId);
+        const r = !used.has(u) ? u : regs.find(x => !used.has(x));
+        if (r) { seat[a.cashierId] = r; used.add(r); }
+    });
+    return list.filter(a => seat[a.cashierId]).map(a => Object.assign({}, a, { register: seat[a.cashierId] }));
+}
+
+function branchHistoryContext(branchId) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    const scale = DEMO_SCOPES[`${ACTIVE_SHOP_ID}|${bid}`] || 0;
+    const salt = ACTIVE_SHOP_ID === 'SHOP-01' && bid === 'BR-01' ? '' : `|${ACTIVE_SHOP_ID}|${bid}`;
+    const brRngFor = key => {
+        let a = hashStr(key.startsWith('fx|') ? key : key + salt);
+        return () => {
+            a |= 0; a = a + 0x6D2B79F5 | 0;
+            let t = Math.imul(a ^ a >>> 15, 1 | a);
+            t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+    };
+    const rawSet = bid === ACTIVE_BRANCH_ID ? null : posReadAt(POS_KEYS.settings, null, bid);
+    const settings = bid === ACTIVE_BRANCH_ID ? posSettings() : Object.assign(clone(POS_SETTINGS_DEFAULTS), (rawSet && rawSet.values) || {});
+    const prods = bid === ACTIVE_BRANCH_ID ? PRODUCTS : catalogFor(bid);
+    const sellable = prods.filter(p => !p.ingredient && p.kind !== 'service');
+    const productMap = {};
+    prods.forEach(p => { productMap[p.sku] = p; });
+    const managers = SHOP_STAFF.filter(p => p.active && p.role === 'manager' && branchesOf(p).includes(bid)).map(m => m.id);
+    const mds = (posReadAt(MARKDOWN_KEY, [], bid) || []).filter(m => m.kind === 'date');
+    return {
+        bid, scale, settings, sellable, productMap, managers, mds,
+        rngFor: brRngFor,
+        fxForDate: dStr => {
+            const base = Number(settings.fxRate) || 4100;
+            if (dStr >= businessDate()) return base;
+            const r = brRngFor(`fx|${dStr}`)();
+            return base + Math.round((r - 0.5) * 6) * 5;
+        },
+        genSaleTimes: (rng, fromMs, toMs, dayFactor) => {
+            const times = [];
+            const first = new Date(fromMs);
+            first.setMinutes(0, 0, 0);
+            for (let h = first.getTime(); h < toMs; h += 3600000) {
+                const n = Math.round(HOUR_WEIGHT[new Date(h).getHours()] * SALES_PER_HOUR * (scale || 1) * (dayFactor || 1) * (0.7 + rng() * 0.6));
+                for (let k = 0; k < n; k++) {
+                    const t = h + rng() * 3600000;
+                    if (t > fromMs && t < toMs) times.push(t);
+                }
+            }
+            return times.sort((a, b) => a - b);
+        },
+        genBasket: rng => {
+            if (!sellable.length) return [];
+            const lines = [];
+            const br = rng();
+            const n = br < 0.45 ? 1 : br < 0.75 ? 2 : br < 0.9 ? 3 : br < 0.97 ? 4 : 5;
+            for (let k = 0; k < n; k++) {
+                const p = pickWeighted(rng, sellable, x => PRODUCT_WEIGHT[x.sku] !== undefined ? PRODUCT_WEIGHT[x.sku] : 1);
+                if (lines.some(l => l.sku === p.sku)) continue;
+                const qr = rng();
+                let qty = qr < 0.8 ? 1 : qr < 0.95 ? 2 : 3;
+                if (p.category === 'stationery' && rng() < 0.25) qty = 2 + Math.floor(rng() * 9);
+                lines.push({ sku: p.sku, qty, price: p.basePrice });
+            }
+            return lines;
+        },
+        priceLine: (line, at, list, basePrice) => {
+            const p = productMap[line.sku] || getProduct(line.sku);
+            const base = basePrice != null ? basePrice : (p ? p.price : 0);
+            const md = (list || mds).filter(m => m.kind === 'date' && m.sku === line.sku && markdownLiveAt(m, at))
+                .sort((a, b) => markdownPrice(a, base) - markdownPrice(b, base))[0] || null;
+            if (!md) { line.price = base; return line; }
+            line.listPrice = base;
+            line.price = markdownPrice(md, base);
+            line.mdId = md.id;
+            return line;
+        }
+    };
+}
+
+function generateHistoryForBranch(branchId) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    if (bid === ACTIVE_BRANCH_ID && MGR_CACHE) return MGR_CACHE;
+    if (MGR_BRANCH_CACHE[bid]) return MGR_BRANCH_CACHE[bid];
     const out = { shifts: [], sales: [], events: [], approvals: [], movements: [] };
-    // ហាងថ្មីគ្មានប្រវត្តិគំរូ · មានតែអ្វីដែលបុគ្គលិកពិតជាធ្វើ
-    if (!IS_DEMO_DATA) return (MGR_CACHE = out);
-    const live = liveShifts();
+    const bctx = branchHistoryContext(bid);
+    if (!bctx.scale || !branchHasTill(bid)) {
+        MGR_BRANCH_CACHE[bid] = out;
+        if (bid === ACTIVE_BRANCH_ID) MGR_CACHE = out;
+        return out;
+    }
+    const live = bid === ACTIVE_BRANCH_ID ? liveShifts() : (posReadAt(POS_KEYS.shifts, [], bid) || []);
     const liveKeys = new Set();
     live.forEach(s => { liveKeys.add(`${s.date}|${s.templateCode}|${s.cashierId}`); liveKeys.add(`${s.date}|${s.templateCode}|${s.register}`); });
     const now = new Date();
     const bdate = businessDate();
-    const tpls = shiftTemplates();
-    // ពេលដែលបញ្ជរនីមួយៗជាប់ថតប្រាក់ (ពិត + គំរូ) ដើម្បីកុំឱ្យបញ្ជរមួយមានថតប្រាក់ពីរក្នុងពេលតែមួយ
+    const tpls = mgrShiftTemplatesForBranch(bid);
+    const regs = branchRegisters(bid);
     const spanEnd = s => s.closedAt ? new Date(s.closedAt).getTime() : Infinity;
     const taken = live.map(s => ({ register: s.register, from: new Date(s.openedAt).getTime(), to: spanEnd(s), live: true }));
     const regTaken = (r, from, to) => taken.some(x => x.register === r && x.from < to && from < x.to && !(x.live && x.from >= from + 60 * 60000));
-    // ថតប្រាក់ពិតដែលបើកលើបញ្ជរនេះក្រោយវេនគំរូចាប់ផ្តើម → វេនគំរូត្រូវបិទមុននោះ
     const nextOnRegister = (r, from) => {
         const nxt = taken.filter(x => x.live && x.register === r && x.from >= from + 60 * 60000).map(x => x.from - 60000);
         return nxt.length ? Math.min(...nxt) : 0;
@@ -220,36 +385,28 @@ function generateHistory() {
     for (let d = HISTORY_DAYS; d >= 0; d--) {
         const date = addDays(new Date(bdate + 'T12:00'), -d);
         const dateStr = isoDate(date);
-        // ប្រវត្តិធ្វើតាមកាលវិភាគវេន ដូច្នេះម៉ោងធ្វើការ និងបញ្ជរត្រូវគ្នាជានិច្ច
         tpls.forEach(tpl => {
-            rosterSeats(dateStr, tpl.code).forEach(a => {
+            mgrRosterSeatsForBranch(bid, dateStr, tpl.code).forEach(a => {
                 if (liveKeys.has(`${dateStr}|${tpl.code}|${a.cashierId}`)) return;
                 const start = dateAt(dateStr, tpl.start);
                 let end = dateAt(dateStr, tpl.end);
                 if (end <= start) end = addDays(end, 1);
                 if (start > now) return;
-                // ចាត់តាំងក្រោយវេនចាប់ផ្តើម = គេមិនទាន់មកបើកថតប្រាក់ · កុំបង្កើតថតប្រាក់គំរូ
                 if (a.at && new Date(a.at) > start) return;
                 const from = start.getTime();
-                // អ្នកដដែលបើកថតប្រាក់ពិតក្រោយវេននេះចាប់ផ្តើម → វេនគំរូបិទមុននោះ · បើកមុន → គ្មានវេនគំរូ
                 const own = live.filter(s => s.cashierId === a.cashierId && spanEnd(s) > from && new Date(s.openedAt).getTime() < end.getTime() + 20 * 60000);
                 if (own.some(s => new Date(s.openedAt).getTime() <= from)) return;
                 let closeBy = own.length ? Math.min(...own.map(s => new Date(s.openedAt).getTime() - 60000)) : 0;
                 if (closeBy && closeBy < from + 60 * 60000) return;
-                // ចប់ម៉ោងវេន = បិទថតប្រាក់ (ដើម្បីឱ្យអ្នកវេនបន្ទាប់បើកលើបញ្ជរដដែលបាន)
                 const closed = !!closeBy || now >= end;
                 const to = closed ? (closeBy || end.getTime()) : Infinity;
-                // មួយបញ្ជរ មួយថតប្រាក់ក្នុងពេលតែមួយ៖ បញ្ជរដែលស្នើជាប់ → បញ្ជរទំនេរផ្សេង → គ្មានវេនគំរូ
-                const register = [a.register].concat(REGISTERS).find(r => !regTaken(r, from, to));
+                const register = [a.register].concat(regs).find(r => !regTaken(r, from, to));
                 if (!register) return;
                 if (!closeBy) closeBy = nextOnRegister(register, from);
                 const closedFinal = closed || (!!closeBy && now.getTime() >= closeBy);
-                // ប្តូរវេនលើបញ្ជរដដែល៖ អ្នកចេញបិទមុន អ្នកចូលបើកក្រោយ (មិនបើកមុនម៉ោង)
                 const prev = taken.filter(x => x.gen && x.register === register && x.to <= from + 60000 && x.to >= from - 60 * 60000).pop();
-                // ត្រួតពិនិត្យរួច លើកលែងតែវេនចុងក្រោយនៃថ្ងៃប្រតិបត្តិការ (អ្នកគ្រប់គ្រងពិនិត្យនៅព្រឹកបន្ទាប់)
-                // អ្នកគ្រប់គ្រងពិនិត្យវេននៅព្រឹកបន្ទាប់ · វេនដែលបិទក្នុង 14 ម៉ោងចុងក្រោយនៅរង់ចាំត្រួតពិនិត្យ
                 const reviewed = closedFinal && end.getTime() < now.getTime() - 14 * 3600000;
-                const g = genShift(dateStr, register, tpl, a.cashierId, { closed: closedFinal, reviewed, closeBy: closeBy || (closedFinal ? now.getTime() - 60000 : 0), notBefore: prev ? from : 0 });
+                const g = genShiftForBranch(bid, dateStr, register, tpl, a.cashierId, { closed: closedFinal, reviewed, closeBy: closeBy || (closedFinal ? now.getTime() - 60000 : 0), notBefore: prev ? from : 0 }, bctx);
                 if (prev) {
                     const openMs = new Date(g.shift.openedAt).getTime();
                     if (prev.shift.closedAt && new Date(prev.shift.closedAt).getTime() >= openMs) prev.shift.closedAt = isoLocal(new Date(openMs - 60000));
@@ -262,9 +419,7 @@ function generateHistory() {
                 out.movements.push(...g.movements);
             });
         });
-        // ដាក់ប្រាក់ចូលធនាគារព្រឹកថ្ងៃបន្ទាប់ ≈ 90% នៃសាច់ប្រាក់សុទ្ធដែលលក់បានក្នុងថ្ងៃ (បង្គត់ចុះ)
-        // ដូច្នេះសមតុល្យទូដែកមិនដែលអវិជ្ជមាន ហើយកើនឡើងបន្តិចៗតាមការលក់
-        if (d >= 1) {
+        if (d >= 1 && bctx.managers.length) {
             const ids = new Set(out.shifts.filter(x => x.date === dateStr).map(x => x.id));
             let usd = 0;
             let khr = 0;
@@ -277,17 +432,22 @@ function generateHistory() {
             const depUSD = Math.floor(usd * 0.9 / 50) * 50;
             const depKHR = Math.floor(khr * 0.9 / 100000) * 100000;
             if (new Date(at) <= now && (depUSD || depKHR)) {
-                const r = rngFor(`bank|${dateStr}`);
+                const r = bctx.rngFor(`bank|${dateStr}`);
                 out.movements.push({
                     id: `MVG-BANK-${dateStr}`, type: 'bank', register: '', shiftId: '', usd: depUSD, khr: depKHR,
-                    reason: 'ដាក់ប្រាក់ប្រចាំថ្ងៃ', ref: `ACLEDA-${dateStr.replace(/-/g, '')}`, createdBy: pick(r, MANAGERS.map(m => m.id)),
+                    reason: 'ដាក់ប្រាក់ប្រចាំថ្ងៃ', ref: `ACLEDA-${dateStr.replace(/-/g, '')}`, createdBy: pick(r, bctx.managers),
                     createdAt: at, status: 'confirmed', generated: true
                 });
             }
         }
     }
-    MGR_CACHE = out;
+    MGR_BRANCH_CACHE[bid] = out;
+    if (bid === ACTIVE_BRANCH_ID) MGR_CACHE = out;
     return out;
+}
+
+function generateHistory() {
+    return generateHistoryForBranch(ACTIVE_BRANCH_ID);
 }
 
 /* ===== ស្រទាប់កែប្រែ និងការចូលប្រើរួម ===== */
@@ -357,16 +517,58 @@ function updateAnyMovement(id, patch) {
     return mgrAllMovements().find(m => m.id === id);
 }
 
-function salesOfAnyShift(shiftId) {
-    return mgrAllSales().filter(s => s.shiftId === shiftId).sort((a, b) => b.time.localeCompare(a.time));
+function withOverlayAt(branchId, list, kind) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    const ov = bid === ACTIVE_BRANCH_ID ? overlay() : (posReadAt(OVERLAY_KEY, { sales: {}, shifts: {}, movements: {} }, bid) || {});
+    const o = ov[kind] || {};
+    return list.map(x => o[x.id] ? Object.assign({}, x, o[x.id]) : x);
 }
 
-function movementsOfAnyShift(shiftId) {
-    return mgrAllMovements().filter(m => m.shiftId === shiftId);
+function mgrShiftsForBranch(branchId) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    if (bid === ACTIVE_BRANCH_ID) return mgrAllShifts();
+    const live = (posReadAt(POS_KEYS.shifts, [], bid) || []).map(s => Object.assign({ branchId: bid }, s));
+    return withOverlayAt(bid, generateHistoryForBranch(bid).shifts, 'shifts').concat(live)
+        .sort((a, b) => b.openedAt.localeCompare(a.openedAt));
+}
+
+function mgrSalesForBranch(branchId) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    if (bid === ACTIVE_BRANCH_ID) return mgrAllSales();
+    return withOverlayAt(bid, generateHistoryForBranch(bid).sales, 'sales').concat(posReadAt(POS_KEYS.sales, [], bid) || []);
+}
+
+function mgrMovementsForBranch(branchId) {
+    const bid = branchId || ACTIVE_BRANCH_ID;
+    if (bid === ACTIVE_BRANCH_ID) return mgrAllMovements();
+    return withOverlayAt(bid, generateHistoryForBranch(bid).movements, 'movements').concat(posReadAt(POS_KEYS.movements, [], bid) || [])
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/* វេនរបស់បុគ្គលិកម្នាក់ទូទាំងគ្រប់សាខារបស់គាត់ (សម្រាប់បៀវត្សរ៍ បញ្ជីបុគ្គលិក និងព័ត៌មានបុគ្គលិក) */
+function mgrShiftsOfPerson(personId) {
+    const p = personById(personId);
+    if (!p) return [];
+    const bids = branchesOf(p).filter(branchHasTill);
+    const seen = new Set();
+    return bids.flatMap(bid => mgrShiftsForBranch(bid).filter(s => s.cashierId === personId && s.openedAt))
+        .filter(s => { if (seen.has(s.id)) return false; seen.add(s.id); return true; })
+        .sort((a, b) => b.openedAt.localeCompare(a.openedAt));
+}
+
+function salesOfAnyShift(shiftId, branchId) {
+    const src = branchId && branchId !== ACTIVE_BRANCH_ID ? mgrSalesForBranch(branchId) : mgrAllSales();
+    return src.filter(s => s.shiftId === shiftId).sort((a, b) => b.time.localeCompare(a.time));
+}
+
+function movementsOfAnyShift(shiftId, branchId) {
+    const src = branchId && branchId !== ACTIVE_BRANCH_ID ? mgrMovementsForBranch(branchId) : mgrAllMovements();
+    return src.filter(m => m.shiftId === shiftId);
 }
 
 function summaryOf(shift) {
-    return summarizeShift(shift, salesOfAnyShift(shift.id), movementsOfAnyShift(shift.id));
+    const bid = (shift && shift.branchId) || ACTIVE_BRANCH_ID;
+    return summarizeShift(shift, salesOfAnyShift(shift.id, bid), movementsOfAnyShift(shift.id, bid));
 }
 
 function shiftVariance(shift) {
@@ -440,18 +642,123 @@ function decideApproval(reqId, approve, approverId, note, extra) {
 
 /* ===== ទូដែក ===== */
 
-function safeBalance() {
-    let usd = SAFE_START.usd;
-    let khr = SAFE_START.khr;
+function safeOpsInflows() {
+    if (typeof BRANCH_KEYS !== 'undefined' && Array.isArray(BRANCH_KEYS) && !BRANCH_KEYS.includes('pos_ops_cod')) {
+        BRANCH_KEYS.push('pos_ops_cod');
+    }
+    const codRecords = (posRead('pos_ops_cod', []) || []).filter(rec => rec && typeof rec === 'object');
+    const codUSD = codRecords.reduce((n, rec) => n + (Number(rec.received) || 0), 0);
+    const wholesalePays = [];
+    let wholesaleCashUSD = 0;
+    (posRead('pos_ops_invoices', []) || []).forEach(inv => {
+        if (!inv || inv.status === 'cancelled' || (inv.branchId || 'BR-01') !== ACTIVE_BRANCH_ID) return;
+        (inv.payments || []).forEach(p => {
+            if (!p || p.voided || p.method !== 'cash') return;
+            if (String(p.ref || '').startsWith('COD ')) return;
+            const amt = Number(p.amount) || 0;
+            wholesaleCashUSD += amt;
+            wholesalePays.push({ inv, pay: p, amount: amt });
+        });
+    });
+    return {
+        codUSD: Math.round(codUSD * 100) / 100,
+        codCount: codRecords.length,
+        codRecords,
+        wholesaleCashUSD: Math.round(wholesaleCashUSD * 100) / 100,
+        wholesaleCashCount: wholesalePays.length,
+        wholesalePays
+    };
+}
+
+function safeBalanceBreakdown() {
+    let floatUSD = 0, floatKHR = 0, dropUSD = 0, dropKHR = 0, bankUSD = 0, bankKHR = 0, shiftUSD = 0, shiftKHR = 0;
     mgrAllMovements().forEach(m => {
-        if (m.type === 'float') { usd -= m.usd; khr -= m.khr; }
-        if (m.type === 'drop' && m.status === 'confirmed') { usd += m.receivedUSD != null ? m.receivedUSD : m.usd; khr += m.receivedKHR != null ? m.receivedKHR : m.khr; }
-        if (m.type === 'bank') { usd -= m.usd; khr -= m.khr; }
+        if (m.type === 'float') { floatUSD += Number(m.usd) || 0; floatKHR += Number(m.khr) || 0; }
+        if (m.type === 'drop' && m.status === 'confirmed') {
+            dropUSD += Number(m.receivedUSD != null ? m.receivedUSD : m.usd) || 0;
+            dropKHR += Number(m.receivedKHR != null ? m.receivedKHR : m.khr) || 0;
+        }
+        if (m.type === 'bank') { bankUSD += Number(m.usd) || 0; bankKHR += Number(m.khr) || 0; }
     });
     mgrAllShifts().forEach(s => {
-        if (s.countedUSD != null && s.status !== 'open') { usd += s.countedUSD; khr += s.countedKHR; }
+        if (s.countedUSD != null && s.status !== 'open') {
+            shiftUSD += Number(s.countedUSD) || 0;
+            shiftKHR += Number(s.countedKHR) || 0;
+        }
     });
-    return { usd, khr };
+    const ops = safeOpsInflows();
+    const usd = Math.round((SAFE_START.usd - floatUSD + dropUSD - bankUSD + shiftUSD + ops.codUSD + ops.wholesaleCashUSD) * 100) / 100;
+    const khr = Math.round(SAFE_START.khr - floatKHR + dropKHR - bankKHR + shiftKHR);
+    return {
+        usd, khr,
+        startUSD: SAFE_START.usd, startKHR: SAFE_START.khr,
+        floatUSD: Math.round(floatUSD * 100) / 100, floatKHR: Math.round(floatKHR),
+        dropUSD: Math.round(dropUSD * 100) / 100, dropKHR: Math.round(dropKHR),
+        bankUSD: Math.round(bankUSD * 100) / 100, bankKHR: Math.round(bankKHR),
+        shiftUSD: Math.round(shiftUSD * 100) / 100, shiftKHR: Math.round(shiftKHR),
+        codUSD: ops.codUSD, codCount: ops.codCount,
+        wholesaleCashUSD: ops.wholesaleCashUSD, wholesaleCashCount: ops.wholesaleCashCount
+    };
+}
+
+function mgrSafeInflowMovements() {
+    const ops = safeOpsInflows();
+    const staffList = typeof SHOP_STAFF !== 'undefined' && Array.isArray(SHOP_STAFF) ? SHOP_STAFF : [];
+    const codRows = ops.codRecords.map(rec => {
+        const staff = staffList.find(p => p && p.riderId === rec.riderId);
+        const riderLabel = typeof opsRider === 'function' ? opsRider(rec.riderId).name : (staff ? staff.name : (rec.riderId || 'អ្នកដឹកជញ្ជូន'));
+        const ordCnt = Array.isArray(rec.orders) ? rec.orders.length : 0;
+        const diff = Number(rec.diff) || 0;
+        return {
+            id: rec.id,
+            type: 'cod',
+            register: 'ទូដែក · COD',
+            shiftId: '',
+            usd: Math.round((Number(rec.received) || 0) * 100) / 100,
+            khr: 0,
+            diffUSD: Math.abs(diff) >= 0.005 ? diff : 0,
+            diffKHR: 0,
+            reason: [riderLabel, ordCnt ? `${ordCnt} ការកម្មង់` : '', rec.note || ''].filter(Boolean).join(' · '),
+            ref: rec.id || '',
+            createdBy: staff ? staff.id : '',
+            createdByLabel: riderLabel,
+            createdAt: rec.at || isoLocal(new Date()),
+            confirmedBy: rec.by || '',
+            confirmedAt: rec.at || '',
+            status: 'confirmed'
+        };
+    });
+    const wsRows = ops.wholesalePays.map(({ inv, pay, amount }) => {
+        const cust = typeof opsCustomerById === 'function' ? opsCustomerById(inv.customerId) : null;
+        const custName = cust ? cust.name : '';
+        const at = pay.at || `${inv.date || businessDate()}T12:00`;
+        return {
+            id: pay.id || `${inv.id}-cash`,
+            type: 'wholesale_cash',
+            register: `ទូដែក · ${inv.no || 'OWS'}`,
+            shiftId: '',
+            invoiceId: inv.id,
+            invoiceNo: inv.no || '',
+            usd: Math.round(amount * 100) / 100,
+            khr: 0,
+            diffUSD: 0,
+            diffKHR: 0,
+            reason: [custName, inv.no || '', pay.ref || ''].filter(Boolean).join(' · '),
+            ref: pay.receiptNo || '',
+            createdBy: pay.by || inv.createdBy || '',
+            createdByLabel: custName,
+            createdAt: at,
+            confirmedBy: pay.by || '',
+            confirmedAt: at,
+            status: 'confirmed'
+        };
+    });
+    return codRows.concat(wsRows);
+}
+
+function safeBalance() {
+    const b = safeBalanceBreakdown();
+    return { usd: b.usd, khr: b.khr };
 }
 
 /* ===== ជួរកាលបរិច្ឆេទ ===== */
@@ -1104,8 +1411,14 @@ function generateStockHistory() {
     const countSessionDate = addDays(seedDate, -7);
     const countSessionTime = isoLocal(new Date(countSessionDate.setHours(15, 0, 0, 0)));
     const countSessionLines = [];
+    // ទំនិញមានថ្ងៃផុតកំណត់ជិតមកដល់ (សម្រាប់ផ្ទាំង «ជិតផុតកំណត់» និង «ត្រូវបញ្ចុះ» គ្រប់សាខា)
+    const PERISHABLE_EXPIRY_DAYS = {
+        '8850004': 3, '8850011': 4, '8850012': 6, '8860001': 2, '8860004': 3,
+        '1201': 2, '1202': 3, '1203': 4, '1302': 5, '2002': 3, '2014': 2, '2015': 3
+    };
+    const countDiffFor = idx => idx === 0 ? -2 : idx === 3 ? 1 : idx === 5 ? -1 : 0;
 
-    PRODUCTS.forEach((p, idx) => {
+    PRODUCTS.filter(p => !isRecipe(p)).forEach((p, idx) => {
         const rng = rngFor(`stock|${p.sku}|v3`);
         const pMoves = movesBySku[p.sku] || [];
 
@@ -1131,26 +1444,57 @@ function generateStockHistory() {
             });
 
             // បើកាលបរិច្ឆេទដល់ថ្ងៃរាប់ស្តុក (7 ថ្ងៃមុន)
-            if (d === 7 && idx === 0) {
-                const diff = -1;
+            const cDiff = countDiffFor(idx);
+            if (d === 7 && cDiff !== 0) {
                 injectedMoves.push({
                     id: `SMG-COUNT-${dayStr}-${p.sku}`,
                     type: 'count',
                     sku: p.sku,
-                    qty: diff,
+                    qty: cDiff,
                     at: countSessionTime,
                     by: demoManagerId(),
                     ref: 'SC-SEED-01',
                     reason: 'រាប់ស្តុកជាក់ស្តែង',
-                    note: 'រកឃើញខ្វះ 1 ឯកតា'
+                    note: cDiff < 0 ? `រកឃើញខ្វះ ${Math.abs(cDiff)} ឯកតា` : `រាប់ឃើញលើស ${cDiff} ឯកតា`
                 });
-                runningBackward = runningBackward - diff;
+                runningBackward = runningBackward - cDiff;
+            }
+
+            // ករណីកែតម្រូវលើសដែនកំណត់ (> 10 ឯកតា) និងករណីរកឃើញទំនិញវិញ សម្រាប់របាយការណ៍ករណីមិនប្រក្រតី និងខាតបង់
+            if (d === 3 && idx === 1) {
+                const bigAt = isoLocal(new Date(new Date(dayDate).setHours(17, 15, 0, 0)));
+                injectedMoves.push({
+                    id: `SMG-BIGADJ-${dayStr}-${p.sku}`,
+                    type: 'adjust',
+                    sku: p.sku,
+                    qty: -12,
+                    at: bigAt,
+                    by: demoManagerId(),
+                    ref: '',
+                    reason: 'damaged',
+                    note: 'កេសទំនិញទទឹកភ្លៀងពេលដាក់ចុះពីឡាន'
+                });
+                runningBackward = runningBackward - (-12);
+            } else if (d === 5 && idx === 2) {
+                const foundAt = isoLocal(new Date(new Date(dayDate).setHours(14, 20, 0, 0)));
+                injectedMoves.push({
+                    id: `SMG-FOUND-${dayStr}-${p.sku}`,
+                    type: 'adjust',
+                    sku: p.sku,
+                    qty: 2,
+                    at: foundAt,
+                    by: demoManagerId(),
+                    ref: '',
+                    reason: 'found',
+                    note: 'រកឃើញនៅធ្នើរស្តុកខាងក្រោយពេលរៀបចំ'
+                });
+                runningBackward = runningBackward - 2;
             }
 
             // បន្ថែមការកែតម្រូវខូចខាតម្តងម្កាល (ថ្ងៃទី 4 ឬ 10)
             if ((d === 4 || d === 10) && rng() < 0.35) {
                 const adjReason = pick(rng, ['damaged', 'expired']);
-                const adjAt = isoLocal(new Date(dayDate.setHours(16, 30, 0, 0)));
+                const adjAt = isoLocal(new Date(new Date(dayDate).setHours(16, 30, 0, 0)));
                 injectedMoves.push({
                     id: `SMG-ADJ-${dayStr}-${p.sku}`,
                     type: 'adjust',
@@ -1174,8 +1518,9 @@ function generateStockHistory() {
                 const carriers = shopSuppliers().filter(x => (x.skus || []).includes(p.sku));
                 const sup = (carriers[0] || pick(rng, shopSuppliers()) || { name: 'អ្នកផ្គត់ផ្គង់' }).name;
                 const invNum = `INV-${dayStr.replace(/-/g, '')}-${Math.floor(rng() * 800 + 100)}`;
-                const delivAt = isoLocal(new Date(dayDate.setHours(8, 30, 0, 0)));
-                injectedMoves.push({
+                const delivAt = isoLocal(new Date(new Date(dayDate).setHours(8, 30, 0, 0)));
+                const expDays = d <= 5 ? PERISHABLE_EXPIRY_DAYS[p.sku] : null;
+                injectedMoves.push(Object.assign({
                     id: `SMG-IN-${dayStr}-${p.sku}`,
                     type: 'stock_in',
                     sku: p.sku,
@@ -1185,12 +1530,11 @@ function generateStockHistory() {
                     supplier: sup,
                     invoice: invNum,
                     date: dayStr,
-                    // only the last 3 days wait for the owner to confirm cost
                     costConfirmed: dayStr < isoDate(new Date(Date.now() - 3 * 86400000)),
                     ref: invNum,
                     reason: 'ទទួលទំនិញចូលស្តុក',
                     note: ''
-                });
+                }, expDays != null ? { expiry: addDaysIso(expDays) } : {}));
                 runningBackward = runningBackward - delivQty;
             }
         }
@@ -1209,7 +1553,7 @@ function generateStockHistory() {
         allHistoricMoves.push(...combinedHistoric);
 
         // កត់ត្រាចូលបន្ទាត់រាប់ស្តុក 7 ថ្ងៃមុន
-        const countDiff = (idx === 0) ? -1 : 0;
+        const countDiff = countDiffFor(idx);
         const countedUnits = Math.max(0, runningForward + countDiff);
         countSessionLines.push({
             sku: p.sku,
@@ -1409,6 +1753,8 @@ function saleBizDate(sale) {
     return SHIFT_DATE_CACHE[sale.shiftId] || sale.time.slice(0, 10);
 }
 window.addEventListener('bms-store-changed', () => {
+    MGR_CACHE = null;
+    MGR_BRANCH_CACHE = {};
     SHIFT_DATE_CACHE = null;
     MGR_STOCK_CACHE = null;
 });
@@ -1633,8 +1979,29 @@ function createDiscountHref(root, x) {
     return `${root}/manager/discounts/create-discount.html?sku=${encodeURIComponent(x.sku)}&kind=sticker&qty=${x.qty}&to=${x.expiry}`;
 }
 
+/* ការបញ្ចុះតម្លៃដាច់តាមសាខា · ម្ចាស់ក្រុមហ៊ុនឃើញគ្រប់សាខាក្នុងវិសាលភាព · អ្នកគ្រប់គ្រងឃើញតែសាខាខ្លួន */
+function markdownsInScope() {
+    const me = typeof sessionUserId === 'function' ? sessionUserId() : '';
+    if (!me || !isOwnerId(me)) return loadMarkdowns().map(md => Object.assign({ branchId: ACTIVE_BRANCH_ID }, md));
+    return scopeBranchIds().filter(bid => featureOn('markdown', bid))
+        .flatMap(bid => (posReadAt(MARKDOWN_KEY, [], bid) || []).map(md => Object.assign({ branchId: bid }, md)));
+}
 function pendingMarkdownCount() {
-    return loadMarkdowns().filter(m => m.status === 'pending').length;
+    return markdownsInScope().filter(m => m.status === 'pending').length;
+}
+
+/* ស្លាក (ជិតផុតកំណត់ ឬខូច) ដែលរង់ចាំម្ចាស់ក្រុមហ៊ុន = បន្ទាន់ · យឺត = ទំនិញផុតកំណត់ ខាតទាំងអស់ */
+function markdownUrgent(md) {
+    return !!md && md.status === 'pending' && md.kind === 'sticker';
+}
+/* ច្បាប់បញ្ចុះតម្លៃរបស់អ្នកគ្រប់គ្រង ជាប្រយោគមួយ (ទំព័របញ្ចុះតម្លៃ · ការកំណត់) */
+function markdownRuleText() {
+    const lim = managerDiscountLimit();
+    return lim > 0 ? `អ្នកគ្រប់គ្រងបញ្ចុះបានដល់ ${lim}% ដោយខ្លួនឯង · លើសនេះ ម្ចាស់ក្រុមហ៊ុនត្រូវអនុម័តមុនបញ្ជរប្រើ`
+        : 'គ្រប់ការបញ្ចុះតម្លៃរបស់អ្នកគ្រប់គ្រង ត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបញ្ជរប្រើ';
+}
+function urgentMarkdownCount() {
+    return markdownsInScope().filter(markdownUrgent).length;
 }
 
 /* ===== ស្លាកបញ្ចុះតម្លៃ (ក្រដាសវិក្កយបត្រ 80mm · កាត់តាមបន្ទាត់ចំណុច) =====
@@ -1763,8 +2130,8 @@ function portalNotifications() {
 
     const mdPending = pendingMarkdownCount();
     if (mdPending && document.body.id === 'adminPortal') list.push({
-        icon: 'mdi:tag-outline', tone: 'warning', title: `ការបញ្ចុះតម្លៃ ${mdPending} រង់ចាំអនុម័ត`,
-        note: 'អ្នកគ្រប់គ្រងស្នើបញ្ចុះលើសដែនកំណត់ · មើល ហើយអនុម័ត ឬបដិសេធ',
+        icon: 'mdi:tag-outline', tone: urgentMarkdownCount() ? 'danger' : 'warning', title: `ការបញ្ចុះតម្លៃ ${mdPending} រង់ចាំអនុម័ត${urgentMarkdownCount() ? ` · ${urgentMarkdownCount()} បន្ទាន់` : ''}`,
+        note: urgentMarkdownCount() ? 'មានស្លាកទំនិញជិតផុតកំណត់ · អនុម័តឆាប់ មុនទំនិញផុតកំណត់' : 'អ្នកគ្រប់គ្រងស្នើបញ្ចុះតម្លៃ · មើល ហើយអនុម័ត ឬបដិសេធ',
         href: `${root}/admin/discounts/discounts.html?tab=pending`
     });
 
@@ -2288,12 +2655,17 @@ function loadScopeSummaries(range, id, onUpdate, branchList) {
     SCOPE_KEY = key;
     SCOPE_DATA = {};
     SCOPE_DATA[ACTIVE_BRANCH_ID] = branchSummaryHere(range);
+    const acceptScopeSummary = data => {
+        if (!data || !data.branchId || !data.stock) return;
+        SCOPE_DATA[data.branchId] = data;
+        Object.values(SCOPE_RENDERERS).forEach(fn => { try { fn(); } catch (e) {} });
+    };
+    window.__receiveBranchSummary = acceptScopeSummary;
     if (!window.__scopeListener) {
         window.__scopeListener = true;
         window.addEventListener('message', e => {
-            if (e.origin !== location.origin || !e.data || e.data.type !== 'branchSummary' || !e.data.range) return;
-            SCOPE_DATA[e.data.branchId] = e.data;
-            Object.values(SCOPE_RENDERERS).forEach(fn => fn());
+            if (e.origin !== location.origin || !e.data || (!e.data.branchId || !e.data.stock)) return;
+            acceptScopeSummary(e.data);
         });
     }
     const root = (document.body && document.body.dataset.roleRoot) || '../..';
@@ -2304,7 +2676,13 @@ function loadScopeSummaries(range, id, onUpdate, branchList) {
         f.setAttribute('aria-hidden', 'true');
         f.tabIndex = -1;
         f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
-        f.onload = () => setTimeout(() => f.remove(), 1200);
+        f.onload = () => {
+            try {
+                const p = f.contentWindow && f.contentWindow.__BRANCH_SUMMARY_PAYLOAD;
+                if (p) acceptScopeSummary(p);
+            } catch (e) {}
+            setTimeout(() => { try { f.remove(); } catch (e) {} }, 3000);
+        };
         document.body.appendChild(f);
     });
 }
@@ -2335,7 +2713,7 @@ function renderScopeCard(hostId, kind, range) {
     const val = d => {
         if (!d) return null;
         if (kind === 'sales') return [d.range.gross, d.range.count];
-        if (kind === 'profit') return [d.range.net, d.range.net - d.range.cost];
+        if (kind === 'profit') return [d.range.net, d.range.net - d.range.cost - (d.shrink ? Math.max(0, d.shrink.value || 0) : 0)];
         if (kind === 'stock') return [showCost ? d.stock.value : d.stock.retail, d.stock.units];
         return [d.shrink ? d.shrink.value : 0, d.shrink ? d.shrink.net : 0];
     };

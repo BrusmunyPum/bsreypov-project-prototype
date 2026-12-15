@@ -43,9 +43,14 @@
                 <div id="kpis" class="ctl-kpis"></div>
                 <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
                     <div id="stations"></div>
-                    <a href="../../cashier/display/kitchen.html" target="_blank" rel="noopener" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm transition">
-                        <i class="fas fa-up-right-from-square text-slate-400"></i> បើកអេក្រង់ពេញ
-                    </a>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="opsOpenSoldOutModal(station, render)" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm transition">
+                            <i class="fas fa-ban text-rose-500"></i> មុខម្ហូបអស់
+                        </button>
+                        <a href="../../cashier/display/kitchen.html" target="_blank" rel="noopener" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap shadow-sm transition">
+                            <i class="fas fa-up-right-from-square text-slate-400"></i> បើកអេក្រង់ពេញ
+                        </a>
+                    </div>
                 </div>
                 <div class="grid gap-5 lg:grid-cols-3 items-start">
                     <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">

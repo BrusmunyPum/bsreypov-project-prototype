@@ -82,12 +82,13 @@ function staffOnPayroll(p) {
 }
 
 function staffAvatar(p, cls) {
-    return `<span class="${cls || 'w-9 h-9'} rounded-full overflow-hidden inline-flex items-center justify-center flex-shrink-0 bg-slate-200 text-slate-600 font-semibold text-[11px] relative ${p.active ? '' : 'grayscale opacity-60'}">${p.initials}<img src="${avatarSrc(p.id)}" alt="" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()"></span>`;
+    return `<span class="${cls || 'w-9 h-9'} rounded-full overflow-hidden inline-flex items-center justify-center flex-shrink-0 bg-slate-200 text-slate-600 font-semibold text-[11px] relative ${p.active ? '' : 'grayscale opacity-60'}">${p.initials}<img src="${avatarSrc(p.id)}" alt="${escapeText(p.name || '')}" class="absolute inset-0 w-full h-full object-cover" onerror="this.src='${defaultAvatarDataUri(p)}'"></span>`;
 }
 
 function staffShiftText(p) {
     const d = (posSettings().staffDefaults || {})[p.id];
-    const t = d && shiftTemplates().find(x => x.code === d.template);
+    const tpls = typeof mgrShiftTemplatesForBranch === 'function' ? mgrShiftTemplatesForBranch(p.branchId || ACTIVE_BRANCH_ID) : shiftTemplates();
+    const t = d && tpls.find(x => x.code === d.template);
     if (!t) return `<span class="text-slate-400">${{ cashier: 'មិនទាន់កំណត់', manager: 'ជំនួសពេលចាំបាច់', admin: 'មិនឈរបញ្ជរ' }[p.role] || 'តាមការចាត់តាំង'}</span>`;
     return `<span class="text-slate-700">${t.name} <span class="sm-figure">${t.start}–${t.end}</span></span><span class="block sm-td-sub text-slate-400">ឈប់ថ្ងៃ${DOW_KH[Number(d.dayOff) || 0]}</span>`;
 }

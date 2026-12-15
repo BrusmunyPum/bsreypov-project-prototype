@@ -113,7 +113,10 @@
                                     ] : [['ផលប៉ះពាល់', { void: 'វិក្កយបត្រទាំងមូលត្រូវលុបចោល · ប្រាក់ត្រូវប្រគល់ឱ្យអតិថិជនវិញ', stock_adjust: 'ស្តុកកែតម្រូវតែពេលអនុម័ត · បដិសេធ = ស្តុកមិនប្តូរ', discount: `បញ្ចុះ ${a.pct || 0}% លើវិក្កយបត្រ (អនុម័តនៅបញ្ជរ)`, dish_cancel: 'ម្ហូបដែលបានបញ្ជូនត្រូវលុប · ធ្វើរួច = កត់ជាម្ហូបខូច' }[a.type] || '']]),
                                     ...(a.status !== 'pending' ? [
                                         ['សម្រេចដោយ', `${personChip(a.decidedBy)}`],
-                                        ['ពេលសម្រេច', `${fmtDate(a.decidedAt)} ${fmtTime(a.decidedAt)} · ${a.mode === 'onsite' ? 'នៅបញ្ជរ' : 'ពីបញ្ជីសំណើ'}`]
+                                        ['ពេលសម្រេច', `${fmtDate(a.decidedAt)} ${fmtTime(a.decidedAt)} · ${a.mode === 'onsite' ? 'នៅបញ្ជរ' : 'ពីបញ្ជីសំណើ'}`],
+                                        ...(a.type === 'void' && typeof a.recipeMade === 'boolean' ? [
+                                            ['គ្រឿងផ្សំផ្ទះបាយ', a.recipeMade ? 'ធ្វើរួចហើយ · មិនបញ្ចូលគ្រឿងផ្សំចូលស្តុកវិញ' : 'មិនទាន់ធ្វើ · បញ្ចូលគ្រឿងផ្សំចូលស្តុកវិញ']
+                                        ] : [])
                                     ] : []),
                                     ...(a.decisionNote ? [['មូលហេតុបដិសេធ', escapeText(a.decisionNote)]] : [])
                                 ].map(([l, v]) => `<div class="flex justify-between gap-3 py-1 border-b border-slate-50"><span class="sm-td-sub text-slate-500 flex-shrink-0">${l}</span><span class="sm-td text-slate-700 text-right">${v}</span></div>`).join('')}
@@ -148,6 +151,45 @@
         }
 
         async function decide(approve) {
+            const cur = liveApprovals().find(x => x.id === reqId);
+            if (approve && cur && cur.type === 'void') {
+                if (cur.status !== 'pending') {
+                    showToast('បានសម្រេចរួចហើយ', 'warning');
+                    render();
+                    return;
+                }
+                if ([cur.cashierId, cur.requestedBy].includes(ME_MANAGER)) {
+                    showToast('លោកអ្នកមិនអាចសម្រេចលើសំណើរបស់ខ្លួនឯងបានទេ · សូមឱ្យអ្នកគ្រប់គ្រងម្នាក់ទៀត ឬម្ចាស់ក្រុមហ៊ុនសម្រេច', 'error');
+                    return;
+                }
+                const why = approverMayDecide(ME_MANAGER, cur);
+                if (why) {
+                    showToast(why, 'error');
+                    return;
+                }
+                const sale = findAnySale(cur.saleId);
+                if (saleHasRecipe(sale)) {
+                    const recipeMade = await askVoidRecipeOutcome(sale);
+                    if (recipeMade == null) return;
+                    const ok = await showPinConfirm({
+                        title: `អនុម័ត${APPROVAL_TYPE[cur.type].label}`,
+                        message: `${approvalRef(cur)} · ${fmtUSD(cur.amount)} · ${personName(cur.cashierId)}<br>ការសម្រេចនេះមិនអាចត្រឡប់វិញបានទេ`,
+                        userId: ME_MANAGER,
+                        confirmText: 'អនុម័ត'
+                    });
+                    if (!ok) return;
+                    const rec = decideApproval(reqId, true, ME_MANAGER, '', { recipeMade });
+                    if (!rec) {
+                        showToast('មិនអាចសម្រេចបាន · សំណើប្តូរ ឬលើសដែនកំណត់', 'error');
+                        return;
+                    }
+                    showToast(`បានអនុម័ត${APPROVAL_TYPE[cur.type].label} ${approvalRef(cur)}`, 'success');
+                    render();
+                    updatePortalBadges();
+                    refreshPortalNotifications();
+                    return;
+                }
+            }
             if (await mgrDecide(reqId, approve)) {
                 render();
                 updatePortalBadges();
