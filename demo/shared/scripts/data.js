@@ -1269,6 +1269,7 @@ const PAGE_PERMS = {
     'manager/waste/': ['kitchen.waste'],
     'manager/invoices/create-invoice.html': ['invoice.create'],
     'manager/invoices/my-report.html': ['invoice.create'],
+    'manager/invoices/invoices.html': ['invoice.create', 'invoice.confirm', 'customer.manage', 'bill.create'],
     'manager/invoices/': ['invoice.create', 'invoice.confirm', 'payment.receive'],
     'manager/customers/create-customer.html': ['customer.manage'],
     'manager/customers/': ['invoice.create', 'invoice.confirm', 'customer.manage', 'payment.receive'],

@@ -46,6 +46,7 @@ const PORTAL_CONFIGS = {
             { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', ops: 'tables', badgeFn: 'opsTablesBadge', badgeTone: 'amber' },
             { id: 'online', label: 'ការកម្មង់ OBM/OCM', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
             { id: 'delivery-new', label: 'ដឹកជូនភ្ញៀវ', icon: 'mdi:moped-outline', href: 'ops/delivery/new-delivery.html', ops: 'delivery' },
+            { id: 'customers', label: 'ទទួលប្រាក់វិក្កយបត្រ', icon: 'mdi:cash-plus', href: 'manager/customers/customers.html', ops: 'invoices' },
             { id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', ops: 'kitchen', badgeFn: 'opsKitchenBadge' },
             { id: 'receipts', label: 'វិក្កយបត្រក្នុងវេន', icon: 'mdi:receipt-text-outline', href: 'cashier/receipts/receipts.html', badge: true },
             { id: 'close-shift', label: 'បិទវេន និងរាប់សាច់ប្រាក់', icon: 'mdi:lock-outline', href: 'cashier/shift/close-shift.html' }

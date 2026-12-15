@@ -40,8 +40,14 @@
 
             <div class="w-full space-y-5">
                 <div id="kpis" class="ctl-kpis"></div>
-                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
-                        <div><h3 class="sm-card-title text-slate-800">អតិថិជន</h3><p class="sm-card-sub text-slate-500">ចុចជួរ ដើម្បីមើលវិក្កយបត្រ និងការបង់</p></div><a href="create-customer.html" data-need-perm="customer.manage" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>បន្ថែមអតិថិជន</a></div>
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm"><div id="cardHeader" class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
+                        <div><h3 id="cardTitle" class="sm-card-title text-slate-800">អតិថិជន</h3><p id="cardSub" class="sm-card-sub text-slate-500">ចុចជួរ ដើម្បីមើលវិក្កយបត្រ និងការបង់</p></div><a id="addCustomerBtn" href="create-customer.html" data-need-perm="customer.manage" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i>បន្ថែមអតិថិជន</a></div>
+                    <div id="searchBarWrap" class="hidden px-5 py-4 border-b border-slate-100 bg-slate-50/60">
+                        <div class="relative max-w-xl">
+                            <i class="fas fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input id="payCustSearch" type="search" autocomplete="off" oninput="onPaySearch(this.value)" placeholder="វាយឈ្មោះ ឬលេខទូរស័ព្ទអតិថិជន…" class="f-input w-full pl-10 pr-4 rounded-xl border border-slate-200 bg-white sm-td text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600">
+                        </div>
+                    </div>
                     <div id="list" class="overflow-x-auto"></div></section>
             </div>
         </main>
@@ -56,7 +62,124 @@
 
         function custTerms(c) { return c.terms ? `${c.terms} ថ្ងៃ` : 'បង់ភ្លាម'; }
 
+        let payQuery = '';
+        let pickedCustomerId = new URLSearchParams(location.search).get('customer') || '';
+
+        function normPhone(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
+
+        function onPaySearch(val) {
+            payQuery = String(val || '');
+            pickedCustomerId = '';
+            renderTakePayment();
+        }
+
+        function pickPayCustomer(id) {
+            pickedCustomerId = id || '';
+            renderTakePayment();
+        }
+
+        async function takeInvoicePayment(invId) {
+            const i = opsMyInvoices().find(x => x.id === invId);
+            if (!i) return;
+            const c = opsCustomerById(i.customerId) || {};
+            const bal = opsInvoiceBalance(i);
+            if (!(bal > 0.005)) return;
+            const method = await showOptionDialog({
+                title: `ទទួលប្រាក់ ${i.no}`,
+                message: `នៅជំពាក់ ${fmtUSD(bal)}`,
+                options: Object.entries(PAYMENT_METHODS).map(([k, m]) => ({ value: k, label: m.label, icon: m.icon }))
+            });
+            if (!method) return;
+            const v = await showFormDialog({
+                title: `ទទួលប្រាក់ · ${PAYMENT_METHODS[method].label}`,
+                icon: PAYMENT_METHODS[method].icon,
+                confirmText: 'រក្សាទុក និងចេញបង្កាន់ដៃ',
+                fields: [
+                    { key: 'amount', label: 'ចំនួនទឹកប្រាក់ទទួល', value: bal.toFixed(2), type: 'number', prefix: '$' },
+                    { key: 'accountName', label: 'ឈ្មោះអ្នកបង់ / ឈ្មោះគណនី', value: c.name || '' },
+                    { key: 'ref', label: method === 'cash' ? 'កំណត់ចំណាំសាច់ប្រាក់' : 'លេខយោងប្រតិបត្តិការ / លេខគណនីធនាគារ', value: '' }
+                ],
+                validate: x => !(Number(x.amount) > 0)
+                    ? 'សូមបញ្ចូលចំនួន'
+                    : Number(x.amount) > bal + 0.005
+                        ? `លើសចំនួនជំពាក់ ${fmtUSD(bal)}`
+                        : method !== 'cash' && !String(x.ref || '').trim()
+                            ? 'សូមបញ្ចូលលេខយោង ដើម្បីផ្ទៀងផ្ទាត់ជាមួយធនាគារ'
+                            : ''
+            });
+            if (!v) return;
+            const pay = opsAddPayment(invId, v.amount, method, v.ref, { accountName: v.accountName });
+            showToast(`បានទទួល ${fmtUSD(Number(v.amount))} · ${pay ? pay.receiptNo : i.no}`, 'success');
+            render();
+        }
+
+        function renderTakePayment() {
+            const kpisEl = document.getElementById('kpis');
+            const addBtn = document.getElementById('addCustomerBtn');
+            const searchWrap = document.getElementById('searchBarWrap');
+            const cardTitle = document.getElementById('cardTitle');
+            const cardSub = document.getElementById('cardSub');
+            if (kpisEl) { kpisEl.innerHTML = ''; kpisEl.classList.add('hidden'); }
+            if (addBtn) addBtn.classList.add('hidden');
+            if (searchWrap) searchWrap.classList.remove('hidden');
+            if (cardTitle) cardTitle.textContent = 'ទទួលប្រាក់វិក្កយបត្រ';
+            if (cardSub) cardSub.textContent = 'ស្វែងរកអតិថិជនម្នាក់តាមឈ្មោះ ឬលេខទូរស័ព្ទ · បង្ហាញតែវិក្កយបត្រមិនទាន់បង់គ្រប់';
+
+            const host = document.getElementById('list');
+            if (pickedCustomerId) {
+                const c = opsCustomerById(pickedCustomerId);
+                if (!c) { pickedCustomerId = ''; return renderTakePayment(); }
+                const openInvs = opsMyInvoices().filter(i => i.customerId === c.id && i.status === 'confirmed' && opsInvoiceBalance(i) > 0.005);
+                host.innerHTML = `<div class="p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-3">
+                        <div class="flex items-center gap-3 min-w-0">${partyAvatarHtml(c, 'customer', 'w-10 h-10')}<div class="min-w-0"><p class="sm-card-title text-slate-800 truncate">${escapeText(c.name)}</p><p class="sm-td-sub text-slate-500 sm-figure">${escapeText(c.phone || '—')}</p></div></div>
+                        <button type="button" onclick="pickPayCustomer('')" class="sm-badge h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2"><i class="fas fa-arrow-rotate-left text-slate-400"></i>ប្តូរអតិថិជន</button>
+                    </div>
+                    ${openInvs.length ? `<div class="hidden md:!block overflow-x-auto"><table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100 bg-slate-50"><th class="text-left px-4 py-2.5 font-medium">លេខ</th><th class="text-left px-3 py-2.5 font-medium">ថ្ងៃ</th><th class="text-left px-3 py-2.5 font-medium">ផុតកំណត់</th><th class="text-right px-3 py-2.5 font-medium">សរុប</th><th class="text-right px-3 py-2.5 font-medium">នៅជំពាក់</th><th class="text-left px-3 py-2.5 font-medium">ស្ថានភាព</th><th class="text-right px-4 py-2.5 font-medium">សកម្មភាព</th></tr></thead>
+                        <tbody class="divide-y divide-slate-100">${openInvs.map(i => {
+                            const s = opsInvoiceState(i);
+                            const bal = opsInvoiceBalance(i);
+                            return `<tr class="sm-td hover:bg-slate-50/70"><td class="px-4 py-3 sm-figure font-medium"><a href="../invoices/view-invoice.html?id=${i.id}&back=../customers/customers.html" class="text-blue-700 hover:underline">${escapeText(i.no)}</a></td><td class="px-3 py-3 text-slate-600">${fmtKhDate(i.date)}</td><td class="px-3 py-3 ${s.key === 'overdue' ? 'text-rose-700 font-semibold' : 'text-slate-600'}">${fmtKhDate(i.due)}</td><td class="px-3 py-3 text-right sm-figure">${fmtUSD(opsInvoiceTotal(i))}</td><td class="px-3 py-3 text-right sm-figure font-semibold text-slate-800">${fmtUSD(bal)}</td><td class="px-3 py-3">${opsChip(s.label, s.tone || '')}</td><td class="px-4 py-3 text-right"><button type="button" onclick="takeInvoicePayment('${i.id}')" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-hand-holding-dollar"></i>ទទួលប្រាក់</button></td></tr>`;
+                        }).join('')}</tbody></table></div>
+                        <div class="md:hidden divide-y divide-slate-100 rounded-2xl border border-slate-200/80 overflow-hidden">${openInvs.map(i => {
+                            const s = opsInvoiceState(i);
+                            const bal = opsInvoiceBalance(i);
+                            return `<div class="p-4 space-y-3 bg-white"><div class="flex items-center justify-between gap-2"><a href="../invoices/view-invoice.html?id=${i.id}&back=../customers/customers.html" class="sm-td-strong sm-figure text-blue-700">${escapeText(i.no)}</a>${opsChip(s.label, s.tone || '')}</div><div class="flex justify-between sm-td-sub text-slate-500"><span>ផុតកំណត់ ${fmtKhDate(i.due)}</span><span class="sm-figure text-slate-800 font-semibold">នៅជំពាក់ ${fmtUSD(bal)}</span></div><button type="button" onclick="takeInvoicePayment('${i.id}')" class="sm-badge h-10 w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-hand-holding-dollar"></i>ទទួលប្រាក់</button></div>`;
+                        }).join('')}</div>`
+                    : opsEmpty('fa-circle-check', 'គ្មានវិក្កយបត្រមិនទាន់បង់', 'អតិថិជននេះមិនមានវិក្កយបត្រជំពាក់ទេ')}
+                </div>`;
+                return;
+            }
+
+            const q = payQuery.trim();
+            if (q.length < 2) {
+                host.innerHTML = opsEmpty('fa-magnifying-glass', 'ស្វែងរកអតិថិជនដើម្បីទទួលប្រាក់', 'វាយឈ្មោះ ឬលេខទូរស័ព្ទយ៉ាងតិច ២ តួអក្សរ ដើម្បីមើលវិក្កយបត្រមិនទាន់បង់');
+                return;
+            }
+            const ql = q.toLowerCase();
+            const qPhone = normPhone(q);
+            const matches = opsCustomers().filter(c =>
+                String(c.name || '').toLowerCase().includes(ql) ||
+                (qPhone.length >= 2 && normPhone(c.phone).includes(qPhone))
+            );
+            if (!matches.length) {
+                host.innerHTML = opsEmpty('fa-user-magnifying-glass', 'រកមិនឃើញអតិថិជន', 'រកមិនឃើញអតិថិជនតាមឈ្មោះ ឬលេខទូរស័ព្ទនេះទេ');
+                return;
+            }
+            host.innerHTML = `<div class="divide-y divide-slate-100">${matches.map(c => `<div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70"><span class="flex items-center gap-3 min-w-0">${partyAvatarHtml(c, 'customer', 'w-9 h-9')}<span class="min-w-0"><span class="font-medium text-slate-800 block truncate">${escapeText(c.name)}</span><span class="block sm-td-sub text-slate-500 sm-figure">${escapeText(c.phone || '—')}</span></span></span><button type="button" onclick="pickPayCustomer('${c.id}')" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"><i class="fas fa-check"></i>ជ្រើសរើស</button></div>`).join('')}</div>`;
+        }
+
         function render() {
+            if (!opsCan('customer.manage')) {
+                const hdr = document.getElementById('headerHost');
+                if (hdr && hdr.dataset.title !== 'ទទួលប្រាក់វិក្កយបត្រ') {
+                    hdr.dataset.title = 'ទទួលប្រាក់វិក្កយបត្រ';
+                    hdr.dataset.subtitle = 'ស្វែងរកអតិថិជនម្នាក់តាមឈ្មោះ ឬលេខទូរស័ព្ទ · បង្ហាញតែវិក្កយបត្រមិនទាន់បង់គ្រប់';
+                    if (typeof renderHeader === 'function') renderHeader();
+                }
+                renderTakePayment();
+                return;
+            }
             const cs = opsCustomers();
             const bal = c => opsCustomerBalance(c.id);
             const over = c => opsInvoices().filter(i => i.customerId === c.id && opsInvoiceState(i).key === 'overdue').reduce((n, i) => n + opsInvoiceBalance(i), 0);
@@ -73,6 +196,7 @@
                     <td class="px-3 py-3 text-right sm-figure font-semibold ${c.creditLimit && bal(c) > c.creditLimit ? 'text-amber-700' : 'text-slate-800'}">${bal(c) ? fmtUSD(bal(c)) : '—'}</td><td class="px-5 py-3 text-right">${over(c) ? opsChip(fmtUSD(over(c)), 'rose') : '<span class="text-slate-300">—</span>'}</td></tr>`).join('')}</tbody></table>`
                 : opsEmpty('fa-address-book', 'មិនទាន់មានអតិថិជន', 'បន្ថែមអតិថិជនលក់ដុំ ដើម្បីចេញវិក្កយបត្រជំពាក់');
         }
+        window.onStoreChanged = render;
         document.addEventListener('DOMContentLoaded', render);
     </script>
     <script src="../../shared/i18n/en.js"></script>

@@ -17,6 +17,17 @@
     "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ម្ហូបលើតុ": "Business Management System - Table order",
     "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - តុ": "Business Management System - Tables",
     "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - ផ្ទាំងគិតលុយលក់រាយ": "Business Management System - Retail POS terminal",
+    "ទទួលប្រាក់វិក្កយបត្រ": "Take invoice payment",
+    "ស្វែងរកអតិថិជនម្នាក់តាមឈ្មោះ ឬលេខទូរស័ព្ទ · បង្ហាញតែវិក្កយបត្រមិនទាន់បង់គ្រប់": "Find one customer by name or phone · shows only open invoices",
+    "វាយឈ្មោះ ឬលេខទូរស័ព្ទអតិថិជន…": "Type customer name or phone number…",
+    "ស្វែងរកអតិថិជនដើម្បីទទួលប្រាក់": "Find a customer to take payment",
+    "វាយឈ្មោះ ឬលេខទូរស័ព្ទយ៉ាងតិច ២ តួអក្សរ ដើម្បីមើលវិក្កយបត្រមិនទាន់បង់": "Type at least 2 characters of the name or phone number to view open invoices",
+    "រកមិនឃើញអតិថិជនតាមឈ្មោះ ឬលេខទូរស័ព្ទនេះទេ": "No customer matches this name or phone number",
+    "ប្តូរអតិថិជន": "Change customer",
+    "ជ្រើសរើស": "Select",
+    "វិក្កយបត្រមិនទាន់បង់គ្រប់": "Open invoices",
+    "គ្មានវិក្កយបត្រមិនទាន់បង់": "No open invoices",
+    "អតិថិជននេះមិនមានវិក្កយបត្រជំពាក់ទេ": "This customer has no unpaid invoices",
 
     /* ===== Categories & restaurant zones / modifiers ===== */
     "ម្ហូប": "Dishes",
