@@ -8,7 +8,9 @@ Each flow below names the pages and the roles involved. To try a flow, sign in w
    - A manager approves the float with a PIN.
    - A manager on a till opens a standard float with no self-approval.
 2. **Sell** (`cashier/terminal/pos-terminal.html`): scan or tap items, then take payment (cash in USD or KHR, or KHQR).
-   - Bill discounts over the cashier's limit need approval.
+   - The till sells for cash or KHQR only, to walk-in customers. There is no customer picker: credit and tax invoices go through [wholesale invoices](#wholesale-invoices-and-customer-credit-sales-only-sites-with-invoices-on) (Sales).
+   - Free gifts: only gift products priced $0 (`isGiftSku`) are free. The cashier cannot make a normal item free.
+   - The till never changes prices: there is no bill (invoice) discount. Discounted prices come only from [item discounts](#markdowns-and-discounts) the owner approved, and the till applies them automatically.
    - Selling at 0 stock: at a mart it needs a manager PIN; at a restaurant it is allowed and flagged.
 3. **Receipts in the shift** (`cashier/receipts/`): reprint. Void and refund are requested here and go through [approvals](#approvals).
 4. **Close shift** (`cashier/shift/close-shift.html`): blind cash count (the expected amount is not shown).
@@ -27,7 +29,7 @@ The owner sets every limit in **ច្បាប់ និងការកំណ�
 
 | Action | Asked by | Approved by | Goes to the owner when |
 |---|---|---|---|
-| Discount at the till | Cashier | Manager (PIN) | Over 10% |
+| Item discount (date or sticker) | Manager | Owner | Always (default 0%: every request; the owner can raise it) |
 | Void a paid sale / refund | Cashier | Manager | Over $20 |
 | Cancel a dish sent to kitchen/bar | Cashier | Manager (cooked → waste) | Over $20 |
 | Shift cash difference | Close shift | Manager review (under $1 auto) | Over $10 |
@@ -108,7 +110,7 @@ Numbers are added up from every branch in scope (see [architecture.md](architect
 **Product layers:**
 1. Company items (`admin/products/`).
 2. Each business's catalog and prices (`ops/catalog/`). Example: Coca-Cola is $0.60 at the mart and $1.00 at the restaurant.
-3. Branch settings (`admin/products/assortment.html`): turn an item on or off, sold out, max stock, buy-direct, and price within ±10%. Changing the price is owner-only.
+3. Branch settings (`admin/products/assortment.html`): turn an item on or off, sold out, max stock, buy-direct, and a branch price. **Branch prices are owner-only** (`price.override` is in `OWNER_ONLY_PERMS`). A manager who wants a lower price at their branch requests a discount instead.
 
 **Flows:**
 - **Stock request to the warehouse** (`manager/stock-request/`): the suggested quantity is max − on hand, rounded up to the pack; buy-direct items are not listed.
@@ -136,7 +138,13 @@ Numbers are added up from every branch in scope (see [architecture.md](architect
 ## Wholesale invoices and customer credit (Sales only, sites with `invoices` on)
 
 1. Sales adds customers (`manager/customers/`) and creates an invoice (`manager/invoices/create-invoice.html`) at one of their chosen sites. Managers have no wholesale.
-2. **Confirm:** within the customer's credit limit, Sales confirms it and stock leaves **that site**. Over the limit, it is sent to the owner («រង់ចាំម្ចាស់អនុម័ត», inbox «លក់ដុំ»). No stock moves until the owner approves.
+   - **Price tier per customer:** OWS 75% (default), distributor 70% or retail 100%. The **owner** sets it on the customer page (PIN, audited). Sales can't change it on the invoice.
+2. **Confirm:** Sales confirms it and stock leaves **that site**, unless the owner must approve first («រង់ចាំម្ចាស់អនុម័ត», inbox «លក់ដុំ»). The invoice and the inbox list every reason:
+   - over the customer's credit limit;
+   - a line priced below the customer's tier price;
+   - a normal item marked as a gift ($0 gift products stay free);
+   - an extra discount ($) on the invoice.
+   No stock moves until the owner approves.
 3. **Payments:** Sales or Finance record part or full payments. The credit balance is counted company-wide.
 4. **Send with delivery:** «ផ្ញើជាមួយការដឹក» adds the fee as a service line; COD = the invoice total (or $0 when not collected). The COD settlement is recorded as an invoice payment.
 5. **Owner only:** approve over credit, cancel a confirmed invoice (Sales sends «ស្នើលុបចោល» with a reason → inbox «លក់ដុំ»), void a payment. Each needs a reason and is audited.
@@ -156,8 +164,23 @@ Statuses: new → assigned → out → delivered | failed → retry | failed →
 
 ## Markdowns and discounts
 
-- **Item discounts** (`manager/discounts/`, owner: `admin/discounts/`): price promotions per item. The owner approves markdowns over 30% from the inbox.
-- **Near-expiry markdown** (marts, `markdown` feature).
+Discount and price policy (decided 2026-12-14): **only the owner can lower a price.**
+
+| Who | Create a discount | Needs approval |
+|---|---|---|
+| Cashier | No. There is no bill discount at the till | – |
+| Manager | Requests only, with a required reason | Owner, every time |
+| Owner | Yes, directly, at any branch | No (logged in the audit log) |
+| Sales (wholesale) | No. Lower price, gift on a normal item or extra discount waits for the owner | Owner, every time |
+
+- **Item discounts** (`manager/discounts/`, owner: `admin/discounts/`): price promotions per item, by date (all units) or by sticker (single units, near-expiry or damaged).
+- **Per branch:** a discount applies only at the branch it was created for; other branches keep the normal price. The owner's discounts page lists every branch with a branch filter, and asks which branch when creating.
+- **Owner approval:** a manager's request stays **pending** and the till sells at the normal price until the owner approves with a PIN. Rejecting needs a reason, which the manager sees. The owner sees the price before and after, % off, period, reason and a warning when the price is below cost.
+- **Urgent:** pending sticker requests (near-expiry) are marked «បន្ទាន់», listed first and shown red in the owner's notifications, so stock does not expire while waiting.
+- **Setting:** ច្បាប់អនុម័ត → «អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញដោយមិនចាំបាច់អនុម័ត» (`markdownPct`), default **0%**. The owner can raise it later (e.g. 10%) without code changes.
+- **Old sales:** receipts and reports still show the bill discount (`discountPercent`) on sales made before this change.
+- **Wholesale** (Sales role) uses `wholesalePrice` per product, not discounts, and is not affected.
+- **Real system:** the server rejects new sales with `discountPercent` and recomputes item prices from active, approved discounts only.
 
 ## People
 

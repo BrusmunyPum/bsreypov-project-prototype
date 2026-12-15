@@ -79,7 +79,8 @@
             const canConfirm = opsCan('invoice.confirm');
             const canReceive = opsCan('payment.receive');
             const canOver = opsCan('invoice.overCredit');
-            const over = opsInvoiceOverCredit(i);
+            const reasons = opsInvoiceOwnerReasons(i);
+            const over = reasons.length > 0;
             const acts = [];
             if (i.status === 'draft' && over && canOver) acts.push(`<button type="button" onclick="confirmInv()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-check"></i>អនុម័ត និងបញ្ជាក់</button>`);
             else if (i.status === 'draft' && over && canConfirm && !i.creditHold) acts.push(`<button type="button" onclick="askOwner()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center gap-2"><i class="fas fa-paper-plane"></i>ផ្ញើទៅម្ចាស់អនុម័ត</button>`);
@@ -104,7 +105,7 @@
                 ${cr && cr.status === 'pending' && i.status === 'confirmed' ? `<p class="mx-5 mt-4 sm-td text-amber-800 bg-amber-50 rounded-lg px-3 py-2.5"><i class="fas fa-hourglass-half mr-1.5"></i>ស្នើលុបចោល៖ ${escapeText(cr.reason)} · ${opsPersonName(cr.by)} · រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត</p>` : ''}
                 ${cr && cr.status === 'rejected' && i.status === 'confirmed' ? `<p class="mx-5 mt-4 sm-td text-slate-600 bg-slate-50 rounded-lg px-3 py-2.5"><i class="fas fa-circle-xmark mr-1.5"></i>ម្ចាស់ក្រុមហ៊ុនបដិសេធការលុបចោល · ${escapeText(cr.note || '')}</p>` : ''}
                 ${dlv ? `<a href="../../ops/online/view-order.html?id=${dlv.id}" class="mx-5 mt-4 sm-td text-slate-700 bg-slate-50 rounded-lg px-3 py-2.5 flex items-center gap-2"><i class="fas fa-motorcycle text-slate-400"></i><span class="flex-1">ការដឹក ${opsOnlineNo(dlv)} · ${(ONLINE_STATUS[dlv.status] || {}).label || dlv.status}${dlv.riderId ? ` · ${escapeText(opsRider(dlv.riderId).name)}` : ''} · ${dlv.pay === 'cod' ? `ប្រមូល ${fmtUSD(opsOnlineTotal(dlv))}` : 'មិនប្រមូលប្រាក់'}</span><i class="fas fa-chevron-right text-slate-400"></i></a>` : ''}
-                ${i.status === 'draft' && over ? `<p class="mx-5 mt-4 sm-td text-amber-800 bg-amber-50 rounded-lg px-3 py-2.5"><i class="fas fa-triangle-exclamation mr-1.5"></i>ជំពាក់ក្រោយបញ្ជាក់ ${fmtUSD(opsCustomerBalance(i.customerId) + opsInvoiceTotal(i))} លើសដែនកំណត់ ${fmtUSD(c.creditLimit)} · ${canOver ? 'ម្ចាស់ក្រុមហ៊ុនអាចអនុម័ត' : i.creditHold ? 'រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត' : 'ត្រូវឱ្យម្ចាស់ក្រុមហ៊ុនអនុម័ត'}</p>` : ''}
+                ${i.status === 'draft' && over ? `<p class="mx-5 mt-4 sm-td text-amber-800 bg-amber-50 rounded-lg px-3 py-2.5"><i class="fas fa-triangle-exclamation mr-1.5"></i>${escapeText(reasons.join(' · '))} · ${canOver ? 'ម្ចាស់ក្រុមហ៊ុនអាចអនុម័ត' : i.creditHold ? 'រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត' : 'ត្រូវឱ្យម្ចាស់ក្រុមហ៊ុនអនុម័ត'}</p>` : ''}
                 <div class="px-5 py-5 grid gap-5 sm:grid-cols-2 border-b border-slate-100">
                     <div><p class="sm-td-sub text-slate-500">ពីក្រុមហ៊ុន</p><p class="sm-value text-slate-800">${escapeText(MERCHANT.nameKh)}</p><p class="sm-td-sub text-slate-500">${escapeText(MERCHANT.name || '')}</p></div>
                     <div><p class="sm-td-sub text-slate-500">ជូនអតិថិជន / តំណាងចែកចាយ</p><p class="sm-value text-slate-800">${escapeText(c.name)}${c.phone ? ` · <span class="sm-figure font-normal text-slate-600">${escapeText(c.phone)}</span>` : ''}</p><p class="sm-td-sub text-slate-500">ដឹកទៅ៖ ${escapeText(i.shipTo || c.address || '—')}${c.vattin ? ` · VATTIN ${escapeText(c.vattin)}` : ''}</p></div>
@@ -151,7 +152,7 @@
             const i = opsMyInvoices().find(x => x.id === ID);
             const go = await showCustomConfirm({ title: `បញ្ជាក់ ${i.no}`, message: `ទំនិញ ${i.items.reduce((n, l) => n + l.qty, 0)} ឯកតា នឹងចេញពីស្តុក · បន្ទាប់ពីបញ្ជាក់ កែមិនបាន (ត្រូវលុបចោល ហើយចេញថ្មី)`, confirmText: 'បញ្ជាក់' });
             if (!go) return;
-            if (!opsConfirmInvoice(ID)) { showToast('បញ្ជាក់មិនបាន · លើសដែនកំណត់ជំពាក់ ត្រូវឱ្យម្ចាស់ក្រុមហ៊ុនអនុម័ត', 'warning'); render(); return; }
+            if (!opsConfirmInvoice(ID)) { showToast('បញ្ជាក់មិនបាន · ត្រូវឱ្យម្ចាស់ក្រុមហ៊ុនអនុម័ត (លើសដែនជំពាក់ ឬតម្លៃទាប)', 'warning'); render(); return; }
             showToast(`បានបញ្ជាក់ ${i.no}`); render();
         }
         async function askOwner() {
@@ -220,6 +221,10 @@
     <script src="../../shared/i18n/en.js"></script>
     <script src="../../shared/i18n/en.manager.js"></script>
     <script src="../../shared/i18n/en.admin.js"></script>
+    <script src="../../shared/i18n/en.team.js"></script>
+    <script src="../../shared/i18n/en.cashier.js"></script>
+    <script src="../../shared/i18n/en.ops.js"></script>
+    <script src="../../shared/i18n/en.manager2.js"></script>
     <script src="../../shared/scripts/i18n.js"></script>
 </body>
 </html>

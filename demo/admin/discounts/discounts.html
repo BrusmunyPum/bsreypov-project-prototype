@@ -29,15 +29,16 @@
     <div id="sidebarHost"></div>
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="ការបញ្ចុះតម្លៃ"
-             data-subtitle="អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញ · អនុម័តការស្នើលើសដែនកំណត់ · មើលចំណេញក្រោយបញ្ចុះ"></div>
+             data-subtitle="អ្នកគ្រប់គ្រងស្នើបញ្ចុះតម្លៃទំនិញ · អនុម័តមុនបញ្ជរប្រើ · មើលចំណេញក្រោយបញ្ចុះ"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full space-y-5">
                 <div id="kpiRow" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up"></div>
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
                     <div id="tabs" class="flex flex-wrap gap-1"></div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="location.href='../settings/settings.html?s=till'" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-sliders text-slate-400"></i> ដែនកំណត់ <span id="limitVal" class="sm-figure"></span></button>
-                        <button type="button" onclick="location.href='../../manager/discounts/create-discount.html'" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> បញ្ចុះតម្លៃទំនិញ</button>
+                        <div id="branchSel" data-bms-select data-onchange="setBranch()" class="w-[180px] h-9"></div>
+                        <button type="button" onclick="location.href='../settings/settings.html?s=approvals'" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-sliders text-slate-400"></i> ដែនកំណត់ <span id="limitVal" class="sm-figure"></span></button>
+                        <button type="button" onclick="newDiscount()" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> បញ្ចុះតម្លៃទំនិញ</button>
                     </div>
                 </div>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
@@ -68,7 +69,7 @@
     <script src="../../shared/scripts/ops-data.js"></script>
     <script src="../../shared/scripts/portal.js"></script>
     <script>
-        /* ការបញ្ចុះតម្លៃ (ម្ចាស់ក្រុមហ៊ុន)៖ អនុម័តការស្នើលើសដែនកំណត់ · ទាបជាងថ្លៃដើម · ចំណេញក្រោយបញ្ចុះ
+        /* ការបញ្ចុះតម្លៃ (ម្ចាស់ក្រុមហ៊ុន)៖ អនុម័តការស្នើរបស់អ្នកគ្រប់គ្រង (ស្លាកបន្ទាន់មុនគេ) · ទាបជាងថ្លៃដើម · ចំណេញក្រោយបញ្ចុះ
            អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ · តម្លៃបញ្ចុះមកពីទំព័រ «បញ្ចុះតម្លៃទំនិញ» របស់អ្នកគ្រប់គ្រង */
         const TABS = [
             { id: 'pending', label: 'រង់ចាំអនុម័ត', test: r => r.state === 'pending' },
@@ -77,7 +78,40 @@
         ];
         let tab = 'live';
         let listReady = false;
-        const VIEW = id => `../../manager/discounts/view-discount.html?id=${id}&back=${encodeURIComponent('../../admin/discounts/discounts.html')}`;
+        const VIEW = (id, bid) => `../../manager/discounts/view-discount.html?id=${id}&branch=${encodeURIComponent(bid)}&back=${encodeURIComponent('../../admin/discounts/discounts.html')}`;
+        /* ការបញ្ចុះតម្លៃដាច់តាមសាខា៖ ម្ចាស់ក្រុមហ៊ុនមើលគ្រប់សាខាក្នុងវិសាលភាព (មុខងារ markdown) នៅទំព័រតែមួយ */
+        const BRANCHES = scopeBranchIds().filter(b => featureOn('markdown', b));
+        let branch = 'all';
+        function setBranch() { branch = bmsGetSelect('branchSel') || 'all'; render(); }
+        function allRows() {
+            const out = [];
+            let given = 0, units = 0;
+            const since = isoLocal(new Date(Date.now() - 14 * 86400000));
+            BRANCHES.filter(b => branch === 'all' || b === branch).forEach(bid => {
+                const mds = posReadAt(MARKDOWN_KEY, [], bid) || [];
+                if (!mds.length) return;
+                const sales = mgrSalesForBranch(bid);
+                const used = usedStickerCodes(sales);
+                mds.forEach(md => out.push({ md, bid, state: markdownState(md, null, used), stats: markdownStats(md, sales),
+                    stickers: md.kind === 'sticker' ? stickersUsed(md, used) : 0, profit: profitOfMarkdown(md, sales), low: belowCost(md) }));
+                sales.forEach(s => {
+                    if (isVoided(s) || s.time < since) return;
+                    s.items.forEach(l => { if (l.mdId) { const q = l.qty - returnedQty(s, l); given += (lineListPrice(l) - linePrice(l)) * q; units += q; } });
+                });
+            });
+            out.sort((a, b) => (b.md.at || '').localeCompare(a.md.at || ''));
+            return { rows: out, given, units };
+        }
+        // បង្កើត៖ ជ្រើសសាខាជាមុន (ការបញ្ចុះមានតែនៅសាខានោះ)
+        async function newDiscount() {
+            let bid = branch !== 'all' ? branch : BRANCHES.length === 1 ? BRANCHES[0] : '';
+            if (!bid) {
+                bid = await showOptionDialog({ title: 'បញ្ចុះតម្លៃនៅសាខាណា?', message: 'ការបញ្ចុះតម្លៃមានតែនៅសាខាដែលជ្រើស · សាខាផ្សេងលក់តម្លៃធម្មតា',
+                    options: BRANCHES.map(b => ({ value: b, icon: 'fa-store', label: branchName(b) })) });
+                if (!bid) return;
+            }
+            location.href = `../../manager/discounts/create-discount.html?branch=${encodeURIComponent(bid)}&back=${encodeURIComponent('../../admin/discounts/discounts.html')}`;
+        }
 
         /* ចំណេញ = ចំណូលមុនអាករ − ថ្លៃដើមពេលលក់ · ទាបជាងថ្លៃដើម = តម្លៃថ្មីមុនអាករ < ថ្លៃដើមបច្ចុប្បន្ន */
         function profitOfMarkdown(md, sales) {
@@ -99,10 +133,10 @@
         }
 
         function setTab(id) { tab = id; render(); }
-        function openMd(id) { markRecordViewed(id); location.href = VIEW(id); }
+        function openMd(id, bid) { markRecordViewed(id); location.href = VIEW(id, bid); }
 
-        async function decide(id, approve) {
-            const md = getMarkdown(id);
+        async function decide(id, bid, approve) {
+            const md = (posReadAt(MARKDOWN_KEY, [], bid) || []).find(m => m.id === id);
             if (!md || md.status !== 'pending') { showToast('បានសម្រេចរួចហើយ', 'warning'); render(); return; }
             let note = '';
             if (!approve) {
@@ -111,7 +145,7 @@
             } else if (belowCost(md) && !(await showCustomConfirm({ title: 'តម្លៃនេះទាបជាងថ្លៃដើម', message: `${markdownTitle(md)} · ថ្លៃដើម ${fmtUSD(costOf(md.sku))} · លក់នឹងខាត តែអាចសមហេតុផល ប្រសិនបើទំនិញជិតផុតកំណត់`, confirmText: 'អនុម័តទោះខាត', danger: true }))) return;
             const pin = await showPinConfirm({ title: approve ? 'អនុម័តការបញ្ចុះតម្លៃ' : 'បដិសេធការបញ្ចុះតម្លៃ', message: markdownTitle(md), userId: ME_MANAGER, confirmText: approve ? 'អនុម័ត' : 'បដិសេធ', danger: !approve });
             if (!pin) return;
-            const res = decideMarkdownAt(ACTIVE_BRANCH_ID, id, approve, ME_MANAGER, note);
+            const res = decideMarkdownAt(bid, id, approve, ME_MANAGER, note);
             if (!res || res.error) { showToast((res && res.error) || 'បានសម្រេចរួចហើយ', 'warning'); render(); return; }
             markRecordViewed(id);
             showToast(approve ? 'បានអនុម័ត · បញ្ជរប្រើតម្លៃនេះហើយ' : 'បានបដិសេធ · អ្នកគ្រប់គ្រងនឹងឃើញមូលហេតុ');
@@ -120,19 +154,13 @@
         }
 
         function render() {
-            const sales = mgrAllSales();
-            const all = markdownRows().map(r => Object.assign(r, { profit: profitOfMarkdown(r.md, sales), low: belowCost(r.md) }));
-            const since = isoLocal(new Date(Date.now() - 14 * 86400000));
-            let given = 0, units = 0;
-            sales.forEach(s => {
-                if (isVoided(s) || s.time < since) return;
-                s.items.forEach(l => { if (l.mdId) { const q = l.qty - returnedQty(s, l); given += (lineListPrice(l) - linePrice(l)) * q; units += q; } });
-            });
+            const { rows: all, given, units } = allRows();
             const pending = all.filter(TABS[0].test).length;
+            const urgent = all.filter(r => markdownUrgent(r.md)).length;
             const lowLive = all.filter(r => (r.state === 'live' || r.state === 'scheduled') && r.low).length;
             document.getElementById('kpiRow').innerHTML = [
                 kpiCard('ទឹកប្រាក់បញ្ចុះ 14 ថ្ងៃ', fmtUSD(given), `${units} ឯកតាលក់ដោយបញ្ចុះតម្លៃ`),
-                kpiCard('រង់ចាំអនុម័ត', String(pending), pending ? 'អ្នកគ្រប់គ្រងស្នើលើសដែនកំណត់' : 'គ្មានការស្នើ', pending ? 'amber' : ''),
+                kpiCard('រង់ចាំអនុម័ត', String(pending), urgent ? `${urgent} បន្ទាន់ · ស្លាកទំនិញជិតផុតកំណត់` : pending ? 'អ្នកគ្រប់គ្រងស្នើបញ្ចុះតម្លៃ' : 'គ្មានការស្នើ', urgent ? 'rose' : pending ? 'amber' : ''),
                 kpiCard('កំពុងប្រើ', String(all.filter(TABS[1].test).length), 'ស្លាក និងការបញ្ចុះតាមថ្ងៃ'),
                 kpiCard('ទាបជាងថ្លៃដើម', String(lowLive), lowLive ? 'កំពុងលក់ខាត' : 'គ្មាន', lowLive ? 'rose' : '')
             ].join('');
@@ -142,7 +170,9 @@
                 <span class="text-[12px] sm-figure ${tab === x.id ? 'text-blue-100' : x.id === 'pending' && pending ? 'text-amber-600 font-semibold' : 'text-slate-400'}">${all.filter(x.test).length}</span></button>`).join('');
             if (listReady) saveListState('ownerDiscounts', { tab });
 
-            const list = all.filter(TABS.find(x => x.id === tab).test);
+            // ស្លាកជិតផុតកំណត់ដែលរង់ចាំ = បន្ទាន់ · បង្ហាញមុនគេ
+            const list = all.filter(TABS.find(x => x.id === tab).test).sort((a, b) => markdownUrgent(b.md) - markdownUrgent(a.md));
+            const urgentChip = r => markdownUrgent(r.md) ? statusChip({ label: '<i class="fas fa-bolt mr-1"></i>បន្ទាន់', cls: MD_TONE_CLS.rose }) + ' ' : '';
             const pg = pagerSlice('ownerDiscounts', list, { size: 25, render: 'render', sig: tab });
             const price = md => { const lp = markdownListPrice(md); return `<span class="sm-figure text-slate-800 font-medium">${fmtUSD(markdownPrice(md, lp))}</span>
                 <span class="block sm-td-sub text-slate-400 sm-figure"><span class="line-through">${fmtUSD(lp)}</span> · −${markdownPct(md, lp)}%</span>`; };
@@ -151,15 +181,16 @@
             const profit = r => r.stats.units ? `<span class="sm-figure ${r.profit < -0.005 ? 'text-rose-600 font-semibold' : 'text-slate-700'}">${r.profit < -0.005 ? '− ' : ''}${fmtUSD(Math.abs(r.profit))}</span>
                 <span class="block sm-td-sub text-slate-400 sm-figure">បញ្ចុះ ${fmtUSD(r.stats.given)}</span>` : '<span class="text-slate-400">—</span>';
             const action = r => r.state === 'pending'
-                ? `<div class="inline-flex gap-1.5"><button type="button" onclick="decide('${r.md.id}', false)" class="sm-badge h-9 px-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">មិនអនុម័ត</button>
-                    <button type="button" onclick="decide('${r.md.id}', true)" class="sm-badge h-9 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">អនុម័ត</button></div>`
+                ? `<div class="inline-flex gap-1.5"><button type="button" onclick="decide('${r.md.id}', '${r.bid}', false)" class="sm-badge h-9 px-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">មិនអនុម័ត</button>
+                    <button type="button" onclick="decide('${r.md.id}', '${r.bid}', true)" class="sm-badge h-9 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">អនុម័ត</button></div>`
                 : markdownChip(r.state);
-            const open = id => `onclick="if (!event.target.closest('button, a')) openMd('${id}')"`;
+            const open = r => `onclick="if (!event.target.closest('button, a')) openMd('${r.md.id}', '${r.bid}')"`;
+            const pill = r => BRANCHES.length > 1 ? bmsPopupBranchPillHtml(r.bid) + ' ' : '';
             document.getElementById('rows').innerHTML = pg.rows.map(r => {
                 const p = getProduct(r.md.sku) || { name: r.md.sku };
-                return `<tr data-row-id="${r.md.id}" ${open(r.md.id)} class="cursor-pointer hover:bg-slate-50 transition">
+                return `<tr data-row-id="${r.md.id}" ${open(r)} class="cursor-pointer hover:bg-slate-50 transition">
                     <td class="py-2.5 px-5"><div class="flex items-center gap-3 min-w-0"><span class="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">${productImgHtml(p)}</span>
-                        <div class="min-w-0"><p class="sm-td-strong text-slate-800 truncate">${escapeText(p.name)}</p><p class="sm-td-sub text-slate-400">${MARKDOWN_KIND[r.md.kind]} · ${escapeText(r.md.reason || '')} · ${personName(r.md.by)}</p></div></div></td>
+                        <div class="min-w-0"><p class="sm-td-strong text-slate-800 truncate">${urgentChip(r)}${escapeText(p.name)}</p><p class="sm-td-sub text-slate-400">${pill(r)}${MARKDOWN_KIND[r.md.kind]} · ${escapeText(r.md.reason || '')} · ${personName(r.md.by)}</p></div></div></td>
                     <td class="py-2.5 px-3 sm-td text-right">${price(r.md)}</td>
                     <td class="py-2.5 px-3 sm-td text-right">${cost(r)}</td>
                     <td class="py-2.5 px-3 sm-td"><span class="sm-figure text-slate-700">${markdownPeriod(r.md)}</span>${r.md.note ? `<span class="block sm-td-sub text-slate-400 truncate max-w-[220px]">${escapeText(r.md.note)}</span>` : ''}</td>
@@ -170,14 +201,15 @@
             document.getElementById('cards').innerHTML = pg.rows.map(r => {
                 const p = getProduct(r.md.sku) || { name: r.md.sku };
                 const lp = markdownListPrice(r.md);
-                return `<div data-row-id="${r.md.id}" ${open(r.md.id)} class="p-4 space-y-2 cursor-pointer">
-                    <p class="sm-value text-slate-800">${escapeText(p.name)}</p>
+                return `<div data-row-id="${r.md.id}" ${open(r)} class="p-4 space-y-2 cursor-pointer">
+                    <p class="sm-value text-slate-800">${urgentChip(r)}${escapeText(p.name)}</p>
+                    ${pill(r) ? `<p>${pill(r)}</p>` : ''}
                     <p class="sm-td-sub text-slate-500 sm-figure">${fmtUSD(lp)} → ${fmtUSD(markdownPrice(r.md, lp))} · ថ្លៃដើម ${fmtUSD(costOf(r.md.sku))} · ${markdownPeriod(r.md)}</p>
                     ${r.low ? '<p class="sm-td-sub text-rose-600 font-semibold">ទាបជាងថ្លៃដើម</p>' : ''}${action(r)}</div>`;
             }).join('');
             const empty = document.getElementById('empty');
             empty.classList.toggle('hidden', !!list.length);
-            const msg = { pending: ['គ្មានការស្នើរង់ចាំ', `អ្នកគ្រប់គ្រងបញ្ចុះបានដល់ ${managerDiscountLimit()}% ដោយខ្លួនឯង · លើសនេះនឹងលេចនៅទីនេះ`],
+            const msg = { pending: ['គ្មានការស្នើរង់ចាំ', markdownRuleText() + ' · ការស្នើនឹងលេចនៅទីនេះ'],
                 live: ['គ្មានការបញ្ចុះតម្លៃកំពុងប្រើ', 'បញ្ជរលក់តាមតម្លៃធម្មតា'], ended: ['មិនទាន់មានការបញ្ចុះតម្លៃបានបញ្ចប់', 'លទ្ធផលនៃការបញ្ចុះនីមួយៗនឹងនៅទីនេះ'] }[tab];
             empty.innerHTML = list.length ? '' : emptyState('fa-tag', msg[0], msg[1]);
             document.querySelector('[data-pager="ownerDiscounts"]').innerHTML = pg.html;
@@ -189,6 +221,12 @@
             const saved = loadListState('ownerDiscounts') || {};
             const url = new URLSearchParams(location.search).get('tab');
             tab = TABS.some(x => x.id === url) ? url : TABS.some(x => x.id === saved.tab) ? saved.tab : (pendingMarkdownCount() ? 'pending' : 'live');
+            const bsel = document.getElementById('branchSel');
+            if (BRANCHES.length > 1) {
+                bmsSetSelectOptions('branchSel', [{ value: 'all', label: `គ្រប់សាខា (${BRANCHES.length})` }].concat(BRANCHES.map(b => ({ value: b, label: branchName(b) }))));
+                bmsSetSelect('branchSel', 'all');
+            }
+            else bsel.remove();
             render();
             listReady = true;
         });
@@ -196,6 +234,10 @@
     <script src="../../shared/i18n/en.js"></script>
     <script src="../../shared/i18n/en.manager.js"></script>
     <script src="../../shared/i18n/en.admin.js"></script>
+    <script src="../../shared/i18n/en.team.js"></script>
+    <script src="../../shared/i18n/en.cashier.js"></script>
+    <script src="../../shared/i18n/en.ops.js"></script>
+    <script src="../../shared/i18n/en.manager2.js"></script>
     <script src="../../shared/scripts/i18n.js"></script>
 </body>
 </html>

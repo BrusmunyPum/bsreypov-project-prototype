@@ -133,7 +133,7 @@ Khmer needs room: do not shrink text below these sizes, do not use `uppercase` o
   - **Never uses the POS:** till pages are blocked for the owner (`OWNER_BLOCKED_PATHS`) and shift pages are read-only.
 - Owner hub pages get the shared tab bar automatically (`ownerHubBarHtml`). Do not add a second tab bar for the same pages.
 - One control per job: do not repeat the scope switcher, a "back to all" button and a breadcrumb that all do the same thing.
-- Area manager is a **template**: keep it working in data, do not add it to login quick-pick or promote it in UI. Sales, purchaser, finance and rider are normal seeded roles.
+- There is no area manager role in the demo data (only branch managers). The multi-branch code stays so the owner can create such a role later. Sales, purchaser, finance and rider are normal seeded roles.
 - **No keyboard shortcuts or shortcut hints yet** (no Ctrl/⌘+K, no `Esc`/`↑↓` hints in the UI). Focus outlines must stay visible.
 
 ## 8. Responsive and dark mode

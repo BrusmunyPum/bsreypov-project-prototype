@@ -851,12 +851,6 @@ const DEFAULT_STAFF_COMPENSATION = {
         payType: 'monthly', baseSalaryUSD: 380, allowanceBonusUSD: 25, attendanceBonusUSD: 15,
         payoutChannel: 'aba', bankName: 'ABA Bank', accountName: 'KONG BUNTHOEUN', accountNumber: '001 445 882'
     },
-    'MGR-06': {
-        employeeCode: 'SPG-014', phone: '012 810 442', joinedDate: '2025-09-15', contractDate: '2025-12-15',
-        payrollEntity: 'SP-VS', brandDept: 'SP-VS', employmentStatus: 'regular', standardWorkDays: 22, dailyLunchUSD: 1.25,
-        payType: 'monthly', baseSalaryUSD: 660, allowanceBonusUSD: 50, attendanceBonusUSD: 25, taxNssfUSD: 18,
-        payoutChannel: 'rhb', bankName: 'RHB Bank', accountName: 'SOK SOVANN', accountNumber: '105-00-10008-4'
-    },
     'MGR-09': {
         employeeCode: 'SPG-015', phone: '012 535 909', joinedDate: '2025-12-01', contractDate: '2026-03-01',
         payrollEntity: 'SP-HQ', brandDept: 'SP-HQ', employmentStatus: 'regular', standardWorkDays: 26, dailyLunchUSD: 1.25,

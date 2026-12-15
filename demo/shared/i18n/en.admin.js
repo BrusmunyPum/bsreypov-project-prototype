@@ -2,6 +2,9 @@
 (function(){
   var D = window.I18N_EN = window.I18N_EN || {};
   var A = {
+    "អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញដោយមិនចាំបាច់អនុម័ត": "Item discount a manager can give without approval",
+    "0 = គ្រប់ការបញ្ចុះត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុន · អ្នកគិតលុយមិនអាចបញ្ចុះតម្លៃទេ": "0 = every discount needs owner approval first · cashiers cannot give discounts",
+    "គ្រប់ការបញ្ចុះត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុន": "Every discount needs owner approval first",
   "កញ្ចប់ហ្វ្រីដឹកជូនភ្ញៀវ": "Free delivery package for customers",
   "កត់ការទូទាត់នៅទំព័រវិក្កយបត្រអ្នកផ្គត់ផ្គង់": "Record payment on the supplier invoice page",
   "កត់ការបង់": "Record payment",
@@ -1299,7 +1302,7 @@
   "អ្នកគិតលុយលក់បានភ្លាម": "Cashiers can sell immediately",
   "អ្នកគិតលុយស្នើ · អ្នកគ្រប់គ្រងអនុម័ត (PIN) · លើសនេះ": "Cashier requests · manager approves (PIN) · above this",
   "អ្នកគ្រប់គ្រងទីតាំងផ្ញើបញ្ជាក់ · លើសនេះ": "Location manager sends confirmation · above this",
-  "អ្នកគ្រប់គ្រងបញ្ចុះតម្លៃទំនិញ · អនុម័តការស្នើលើសដែនកំណត់ · មើលចំណេញក្រោយបញ្ចុះ": "Managers discount items · approve requests over the limit · see profit after discount",
+  "អ្នកគ្រប់គ្រងស្នើបញ្ចុះតម្លៃទំនិញ · អនុម័តមុនបញ្ជរប្រើ · មើលចំណេញក្រោយបញ្ចុះ": "Managers request item discounts · approve before the till uses them · see profit after discount",
   "អ្នកគ្រប់គ្រងបញ្ចុះបានដល់": "Managers can discount up to",
   "អ្នកគ្រប់គ្រងបិទស្តុករាល់ល្ងាច": "Manager closes the stock every evening",
   "អ្នកគ្រប់គ្រងពិនិត្យ (មិនមែនអ្នកគិតលុយ) · លើសនេះ": "Manager reviews (not the cashier) · above this",
@@ -1481,6 +1484,8 @@ Object.assign(window.I18N_EN, {
   'ឧ. ទទួលប្រាក់ = អ្នកគិតលុយ អ្នកលក់ ហិរញ្ញវត្ថុ': 'e.g. receive money = cashier, sales, finance',
   'លុបការបង់ = តែហិរញ្ញវត្ថុ និងម្ចាស់': 'delete payment = finance and owner only',
   'ការបញ្ចុះតម្លៃ {0} រង់ចាំអនុម័ត': '{0} discount awaiting approval',
+  'ការបញ្ចុះតម្លៃ {0} រង់ចាំអនុម័ត · {1} បន្ទាន់': '{0} discounts awaiting approval · {1} urgent',
+  '{0} បន្ទាន់ · ស្លាកទំនិញជិតផុតកំណត់': '{0} urgent · near-expiry stickers',
   'ទំនិញ {0} មុខជិតផុតកំណត់': '{0} items near expiry',
   'កាលវិភាគប្រចាំសប្តាហ៍': 'Weekly schedule',
   'មើលទាំងអស់ ({0})': 'View all ({0})',

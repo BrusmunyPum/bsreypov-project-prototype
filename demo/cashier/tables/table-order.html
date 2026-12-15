@@ -61,7 +61,7 @@
                         </div>
                     </section>
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
-                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">បានបញ្ជូនរួច</h3><p class="sm-card-sub text-slate-500">ស្ថានភាពពីផ្ទះបាយ · ⋮ ដើម្បីលុបម្ហូប</p></div>
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">បានបញ្ជូនរួច</h3><p id="sentSub" class="sm-card-sub text-slate-500">ស្ថានភាពពីផ្ទះបាយ · ⋮ ដើម្បីលុបម្ហូប</p></div>
                         <div id="rounds" class="px-5 py-3"></div>
                         <div id="split" class="hidden px-5 py-4 border-t border-slate-100"></div>
                         <div class="px-5 py-4 border-t border-slate-100 space-y-3">
@@ -161,7 +161,7 @@
             document.getElementById('tabSub').textContent = `បើកម៉ោង ${fmtTime(tab.openedAt)} · ${opsMinutesSince(tab.openedAt)} នាទីមុន · ${opsPersonName(tab.openedBy)}`;
             document.getElementById('tabState').innerHTML = tab.status === 'paid' ? opsChip('បានគិតលុយ') : tab.status === 'cancelled' ? opsChip('បានបិទ') : tab.status === 'billed' ? opsChip('សុំគិតលុយ', 'amber') : opsChip('មានភ្ញៀវ');
             document.getElementById('rounds').innerHTML = tab.rounds.length ? tab.rounds.map((r, ri) => `<div class="py-2.5 ${ri ? 'border-t border-slate-100' : ''}">
-                <div class="flex items-center justify-between mb-1.5"><span class="sm-td-sub text-slate-500">ជុំទី ${ri + 1} · ${fmtTime(r.at)}</span>${roundStatus(tab, r)}</div>
+                <div class="flex items-center justify-between mb-1.5"><span class="sm-td-sub text-slate-500">ជុំទី ${ri + 1} · ${fmtTime(r.at)}</span><span class="flex items-center gap-2">${roundStatus(tab, r)}<button type="button" onclick="reprintRound(${ri})" class="sm-td-sub h-8 px-2.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5 font-semibold"><i class="fas fa-print text-xs"></i>បោះពុម្ពសំបុត្រ</button></span></div>
                 ${r.items.map((l, li) => { const p = getProduct(l.sku); const mid = `m-${ri}-${li}`; return `<div class="flex items-center gap-2 py-1 ${l.cancelled ? 'opacity-50' : ''}">
                     <span class="w-7 sm-figure sm-td font-semibold text-slate-700">${l.qty}×</span>
                     <span class="flex-1 min-w-0"><span class="block sm-td text-slate-800 truncate ${l.cancelled ? 'line-through' : ''}">${escapeText(p.name)}</span>
@@ -269,8 +269,16 @@
             if (!tab) return;
             const n = pending.reduce((s, l) => s + l.qty, 0);
             pending = [];
+            opsPrintKitchenTicket(tab, tab.rounds[tab.rounds.length - 1].items, { round: tab.rounds.length, at: tab.rounds[tab.rounds.length - 1].at, by: tab.rounds[tab.rounds.length - 1].by });
             renderPending(); renderTab();
             showToast(`បានបញ្ជូន ${n} មុខទៅផ្ទះបាយ`);
+        }
+        function reprintRound(ri) {
+            const tab = TAB();
+            const r = tab.rounds[ri];
+            const items = r.items.filter(l => !l.cancelled);
+            if (!items.length) return showToast('ជុំនេះគ្មានម្ហូបទេ', 'warning');
+            opsPrintKitchenTicket(tab, items, { round: ri + 1, at: r.at, by: r.by });
         }
         async function cancelLine(ri, li) {
             const tab = TAB();
@@ -302,6 +310,8 @@
                 logPosEvent('request_approved', { cashierId: ME_CASHIER, actorId: ov.approverId, approverId: ov.approverId, amount, reason, note: APPROVAL_TYPE.dish_cancel.label });
             }
             opsCancelTabLine(TAB_ID, ri, li, reason, cooked === 'yes', approvedBy);
+            const after = TAB();
+            opsPrintKitchenTicket(after, [after.rounds[ri].items[li]], { round: ri + 1, cancelled: true });
             renderTab();
             showToast(cooked === 'yes' ? 'បានលុប · កត់គ្រឿងផ្សំជាខូច' : 'បានលុបម្ហូប');
         }
@@ -310,8 +320,9 @@
             if (!opsTabActiveLines(tab).length) return showToast('មិនទាន់មានម្ហូបលើតុនេះ', 'warning');
             if (pending.length) return showToast('សូមបញ្ជូនជុំថ្មីជាមុន ឬដកចេញ', 'warning');
             opsBillTab(TAB_ID);
+            opsPrintBill(TAB());
             const lines = opsTabCartItems(tab).map(l => { const p = getProduct(l.sku); return `<div style="display:flex;justify-content:space-between;gap:12px"><span>${l.qty} × ${escapeText(p.name)}</span><span>${fmtUSD(p.price * l.qty)}</span></div>`; }).join('');
-            await showCustomConfirm({ title: `វិក្កយបត្រ ${(opsTable(tab.tableId) || {}).name || ''}`, message: `<div class="sm-td text-slate-700 space-y-1 text-left">${lines}<div style="border-top:1px dashed #d4d4d4;margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;font-weight:600"><span>សរុប</span><span>${fmtUSD(opsTabTotal(tab))} · ${fmtKHR(toKHR(opsTabTotal(tab), fxRate()))}</span></div><p class="sm-td-sub text-slate-400 mt-2">ប្រព័ន្ធពិត៖ បោះពុម្ពលើម៉ាស៊ីន 80 មម ដោយមិនបាច់ចុច</p></div>`, confirmText: 'យល់ព្រម', hideCancel: true });
+            await showCustomConfirm({ title: `វិក្កយបត្រ ${(opsTable(tab.tableId) || {}).name || ''}`, message: `<div class="sm-td text-slate-700 space-y-1 text-left">${lines}<div style="border-top:1px dashed #d4d4d4;margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;font-weight:600"><span>សរុប</span><span>${fmtUSD(opsTabTotal(tab))} · ${fmtKHR(toKHR(opsTabTotal(tab), fxRate()))}</span></div><p class="sm-td-sub text-slate-400 mt-2">បានបោះពុម្ពវិក្កយបត្រ · ដាក់លើតុឱ្យភ្ញៀវពិនិត្យ</p></div>`, confirmText: 'យល់ព្រម', hideCancel: true });
             renderTab();
         }
         function checkout() {
@@ -337,6 +348,8 @@
         document.addEventListener('DOMContentLoaded', () => {
             const tab = TAB();
             if (tab) { const t = opsTable(tab.tableId); const h = document.querySelector('#headerHost'); if (h && t) h.dataset.title = t.name; }
+            // ផ្ទះបាយគ្មានអេក្រង់ → គ្មានស្ថានភាពផ្ទាល់ · ផ្ទះបាយធ្វើតាមសំបុត្របោះពុម្ព
+            if (!opsBranchCfg().kitchen) document.getElementById('sentSub').textContent = 'សំបុត្របោះពុម្ពទៅផ្ទះបាយរួច · ⋮ ដើម្បីលុបម្ហូប';
             renderCats(); renderMenu(); renderPending(); renderTab();
             setInterval(renderTab, 20000);
         });
@@ -344,6 +357,10 @@
     <script src="../../shared/i18n/en.js"></script>
     <script src="../../shared/i18n/en.manager.js"></script>
     <script src="../../shared/i18n/en.admin.js"></script>
+    <script src="../../shared/i18n/en.team.js"></script>
+    <script src="../../shared/i18n/en.cashier.js"></script>
+    <script src="../../shared/i18n/en.ops.js"></script>
+    <script src="../../shared/i18n/en.manager2.js"></script>
     <script src="../../shared/scripts/i18n.js"></script>
 </body>
 </html>

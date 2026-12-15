@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="../../shared/styles/custom.css">
     <link rel="stylesheet" href="../../shared/styles/portal.css">
     <style>
-        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
         @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
     </style>
@@ -76,7 +76,7 @@
             document.getElementById('kpis').innerHTML = opsKpi('តុមានភ្ញៀវ', `${tabs.length} / ${tables.length}`, `${tabs.reduce((n, t) => n + t.guests, 0)} នាក់`)
                 + opsKpi('សុំគិតលុយ', billed.length, billed.length ? billed.map(t => opsTable(t.tableId).name).join(' · ') : 'គ្មាន', billed.length ? 'text-amber-700' : '')
                 + opsKpi('ទឹកប្រាក់លើតុ', fmtUSD(tabs.reduce((n, t) => n + opsTabTotal(t), 0)), 'មិនទាន់គិតលុយ')
-                + opsKpi('ផ្ទះបាយ', `${opsKitchenQueue().length} សំបុត្រ`, opsKitchenLateCount() ? `យឺត ${opsKitchenLateCount()}` : 'ទាន់ពេល', opsKitchenLateCount() ? 'text-amber-700' : '', '../../ops/kitchen/kitchen.html');
+                + (!opsBranchCfg().kitchen ? '' : opsKpi('ផ្ទះបាយ', `${opsKitchenQueue().length} សំបុត្រ`, opsKitchenLateCount() ? `យឺត ${opsKitchenLateCount()}` : 'ទាន់ពេល', opsKitchenLateCount() ? 'text-amber-700' : '', '../../ops/kitchen/kitchen.html'));
             const zones = [...new Set(tables.map(t => t.zone))];
             document.getElementById('zones').innerHTML = zones.map(z => `<section>
                 <h3 class="sm-card-title text-slate-700 mb-2">${z}</h3>
@@ -92,11 +92,19 @@
             location.href = `table-order.html?tab=${tab.id}`;
         }
         window.onStoreChanged = render;
-        document.addEventListener('DOMContentLoaded', () => { render(); setInterval(render, 30000); });
+        document.addEventListener('DOMContentLoaded', () => {
+            // អ្នកគិតលុយបើកវេនជាមុន (ប្រាក់បាតថត) ទើបទទួលតុ · បើកវេនរួចត្រឡប់មកទំព័រតុវិញ
+            if (SESSION && roleOf(SESSION.userId) === 'cashier' && featureOn('till') && !currentShift()) { location.replace('../shift/open-shift.html'); return; }
+            render(); setInterval(render, 30000);
+        });
     </script>
     <script src="../../shared/i18n/en.js"></script>
     <script src="../../shared/i18n/en.manager.js"></script>
     <script src="../../shared/i18n/en.admin.js"></script>
+    <script src="../../shared/i18n/en.team.js"></script>
+    <script src="../../shared/i18n/en.cashier.js"></script>
+    <script src="../../shared/i18n/en.ops.js"></script>
+    <script src="../../shared/i18n/en.manager2.js"></script>
     <script src="../../shared/scripts/i18n.js"></script>
 </body>
 </html>

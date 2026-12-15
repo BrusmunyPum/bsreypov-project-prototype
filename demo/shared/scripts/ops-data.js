@@ -216,8 +216,84 @@ function opsSendRound(tabId, items) {
     saveOpsTabs(list);
     const table = opsTable(tab.tableId);
     opsKitchenMoves(round.items, 'kitchen', tab.id, table ? table.name : tab.tableId, round.at);
-    opsCreateTickets(round.items, { type: 'table', id: tab.id, label: table ? table.name : tab.tableId });
+    // អេក្រង់ផ្ទះបាយបិទ (ផ្ទះបាយប្រើសំបុត្រក្រដាស) → មិនបង្កើតសំបុត្រលើអេក្រង់ · សំបុត្របោះពុម្ពពីទំព័រតុ
+    if (opsBranchCfg().kitchen) opsCreateTickets(round.items, { type: 'table', id: tab.id, label: table ? table.name : tab.tableId });
     return tab;
+}
+
+/* ===== បោះពុម្ពសំបុត្រផ្ទះបាយ (80mm) =====
+   សំបុត្រមួយសន្លឹកក្នុងមួយស្ថានីយ (ផ្ទះបាយ / បារ) · ជុំថ្មី ឬ «លុបចោល» ពេលលុបម្ហូប · បោះពុម្ពឡើងវិញបាន
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេផ្ញើទៅម៉ាស៊ីនបោះពុម្ពវិក្កយបត្រនៅស្ថានីយនីមួយៗ */
+const KITCHEN_STATION_LABEL = { kitchen: 'ផ្ទះបាយ', bar: 'បារ' };
+function opsKitchenTicketHtml(tab, items, o) {
+    const table = tab ? (opsTable(tab.tableId) || { name: tab.tableId }) : { name: '' };
+    const by = {};
+    items.forEach(l => { const st = stationOf(getProduct(l.sku)); if (st) (by[st] = by[st] || []).push(l); });
+    const cancelled = !!o.cancelled;
+    const time = String(o.at || opsNow()).slice(11, 16);
+    return Object.entries(by).map(([st, its]) => `<section class="tk">
+        ${cancelled ? '<div class="cx">លុបចោល / CANCELLED</div>' : ''}
+        <div class="st">${KITCHEN_STATION_LABEL[st] || st}</div>
+        <div class="tb">${escapeText(o.title || table.name)}</div>
+        <div class="mt">${o.meta ? escapeText(o.meta) : `${tab.guests} នាក់ · ជុំទី ${o.round}`} · ${time}</div>
+        <hr>
+        ${its.map(l => `<div class="ln${cancelled ? ' dead' : ''}"><span class="q">${l.qty}×</span><span class="nm">${escapeText(getProduct(l.sku).name)}${l.note ? `<br><span class="nt">${escapeText(l.note)}</span>` : ''}${cancelled && l.cancelReason ? `<br><span class="nt">${escapeText(l.cancelReason)}</span>` : ''}</span></div>`).join('')}
+        <hr><div class="mt">${escapeText(opsPersonName(o.by || currentActorId()))}</div></section>`).join('');
+}
+function opsPrintKitchenTicket(tab, items, o) {
+    const body = opsKitchenTicketHtml(tab, items, o || {});
+    if (!body) return false;
+    return opsPrintSlip('សំបុត្រផ្ទះបាយ', body);
+}
+
+/* ខ្ចប់យកទៅ (លក់នៅបញ្ជរ បង់មុន)៖ ផ្ទះបាយគ្មានអេក្រង់ → បោះពុម្ពសំបុត្រផ្ទះបាយ/បារ ដាក់លេខវិក្កយបត្រ
+   ឱ្យចុងភៅដឹងថាត្រូវធ្វើ ហើយភ្ញៀវមកយកតាមលេខ */
+function opsPrintTakeawayTicket(sale) {
+    const items = sale.items.filter(l => stationOf(getProduct(l.sku)) && l.qty > 0);
+    if (!items.length) return false;
+    return opsPrintKitchenTicket(null, items, { title: `លេខ ${sale.id.slice(-4)}`, meta: 'ខ្ចប់យកទៅ', at: sale.time, by: sale.cashierId });
+}
+
+/* វិក្កយបត្រតុ (80mm)៖ ដាក់លើតុឱ្យភ្ញៀវពិនិត្យមុនបង់ · មិនមែនបង្កាន់ដៃបង់ប្រាក់ទេ */
+function opsBillHtml(tab) {
+    const table = opsTable(tab.tableId) || { name: tab.tableId };
+    const total = opsTabTotal(tab);
+    const lines = opsTabCartItems(tab).map(l => { const p = getProduct(l.sku);
+        return `<div class="ln"><span class="q">${l.qty}×</span><span class="nm">${escapeText(p.name)}</span><span class="pr">${fmtUSD(p.price * l.qty)}</span></div>`; }).join('');
+    return `<section class="tk">
+        <div class="st">វិក្កយបត្រ</div>
+        <div class="tb">${escapeText(table.name)}</div>
+        <div class="mt">${tab.guests} នាក់ · ${String(opsNow()).slice(11, 16)}</div>
+        <hr>${lines}<hr>
+        <div class="ln tt"><span class="nm">សរុប</span><span class="pr">${fmtUSD(total)}</span></div>
+        <div class="mt">${fmtKHR(toKHR(total, fxRate()))}</div>
+        <hr><div class="mt">មិនមែនបង្កាន់ដៃបង់ប្រាក់ទេ · សូមបង់នៅបញ្ជរ</div></section>`;
+}
+function opsPrintBill(tab) { return opsPrintSlip('វិក្កយបត្រ', opsBillHtml(tab)); }
+
+/* បោះពុម្ពសន្លឹក 80mm តាម iframe លាក់ (ដូច printStickers) */
+function opsPrintSlip(title, body) {
+    let frame = document.getElementById('kitchenTicketFrame');
+    if (frame) frame.remove();
+    frame = document.createElement('iframe');
+    frame.id = 'kitchenTicketFrame';
+    Object.assign(frame.style, { position: 'fixed', left: '-9999px', top: '0', width: '80mm', height: '200mm', border: '0', opacity: '0.01', pointerEvents: 'none' });
+    document.body.appendChild(frame);
+    const doc = frame.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>${title}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+        <style>@page { size: 80mm auto; margin: 0; } html, body { margin: 0; width: 80mm; font-family: 'Kantumruy Pro', sans-serif; color: #000; background: #fff; }
+        .tk { width: 72mm; margin: 0 auto; padding: 3mm 0; page-break-after: always; } .tk:last-child { page-break-after: auto; }
+        .st { font-size: 15pt; font-weight: 700; text-align: center; } .tb { font-size: 22pt; font-weight: 700; text-align: center; line-height: 1.2; }
+        .mt { font-size: 10pt; text-align: center; } hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+        .ln { display: flex; gap: 3mm; font-size: 14pt; padding: 1mm 0; } .q { font-weight: 700; min-width: 11mm; } .nm { flex: 1; } .nt { font-size: 10pt; } .pr { white-space: nowrap; } .tt { font-weight: 700; font-size: 16pt; }
+        .cx { font-size: 15pt; font-weight: 700; text-align: center; border: 2px solid #000; padding: 1mm; margin-bottom: 2mm; } .dead .nm { text-decoration: line-through; }</style></head>
+        <body>${body}</body></html>`);
+    doc.close();
+    const go = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { window.print(); } };
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => setTimeout(go, 150)); else setTimeout(go, 400);
+    return true;
 }
 
 /* លុបម្ហូបមួយជួរក្រោយផ្ញើ (ត្រូវការការអនុម័ត · approvedBy)
@@ -346,6 +422,8 @@ function opsAfterSale(sale) {
         return;
     }
     // លក់នៅបញ្ជរ (បង់មុន)៖ ម្ហូប និងភេសជ្ជៈទៅផ្ទះបាយ · ស្តុកចេញពេលផ្ញើ (kitchen) ហើយជួរលក់មិនកាត់ម្តងទៀត
+    // ភោជនីយដ្ឋានគ្មានអេក្រង់ផ្ទះបាយ → បោះពុម្ពសំបុត្រ (ស្តុកចេញតាមការលក់ធម្មតា)
+    if (!opsBranchCfg().kitchen && featureOn('recipe')) opsPrintTakeawayTicket(sale);
     if (opsBranchCfg().kitchen) {
         const label = `លេខ ${sale.id.slice(-4)}`;
         opsCreateTickets(sale.items, { type: 'counter', id: sale.id, label });
@@ -1100,6 +1178,30 @@ function opsCustomers() {
     const seedIds = new Set(seeded.map(c => c.id));
     return seeded.concat(stored.filter(c => c && c.id && !seedIds.has(c.id)));
 }
+/* លក្ខខណ្ឌតម្លៃលក់ដុំតាមអតិថិជន (សម្រេច 2026-12-14)៖ ម្ចាស់ក្រុមហ៊ុនកំណត់ · អ្នកលក់ប្តូរលើវិក្កយបត្រមិនបាន · លំនាំដើម OWS 75%
+   ទុកដាច់ពីបញ្ជីអតិថិជន (អតិថិជនគំរូក៏កែបាន) · ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេប្រើលក្ខខណ្ឌរបស់អតិថិជន មិនមែនពីកម្មវិធី */
+const OPS_TIER_KEY = 'pos_ops_customer_tiers';
+const OPS_PRICING_TIERS = [
+    { value: 'wholesale75', label: 'លក់ដុំ OWS (75%)' },
+    { value: 'distributor70', label: 'តំណាងចែកចាយធំ (70%)' },
+    { value: 'retail100', label: 'តម្លៃរាយពេញ (100%)' }
+];
+function opsTierLabel(t) { return (OPS_PRICING_TIERS.find(x => x.value === t) || OPS_PRICING_TIERS[0]).label; }
+function opsCustomerTier(cOrId) {
+    const c = typeof cOrId === 'string' ? opsCustomerById(cOrId) : cOrId;
+    if (!c) return 'wholesale75';
+    const t = (posRead(OPS_TIER_KEY, {}) || {})[c.id] || c.pricingTier;
+    return OPS_PRICING_TIERS.some(x => x.value === t) ? t : 'wholesale75';
+}
+function opsSetCustomerTier(id, tier) {
+    if (!can('product.manage') || !OPS_PRICING_TIERS.some(x => x.value === tier)) return false;
+    const all = posRead(OPS_TIER_KEY, {}) || {};
+    const before = opsCustomerTier(id);
+    all[id] = tier;
+    posWrite(OPS_TIER_KEY, all);
+    opsAudit('customer', `ប្តូរលក្ខខណ្ឌតម្លៃ ${(opsCustomerById(id) || {}).name || id} · ${opsTierLabel(before)} → ${opsTierLabel(tier)}`, { target: id });
+    return true;
+}
 function opsCustomerById(id) { return opsCustomers().find(c => c.id === id) || null; }
 function opsAddCustomer(c) {
     const list = posRead(OPS_KEYS.customers, []) || [];
@@ -1176,7 +1278,40 @@ function opsInvoiceOverCredit(inv) {
     if (!c || !c.creditLimit || inv.status !== 'draft') return false;
     return opsCustomerBalance(c.id) + opsInvoiceTotal(inv) > c.creditLimit + 0.005;
 }
-function opsCreditHoldCount() { return opsInvoices().filter(i => i.status === 'draft' && i.creditHold && opsInvoiceOverCredit(i)).length; }
+/* តម្លៃលក់ដុំតាមលក្ខខណ្ឌ (OWS 75% · តំណាងចែកចាយ 70% · រាយ 100%) · ទំនិញថែម $0 = 0 */
+function opsTierPrice(sku, tier) {
+    const p = getProduct(sku) || { price: 0 };
+    if (p.isGiftSku || !(Number(p.price) > 0)) return 0;
+    if ((tier || 'wholesale75') === 'wholesale75') return wholesalePriceOf(p);
+    if (tier === 'distributor70') return Math.round(p.price * 70) / 100;
+    return p.price;
+}
+/* ហេតុផលដែលវិក្កយបត្រលក់ដុំត្រូវម្ចាស់ក្រុមហ៊ុនអនុម័តមុនបញ្ជាក់ (សម្រេច 2026-12-14)៖
+   លើសដែនជំពាក់ · តម្លៃទាបជាងលក្ខខណ្ឌតម្លៃ · ថែមទំនិញធម្មតា (មិនមែនទំនិញថែម $0) · បញ្ចុះតម្លៃបន្ថែម
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេគណនាហេតុផលទាំងនេះម្តងទៀត ហើយបដិសេធការបញ្ជាក់ដោយគ្មានម្ចាស់ក្រុមហ៊ុន */
+function opsInvoicePriceIssues(inv) {
+    const out = [];
+    // លក្ខខណ្ឌតម្លៃរបស់អតិថិជន (ម្ចាស់ក្រុមហ៊ុនកំណត់) មិនមែនតម្លៃដែលរក្សាលើវិក្កយបត្រ
+    const tier = inv && inv.customerId ? opsCustomerTier(inv.customerId) : (inv && inv.pricingTier);
+    (inv && inv.items || []).forEach(l => {
+        if (typeof opsIsServiceSku === 'function' && opsIsServiceSku(l.sku)) return;
+        const p = getProduct(l.sku);
+        const floor = opsTierPrice(l.sku, tier);
+        if (!p || !(floor > 0)) return;
+        if (l.isGift) out.push(`ថែម ${p.name}`);
+        else if ((Number(l.price) || 0) < floor - 0.005) out.push(`${p.name} ${fmtUSD(Number(l.price) || 0)} ទាបជាង ${fmtUSD(floor)}`);
+    });
+    const disc = Math.max(0, Number(inv && inv.discountUSD) || 0);
+    if (disc > 0.005) out.push(`បញ្ចុះបន្ថែម ${fmtUSD(disc)}`);
+    return out;
+}
+function opsInvoiceOwnerReasons(inv) {
+    if (!inv || inv.status !== 'draft') return [];
+    const c = opsCustomerById(inv.customerId);
+    return (opsInvoiceOverCredit(inv) ? [`លើសដែនជំពាក់ ${fmtUSD((c && c.creditLimit) || 0)}`] : []).concat(opsInvoicePriceIssues(inv));
+}
+function opsInvoiceNeedsOwner(inv) { return opsInvoiceOwnerReasons(inv).length > 0; }
+function opsCreditHoldCount() { return opsInvoices().filter(i => i.status === 'draft' && i.creditHold && opsInvoiceNeedsOwner(i)).length; }
 /* កំណត់ហេតុសវនកម្ម (ដូច adminLog) · ទំព័រអ្នកគ្រប់គ្រងមិនផ្ទុក admin-data.js */
 function opsAudit(type, note, extra) {
     const list = posRead('pos_admin_log', []) || [];
@@ -1218,13 +1353,15 @@ function opsConfirmInvoice(id) {
     // ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេពិនិត្យមុខងារទីតាំង និងដែនសិទ្ធិលើរាល់ API
     const site = inv.branchId || ACTIVE_BRANCH_ID;
     if (!featureOn('invoices', site)) return null;
-    const over = opsInvoiceOverCredit(inv);
+    // លើសដែនជំពាក់ ឬតម្លៃទាប/ថែម/បញ្ចុះបន្ថែម = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ (invoice.overCredit)
+    const reasons = opsInvoiceOwnerReasons(inv);
+    const over = reasons.length > 0;
     if (over && !can('invoice.overCredit', { branchId: site })) return null;
     if (!over && !can('invoice.confirm', { branchId: site }) && !can('invoice.overCredit', { branchId: site })) return null;
     Object.assign(inv, { status: 'confirmed', confirmedAt: opsNow(), confirmedBy: currentActorId(), branchId: site });
     if (over) {
         Object.assign(inv, { creditHold: false, creditApprovedBy: currentActorId(), creditApprovedAt: opsNow() });
-        opsAudit('invoice', `អនុម័តវិក្កយបត្រ ${inv.no} លើសដែនកំណត់ជំពាក់ (${(opsCustomerById(inv.customerId) || {}).name || ''})`, { target: inv.id });
+        opsAudit('invoice', `អនុម័តវិក្កយបត្រ ${inv.no} (${(opsCustomerById(inv.customerId) || {}).name || ''}) · ${reasons.join(' · ')}`, { target: inv.id });
     }
     inv.items.forEach(l => { const p = getProduct(l.sku); l.name = p ? p.name : l.sku; l.unit = p ? p.unit : ''; });
     saveOpsInvoices(list);
@@ -1245,12 +1382,12 @@ function opsDecideCreditInvoice(id, approve, note) {
     if (approve) {
         const res = opsConfirmInvoice(id);
         if (!res) return { error: 'មិនអាចអនុម័តវិក្កយបត្រនេះបានទេ' };
-        approvalAudit({ id: inv.id, type: 'credit_limit', ref: inv.no || inv.id, amount: opsInvoiceTotal(inv), reason: note || '', branchId: site }, 'អនុម័តវិក្កយបត្រលើសដែនជំពាក់', me);
+        approvalAudit({ id: inv.id, type: 'credit_limit', ref: inv.no || inv.id, amount: opsInvoiceTotal(inv), reason: note || '', branchId: site }, 'អនុម័តវិក្កយបត្រលក់ដុំ', me);
         return res;
     }
     Object.assign(inv, { creditHold: false, creditRejectedBy: me, creditRejectedAt: opsNow(), creditRejectReason: note || '' });
     saveOpsInvoices(list);
-    approvalAudit({ id: inv.id, type: 'credit_limit', ref: inv.no || inv.id, amount: opsInvoiceTotal(inv), reason: note || '', branchId: site }, 'បដិសេធវិក្កយបត្រលើសដែនជំពាក់', me);
+    approvalAudit({ id: inv.id, type: 'credit_limit', ref: inv.no || inv.id, amount: opsInvoiceTotal(inv), reason: note || '', branchId: site }, 'បដិសេធវិក្កយបត្រលក់ដុំ', me);
     return inv;
 }
 

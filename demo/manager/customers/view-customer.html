@@ -120,6 +120,9 @@
                     <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
                         <div><p class="sm-td-sub text-slate-500">រយៈពេលបង់</p><p class="sm-value">${custTerms(c)}</p></div>
                         <div><p class="sm-td-sub text-slate-500">ដែនកំណត់</p><p class="sm-value sm-figure">${c.creditLimit ? fmtUSD(c.creditLimit) : '—'}</p></div>
+                        <div class="col-span-2"><p class="sm-td-sub text-slate-500">លក្ខខណ្ឌតម្លៃលក់ដុំ</p>${can('product.manage')
+                            ? `<div id="tierSel" data-bms-select data-onchange="changeTier()" class="h-10 mt-1"></div>`
+                            : `<p class="sm-value">${escapeText(opsTierLabel(opsCustomerTier(c)))}</p><p class="sm-td-sub text-slate-400">ម្ចាស់ក្រុមហ៊ុនកំណត់</p>`}</div>
                         <div class="col-span-2"><p class="sm-td-sub text-slate-500">ជំពាក់សរុប</p><p class="sm-kpi-value sm-figure ${c.creditLimit && bal > c.creditLimit ? 'text-amber-700' : 'text-slate-900'}">${fmtUSD(bal)}</p>${c.creditLimit ? `<div class="h-2 rounded-full bg-slate-100 mt-2 overflow-hidden"><div class="h-full ${bal > c.creditLimit ? 'bg-amber-500' : 'bg-blue-600'}" style="width:${Math.min(100, bal / c.creditLimit * 100)}%"></div></div>` : ''}</div>
                     </div>
                     <a href="../invoices/create-invoice.html?customer=${c.id}" class="mt-3 w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-plus"></i>វិក្កយបត្រថ្មី</a>
@@ -144,6 +147,21 @@
             <section class="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0"><div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">វិក្កយបត្រ</h3><p class="sm-card-sub text-slate-500">${invs.length} វិក្កយបត្រ</p></div>
                 <div class="overflow-x-auto">${invs.length ? `<table class="w-full"><thead><tr class="sm-th text-slate-500 border-b border-slate-100"><th class="text-left px-5 py-2.5 font-medium">លេខ</th><th class="text-left px-3 py-2.5 font-medium">ថ្ងៃ</th><th class="text-left px-3 py-2.5 font-medium">ផុតកំណត់</th><th class="text-right px-3 py-2.5 font-medium">សរុប</th><th class="text-right px-3 py-2.5 font-medium">នៅជំពាក់</th><th class="text-left px-5 py-2.5 font-medium">ស្ថានភាព</th></tr></thead>
                 <tbody class="divide-y divide-slate-100">${invs.map(i => { const s = opsInvoiceState(i); return `<tr onclick="location.href='../invoices/view-invoice.html?id=${i.id}'" class="sm-td cursor-pointer hover:bg-slate-50/70"><td class="px-5 py-3 sm-figure font-medium">${i.no}</td><td class="px-3 py-3 text-slate-600">${fmtKhDate(i.date)}</td><td class="px-3 py-3 text-slate-600">${fmtKhDate(i.due)}</td><td class="px-3 py-3 text-right sm-figure">${fmtUSD(opsInvoiceTotal(i))}</td><td class="px-3 py-3 text-right sm-figure font-semibold">${opsInvoiceBalance(i) ? fmtUSD(opsInvoiceBalance(i)) : '—'}</td><td class="px-5 py-3">${opsChip(s.label, s.tone || (s.key === 'paid' ? 'green' : ''))}</td></tr>`; }).join('')}</tbody></table>` : opsEmpty('fa-file-invoice', 'មិនទាន់មានវិក្កយបត្រ', '')}</div></section>`;
+            if (document.getElementById('tierSel')) {
+                initBmsSelects();
+                bmsSetSelectOptions('tierSel', OPS_PRICING_TIERS);
+                bmsSetSelect('tierSel', opsCustomerTier(c));
+            }
+        }
+        // ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ៖ ប្តូរលក្ខខណ្ឌតម្លៃ (ប្រើលើវិក្កយបត្រថ្មីបន្ទាប់) · PIN + កំណត់ហេតុសវនកម្ម
+        async function changeTier() {
+            const c = opsCustomerById(ID);
+            const next = bmsGetSelect('tierSel');
+            if (!c || !next || next === opsCustomerTier(c)) return;
+            const ok = await showPinConfirm({ title: 'ប្តូរលក្ខខណ្ឌតម្លៃ', message: `${c.name} · ${opsTierLabel(opsCustomerTier(c))} → ${opsTierLabel(next)} · ប្រើលើវិក្កយបត្រថ្មីបន្ទាប់`, userId: sessionUserId(), confirmText: 'ប្តូរ' });
+            if (!ok || !opsSetCustomerTier(c.id, next)) { render(); return; }
+            showToast(`បានប្តូរលក្ខខណ្ឌតម្លៃ ${c.name} · ${opsTierLabel(next)}`);
+            render();
         }
         window.onStoreChanged = render;
         document.addEventListener('DOMContentLoaded', render);
@@ -151,6 +169,10 @@
     <script src="../../shared/i18n/en.js"></script>
     <script src="../../shared/i18n/en.manager.js"></script>
     <script src="../../shared/i18n/en.admin.js"></script>
+    <script src="../../shared/i18n/en.team.js"></script>
+    <script src="../../shared/i18n/en.cashier.js"></script>
+    <script src="../../shared/i18n/en.ops.js"></script>
+    <script src="../../shared/i18n/en.manager2.js"></script>
     <script src="../../shared/scripts/i18n.js"></script>
 </body>
 </html>

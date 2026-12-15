@@ -33,12 +33,12 @@
 
     <div class="flex-1 flex flex-col h-full overflow-hidden">
         <div id="headerHost" data-title="បញ្ចុះតម្លៃទំនិញ"
-             data-subtitle="បញ្ជរអនុវត្តដោយខ្លួនឯង · អ្នកគិតលុយមិនអាចកែបាន" data-back="discounts.html"></div>
+             data-subtitle="ម្ចាស់ក្រុមហ៊ុនអនុម័ត ហើយបញ្ជរអនុវត្តដោយខ្លួនឯង · អ្នកគិតលុយមិនអាចកែបាន" data-back="discounts.html"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <form id="form" onsubmit="return submitForm(event)" novalidate class="w-full grid gap-5 xl:grid-cols-3">
                 <div class="xl:col-span-2 space-y-5 min-w-0">
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
-                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ទំនិញ</h3><p class="sm-card-sub text-slate-500">ទំនិញដែលត្រូវបញ្ចុះតម្លៃ</p></div>
+                        <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">ទំនិញ</h3><p id="productSub" class="sm-card-sub text-slate-500">ទំនិញដែលត្រូវបញ្ចុះតម្លៃ</p></div>
                         <div id="productBox" class="px-5 py-4"></div>
                     </section>
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
@@ -166,7 +166,7 @@
             const p = product();
             const limit = managerDiscountLimit();
             const owner = isAdminId(ME_MANAGER);
-            document.getElementById('limitHint').textContent = owner ? 'ម្ចាស់ក្រុមហ៊ុនបញ្ចុះបានគ្រប់កម្រិត' : `អ្នកបញ្ចុះបានដល់ ${limit}% · លើសនេះ ម្ចាស់ក្រុមហ៊ុនត្រូវអនុម័តមុនបញ្ជរប្រើ`;
+            document.getElementById('limitHint').textContent = owner ? 'ម្ចាស់ក្រុមហ៊ុនបញ្ចុះបានគ្រប់កម្រិត' : markdownRuleText();
             document.getElementById('typeBox').innerHTML = [['pct', 'បញ្ចុះជា %'], ['price', 'តម្លៃថ្មី']].map(([id, label]) =>
                 `<button type="button" onclick="f.type='${id}'; f.value=''; renderAll(); document.getElementById('value').focus()" class="sm-badge h-9 px-4 rounded-lg transition ${f.type === id ? 'bg-white shadow-sm text-slate-800 font-semibold' : 'text-slate-500'}">${label}</button>`).join('');
             document.getElementById('valueLabel').textContent = f.type === 'pct' ? 'បញ្ចុះប៉ុន្មានភាគរយ' : 'តម្លៃលក់ថ្មីក្នុងមួយឯកតា';
@@ -186,7 +186,7 @@
             const over = !owner && pct > limit;
             pv.innerHTML = `<div class="rounded-xl border ${over ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-slate-50'} px-4 py-3">
                 <p class="sm-value text-slate-800 sm-figure"><span class="line-through text-slate-400">${fmtUSD(p.price)}</span> → ${fmtUSD(markdownPrice(md, p.price))} <span class="sm-td-sub text-slate-500">· បញ្ចុះ ${pct}%</span></p>
-                ${over ? `<p class="sm-td-sub text-amber-700 font-semibold mt-1"><i class="fas fa-hourglass-half mr-1"></i>លើសដែនកំណត់ ${limit}% · នឹងរង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត ទើបបញ្ជរប្រើ</p>` : ''}</div>`;
+                ${over ? `<p class="sm-td-sub text-amber-700 font-semibold mt-1"><i class="fas fa-hourglass-half mr-1"></i>${limit > 0 ? `លើសដែនកំណត់ ${limit}% · ` : ''}នឹងរង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត ទើបបញ្ជរប្រើ${f.kind === 'sticker' ? ' · ស្លាកបង្ហាញជាបន្ទាន់នៅម្ចាស់ក្រុមហ៊ុន' : ''}</p>` : ''}</div>`;
         }
 
         function renderDates() {
@@ -207,6 +207,7 @@
             const row = (k, v) => `<div class="flex justify-between gap-3"><span class="sm-td text-slate-500">${k}</span><span class="sm-td text-slate-800 text-right">${v}</span></div>`;
             const needOwner = p && Number(f.value) > 0 && markdownNeedsOwner(md, ME_MANAGER);
             document.getElementById('summary').innerHTML = p ? [
+                row('សាខា', escapeText(branchName(ACTIVE_BRANCH_ID))),
                 row('ទំនិញ', escapeText(p.name)),
                 row('ប្រភេទ', MARKDOWN_KIND[f.kind || 'date'] + (f.kind === 'sticker' && Number(f.qty) ? ` · <span class="sm-figure">${f.qty}</span> ស្លាក` : '')),
                 Number(f.value) > 0 ? row('តម្លៃ', `<span class="sm-figure">${fmtUSD(markdownPrice(md, p.price))}</span>`) : '',
@@ -252,8 +253,15 @@
             if (f.kind === 'sticker') data.qty = Number(f.qty);
             const rec = createMarkdown(data, ME_MANAGER);
             markRecordViewed(rec.id);
+            // ម្ចាស់ក្រុមហ៊ុន៖ ត្រឡប់ទៅទំព័រ «ការបញ្ចុះតម្លៃ» គ្រប់សាខា
+            if (isAdminId(ME_MANAGER)) {
+                if (rec.kind === 'sticker' && rec.from === TODAY) { location.href = `view-discount.html?id=${rec.id}&branch=${ACTIVE_BRANCH_ID}&back=${encodeURIComponent('../../admin/discounts/discounts.html')}#print`; return false; }
+                flashToast(`បានកំណត់ការបញ្ចុះតម្លៃ ${p.name} · ${branchName(ACTIVE_BRANCH_ID)} · ${fmtUSD(markdownPrice(rec, p.price))}`);
+                location.href = '../../admin/discounts/discounts.html?tab=live';
+                return false;
+            }
             if (rec.status === 'pending') {
-                flashToast(`បានស្នើម្ចាស់ក្រុមហ៊ុនអនុម័ត · ${p.name} បញ្ចុះ ${markdownPct(rec, p.price)}%`);
+                flashToast(`បានស្នើម្ចាស់ក្រុមហ៊ុនអនុម័ត ${rec.code} · ${p.name} បញ្ចុះ ${markdownPct(rec, p.price)}% · រង់ចាំម្ចាស់អនុម័ត`);
                 location.href = 'discounts.html?tab=pending';
             } else if (rec.kind === 'sticker' && rec.from === TODAY) {
                 location.href = `view-discount.html?id=${rec.id}#print`;
@@ -267,6 +275,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             if (f.sku && isRecipe(product())) f.kind = 'date';
             if (!f.sku) f.picking = true;
+            document.getElementById('productSub').textContent = `ទំនិញដែលត្រូវបញ្ចុះតម្លៃ · តែនៅ ${branchName(ACTIVE_BRANCH_ID)} · សាខាផ្សេងលក់តម្លៃធម្មតា`;
             if (f.kind) f.to = defaultTo();
             if (EXPIRY && /ផុតកំណត់/.test((posSettings().reasons.discount || [])[0] || '')) f.reason = posSettings().reasons.discount[0];
             renderAll();
@@ -279,6 +288,10 @@
     <script src="../../shared/i18n/en.js"></script>
     <script src="../../shared/i18n/en.manager.js"></script>
     <script src="../../shared/i18n/en.admin.js"></script>
+    <script src="../../shared/i18n/en.team.js"></script>
+    <script src="../../shared/i18n/en.cashier.js"></script>
+    <script src="../../shared/i18n/en.ops.js"></script>
+    <script src="../../shared/i18n/en.manager2.js"></script>
     <script src="../../shared/scripts/i18n.js"></script>
 </body>
 </html>

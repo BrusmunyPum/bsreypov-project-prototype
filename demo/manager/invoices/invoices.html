@@ -67,7 +67,7 @@
                 + opsKpi('ចេញខែនេះ', fmtUSD(all.filter(i => i.status === 'confirmed' && i.date.slice(0, 7) === month).reduce((n, i) => n + opsInvoiceTotal(i), 0)), `ព្រាង ${all.filter(i => i.status === 'draft').length}`)
                 + opsKpi('ទទួលខែនេះ', fmtUSD(collected), 'ការបង់ពីអតិថិជន');
             // លើសដែនជំពាក់ រង់ចាំម្ចាស់ក្រុមហ៊ុនអនុម័ត
-            const holds = all.filter(i => i.status === 'draft' && i.creditHold && opsInvoiceOverCredit(i));
+            const holds = all.filter(i => i.status === 'draft' && i.creditHold && opsInvoiceNeedsOwner(i));
             const tabs = [...(holds.length ? [{ id: 'hold', label: 'រង់ចាំម្ចាស់អនុម័ត', count: holds.length, warn: opsCan('invoice.overCredit') }] : []), { id: 'open', label: 'មិនទាន់បង់គ្រប់', count: open.length }, { id: 'overdue', label: 'ហួសកំណត់', count: od.length, warn: od.length > 0 }, { id: 'draft', label: 'ព្រាង', count: all.filter(i => i.status === 'draft').length }, { id: 'paid', label: 'បង់គ្រប់' }, { id: 'all', label: 'ទាំងអស់' }];
             document.getElementById('tabs').innerHTML = opsTabsBar(tabs, tab, 'setTab');
             const newBtn = document.getElementById('newInvoiceBtn');
@@ -83,6 +83,10 @@
     <script src="../../shared/i18n/en.js"></script>
     <script src="../../shared/i18n/en.manager.js"></script>
     <script src="../../shared/i18n/en.admin.js"></script>
+    <script src="../../shared/i18n/en.team.js"></script>
+    <script src="../../shared/i18n/en.cashier.js"></script>
+    <script src="../../shared/i18n/en.ops.js"></script>
+    <script src="../../shared/i18n/en.manager2.js"></script>
     <script src="../../shared/scripts/i18n.js"></script>
 </body>
 </html>
