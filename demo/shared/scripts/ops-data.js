@@ -216,8 +216,76 @@ function opsSendRound(tabId, items) {
     saveOpsTabs(list);
     const table = opsTable(tab.tableId);
     opsKitchenMoves(round.items, 'kitchen', tab.id, table ? table.name : tab.tableId, round.at);
-    opsCreateTickets(round.items, { type: 'table', id: tab.id, label: table ? table.name : tab.tableId });
+    // អេក្រង់ផ្ទះបាយបិទ (ផ្ទះបាយប្រើសំបុត្រក្រដាស) → មិនបង្កើតសំបុត្រលើអេក្រង់ · សំបុត្របោះពុម្ពពីទំព័រតុ
+    if (opsBranchCfg().kitchen) opsCreateTickets(round.items, { type: 'table', id: tab.id, label: table ? table.name : tab.tableId });
     return tab;
+}
+
+/* ===== បោះពុម្ពសំបុត្រផ្ទះបាយ (80mm) =====
+   សំបុត្រមួយសន្លឹកក្នុងមួយស្ថានីយ (ផ្ទះបាយ / បារ) · ជុំថ្មី ឬ «លុបចោល» ពេលលុបម្ហូប · បោះពុម្ពឡើងវិញបាន
+   ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេផ្ញើទៅម៉ាស៊ីនបោះពុម្ពវិក្កយបត្រនៅស្ថានីយនីមួយៗ */
+const KITCHEN_STATION_LABEL = { kitchen: 'ផ្ទះបាយ', bar: 'បារ' };
+function opsKitchenTicketHtml(tab, items, o) {
+    const table = opsTable(tab.tableId) || { name: tab.tableId };
+    const by = {};
+    items.forEach(l => { const st = stationOf(getProduct(l.sku)); if (st) (by[st] = by[st] || []).push(l); });
+    const cancelled = !!o.cancelled;
+    const time = String(o.at || opsNow()).slice(11, 16);
+    return Object.entries(by).map(([st, its]) => `<section class="tk">
+        ${cancelled ? '<div class="cx">លុបចោល / CANCELLED</div>' : ''}
+        <div class="st">${KITCHEN_STATION_LABEL[st] || st}</div>
+        <div class="tb">${escapeText(table.name)}</div>
+        <div class="mt">${tab.guests} នាក់ · ជុំទី ${o.round} · ${time}</div>
+        <hr>
+        ${its.map(l => `<div class="ln${cancelled ? ' dead' : ''}"><span class="q">${l.qty}×</span><span class="nm">${escapeText(getProduct(l.sku).name)}${l.note ? `<br><span class="nt">${escapeText(l.note)}</span>` : ''}${cancelled && l.cancelReason ? `<br><span class="nt">${escapeText(l.cancelReason)}</span>` : ''}</span></div>`).join('')}
+        <hr><div class="mt">${escapeText(opsPersonName(o.by || currentActorId()))}</div></section>`).join('');
+}
+function opsPrintKitchenTicket(tab, items, o) {
+    const body = opsKitchenTicketHtml(tab, items, o || {});
+    if (!body) return false;
+    return opsPrintSlip('សំបុត្រផ្ទះបាយ', body);
+}
+
+/* វិក្កយបត្រតុ (80mm)៖ ដាក់លើតុឱ្យភ្ញៀវពិនិត្យមុនបង់ · មិនមែនបង្កាន់ដៃបង់ប្រាក់ទេ */
+function opsBillHtml(tab) {
+    const table = opsTable(tab.tableId) || { name: tab.tableId };
+    const total = opsTabTotal(tab);
+    const lines = opsTabCartItems(tab).map(l => { const p = getProduct(l.sku);
+        return `<div class="ln"><span class="q">${l.qty}×</span><span class="nm">${escapeText(p.name)}</span><span class="pr">${fmtUSD(p.price * l.qty)}</span></div>`; }).join('');
+    return `<section class="tk">
+        <div class="st">វិក្កយបត្រ</div>
+        <div class="tb">${escapeText(table.name)}</div>
+        <div class="mt">${tab.guests} នាក់ · ${String(opsNow()).slice(11, 16)}</div>
+        <hr>${lines}<hr>
+        <div class="ln tt"><span class="nm">សរុប</span><span class="pr">${fmtUSD(total)}</span></div>
+        <div class="mt">${fmtKHR(toKHR(total, fxRate()))}</div>
+        <hr><div class="mt">មិនមែនបង្កាន់ដៃបង់ប្រាក់ទេ · សូមបង់នៅបញ្ជរ</div></section>`;
+}
+function opsPrintBill(tab) { return opsPrintSlip('វិក្កយបត្រ', opsBillHtml(tab)); }
+
+/* បោះពុម្ពសន្លឹក 80mm តាម iframe លាក់ (ដូច printStickers) */
+function opsPrintSlip(title, body) {
+    let frame = document.getElementById('kitchenTicketFrame');
+    if (frame) frame.remove();
+    frame = document.createElement('iframe');
+    frame.id = 'kitchenTicketFrame';
+    Object.assign(frame.style, { position: 'fixed', left: '-9999px', top: '0', width: '80mm', height: '200mm', border: '0', opacity: '0.01', pointerEvents: 'none' });
+    document.body.appendChild(frame);
+    const doc = frame.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>${title}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+        <style>@page { size: 80mm auto; margin: 0; } html, body { margin: 0; width: 80mm; font-family: 'Kantumruy Pro', sans-serif; color: #000; background: #fff; }
+        .tk { width: 72mm; margin: 0 auto; padding: 3mm 0; page-break-after: always; } .tk:last-child { page-break-after: auto; }
+        .st { font-size: 15pt; font-weight: 700; text-align: center; } .tb { font-size: 22pt; font-weight: 700; text-align: center; line-height: 1.2; }
+        .mt { font-size: 10pt; text-align: center; } hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+        .ln { display: flex; gap: 3mm; font-size: 14pt; padding: 1mm 0; } .q { font-weight: 700; min-width: 11mm; } .nm { flex: 1; } .nt { font-size: 10pt; } .pr { white-space: nowrap; } .tt { font-weight: 700; font-size: 16pt; }
+        .cx { font-size: 15pt; font-weight: 700; text-align: center; border: 2px solid #000; padding: 1mm; margin-bottom: 2mm; } .dead .nm { text-decoration: line-through; }</style></head>
+        <body>${body}</body></html>`);
+    doc.close();
+    const go = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { window.print(); } };
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => setTimeout(go, 150)); else setTimeout(go, 400);
+    return true;
 }
 
 /* លុបម្ហូបមួយជួរក្រោយផ្ញើ (ត្រូវការការអនុម័ត · approvedBy)

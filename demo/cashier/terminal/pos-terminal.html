@@ -638,6 +638,7 @@
         let lastSale = null;
         let searchTimer = null;
         let successTimer = null;
+        let returnTo = '';
         let khqrTimer = null;
 
         function SH() {
@@ -646,6 +647,34 @@
 
         function persistCart() {
             saveCart({ items: cart, customerId, billPct, billPctBy });
+        }
+
+        /* វិក្កយបត្រតុ (ops-data.js)៖ ម្ហូបចេញពីស្តុករួចពេលផ្ញើ → បញ្ជរមិនអាចកែមុខម្ហូបបានទេ
+           ការលុបម្ហូបត្រូវធ្វើនៅទំព័រតុ (មូលហេតុ + PIN អ្នកគ្រប់គ្រង) */
+        function tableBill() {
+            if (typeof OPS_KEYS === 'undefined' || !cart.length) return null;
+            const src = sessRead(OPS_KEYS.checkout, null);
+            return src && src.type === 'tab' && src.sig === opsSig(cart) ? src : null;
+        }
+        function tableBillLabel(src) {
+            const tab = opsTabById(src.id);
+            const table = tab && opsTable(tab.tableId);
+            const name = table ? table.name : (tab ? tab.tableId : '');
+            return src.part != null ? `${name} · ផ្នែកទី ${src.part}` : name;
+        }
+        function tableBillLocked() {
+            const src = tableBill();
+            if (!src) return false;
+            showToast(`វិក្កយបត្រ${tableBillLabel(src)} · កែ ឬលុបម្ហូបនៅទំព័រតុ`, 'info');
+            return true;
+        }
+        function backToTable() {
+            const src = tableBill() || sessRead(OPS_KEYS.checkout, null);
+            sessRemove(OPS_KEYS.checkout);
+            cart = [];
+            checkout = false;
+            persistCart();
+            location.href = (src && src.back) || '../tables/tables.html';
         }
 
         /* ===== អេក្រង់អតិថិជន (CFD) — បោះផ្សាយតែអ្វីដែលអតិថិជនគួរឃើញ ===== */
@@ -1278,6 +1307,7 @@
 
         function addToCart(sku) {
             if (!requireOpenShift()) return false;
+            if (tableBillLocked()) return false;
             const p = getProduct(sku);
             if (p && p.soldOut) {
                 if (navigator.vibrate) navigator.vibrate(120);
@@ -1309,7 +1339,7 @@
 
         function changeQty(key, delta) {
             const line = findLine(key);
-            if (!line) return;
+            if (!line || tableBillLocked()) return;
             const sku = line.sku;
             if (delta > 0 && isStickerLine(line)) {
                 return showToast('ទំនិញមានស្លាកបញ្ចុះតម្លៃ៖ សូមស្កេនស្លាកលើទំនិញនីមួយៗ', 'info');
@@ -1334,7 +1364,7 @@
         /* ចុចលើចំនួន → ផ្ទាំងលេខ (ឧ. ប៊ិច 12 ដើម ចុចម្តង មិនមែន + 11 ដង) */
         async function editQty(key) {
             const line = findLine(key);
-            if (!line) return;
+            if (!line || tableBillLocked()) return;
             const sku = line.sku;
             if (isStickerLine(line)) return showToast('ទំនិញមានស្លាកបញ្ចុះតម្លៃ៖ ស្កេនស្លាកម្តងមួយ ឬចុច − ដើម្បីដកចេញ', 'info');
             const p = getProduct(sku);
@@ -1356,7 +1386,7 @@
         }
 
         async function askClearCart() {
-            if (!cart.length) return;
+            if (!cart.length || tableBillLocked()) return;
             const ok = await showCustomConfirm({
                 title: 'សម្អាតកន្ត្រកទំនិញ',
                 message: 'តើលោកអ្នកពិតជាចង់ដកមុខទំនិញទាំងអស់ចេញពីកន្ត្រកមែនទេ? សកម្មភាពនេះត្រូវបានកត់ត្រា។',
@@ -1424,7 +1454,7 @@
         function heldApproval(h) { return h && h.approvalId ? liveApprovals().find(a => a.id === h.approvalId) || null : null; }
 
         function holdSale(extra) {
-            if (!cart.length || !requireOpenShift()) return;
+            if (!cart.length || !requireOpenShift() || tableBillLocked()) return;
             const sh = SH();
             const held = heldOfShift(sh.id);
             const limit = posSettings().holdLimit;
@@ -1501,8 +1531,9 @@
 
             document.getElementById('cartTitle').textContent = checkout ? 'ការទូទាត់' : 'កន្ត្រកទំនិញ';
             document.getElementById('cartBackBtn').style.display = checkout ? '' : 'none';
-            document.getElementById('cartClearBtn').style.display = checkout || !cart.length ? 'none' : '';
-            document.getElementById('cartHoldBtn').style.display = checkout || !cart.length ? 'none' : '';
+            const bill = tableBill();
+            document.getElementById('cartClearBtn').style.display = checkout || !cart.length || bill ? 'none' : '';
+            document.getElementById('cartHoldBtn').style.display = checkout || !cart.length || bill ? 'none' : '';
 
             if (checkout) {
                 renderCheckout(t);
@@ -1530,7 +1561,18 @@
                         </div>
                     </div>`;
             } else {
-                lines.innerHTML = cart.map(l => {
+                const billNote = bill ? `
+                    <div class="mx-3 mt-3 mb-1 px-3 py-2.5 rounded-lg border border-white/10 flex items-center gap-3">
+                        <i class="fas fa-utensils text-slate-400"></i>
+                        <div class="min-w-0 flex-1">
+                            <p class="sm-td text-slate-100 truncate">វិក្កយបត្រ${tableBillLabel(bill)}</p>
+                            <p class="sm-td-sub text-slate-400">ម្ហូបបានផ្ញើទៅផ្ទះបាយរួច · កែ ឬលុបម្ហូបនៅទំព័រតុ</p>
+                        </div>
+                        <button onclick="backToTable()" type="button" class="pos-tap-sm px-3 rounded-lg border border-white/15 text-slate-200 hover:bg-white/10 sm-td-sub font-semibold flex-shrink-0">
+                            <i class="fas fa-arrow-left mr-1"></i>ទៅតុវិញ
+                        </button>
+                    </div>` : '';
+                lines.innerHTML = billNote + cart.map(l => {
                     const p = getProduct(l.sku);
                     const last = l.qty === 1;
                     const key = lineKey(l);
@@ -1557,6 +1599,7 @@
                                 <div class="flex items-center justify-between gap-2 mt-1">
                                     <p class="sm-td-sub text-slate-400 sm-figure truncate">${priceText}</p>
                                     <div class="flex items-center gap-1 flex-shrink-0">
+                                        ${bill ? `<span class="sm-value text-white sm-figure px-2">× ${l.qty}</span>` : `
                                         <button onclick="changeQty('${key}', -1)" type="button" aria-label="${last ? 'ដកចេញពីកន្ត្រក' : 'បន្ថយចំនួន'}"
                                             class="pos-tap-sm rounded-lg border border-white/15 inline-flex items-center justify-center transition ${last
                                                 ? 'text-slate-400 hover:text-rose-300 hover:bg-white/10'
@@ -1568,7 +1611,7 @@
                                         <button onclick="changeQty('${key}', 1)" type="button" aria-label="បន្ថែមចំនួន"
                                             class="pos-tap-sm rounded-lg border border-white/15 inline-flex items-center justify-center transition ${sticker ? 'opacity-30 cursor-not-allowed text-slate-200' : 'text-slate-200 hover:bg-white/10'}">
                                             <i class="fas fa-plus text-xs"></i>
-                                        </button>
+                                        </button>`}
                                     </div>
                                 </div>
                             </div>
@@ -1968,17 +2011,18 @@
 
             let left = 4;
             const timerEl = document.getElementById('successTimer');
-            timerEl.textContent = `បន្តលក់ដោយស្វ័យប្រវត្តិក្នុង ${left} វិនាទី`;
+            timerEl.textContent = returnTo ? `ទៅតុវិញក្នុង ${left} វិនាទី` : `បន្តលក់ដោយស្វ័យប្រវត្តិក្នុង ${left} វិនាទី`;
             clearInterval(successTimer);
             successTimer = setInterval(() => {
                 left -= 1;
                 if (left <= 0) return dismissSuccess();
-                timerEl.textContent = `បន្តលក់ដោយស្វ័យប្រវត្តិក្នុង ${left} វិនាទី`;
+                timerEl.textContent = returnTo ? `ទៅតុវិញក្នុង ${left} វិនាទី` : `បន្តលក់ដោយស្វ័យប្រវត្តិក្នុង ${left} វិនាទី`;
             }, 1000);
         }
 
         function dismissSuccess() {
             clearInterval(successTimer);
+            if (returnTo) { const to = returnTo; returnTo = ''; location.href = to; return; }
             document.getElementById('successOverlay').classList.add('hidden');
             document.getElementById('barcodeInput').focus();
         }
@@ -2012,6 +2056,7 @@
             // លក់លើសស្តុកក្នុងប្រព័ន្ធ → កត់ត្រាសម្រាប់ទំព័រករណីមិនប្រក្រតីរបស់អ្នកគ្រប់គ្រង
             const levels = onHandLevels();
             const short = sale.items.filter(l => (levels[l.sku] || 0) < l.qty);
+            const bill = tableBill();
             saveSale(sale);
             // តុ ការកម្មង់អនឡាញ និងសំបុត្រផ្ទះបាយ (ops-data.js)
             if (typeof opsAfterSale === 'function') opsAfterSale(sale);
@@ -2024,6 +2069,9 @@
             renderDrawerBanner();
             updatePortalBadges();
             refreshPortalNotifications();
+            // ផ្នែកមួយនៃវិក្កយបត្របំបែកបានបង់ · តុនៅមានផ្នែកមិនទាន់បង់ → ត្រឡប់ទៅតុវិញក្រោយផ្ទាំងជោគជ័យ
+            const tab = bill && bill.part != null ? opsTabById(bill.id) : null;
+            returnTo = tab && tab.status !== 'paid' ? bill.back : '';
             showSuccess(sale);
         }
 
@@ -2410,6 +2458,7 @@
     <script src="../../shared/i18n/en.js"></script>
     <script src="../../shared/i18n/en.manager.js"></script>
     <script src="../../shared/i18n/en.admin.js"></script>
+    <script src="../../shared/i18n/en.team.js"></script>
     <script src="../../shared/scripts/i18n.js"></script>
 </body>
 </html>
