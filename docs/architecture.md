@@ -69,7 +69,7 @@ Every page is a standalone HTML file with the same structure. The exact rules ar
 
 ### Schema migrations
 
-Stored data from an older version must keep loading. `SCHEMA_MIGRATIONS[n]` runs once, in order, and the last version is saved in `pos_schema_version`. The current version is **18**:
+Stored data from an older version must keep loading. `SCHEMA_MIGRATIONS[n]` runs once, in order, and the last version is saved in `pos_schema_version`. The current version is **20**:
 
 | Version | Change |
 |---|---|
@@ -91,6 +91,8 @@ Stored data from an older version must keep loading. `SCHEMA_MIGRATIONS[n]` runs
 | v16 | Canonicalize `SP GROUP BUSINESS` (`brandId: 'spg'`) as the main parent company across shop profile, businesses, branches, payroll `SP-HQ` entity, RHB Bank transfer letter, and all printed corporate forms |
 | v17 | Calibrate daily demo sales volume (~35–48 receipts/day across the company) and enable seeded clinic shift activity on `BR-07` (`SP Clinic`) and `BR-08` (`SP Prevention`) |
 | v18 | Non-destructively merge the 5 non-stock SP Clinic / SP Prevention service SKUs (`SVC-CLN-01`–`SVC-CLN-05`, `kind: 'service'`, `brandId: 'sp_clinic'`) and `'clinic_service'` (`សេវាពិគ្រោះ និងពិនិត្យ`) category into existing `localStorage` catalogs for `BIZ-CLINIC` (`BR-07`, `BR-08`); spec-freeze alignment for 2-digit year receipt IDs (`RCP-RR-YYMMDD-NNNN`), restaurant void `already_made` vs `unmade` recipe stock rule, cumulative PO over-billing guard across supplier bills, `safeBalance()` Rider COD & wholesale cash reconciliation, optional `clinicalNote` & `followUpDate`, and standalone-page `KH \| EN` parity |
+| v19 | Seed all 8 sub-brand branches (`FENNA`, `LUMIGLOW`, `NUTRA GLOW`, `THURA`, `VETRA`, `H4 Shop`, `H4 Restaurant`, `SP Clinic` / `SP Prevention`) plus `Central Warehouse` under main company `SP GROUP BUSINESS`, with brand-weighted demo sales and cropped high-DPI emblem marks |
+| v20 | Seed default shift schedules (`staffDefaults`) for `NUTRA GLOW`, `THURA`, and `VETRA` branch cashiers/managers so all 8 brand branches generate active daily shifts and sales |
 
 When you change the shape of stored data, add the next migration. Do not break old data. If a migration throws, the runner stops there and saves only the last version that succeeded, so the failed one runs again on the next page load.
 

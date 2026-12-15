@@ -60,15 +60,23 @@
 
                 <div data-sales-charts class="grid grid-cols-1 xl:grid-cols-3 gap-5">
                     <section class="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
-                        <h3 class="sm-card-title text-slate-800">ការលក់តាមម៉ោង</h3>
-                        <p class="sm-card-sub text-slate-500">លក់សរុប (ដុល្លារ) គ្រប់បញ្ជរ</p>
-                        <div id="hourBars" class="mt-3 w-full h-[220px]"></div>
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <h3 class="sm-card-title text-slate-800">ការលក់តាមម៉ោង</h3>
+                                <p class="sm-card-sub text-slate-500">លក់សរុប (ដុល្លារ) គ្រប់បញ្ជរ</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div id="hourLegend" class="flex items-center gap-3 sm-td-sub text-slate-500"></div>
+                                <div id="hourModeSwitch"></div>
+                            </div>
+                        </div>
+                        <div id="hourBars" class="mt-3 w-full h-[240px]"></div>
                         <p id="hourEmpty" class="hidden sm-td-sub text-slate-400 text-center mt-1">មិនទាន់មានការលក់ក្នុងថ្ងៃប្រតិបត្តិការនេះទេ</p>
                     </section>
-                    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
                         <h3 class="sm-card-title text-slate-800">វិធីទូទាត់</h3>
                         <p class="sm-card-sub text-slate-500">ចំណែកនៃការលក់ថ្ងៃនេះ</p>
-                        <div id="paySplit" class="mt-5"></div>
+                        <div id="paySplit" class="mt-3 flex-1 flex flex-col justify-center"></div>
                     </section>
                 </div>
 
@@ -101,6 +109,12 @@
            ម៉ាត និងភោជនីយដ្ឋាន៖ + សំណើស្តុករង់ចាំឃ្លាំង · ហាងអនឡាញ = ពេលក្រោយ */
         const money = v => can('cost.view') ? fmtUSD(v) : '';
         const unitCost = sku => Number((getProduct(sku) || {}).cost) || 0;
+        let HOUR_CHART_MODE = (function () { try { return sessionStorage.getItem('bms_mgr_hour_mode') || 'area'; } catch (e) { return 'area'; } })();
+        function setHourChartMode(m) {
+            HOUR_CHART_MODE = m === 'combo' ? 'combo' : 'area';
+            try { sessionStorage.setItem('bms_mgr_hour_mode', HOUR_CHART_MODE); } catch (e) {}
+            renderHours();
+        }
         const TYPE_CARDS = {
             restaurant() {
                 const tabs = opsTabs().filter(t => t.status === 'open' || t.status === 'billed');
@@ -111,10 +125,10 @@
                 const shortVal = short.reduce((n, l) => n + Math.abs(l.diff) * unitCost(l.sku), 0);
                 const waste = opsWasteMoves(`${businessDate()}T00:00`);
                 const wasteVal = waste.reduce((n, m) => n + Math.abs(m.qty) * unitCost(m.sku), 0);
-                return kpiCard('តុកំពុងបើក', `${tabs.length}`, billed ? `${billed} តុរង់ចាំគិតលុយ` : 'គ្មានតុរង់ចាំគិតលុយ', billed ? 'text-amber-600' : '', '../../cashier/tables/tables.html') +
-                    kpiCard('សំបុត្រផ្ទះបាយយឺត', `${late}`, late ? 'លើសពេលកំណត់ · ពិនិត្យផ្ទះបាយ' : 'ទាន់ពេលទាំងអស់', late ? 'text-rose-600' : '', '../../ops/kitchen/kitchen.html') +
-                    kpiCard('ខ្វះពេលបិទស្តុកចុងក្រោយ', money(shortVal) || `${short.length} មុខ`, last ? `${fmtDate(last.date)} · ${short.length} មុខខ្វះ` : 'មិនទាន់បិទស្តុក', short.length ? 'text-amber-600' : '', '../daily-close/daily-close.html') +
-                    kpiCard('ម្ហូប និងគ្រឿងផ្សំខូចថ្ងៃនេះ', money(wasteVal) || `${waste.length} ដង`, `${waste.length} ការកត់ត្រា`, '', '../waste/waste.html') +
+                return kpiSparkCard({ label: 'តុកំពុងបើក', value: `${tabs.length}`, sub: billed ? `${billed} តុរង់ចាំគិតលុយ` : 'គ្មានតុរង់ចាំគិតលុយ', icon: 'mdi:table-chair', theme: billed ? 'amber' : 'emerald', valueTone: billed ? 'text-amber-600' : '', href: '../../cashier/tables/tables.html' }) +
+                    kpiSparkCard({ label: 'សំបុត្រផ្ទះបាយយឺត', value: `${late}`, sub: late ? 'លើសពេលកំណត់ · ពិនិត្យផ្ទះបាយ' : 'ទាន់ពេលទាំងអស់', icon: 'mdi:chef-hat', theme: late ? 'rose' : 'emerald', valueTone: late ? 'text-rose-600' : '', href: '../../ops/kitchen/kitchen.html' }) +
+                    kpiSparkCard({ label: 'ខ្វះពេលបិទស្តុកចុងក្រោយ', value: money(shortVal) || `${short.length} មុខ`, sub: last ? `${fmtDate(last.date)} · ${short.length} មុខខ្វះ` : 'មិនទាន់បិទស្តុក', icon: 'mdi:clipboard-check-outline', theme: short.length ? 'amber' : 'slate', valueTone: short.length ? 'text-amber-600' : '', href: '../daily-close/daily-close.html' }) +
+                    kpiSparkCard({ label: 'ម្ហូប និងគ្រឿងផ្សំខូចថ្ងៃនេះ', value: money(wasteVal) || `${waste.length} ដង`, sub: `${waste.length} ការកត់ត្រា`, icon: 'mdi:delete-variant', theme: waste.length ? 'orange' : 'slate', href: '../waste/waste.html' }) +
                     requestCard();
             },
             warehouse() {
@@ -128,11 +142,11 @@
                 loadScopeSummaries(null, 'whLow', renderKpis, shopBranches());
                 const lows = others.map(b => [b, SCOPE_DATA[b.id] ? (SCOPE_DATA[b.id].low || []).length : null]);
                 const lowTotal = lows.reduce((n, [, c]) => n + (c || 0), 0);
-                return kpiCard('សំណើត្រូវអនុម័ត', `${approve}`, approve ? 'ពីសាខា · ចុចដើម្បីសម្រេច' : 'គ្មានសំណើថ្មី', approve ? 'text-amber-600' : '', '../warehouse/requests.html?tab=approve') +
-                    kpiCard('ត្រូវរៀបចំ និងវេចខ្ចប់', `${pick}`, 'អនុម័តរួច · មិនទាន់ផ្ញើ', pick ? 'text-amber-600' : '', '../warehouse/requests.html?tab=pick') +
-                    kpiCard('កំពុងដឹក', `${transit.length}`, `${transit.reduce((n, t) => n + t.lines.reduce((m, l) => m + l.qty, 0), 0)} ឯកតា · សាខាមិនទាន់ទទួល`, '', '../stock-transfer/transfers.html?tab=out') +
-                    kpiCard('បញ្ជាទិញកំពុងមក', `${pos.length}`, late ? `<span class="text-rose-600 font-semibold">${late} យឺត</span>` : 'ទាន់ពេល', late ? 'text-rose-600' : '', '../purchase/purchase-orders.html') +
-                    kpiCard('ទំនិញជិតអស់តាមសាខា', `${lowTotal}`, lows.map(([b, c]) => `${escapeText(b.name.replace(/^សាខា/, ''))} ${c == null ? '…' : c}`).join(' · '), lowTotal ? 'text-amber-600' : '', '../reports/stock-places.html');
+                return kpiSparkCard({ label: 'សំណើត្រូវអនុម័ត', value: `${approve}`, sub: approve ? 'ពីសាខា · ចុចដើម្បីសម្រេច' : 'គ្មានសំណើថ្មី', icon: 'mdi:clipboard-clock-outline', theme: approve ? 'amber' : 'emerald', valueTone: approve ? 'text-amber-600' : '', href: '../warehouse/requests.html?tab=approve' }) +
+                    kpiSparkCard({ label: 'ត្រូវរៀបចំ និងវេចខ្ចប់', value: `${pick}`, sub: 'អនុម័តរួច · មិនទាន់ផ្ញើ', icon: 'mdi:package-up', theme: pick ? 'amber' : 'slate', valueTone: pick ? 'text-amber-600' : '', href: '../warehouse/requests.html?tab=pick' }) +
+                    kpiSparkCard({ label: 'កំពុងដឹក', value: `${transit.length}`, sub: `${transit.reduce((n, t) => n + t.lines.reduce((m, l) => m + l.qty, 0), 0)} ឯកតា · សាខាមិនទាន់ទទួល`, icon: 'mdi:truck-delivery-outline', theme: 'sky', href: '../stock-transfer/transfers.html?tab=out' }) +
+                    kpiSparkCard({ label: 'បញ្ជាទិញកំពុងមក', value: `${pos.length}`, sub: late ? `<span class="text-rose-600 font-semibold">${late} យឺត</span>` : 'ទាន់ពេល', icon: 'mdi:cart-arrow-down', theme: late ? 'rose' : 'emerald', valueTone: late ? 'text-rose-600' : '', href: '../purchase/purchase-orders.html' }) +
+                    kpiSparkCard({ label: 'ទំនិញជិតអស់តាមសាខា', value: `${lowTotal}`, sub: lows.map(([b, c]) => `${escapeText(b.name.replace(/^សាខា/, ''))} ${c == null ? '…' : c}`).join(' · '), icon: 'mdi:package-variant-closed-minus', theme: lowTotal ? 'amber' : 'slate', valueTone: lowTotal ? 'text-amber-600' : '', href: '../reports/stock-places.html' });
             }
         };
 
@@ -155,27 +169,65 @@
             const cashUSD = open.reduce((n, x) => n + x.expectedUSD, 0);
             const cashKHR = open.reduce((n, x) => n + x.expectedKHR, 0);
             const over = open.filter(x => x.expectedUSD > st.drawerLimitUSD || x.expectedKHR > st.drawerLimitKHR).length;
+            const host = document.getElementById('kpiRow');
             const type = branchTypeOf();
-            if (type !== 'mart' && TYPE_CARDS[type]) { document.getElementById('kpiRow').innerHTML = TYPE_CARDS[type](); return; }
-            // ម៉ាត៖ លក់ថ្ងៃនេះ ទំនិញជិតអស់ សំណើរង់ចាំ ថតកំពុងបើក
+            if (type !== 'mart' && TYPE_CARDS[type]) { host.innerHTML = TYPE_CARDS[type](); return; }
             const pend = pendingApprovals().length;
             const low = mgrLowStockCount();
-            document.getElementById('kpiRow').innerHTML =
-                kpiCard('លក់សុទ្ធថ្ងៃនេះ', fmtUSD(agg.netSales), `${agg.tx} វិក្កយបត្រ · ${delta(agg.netSales, prev.netSales, true)}`, '', '../reports/sales-report.html') +
-                kpiCard('ទំនិញជិតអស់', `${low}`, low ? 'ត្រូវបញ្ជាទិញ ឬស្នើពីឃ្លាំង' : 'ស្តុកគ្រប់គ្រាន់', low ? 'text-amber-600' : '', '../stock/stock.html') +
-                kpiCard('សំណើរង់ចាំអនុម័ត', `${pend}`, pend ? 'ចុចដើម្បីសម្រេច' : 'គ្មានសំណើរង់ចាំ', pend ? 'text-amber-600' : '', '../approvals/approvals.html') +
-                kpiCard('សាច់ប្រាក់ក្នុងថត', fmtUSD(cashUSD),
-                    over ? `<span class="text-rose-600 font-semibold">${over} ថតលើសកំណត់</span> · ត្រូវផ្ទេរចូលទូដែក`
+            host.innerHTML =
+                kpiSparkCard({
+                    label: 'លក់សុទ្ធថ្ងៃនេះ',
+                    value: fmtUSD(agg.netSales),
+                    sub: `${agg.tx} វិក្កយបត្រ · ${delta(agg.netSales, prev.netSales, true)}`,
+                    icon: 'mdi:cash-multiple',
+                    theme: 'emerald',
+                    href: '../reports/sales-report.html'
+                }) +
+                kpiSparkCard({
+                    label: 'ទំនិញជិតអស់',
+                    value: `${low}`,
+                    sub: low ? 'ត្រូវបញ្ជាទិញ ឬស្នើពីឃ្លាំង' : 'ស្តុកគ្រប់គ្រាន់',
+                    icon: 'mdi:package-variant-closed-minus',
+                    theme: low ? 'amber' : 'emerald',
+                    valueTone: low ? 'text-amber-600' : '',
+                    href: '../stock/stock.html'
+                }) +
+                kpiSparkCard({
+                    label: 'សំណើរង់ចាំអនុម័ត',
+                    value: `${pend}`,
+                    sub: pend ? 'ចុចដើម្បីសម្រេច' : 'គ្មានសំណើរង់ចាំ',
+                    icon: 'mdi:shield-check-outline',
+                    theme: pend ? 'amber' : 'slate',
+                    valueTone: pend ? 'text-amber-600' : '',
+                    href: '../approvals/approvals.html'
+                }) +
+                kpiSparkCard({
+                    label: 'សាច់ប្រាក់ក្នុងថត',
+                    value: fmtUSD(cashUSD),
+                    sub: over ? `<span class="text-rose-600 font-semibold">${over} ថតលើសកំណត់</span> · ត្រូវផ្ទេរចូលទូដែក`
                          : open.length ? `${fmtKHR(cashKHR)} · ក្នុង ${open.length} ថតកំពុងបើក` : 'គ្មានថតកំពុងបើក',
-                    over ? 'text-rose-600' : '', '../cash/cash.html') +
+                    icon: 'mdi:cash-register',
+                    theme: over ? 'rose' : 'sky',
+                    valueTone: over ? 'text-rose-600' : '',
+                    href: '../cash/cash.html'
+                }) +
                 requestCard();
+            hydrateKpiSparklines(host);
         }
         /* សំណើស្តុករង់ចាំឃ្លាំង (ម៉ាត ភោជនីយដ្ឋាន) */
         function requestCard() {
             if (!featureOn('stockRequest') || !can('stock.request')) return '';
             const open = openRequestsFrom();
             const transit = open.filter(r => r.status === 'in_transit').length;
-            return kpiCard('សំណើស្តុករង់ចាំឃ្លាំង', `${open.length}`, transit ? `${transit} កំពុងដឹកមក · ត្រូវទទួល` : open.length ? 'រង់ចាំអនុម័ត ឬរៀបចំ' : 'គ្មានសំណើបើក', transit ? 'text-amber-600' : '', '../stock-request/requests.html');
+            return kpiSparkCard({
+                label: 'សំណើស្តុករង់ចាំឃ្លាំង',
+                value: `${open.length}`,
+                sub: transit ? `${transit} កំពុងដឹកមក · ត្រូវទទួល` : open.length ? 'រង់ចាំអនុម័ត ឬរៀបចំ' : 'គ្មានសំណើបើក',
+                icon: 'mdi:truck-delivery-outline',
+                theme: transit ? 'amber' : 'slate',
+                valueTone: transit ? 'text-amber-600' : '',
+                href: '../stock-request/requests.html'
+            });
         }
 
         /* «ការងាររបស់អ្នក» — អ្វីៗដែលរង់ចាំអ្នកគ្រប់គ្រង ប្រមូលនៅកន្លែងតែមួយ ជាមួយប៊ូតុងទៅធ្វើភ្លាម */
@@ -366,55 +418,147 @@
         function renderHours() {
             const sales = salesInRange(mgrToday()).filter(s => !isVoided(s));
             const hours = {};
+            const hourTx = {};
             const tpls = shiftTemplates();
             const overnight = tpls.some(t => minutesOf(t.end) <= minutesOf(t.start));
             const first = overnight ? 0 : Math.floor(Math.min(...tpls.map(t => minutesOf(t.start))) / 60);
             const last = overnight ? 24 : Math.ceil(Math.max(...tpls.map(t => minutesOf(t.end) || 1440)) / 60);
-            for (let h = first; h < last; h++) hours[h] = 0;
+            for (let h = first; h < last; h++) { hours[h] = 0; hourTx[h] = 0; }
             sales.forEach(s => {
                 const h = new Date(s.time).getHours();
                 hours[h] = (hours[h] || 0) + saleTotals(s.items, s.discountPercent).gross;
+                hourTx[h] = (hourTx[h] || 0) + 1;
             });
             const nowH = new Date().getHours();
             const keys = Object.keys(hours).map(Number);
+            const nowIdx = keys.includes(nowH) ? keys.indexOf(nowH) : null;
+            const pal = chartPalette();
+            const isCombo = HOUR_CHART_MODE === 'combo';
+
+            const sw = document.getElementById('hourModeSwitch');
+            if (sw) {
+                sw.innerHTML = chartSwitchHtml(HOUR_CHART_MODE, [
+                    { id: 'area', icon: 'fa-chart-area', label: 'ផ្ទៃរលោង' },
+                    { id: 'combo', icon: 'fa-chart-column', label: 'របារ + វិក្កយបត្រ' }
+                ], 'setHourChartMode');
+            }
+            const leg = document.getElementById('hourLegend');
+            if (leg) {
+                leg.innerHTML = isCombo
+                    ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.sales}"></span>លក់សរុប</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-0.5 rounded" style="background:${pal.amber}"></span>វិក្កយបត្រ</span>`
+                    : `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${pal.sales}"></span>លក់សរុប</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-3.5 border-t border-dashed border-slate-400"></span>មធ្យមម៉ោង</span>`;
+            }
+
             document.getElementById('hourEmpty').classList.toggle('hidden', !!sales.length);
-            posChart('hourBars', {
-                xAxis: chartCategoryAxis(keys.map(h => pad2(h)), { boundaryGap: false }),
-                yAxis: chartValueAxis(v => '$' + v),
-                tooltip: {
-                    formatter: ps => {
-                        const h = keys[ps[0].dataIndex];
-                        const n = sales.filter(s => new Date(s.time).getHours() === h).length;
-                        return chartTipTitle(`${pad2(h)}:00 – ${pad2((h + 1) % 24)}:00`) +
-                            chartTipRow(CHART_TONE.accent, 'លក់សរុប', fmtUSD(hours[h])) +
-                            chartTipRow('#a2a2a2', 'វិក្កយបត្រ', n);
-                    }
-                },
-                /* ការលក់តាមម៉ោង = ទិន្នន័យតាមពេលវេលា → បន្ទាត់ + ផ្ទៃ · ចំណុចធំ និងបន្ទាត់ដាច់ = ម៉ោងឥឡូវ */
-                series: [chartAreaSeries('លក់សរុប', keys.map(h => ({ value: +hours[h].toFixed(2), big: h === nowH })), CHART_TONE.accent,
-                    { markIndex: keys.includes(nowH) ? keys.indexOf(nowH) : null })]
-            });
+            const tooltipCfg = {
+                axisPointer: { type: isCombo ? 'shadow' : 'cross' },
+                formatter: ps => {
+                    const idx = ps[0].dataIndex;
+                    const h = keys[idx];
+                    const n = hourTx[h] || 0;
+                    const avg = n ? hours[h] / n : 0;
+                    const badge = h === nowH ? chartTr('ឥឡូវនេះ', 'Now') : '';
+                    return chartTipTitle(`${pad2(h)}:00 – ${pad2((h + 1) % 24)}:00`, badge) +
+                        chartTipRow(pal.sales, chartTr('លក់សរុប', 'Gross sales'), fmtUSD(hours[h])) +
+                        chartTipRow(pal.amber, chartTr('វិក្កយបត្រ', 'Receipts'), n) +
+                        (n ? chartTipRow(pal.profit, chartTr('មធ្យម/វិក្កយបត្រ', 'Avg / receipt'), fmtUSD(avg)) : '');
+                }
+            };
+
+            if (isCombo) {
+                posChart('hourBars', {
+                    grid: { left: 6, right: 8, top: 20, bottom: 4, containLabel: true },
+                    xAxis: chartCategoryAxis(keys.map(h => `${pad2(h)}:00`), { boundaryGap: true }),
+                    yAxis: [
+                        chartValueAxis(v => '$' + v),
+                        chartValueAxis(v => v, { splitLine: { show: false }, minInterval: 1 })
+                    ],
+                    tooltip: tooltipCfg,
+                    series: [
+                        chartBarSeries(chartTr('លក់សរុប', 'Gross sales'), keys.map(h => +hours[h].toFixed(2)), pal.salesLight, pal.salesStrong, {
+                            barMaxWidth: 22, activeIndex: nowIdx, showBackground: true, borderRadius: [5, 5, 0, 0]
+                        }),
+                        Object.assign(
+                            chartAreaSeries(chartTr('វិក្កយបត្រ', 'Receipts'), keys.map(h => ({ value: hourTx[h] || 0, big: h === nowH })), pal.amber, {
+                                area: false, width: 2.3, symbolSize: 6, z: 5
+                            }),
+                            { yAxisIndex: 1 }
+                        )
+                    ]
+                });
+            } else {
+                posChart('hourBars', {
+                    grid: { left: 6, right: 12, top: 32, bottom: 4, containLabel: true },
+                    xAxis: chartCategoryAxis(keys.map(h => `${pad2(h)}:00`), { boundaryGap: false }),
+                    yAxis: chartValueAxis(v => '$' + v),
+                    tooltip: tooltipCfg,
+                    series: [chartAreaSeries(chartTr('លក់សរុប', 'Gross sales'), keys.map(h => ({ value: +hours[h].toFixed(2), big: h === nowH })), pal.sales, {
+                        markIndex: nowIdx, highlightBand: true, showPeak: sales.length > 0, showAvg: sales.length > 0,
+                        avgFmt: v => fmtUSD(v), peakFmt: v => fmtUSD(v), width: 2.8
+                    })]
+                });
+            }
         }
 
-        /* ចំណែកវិធីទូទាត់ — របារជង់មួយ និងបញ្ជី (ពណ៌ខៀវកម្រិតផ្សេងៗ មិនមែនពណ៌ចម្រុះ) */
+        /* ចំណែកវិធីទូទាត់ — ក្រាហ្វរង្វង់ ECharts Donut + បញ្ជីលម្អិត */
         function renderPaySplit() {
             const a = aggregateSales(salesInRange(mgrToday()));
             const total = a.usdCash + a.khrCashUSD + a.khqr;
+            const pal = chartPalette();
+            const bankPalette = ['#0284c7', '#f59e0b', '#7c3aed', '#0d9488'];
             const parts = [
-                { label: 'សាច់ប្រាក់ដុល្លារ', v: a.usdCash, color: '#065f46' },
+                { label: 'សាច់ប្រាក់ដុល្លារ', v: a.usdCash, color: pal.sales },
                 { label: 'សាច់ប្រាក់រៀល', v: a.khrCashUSD, color: '#34d399' },
-                ...bankLines(a).map((b, i) => ({ label: b.label, v: b.amount, color: ['#a7f3d0', '#d1fae5', '#6ee7b7', '#ecfdf5'][i % 4] }))
+                ...bankLines(a).map((b, i) => ({ label: b.label, v: b.amount, color: bankPalette[i % bankPalette.length] }))
             ];
-            document.getElementById('paySplit').innerHTML = total ? `
-                <div class="flex h-2.5 rounded-full overflow-hidden bg-slate-100">${parts.map(p => `<span style="width:${p.v / total * 100}%;background:${p.color}"></span>`).join('')}</div>
-                <div class="mt-4 divide-y divide-slate-100">${parts.map(p => `
-                    <div class="flex items-center gap-3 py-2.5">
-                        <span class="w-2.5 h-2.5 rounded-sm flex-shrink-0" style="background:${p.color}"></span>
-                        <span class="sm-td text-slate-600 flex-1">${p.label}</span>
+            const host = document.getElementById('paySplit');
+            if (!total) {
+                host.innerHTML = '<p class="sm-td-sub text-slate-400 py-6 text-center">មិនទាន់មានការលក់</p>';
+                return;
+            }
+            host.innerHTML = `
+                <div id="payDonutChart" class="w-full h-[145px]"></div>
+                <div class="mt-2 divide-y divide-slate-100">${parts.map(p => `
+                    <div class="flex items-center gap-2.5 py-2">
+                        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${p.color}"></span>
+                        <span class="sm-td text-slate-600 flex-1 truncate">${p.label}</span>
                         <span class="sm-td-strong text-slate-800 sm-figure">${fmtUSD(p.v)}</span>
                         <span class="sm-td-sub text-slate-500 sm-figure w-10 text-right">${Math.round(p.v / total * 100)}%</span>
-                    </div>`).join('')}</div>`
-                : '<p class="sm-td-sub text-slate-400 py-6 text-center">មិនទាន់មានការលក់</p>';
+                    </div>`).join('')}</div>`;
+            const nonZero = parts.filter(p => p.v > 0);
+            posChart('payDonutChart', {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: prm => chartTipTitle(chartTr(prm.name)) +
+                        chartTipRow(prm.color, chartTr('ទឹកប្រាក់', 'Amount'), fmtUSD(prm.value), `(${prm.percent.toFixed(1)}%)`)
+                },
+                title: {
+                    text: fmtUSD(total),
+                    subtext: chartTr('សរុបថ្ងៃនេះ', 'Total today'),
+                    left: 'center',
+                    top: '33%',
+                    itemGap: 2,
+                    textStyle: { fontSize: 15.5, fontWeight: 700, fontFamily: CHART_FONT, color: pal.dark ? '#fafafa' : '#1e293b' },
+                    subtextStyle: { fontSize: 11, fontFamily: CHART_FONT, color: pal.axisLabel }
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['62%', '86%'],
+                    center: ['50%', '50%'],
+                    avoidLabelOverlap: true,
+                    padAngle: nonZero.length > 1 ? 2 : 0,
+                    itemStyle: {
+                        borderRadius: 5,
+                        borderColor: pal.dark ? '#171717' : '#ffffff',
+                        borderWidth: 2
+                    },
+                    label: { show: false },
+                    emphasis: { scale: true, scaleSize: 4 },
+                    data: nonZero.map(p => ({ name: p.label, value: +p.v.toFixed(2), itemStyle: { color: p.color } }))
+                }]
+            });
         }
 
         function renderBlockedBanner() {

@@ -59,9 +59,14 @@
                         <div class="hidden print:block mb-4">
                             <p id="printHead" class="sm-card-title text-slate-800"></p>
                         </div>
-                        <p id="viewTitle" class="sm-card-title text-slate-700"></p>
-                        <p id="viewSub" class="sm-card-sub text-slate-500"></p>
-                        <div id="viewChart" class="mt-3 w-full h-[260px] hidden"></div>
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <p id="viewTitle" class="sm-card-title text-slate-700"></p>
+                                <p id="viewSub" class="sm-card-sub text-slate-500"></p>
+                            </div>
+                            <div id="salesChartControls" class="flex flex-wrap items-center gap-3 no-print"></div>
+                        </div>
+                        <div id="viewChart" class="mt-3 w-full h-[270px] hidden"></div>
                         <div id="viewBody" class="mt-2"></div>
                     </div>
                 </section>
@@ -80,6 +85,12 @@
         /* របាយការណ៍លក់ (ឯកសាររចនាលេខ 02 ផ្នែក 5.6) — តម្លៃលក់ ចំនួន និងការរាប់ប៉ុណ្ណោះ គ្មានថ្លៃដើម (M-RULE 2) */
 
         let view = 'day';
+        let SALES_CHART_MODE = (function () { try { return sessionStorage.getItem('bms_sales_chart_mode') || 'area'; } catch (e) { return 'area'; } })();
+        function setSalesChartMode(m) {
+            SALES_CHART_MODE = m === 'combo' ? 'combo' : 'area';
+            try { sessionStorage.setItem('bms_sales_chart_mode', SALES_CHART_MODE); } catch (e) {}
+            renderAll();
+        }
         const VIEWS = [
             { id: 'day', label: 'តាមថ្ងៃ' }, { id: 'hour', label: 'តាមម៉ោង' }, { id: 'cashier', label: 'តាមអ្នកគិតលុយ' },
             { id: 'category', label: 'តាមប្រភេទទំនិញ' }, { id: 'payment', label: 'តាមវិធីទូទាត់' }, { id: 'product', label: 'ទំនិញលក់ដាច់' }
@@ -95,33 +106,161 @@
 
         function renderKpis(list) {
             const a = aggregateSales(list);
-            document.getElementById('kpiRow').innerHTML =
-                kpiCard('លក់សុទ្ធ', fmtUSD(a.netSales), `សរុប ${fmtUSD(a.gross)} · ប្រគល់វិញ ${fmtUSD(a.returns)}`, 'text-emerald-600') +
-                kpiCard('វិក្កយបត្រ', `${a.tx}`, `${a.qty} ឯកតា · លុបចោល ${a.voids}`) +
-                kpiCard('មធ្យមក្នុងមួយវិក្កយបត្រ', fmtUSD(a.avg), 'តម្លៃកន្ត្រកជាមធ្យម') +
-                kpiCard('អាករលើតម្លៃបន្ថែម', fmtUSD(a.vat), `តម្លៃមុនអាករ ${fmtUSD(a.net)} · បញ្ចុះ ${fmtUSD(a.discount)}`);
+            const host = document.getElementById('kpiRow');
+            host.innerHTML =
+                kpiSparkCard({
+                    label: 'លក់សុទ្ធ',
+                    value: fmtUSD(a.netSales),
+                    sub: `សរុប ${fmtUSD(a.gross)} · ប្រគល់វិញ ${fmtUSD(a.returns)}`,
+                    icon: 'mdi:cash-multiple',
+                    theme: 'emerald'
+                }) +
+                kpiSparkCard({
+                    label: 'វិក្កយបត្រ',
+                    value: `${a.tx}`,
+                    sub: `${a.qty} ឯកតា · លុបចោល ${a.voids}`,
+                    icon: 'mdi:receipt-text-outline',
+                    theme: 'sky'
+                }) +
+                kpiSparkCard({
+                    label: 'មធ្យមក្នុងមួយវិក្កយបត្រ',
+                    value: fmtUSD(a.avg),
+                    sub: 'តម្លៃកន្ត្រកជាមធ្យម',
+                    icon: 'mdi:basket-outline',
+                    theme: 'amber'
+                }) +
+                kpiSparkCard({
+                    label: 'អាករលើតម្លៃបន្ថែម',
+                    value: fmtUSD(a.vat),
+                    sub: `តម្លៃមុនអាករ ${fmtUSD(a.net)} · បញ្ចុះ ${fmtUSD(a.discount)}`,
+                    icon: 'mdi:percent-outline',
+                    theme: 'slate'
+                });
         }
 
-        /* ក្រាហ្វមានតែ «តាមថ្ងៃ» និង «តាមម៉ោង» (ទិន្នន័យតាមពេលវេលា · មើលនិន្នាការ) · ចំណែក ចំណាត់ថ្នាក់ (ប្រភេទ ទូទាត់ អ្នកគិតលុយ ទំនិញ) ប្រើតារាងខាងក្រោម */
+        /* ក្រាហ្វ ECharts គ្រប់ទិដ្ឋភាព៖ តាមពេលវេលា (ផ្ទៃរលោង | របារ + វិក្កយបត្រ) និង ចំណាត់ថ្នាក់ (របារផ្តេកគែមមូលបែប Sample 2) */
         function renderChart(rows, valueLabel, fmt) {
             const box = document.getElementById('viewChart');
+            const ctrl = document.getElementById('salesChartControls');
+            const pal = chartPalette();
             const timeline = view === 'day' || view === 'hour';
-            box.classList.toggle('hidden', !rows.length || !timeline);
-            if (!rows.length || !timeline) return;
-            const list = view === 'day' ? rows.slice().reverse() : rows;
-            posChart(box, {
-                grid: { left: 4, right: 16, top: 16, bottom: 4, containLabel: true },
-                xAxis: chartCategoryAxis(list.map(r => r.label), { boundaryGap: false }),
-                yAxis: chartValueAxis(v => '$' + v),
-                tooltip: {
-                    axisPointer: { type: 'line' },
+            box.classList.toggle('hidden', !rows.length);
+            if (!rows.length) {
+                if (ctrl) ctrl.innerHTML = '';
+                return;
+            }
+
+            if (timeline) {
+                const isCombo = SALES_CHART_MODE === 'combo';
+                if (ctrl) {
+                    ctrl.innerHTML = chartSwitchHtml(SALES_CHART_MODE, [
+                        { id: 'area', icon: 'fa-chart-area', label: 'ផ្ទៃរលោង' },
+                        { id: 'combo', icon: 'fa-chart-column', label: 'របារ + វិក្កយបត្រ' }
+                    ], 'setSalesChartMode');
+                }
+                const list = view === 'day' ? rows.slice().reverse() : rows;
+                const isMoney = fmt === fmtUSD;
+                const txCounts = list.map(r => {
+                    const txPair = (r.extra || []).find(x => typeof x[1] === 'number');
+                    return txPair ? txPair[1] : 0;
+                });
+                const tooltipCfg = {
+                    axisPointer: { type: isCombo ? 'shadow' : 'cross' },
                     formatter: ps => {
                         const r = list[ps[0].dataIndex];
-                        return chartTipTitle(r.label) + chartTipRow(CHART_TONE.accent, valueLabel, fmt(r.value)) +
-                            (r.extra || []).map(x => chartTipRow('#a2a2a2', x[0], x[1])).join('');
+                        if (!r) return '';
+                        return chartTipTitle(r.label) +
+                            chartTipRow(pal.sales, chartTr(valueLabel), fmt(r.value)) +
+                            (r.extra || []).map((x, idx) => chartTipRow(idx === 0 ? pal.amber : pal.cost, chartTr(x[0]), x[1])).join('');
+                    }
+                };
+                if (isCombo) {
+                    box.style.height = '270px';
+                    posChart(box, {
+                        grid: { left: 6, right: 10, top: 22, bottom: 4, containLabel: true },
+                        xAxis: chartCategoryAxis(list.map(r => r.label), { boundaryGap: true }),
+                        yAxis: [
+                            chartValueAxis(v => isMoney ? '$' + v.toLocaleString('en-US') : v),
+                            chartValueAxis(v => v, { splitLine: { show: false }, minInterval: 1 })
+                        ],
+                        tooltip: tooltipCfg,
+                        series: [
+                            chartBarSeries(chartTr(valueLabel), list.map(r => +Number(r.value).toFixed(2)), pal.salesLight, pal.salesStrong, {
+                                barMaxWidth: 24, showBackground: true, borderRadius: [5, 5, 0, 0]
+                            }),
+                            Object.assign(
+                                chartAreaSeries(chartTr('វិក្កយបត្រ', 'Receipts'), txCounts.map(v => ({ value: v })), pal.amber, {
+                                    area: false, width: 2.3, symbolSize: 6, z: 5
+                                }),
+                                { yAxisIndex: 1 }
+                            )
+                        ]
+                    });
+                } else {
+                    box.style.height = '270px';
+                    posChart(box, {
+                        grid: { left: 6, right: 16, top: 32, bottom: 4, containLabel: true },
+                        xAxis: chartCategoryAxis(list.map(r => r.label), { boundaryGap: false }),
+                        yAxis: chartValueAxis(v => isMoney ? '$' + v.toLocaleString('en-US') : v),
+                        tooltip: tooltipCfg,
+                        series: [chartAreaSeries(chartTr(valueLabel), list.map(r => ({ value: +Number(r.value).toFixed(2) })), pal.sales, {
+                            showSymbol: list.length <= 31,
+                            showPeak: list.length > 2,
+                            showAvg: list.length > 1,
+                            avgFmt: v => fmt(v),
+                            peakFmt: v => fmt(v),
+                            width: 2.8
+                        })]
+                    });
+                }
+                return;
+            }
+
+            // ចំណាត់ថ្នាក់ (អ្នកគិតលុយ · ប្រភេទ · វិធីទូទាត់ · ទំនិញលក់ដាច់) → ក្រាហ្វរបារផ្តេកគែមមូលទំនើប
+            if (ctrl) ctrl.innerHTML = '';
+            const topRows = rows.slice(0, 8).reverse();
+            const sumAll = rows.reduce((s, r) => s + (Number(r.value) || 0), 0) || 1;
+            const short = s => s.length > 22 ? s.slice(0, 21) + '…' : s;
+            box.style.height = Math.max(180, topRows.length * 34 + 32) + 'px';
+            posChart(box, {
+                grid: { left: 8, right: 64, top: 10, bottom: 6, containLabel: true },
+                xAxis: chartValueAxis(v => fmt === fmtUSD ? '$' + v : v, { splitLine: { show: true } }),
+                yAxis: chartCategoryAxis(topRows.map(r => short(chartTr(r.label))), { axisLine: { show: false } }),
+                tooltip: {
+                    axisPointer: { type: 'shadow' },
+                    formatter: ps => {
+                        const r = topRows[ps[0].dataIndex];
+                        if (!r) return '';
+                        const share = ((Number(r.value) || 0) / sumAll * 100).toFixed(1) + '%';
+                        return chartTipTitle(chartTr(r.label), share) +
+                            chartTipRow(pal.sales, chartTr(valueLabel), fmt(r.value)) +
+                            (r.extra || []).map(x => chartTipRow(pal.profit, chartTr(x[0]), x[1])).join('');
                     }
                 },
-                series: [chartAreaSeries(valueLabel, list.map(r => ({ value: +Number(r.value).toFixed(2) })), CHART_TONE.accent, { showSymbol: list.length <= 31 })]
+                series: [{
+                    name: chartTr(valueLabel),
+                    type: 'bar',
+                    barMaxWidth: 16,
+                    showBackground: true,
+                    backgroundStyle: {
+                        color: pal.dark ? 'rgba(255,255,255,0.05)' : 'rgba(148,163,184,0.12)',
+                        borderRadius: [0, 8, 8, 0]
+                    },
+                    itemStyle: {
+                        color: chartHorizGrad(pal.salesStrong, pal.salesLight),
+                        borderRadius: [0, 8, 8, 0]
+                    },
+                    label: {
+                        show: true,
+                        position: 'right',
+                        color: pal.dark ? '#e2e8f0' : '#334155',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        fontFamily: CHART_FONT,
+                        formatter: p => fmt(p.value)
+                    },
+                    data: topRows.map(r => +Number(r.value).toFixed(2))
+                }]
             });
         }
 

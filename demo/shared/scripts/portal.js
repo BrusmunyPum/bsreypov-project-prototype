@@ -378,11 +378,14 @@ function branchSwitcherHtml() {
         const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(sc.branchId);
         const label = scopeChipLabel(sc);
         // កុំព្យូទ័រ៖ កាតវិសាលភាពក្នុងរបារចំហៀង + ផ្លូវវិសាលភាព ជំនួសម៉ឺនុយក្បាលទំព័រ (កុំឱ្យស្ទួន) · ទូរស័ព្ទ/តាប្លេត៖ បង្ហាញតែរូប + ឈ្មោះខ្លី
+        const chipIcon = (sc.level === 'branch' && sc.branchId && typeof branchLogoHtml === 'function')
+            ? branchLogoHtml(sc.branchId, 'w-5 h-5')
+            : `<iconify-icon icon="${idn.icon}" class="text-lg flex-shrink-0"></iconify-icon>`;
         return `<div class="flex lg:hidden items-center gap-1.5">
             <button id="hdScopeChip" type="button" onclick="openScopePicker()" aria-label="ប្តូរវិសាលភាព · ឥឡូវ ${escapeText(label)}" title="ប្តូរវិសាលភាព" aria-haspopup="dialog"
                 class="h-10 pl-2.5 pr-2.5 rounded-xl border ${idn.border} ${idn.bg} hover:opacity-90 ${idn.text} inline-flex items-center gap-1.5 max-w-[240px] transition cursor-pointer">
-                <iconify-icon icon="${idn.icon}" class="text-lg flex-shrink-0"></iconify-icon>
-                <span class="sm-badge font-semibold truncate hidden sm:inline">${escapeText(label)}</span>
+                ${chipIcon}
+                <span class="sm-badge font-semibold truncate max-sm:hidden inline">${escapeText(label)}</span>
                 <iconify-icon icon="mdi:chevron-down" class="text-base opacity-60 flex-shrink-0"></iconify-icon>
             </button>
         </div>`;
@@ -390,10 +393,11 @@ function branchSwitcherHtml() {
 
     const groups = shopBusinesses().map(z => [z, list.filter(b => branchBusinessId(b) === z.id)]).filter(([, bs]) => bs.length);
     const icon = id => bizIdentityOf(id).icon;
+    const brIcon = (id, sz) => typeof branchLogoHtml === 'function' ? branchLogoHtml(id, sz) : `<iconify-icon icon="${icon(id)}" class="text-lg text-slate-400 flex-shrink-0"></iconify-icon>`;
     return `<div class="relative">
         <button id="hdBranchBtn" type="button" onclick="toggleRowActionMenu(event, 'hdBranchMenu')" aria-label="ប្តូរទីតាំង" title="ប្តូរទីតាំង" aria-haspopup="menu"
-            class="h-10 pl-2.5 pr-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 inline-flex items-center gap-1.5 max-w-[240px] transition">
-            <iconify-icon icon="${icon(ACTIVE_BRANCH_ID)}" class="text-lg text-slate-500 flex-shrink-0"></iconify-icon>
+            class="h-10 pl-2 pr-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 inline-flex items-center gap-1.5 max-w-[240px] transition">
+            ${brIcon(ACTIVE_BRANCH_ID, 'w-5 h-5')}
             <span class="sm-badge font-semibold truncate">${escapeText(branchName(ACTIVE_BRANCH_ID))}</span>
             <iconify-icon icon="mdi:chevron-down" class="text-base text-slate-400 flex-shrink-0"></iconify-icon>
         </button>
@@ -401,7 +405,7 @@ function branchSwitcherHtml() {
             ${groups.map(([z, bs]) => `<p class="px-3 pt-2 pb-1 sm-td-sub text-slate-400">${escapeText(z.name)}</p>
                 ${bs.map(b => `<button type="button" role="menuitem" data-branch="${b.id}" onclick="switchBranch('${b.id}')"
                     class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left sm-td ${b.id === ACTIVE_BRANCH_ID ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'}">
-                    <iconify-icon icon="${icon(b.id)}" class="text-lg text-slate-400"></iconify-icon><span class="flex-1 truncate">${escapeText(b.name)}</span>
+                    ${brIcon(b.id, 'w-6 h-6')}<span class="flex-1 truncate">${escapeText(b.name)}</span>
                     ${b.id === ACTIVE_BRANCH_ID ? '<iconify-icon icon="mdi:check" class="text-lg text-blue-600"></iconify-icon>' : ''}</button>`).join('')}`).join('')}
         </div></div>`;
 }
@@ -507,7 +511,7 @@ function renderScopePickerList(query) {
                 const cur = sc.level === 'branch' && sc.branchId === bid;
                 parts.push(`<button type="button" role="option" data-scope-opt data-pick-branch="${bid}" aria-selected="${cur}" onclick="closeScopePicker(); setViewScope({ level: 'branch', branchId: '${bid}' })"
                     class="w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-xl text-left transition ${cur ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'}">
-                    <span class="w-8 h-8 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-lg"></iconify-icon></span>
+                    ${typeof branchLogoHtml === 'function' ? branchLogoHtml(bid, 'w-8 h-8') : `<span class="w-8 h-8 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-lg"></iconify-icon></span>`}
                     <span class="flex-1 min-w-0"><span class="block sm-td truncate">${escapeText(b.name)}</span><span class="block sm-td-sub text-slate-400 truncate">${escapeText(bizShortName(businessOf(bid)))}</span></span>
                     ${badge(cnt)}${check(cur)}
                 </button>`);
@@ -555,7 +559,7 @@ function renderScopePickerList(query) {
                 const cur = sc.level === 'branch' && sc.branchId === b.id;
                 return `<button type="button" role="option" data-scope-opt data-pick-branch="${b.id}" aria-selected="${cur}" onclick="closeScopePicker(); setViewScope({ level: 'branch', branchId: '${b.id}' })"
                     class="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition ${cur ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'}">
-                    <span class="w-2 h-2 rounded-full ${idn.dot} flex-shrink-0"></span>
+                    ${typeof branchLogoHtml === 'function' ? branchLogoHtml(b.id, 'w-7 h-7') : `<span class="w-2 h-2 rounded-full ${idn.dot} flex-shrink-0"></span>`}
                     <span class="flex-1 min-w-0 sm-td truncate">${escapeText(b.name)}</span>
                     ${badge(cnt)}${check(cur)}
                 </button>`;
@@ -1039,7 +1043,7 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
                 const cnt = branchAttentionCount(bid, me);
                 return `<button type="button" onclick="setViewScope({ level: 'branch', branchId: '${bid}' })" data-recent-branch="${bid}"
                     class="sb-nav-item sb-row relative w-full text-left cursor-pointer">
-                    <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0"><iconify-icon icon="${bidn.icon}" class="text-lg"></iconify-icon></span>
+                    ${typeof branchLogoHtml === 'function' ? branchLogoHtml(bid, 'w-5 h-5') : `<span class="sb-icon w-5 flex items-center justify-center flex-shrink-0"><iconify-icon icon="${bidn.icon}" class="text-lg"></iconify-icon></span>`}
                     <span class="sb-label flex-1 truncate">${escapeText(branchShortName(bid))}</span>
                     <span data-branch-count="${bid}" class="sb-count sb-count-urgent sm-figure ${cnt ? '' : 'hidden'}">${cnt > 99 ? '99+' : cnt}</span>
                 </button>`;
@@ -1461,12 +1465,12 @@ function ownerContextBarsHtml() {
             crumbs.push(`<button type="button" data-crumb="business" data-biz-id="${bz.id}" onclick="setViewScope({ level: 'business', businessId: '${bz.id}' })" class="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 font-medium cursor-pointer"><iconify-icon icon="${idn.icon}" class="text-base ${idn.text}"></iconify-icon>${escapeText(bizShortName(bz))}</button>`);
         }
         crumbs.push(`<span class="text-slate-300 select-none" aria-hidden="true">›</span>`);
-        crumbs.push(`<span class="inline-flex items-center gap-1.5 font-semibold text-slate-900 truncate"><span class="w-2 h-2 rounded-full ${idn.dot} flex-shrink-0"></span>${escapeText(branchShortName(bid))}</span>`);
+        crumbs.push(`<span class="inline-flex items-center gap-1.5 font-semibold text-slate-900 truncate">${typeof branchLogoHtml === 'function' ? branchLogoHtml(bid, 'w-5 h-5') : `<span class="w-2 h-2 rounded-full ${idn.dot} flex-shrink-0"></span>`}${escapeText(branchShortName(bid))}</span>`);
     }
 
     const crumbHtml = `<nav id="ownerBreadcrumb" aria-label="ផ្លូវវិសាលភាព" class="bg-white/90 border-b border-slate-200/80 px-4 md:px-6 py-2 flex items-center gap-2 text-[13.5px] overflow-x-auto scrollbar-hide flex-shrink-0 no-print">
         ${crumbs.join('')}
-        <button type="button" onclick="openScopePicker()" class="ml-auto hidden sm:inline-flex items-center gap-1.5 text-[12.5px] text-slate-400 hover:text-slate-700 whitespace-nowrap flex-shrink-0 cursor-pointer" title="ប្តូរវិសាលភាព">
+        <button type="button" onclick="openScopePicker()" class="ml-auto max-sm:hidden inline-flex items-center gap-1.5 text-[12.5px] text-slate-400 hover:text-slate-700 whitespace-nowrap flex-shrink-0 cursor-pointer" title="ប្តូរវិសាលភាព">
             <iconify-icon icon="mdi:swap-horizontal" class="text-base"></iconify-icon><span>ប្តូរ</span>
         </button>
     </nav>`;

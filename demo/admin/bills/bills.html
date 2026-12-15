@@ -59,8 +59,9 @@
         function setTab(t) { tab = t; render(); }
         function billBranchOf(b) { return b.branchId || (typeof warehouseBranchId === 'function' ? warehouseBranchId() : ACTIVE_BRANCH_ID); }
         function billBranchPill(bid) {
-            const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(bid) : { icon: 'mdi:store-outline', badge: 'bg-slate-50 text-slate-700 border-slate-200' };
-            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.pill}"><iconify-icon icon="${idn.icon}" width="13"></iconify-icon>${escapeText(branchShortName(bid))}</span>`;
+            const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(bid) : { icon: 'mdi:store-outline', pill: 'bg-slate-50 text-slate-700 border-slate-200' };
+            const lead = typeof branchLogoHtml === 'function' ? branchLogoHtml(bid, 'w-4 h-4') : `<iconify-icon icon="${idn.icon}" width="13"></iconify-icon>`;
+            return `<span class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.pill}">${lead}<span>${escapeText(branchShortName(bid))}</span></span>`;
         }
         function render() {
             const scopeIds = typeof scopeBranchIds === 'function' ? scopeBranchIds() : [ACTIVE_BRANCH_ID];

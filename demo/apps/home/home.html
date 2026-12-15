@@ -99,8 +99,9 @@
             <span id="clock" class="block text-[18px] leading-tight font-semibold text-slate-900 sm-figure"></span>
             <span id="dateLine" class="block sm-td-sub text-slate-500"></span>
         </span>
+        <div data-lang-menu class="max-sm:ml-auto"></div>
         <button onclick="toggleDarkMode()" type="button" aria-label="ប្តូររវាងទម្រង់ភ្លឺ និងទម្រង់ងងឹត" id="darkModeToggleBtn"
-            class="w-10 h-10 flex-shrink-0 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition max-sm:ml-auto">
+            class="w-10 h-10 flex-shrink-0 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition">
             <iconify-icon id="darkModeIcon" icon="mdi:weather-night" class="text-xl"></iconify-icon>
         </button>
         <div class="relative flex-shrink-0">
@@ -124,7 +125,6 @@
             <div class="relative w-full sm:w-[340px]">
                 <iconify-icon icon="mdi:magnify" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[22px] text-slate-400 pointer-events-none"></iconify-icon>
                 <input id="appSearch" type="search" autocomplete="off" class="app-search sm-td" placeholder="ស្វែងរកកម្មវិធី…" aria-label="ស្វែងរកកម្មវិធី" oninput="renderApps()">
-                <span class="kbd absolute right-3 top-1/2 -translate-y-1/2 max-sm:hidden">/</span>
             </div>
         </div>
 
@@ -412,9 +412,13 @@
             document.getElementById('shopName').innerHTML = cut > 0
                 ? `<span class="name-green">${escapeText(nm.slice(0, cut))}</span> <span class="name-gold">${escapeText(nm.slice(cut + 1))}</span>`
                 : `<span class="name-green">${escapeText(nm)}</span>`;
-            document.getElementById('branchLine').textContent = (typeof isMultiBranchOverviewUser === 'function' && isMultiBranchOverviewUser(SESSION.userId) && branchesOf(p).length > 1)
+            const isMultiScope = typeof isMultiBranchOverviewUser === 'function' && isMultiBranchOverviewUser(SESSION.userId) && branchesOf(p).length > 1;
+            const brText = isMultiScope
                 ? `${scopeChipLabel()} · ${scopeMetaSubtitle()}`
                 : `${MERCHANT.branch || ''}${MY_REGISTER && ROLE !== 'admin' ? ` · ${MY_REGISTER}` : ''}`;
+            document.getElementById('branchLine').innerHTML = (!isMultiScope && typeof branchLogoHtml === 'function')
+                ? `<span class="inline-flex items-center gap-1.5 align-middle">${branchLogoHtml(ACTIVE_BRANCH_ID, 'w-4 h-4')}<span>${escapeText(brText)}</span></span>`
+                : escapeText(brText);
             document.getElementById('userAvatar').innerHTML = avatarHtml(p.id, 'w-8 h-8');
             document.getElementById('userName').textContent = p.name;
             const h = new Date().getHours();
@@ -445,8 +449,7 @@
 
         document.addEventListener('keydown', e => {
             const s = document.getElementById('appSearch');
-            if (e.key === '/' && document.activeElement !== s) { e.preventDefault(); s.focus(); }
-            else if (e.key === 'Escape' && document.activeElement === s) { s.value = ''; renderApps(); s.blur(); }
+            if (e.key === 'Escape' && document.activeElement === s) { s.value = ''; renderApps(); s.blur(); }
             else if (e.key === 'Enter' && document.activeElement === s) {
                 const first = document.querySelector('#sections [data-app]');
                 if (first) first.click();

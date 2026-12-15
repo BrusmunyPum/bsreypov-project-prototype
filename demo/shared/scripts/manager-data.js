@@ -317,6 +317,10 @@ function branchHistoryContext(branchId) {
     prods.forEach(p => { productMap[p.sku] = p; });
     const managers = SHOP_STAFF.filter(p => p.active && p.role === 'manager' && branchesOf(p).includes(bid)).map(m => m.id);
     const mds = (posReadAt(MARKDOWN_KEY, [], bid) || []).filter(m => m.kind === 'date');
+    const bType = typeof branchTypeOf === 'function' ? branchTypeOf(bid) : activeBusinessType();
+    const bSalesPerHour = ['mart', 'clinic'].includes(bType) ? 0.72 : 2.1;
+    const brBrand = (typeof spgBrandOfBranch === 'function' ? (spgBrandOfBranch(bid) || {}).id : '') || '';
+    const focusBrand = ['fenna', 'lumiglow', 'nutraglow', 'thura', 'vetra', 'h4_shop'].includes(brBrand) ? brBrand : '';
     return {
         bid, scale, settings, sellable, productMap, managers, mds,
         rngFor: brRngFor,
@@ -331,7 +335,8 @@ function branchHistoryContext(branchId) {
             const first = new Date(fromMs);
             first.setMinutes(0, 0, 0);
             for (let h = first.getTime(); h < toMs; h += 3600000) {
-                const n = Math.round(HOUR_WEIGHT[new Date(h).getHours()] * SALES_PER_HOUR * (scale || 1) * (dayFactor || 1) * (0.7 + rng() * 0.6));
+                const exp = HOUR_WEIGHT[new Date(h).getHours()] * bSalesPerHour * (scale || 1) * (dayFactor || 1) * (0.7 + rng() * 0.6);
+                const n = Math.floor(exp) + (rng() < (exp - Math.floor(exp)) ? 1 : 0);
                 for (let k = 0; k < n; k++) {
                     const t = h + rng() * 3600000;
                     if (t > fromMs && t < toMs) times.push(t);
@@ -345,7 +350,10 @@ function branchHistoryContext(branchId) {
             const br = rng();
             const n = br < 0.45 ? 1 : br < 0.75 ? 2 : br < 0.9 ? 3 : br < 0.97 ? 4 : 5;
             for (let k = 0; k < n; k++) {
-                const p = pickWeighted(rng, sellable, x => PRODUCT_WEIGHT[x.sku] !== undefined ? PRODUCT_WEIGHT[x.sku] : 1);
+                const p = pickWeighted(rng, sellable, x => {
+                    const baseW = PRODUCT_WEIGHT[x.sku] !== undefined ? PRODUCT_WEIGHT[x.sku] : 1;
+                    return focusBrand && x.brandId === focusBrand ? baseW * 6 : baseW;
+                });
                 if (lines.some(l => l.sku === p.sku)) continue;
                 const qr = rng();
                 let qty = qr < 0.8 ? 1 : qr < 0.95 ? 2 : 3;
@@ -2738,7 +2746,10 @@ function renderScopeCard(hostId, kind, range) {
             ${SCOPE_FILTER === 'company' ? `<tr class="bg-slate-50/60"><td class="py-2.5 px-5 sm-td font-semibold text-slate-900">${escapeText(allLabel)} · សរុប</td><td class="py-2.5 px-3 text-right sm-value sm-figure">${fmt2(0, company[0])}</td><td class="py-2.5 px-5 text-right sm-value sm-figure">${kind === 'profit' && !showCost ? '' : fmt2(1, company[1])}</td></tr>` : ''}
             ${rows.map(r => {
                 const idn = typeof bizIdentityOf === 'function' ? bizIdentityOf(r.type) : { icon: 'mdi:store-outline', text: 'text-slate-500' };
-                return `<tr><td class="py-2 ${r.indent ? 'pl-10' : 'pl-5'} pr-3 sm-td ${r.biz ? 'font-semibold text-slate-800' : 'text-slate-600'}">${r.biz ? `<iconify-icon icon="${idn.icon}" class="align-middle mr-1.5 ${idn.text}"></iconify-icon>` : ''}${escapeText(r.label)}</td>
+                const lead = r.biz
+                    ? `<iconify-icon icon="${idn.icon}" class="align-middle mr-1.5 ${idn.text}"></iconify-icon>`
+                    : (r.branchId && typeof branchLogoHtml === 'function' ? `<span class="inline-flex align-middle mr-2">${branchLogoHtml(r.branchId, 'w-5 h-5')}</span>` : '');
+                return `<tr><td class="py-2 ${r.indent ? 'pl-9' : 'pl-5'} pr-3 sm-td ${r.biz ? 'font-semibold text-slate-800' : 'text-slate-600'}">${lead}${escapeText(r.label)}</td>
                 <td class="py-2 px-3 text-right sm-td sm-figure ${r.biz ? 'font-semibold' : ''}">${r.v ? fmt2(0, r.v[0]) : '<span class="text-slate-300">…</span>'}</td>
                 <td class="py-2 px-5 text-right sm-td sm-figure ${r.biz ? 'font-semibold' : ''}">${kind === 'profit' && !showCost ? '' : r.v ? fmt2(1, r.v[1]) : ''}</td></tr>`;
             }).join('')}

@@ -16,6 +16,7 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
+    <script async src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
     <script>
       tailwind.config = {
         theme: {
@@ -1343,7 +1344,7 @@
             );
             return `<button type="button" onclick="pickBranch('${b.id}')" data-shop="${b.id}"
                     class="w-full text-left px-4 py-3 rounded-lg border border-slate-200 bg-white hover:border-slate-400 transition-colors flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-lg border border-slate-200 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas fa-code-branch"></i></span>
+                    ${typeof branchLogoHtml === 'function' ? branchLogoHtml(b.id, 'w-10 h-10') : '<span class="w-10 h-10 rounded-lg border border-slate-200 text-slate-500 flex items-center justify-center flex-shrink-0"><i class="fas fa-code-branch"></i></span>'}
                     <span class="flex-1 min-w-0">
                         <span class="block sm-td font-semibold text-slate-900 truncate">${escapeText(b.name)}</span>
                         <span class="block sm-td-sub text-slate-500 truncate">${branchHasTill(b) ? `ថ្ងៃនេះ <span class="sm-figure">${fmtUSD(total)}</span> · ${sales.length} វិក្កយបត្រ` : 'ឃ្លាំងកណ្តាល · គ្មានបញ្ជរ'}</span>
@@ -1439,8 +1440,14 @@
 
       /* ===== គណនីគំរូ ===== */
 
+      let demoRendered = false;
       function toggleDemo() {
         const box = document.getElementById("demoBox");
+        const opening = box.classList.contains("hidden");
+        if (opening && !demoRendered) {
+          demoRendered = true;
+          renderDemoPanel();
+        }
         box.classList.toggle("hidden");
         document
           .getElementById("demoChevron")
@@ -1483,6 +1490,77 @@
           });
         });
         return out;
+      }
+      function renderDemoPanel() {
+        renderDemoDevice();
+        const QUICK_IDS = [
+          "ADM-01", "MGR-01", "CAS-01", "MGR-07", "CAS-16", "KIT-02",
+          "MGR-09", "STK-01", "SLS-01", "PUR-01", "FIN-01", "DEL-01",
+        ];
+        const quickHtml = `<div class="pb-3 mb-1">
+                <p class="pb-2 px-1 sm-td-sub font-semibold text-emerald-700">សាកល្បងរហ័សតាមតួនាទី</p>
+                <div class="grid grid-cols-2 gap-1.5">${QUICK_IDS.map((id) => {
+                  const p = personById(id);
+                  if (!p) return "";
+                  const r = roleOf(id);
+                  const cfg = roleConfig(r);
+                  return `<button type="button" onclick="fillDemo('${id}')" class="text-left px-2.5 py-2 rounded-lg border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-colors">
+                        <span class="flex items-center gap-1.5 sm-td-sub font-semibold text-slate-800"><i class="fas ${cfg.icon} text-[11px] text-emerald-600"></i><span class="truncate">${escapeText(roleNameOf(p))}</span></span>
+                        <span class="block text-[11.5px] text-slate-500 truncate mt-0.5">${usernameOf(p)} · ${escapeText((shopBranches(p.shopId || "SHOP-01").find((b) => b.id === (p.branchId || "BR-01")) || {}).name || "")}</span>
+                    </button>`;
+                }).join("")}</div>
+            </div>`;
+        const branchOf = (p) =>
+          (branchesOf(p)[0] === "BR-01" || (roleOfPerson(p) || {}).scope === "all") ? "BR-01" : p.branchId || branchesOf(p)[0] || "BR-01";
+        const people = ALL_STAFF.filter((p) => p.active).sort(
+          (a, b) =>
+            SHOPS.findIndex((s) => s.id === (a.shopId || "SHOP-01")) -
+              SHOPS.findIndex((s) => s.id === (b.shopId || "SHOP-01")) ||
+            branchOf(a).localeCompare(branchOf(b)) ||
+            roleConfig(a.role).order - roleConfig(b.role).order ||
+            a.id.localeCompare(b.id),
+        );
+        let lastGroup = null;
+        document.getElementById("demoAccounts").innerHTML =
+          quickHtml +
+          people
+            .map((p) => {
+              const role = roleOf(p.id);
+              const shopId = p.shopId || "SHOP-01";
+              const group = `${shopId}|${branchOf(p)}`;
+              const branches = shopBranches(shopId);
+              const br =
+                branches.length > 1
+                  ? ` · ${escapeText((branches.find((b) => b.id === branchOf(p)) || {}).name || "")}`
+                  : "";
+              const head =
+                group !== lastGroup
+                  ? `<p class="pt-3 pb-1 px-1 sm-td-sub font-semibold text-slate-500">${escapeText((shopById(shopId) || {}).nameKh || shopId) + br}</p>`
+                  : "";
+              lastGroup = group;
+              const why =
+                loginBlockReason(p, DEVICE) ||
+                (tillBusyFor(p, DEVICE) ? "busy" : "");
+              const whyText = {
+                shop: "ក្រុមហ៊ុនផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ",
+                branch: "ទីតាំងផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ",
+                busy: "បញ្ជរនេះកំពុងប្រើ · ប្រើបញ្ជរទំនេរ",
+              }[why];
+              return (
+                head +
+                `<button type="button" onclick="fillDemo('${p.id}')" class="w-full text-left py-2 px-1 flex items-center gap-2.5 hover:bg-slate-50 rounded transition-colors ${why ? "opacity-60" : ""}">
+                    ${avatarHtml(p.id, "w-7 h-7")}
+                    <span class="flex-1 min-w-0"><span class="flex items-center gap-1.5 sm-td-sub font-semibold text-slate-800"><span class="truncate">${escapeText(p.name)}</span><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-medium flex-shrink-0">${escapeText(roleNameOf(p))}</span></span>
+                    <span class="block sm-td-sub text-slate-500 truncate">${whyText ? `<i class="fas fa-ban mr-1"></i>${whyText}` : `${usernameOf(p)} → ${roleConfig(role).dest}`}</span></span>
+                    <span class="text-right flex-shrink-0">
+                        <span class="block sm-figure sm-td-sub text-slate-900 font-semibold">${effectivePassword(p.id)}</span>
+                        <span class="block sm-figure sm-td-sub text-slate-500">PIN ${effectivePin(p.id)}</span>
+                    </span>
+                </button>`
+              );
+            })
+            .join("");
+        if (typeof window.i18nApply === "function") window.i18nApply(document.getElementById("demoBox"));
       }
       function renderDemoDevice() {
         const d = thisDevice();
@@ -1581,88 +1659,8 @@
           if (openHere)
             chip.classList.replace("text-slate-600", "text-amber-800");
         }
-        renderDemoDevice();
         tick();
         setInterval(tick, 10000);
-        // សាកល្បងរហ័សតាមតួនាទីដែលប្រើពិត (ម្ចាស់ · ម៉ាត · ភោជនីយដ្ឋាន · ឃ្លាំងកណ្តាល) · អ្នកគ្រប់គ្រងតំបន់ = គំរូ (មិនបង្ហាញ)
-        const QUICK_IDS = [
-          "ADM-01",
-          "MGR-01",
-          "CAS-01",
-          "MGR-07",
-          "CAS-16",
-          "KIT-02",
-          "MGR-09",
-          "STK-01",
-          "SLS-01",
-          "PUR-01",
-          "FIN-01",
-          "DEL-01",
-        ];
-        const quickHtml = `<div class="pb-3 mb-1">
-                <p class="pb-2 px-1 sm-td-sub font-semibold text-emerald-700">សាកល្បងរហ័សតាមតួនាទី</p>
-                <div class="grid grid-cols-2 gap-1.5">${QUICK_IDS.map((id) => {
-                  const p = personById(id);
-                  if (!p) return "";
-                  const r = roleOf(id);
-                  const cfg = roleConfig(r);
-                  return `<button type="button" onclick="fillDemo('${id}')" class="text-left px-2.5 py-2 rounded-lg border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-colors">
-                        <span class="flex items-center gap-1.5 sm-td-sub font-semibold text-slate-800"><i class="fas ${cfg.icon} text-[11px] text-emerald-600"></i><span class="truncate">${escapeText(roleNameOf(p))}</span></span>
-                        <span class="block text-[11.5px] text-slate-500 truncate mt-0.5">${usernameOf(p)} · ${escapeText((shopBranches(p.shopId || "SHOP-01").find((b) => b.id === (p.branchId || "BR-01")) || {}).name || "")}</span>
-                    </button>`;
-                }).join("")}</div>
-            </div>`;
-        // គណនីគំរូទាំងអស់ តាមហាង និងតួនាទី (ROLE_REGISTRY.order)
-        const branchOf = (p) =>
-          (branchesOf(p)[0] === "BR-01" || (roleOfPerson(p) || {}).scope === "all") ? "BR-01" : p.branchId || branchesOf(p)[0] || "BR-01";
-        const people = ALL_STAFF.filter((p) => p.active).sort(
-          (a, b) =>
-            SHOPS.findIndex((s) => s.id === (a.shopId || "SHOP-01")) -
-              SHOPS.findIndex((s) => s.id === (b.shopId || "SHOP-01")) ||
-            branchOf(a).localeCompare(branchOf(b)) ||
-            roleConfig(a.role).order - roleConfig(b.role).order ||
-            a.id.localeCompare(b.id),
-        );
-        let lastGroup = null;
-        document.getElementById("demoAccounts").innerHTML =
-          quickHtml +
-          people
-            .map((p) => {
-              const role = roleOf(p.id);
-              const shopId = p.shopId || "SHOP-01";
-              const group = `${shopId}|${branchOf(p)}`;
-              const branches = shopBranches(shopId);
-              const br =
-                branches.length > 1
-                  ? ` · ${escapeText((branches.find((b) => b.id === branchOf(p)) || {}).name || "")}`
-                  : "";
-              const head =
-                group !== lastGroup
-                  ? `<p class="pt-3 pb-1 px-1 sm-td-sub font-semibold text-slate-500">${escapeText((shopById(shopId) || {}).nameKh || shopId) + br}</p>`
-                  : "";
-              lastGroup = group;
-              const why =
-                loginBlockReason(p, DEVICE) ||
-                (tillBusyFor(p, DEVICE) ? "busy" : "");
-              const whyText = {
-                shop: "ក្រុមហ៊ុនផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ",
-                branch: "ទីតាំងផ្សេង · ចូលមិនបាននៅបញ្ជរនេះ",
-                busy: "បញ្ជរនេះកំពុងប្រើ · ប្រើបញ្ជរទំនេរ",
-              }[why];
-              return (
-                head +
-                `<button type="button" onclick="fillDemo('${p.id}')" class="w-full text-left py-2 px-1 flex items-center gap-2.5 hover:bg-slate-50 rounded transition-colors ${why ? "opacity-60" : ""}">
-                    ${avatarHtml(p.id, "w-7 h-7")}
-                    <span class="flex-1 min-w-0"><span class="flex items-center gap-1.5 sm-td-sub font-semibold text-slate-800"><span class="truncate">${escapeText(p.name)}</span><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-medium flex-shrink-0">${escapeText(roleNameOf(p))}</span></span>
-                    <span class="block sm-td-sub text-slate-500 truncate">${whyText ? `<i class="fas fa-ban mr-1"></i>${whyText}` : `${usernameOf(p)} → ${roleConfig(role).dest}`}</span></span>
-                    <span class="text-right flex-shrink-0">
-                        <span class="block sm-figure sm-td-sub text-slate-900 font-semibold">${effectivePassword(p.id)}</span>
-                        <span class="block sm-figure sm-td-sub text-slate-500">PIN ${effectivePin(p.id)}</span>
-                    </span>
-                </button>`
-              );
-            })
-            .join("");
         const last = (() => {
           try {
             return localStorage.getItem("pos_last_login") || "";
@@ -1725,16 +1723,25 @@
           /* បង្ហាញពេញ */
         }
         const started = Date.now();
-        const hide = () =>
+        let splashHidden = false;
+        const hide = () => {
+          if (splashHidden) return;
+          splashHidden = true;
           setTimeout(
             () => {
+              if (!splash) return;
               splash.classList.add("splash-out");
-              setTimeout(() => splash.remove(), 400);
+              setTimeout(() => { try { splash.remove(); } catch (e) {} }, 400);
             },
-            Math.max(0, (seen ? 300 : 1100) - (Date.now() - started)),
+            Math.max(0, (seen ? 200 : 800) - (Date.now() - started)),
           );
+        };
         if (document.readyState === "complete") hide();
-        else window.addEventListener("load", hide);
+        else {
+          window.addEventListener("load", hide, { once: true });
+          document.addEventListener("DOMContentLoaded", () => setTimeout(hide, seen ? 350 : 950), { once: true });
+          setTimeout(hide, 1200);
+        }
       })();
     </script>
       <script src="shared/i18n/en.js"></script>

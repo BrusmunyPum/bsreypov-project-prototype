@@ -72,7 +72,7 @@
             const cfg = opsBranchCfg(b.id);
             const t = BUSINESS_TYPES[cfg.type];
             return `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
-                <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-3"><span class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fas ${t.icon}"></i></span>
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-3">${typeof branchLogoHtml === 'function' ? branchLogoHtml(b.id, 'w-11 h-11') : `<span class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fas ${t.icon}"></i></span>`}
                     <div class="flex-1 min-w-0"><h3 class="sm-card-title text-slate-800">${escapeText(b.name)}</h3><p class="sm-card-sub text-slate-500">${escapeText(b.address || '')}</p></div>${b.id === ACTIVE_BRANCH_ID ? opsChip('កំពុងមើល', 'green') : ''}</div>
                 <div class="divide-y divide-slate-100">
                     <div class="px-5 py-3 flex items-center gap-3"><span class="sm-td-sub text-slate-500 w-36 flex-shrink-0">ប្រភេទ</span><span class="flex-1 sm-td font-medium text-slate-800">${t.label}<span class="block sm-td-sub text-slate-500 font-normal">តាមអាជីវកម្ម «${escapeText((businessOf(b.id) || {}).name || '')}» · មុខងារខាងក្រោមចាប់ផ្តើមពីលំនាំដើមនៃប្រភេទនេះ</span></span></div>

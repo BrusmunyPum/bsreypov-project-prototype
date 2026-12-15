@@ -111,7 +111,7 @@
             const groups = shopBusinesses().map(z => ({ z, items: rows.filter(({ b }) => branchBusinessId(b) === z.id) })).filter(g => g.items.length);
             const grpCount = g => g.z.type === 'warehouse' ? `${g.items.length} ឃ្លាំង` : `${g.items.length} សាខា`;
             document.getElementById('rows').innerHTML = groups.map(g => `<tr class="bg-slate-50/80"><td colspan="7" class="py-2.5 px-5"><span class="sm-td font-semibold text-slate-700"><i class="fas ${(BUSINESS_TYPES[g.z.type] || {}).icon || 'fa-store'} mr-2 text-slate-400"></i>${escapeText(g.z.name)}</span><span class="sm-td-sub text-slate-500 ml-2">· ${(BUSINESS_TYPES[g.z.type] || {}).label || ''} · ${grpCount(g)}</span></td></tr>` + g.items.map(({ b, s, hasTill }) => `<tr data-row-id="${b.id}" class="hover:bg-slate-50 transition">
-                <td class="py-2.5 px-5"><p class="sm-td-strong text-slate-800">${escapeText(b.name)}${here(b)}</p><p class="sm-td-sub text-slate-400">${[escapeText(b.address || ''), b.phone ? `<span class="sm-figure">${escapeText(b.phone)}</span>` : ''].filter(Boolean).join(' · ') || 'មិនទាន់មានអាសយដ្ឋាន'}</p></td>
+                <td class="py-2.5 px-5"><div class="flex items-center gap-3 min-w-0">${typeof branchLogoHtml === 'function' ? branchLogoHtml(b.id, 'w-9 h-9') : ''}<div class="min-w-0"><p class="sm-td-strong text-slate-800">${escapeText(b.name)}${here(b)}</p><p class="sm-td-sub text-slate-400">${[escapeText(b.address || ''), b.phone ? `<span class="sm-figure">${escapeText(b.phone)}</span>` : ''].filter(Boolean).join(' · ') || 'មិនទាន់មានអាសយដ្ឋាន'}</p></div></div></td>
                 <td class="py-2.5 px-3 sm-td sm-figure text-slate-700">${hasTill && s.regs.length ? `${s.regs[0]}${s.regs.length > 1 ? `–${s.regs[s.regs.length - 1]}` : ''}` : '<span class="text-slate-400">—</span>'}</td>
                 <td class="py-2.5 px-3 sm-td sm-figure text-right text-slate-700">${hasTill ? `${s.devices} / ${s.regs.length}` : '<span class="text-slate-400">—</span>'}</td>
                 <td class="py-2.5 px-3 sm-td sm-figure text-right text-slate-700">${s.staff}</td>
@@ -120,6 +120,7 @@
                 <td class="py-2.5 px-5 text-right">${dots('m-' + b.id)}${menu(b, 'm-' + b.id)}</td>
             </tr>`).join('')).join('');
             document.getElementById('cards').innerHTML = groups.map(g => `<div class="px-4 py-2.5 bg-slate-50/80"><p class="sm-td font-semibold text-slate-700"><i class="fas ${(BUSINESS_TYPES[g.z.type] || {}).icon || 'fa-store'} mr-2 text-slate-400"></i>${escapeText(g.z.name)} <span class="sm-td-sub font-normal text-slate-500">· ${grpCount(g)}</span></p></div>` + g.items.map(({ b, s, hasTill }) => `<div data-row-id="${b.id}" class="p-4 flex items-start gap-3">
+                ${typeof branchLogoHtml === 'function' ? branchLogoHtml(b.id, 'w-10 h-10') : ''}
                 <div class="min-w-0 flex-1"><p class="sm-value text-slate-800">${escapeText(b.name)}${here(b)}</p>
                     <p class="sm-td-sub text-slate-500 sm-figure">${hasTill ? `${s.regs.join(' ')} · ${s.devices} ឧបករណ៍ · ` : 'គ្មានបញ្ជរ · '}${s.staff} បុគ្គលិក</p>
                     ${hasTill ? `<p class="sm-td-sub text-slate-500">ថ្ងៃនេះ <span class="sm-figure">${fmtUSD(s.total)}</span>${s.open ? ` · ${s.open} វេនកំពុងបើក` : ''}</p>` : ''}</div>

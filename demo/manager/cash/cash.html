@@ -44,7 +44,7 @@
                     <div id="dateRange" class="flex items-center"></div>
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                    <div class="hidden md:!block">
+                    <div class="hidden md:!block overflow-x-auto">
                         <table class="w-full text-left">
                             <thead class="bg-slate-50 text-slate-500 border-b border-slate-100">
                                 <tr>
@@ -55,7 +55,7 @@
                                     <th class="sm-th py-2.5 px-4 text-right">រៀល</th>
                                     <th class="sm-th py-2.5 px-4">ធ្វើដោយ</th>
                                     <th class="sm-th py-2.5 px-4">ទទួលដោយ</th>
-                                    <th class="sm-th py-2.5 px-4">ស្ថានភាព</th>
+                                    <th class="sm-th py-2.5 px-4 whitespace-nowrap">ស្ថានភាព</th>
                                 </tr>
                             </thead>
                             <tbody id="rows" class="divide-y divide-slate-100 text-slate-700"></tbody>
@@ -218,10 +218,10 @@
             };
             const shiftLink = canOpenPage('../shifts/view-shift.html'); // ហិរញ្ញវត្ថុមើលចលនាបាន តែមិនមានសិទ្ធិលើវេន
             const invLink = canOpenPage('../invoices/view-invoice.html');
-            const codLink = canOpenPage('../../ops/delivery/deliveries.html');
+            const codLink = canOpenPage('../../ops/delivery/delivery.html');
             const where = m => {
                 if (m.type === 'wholesale_cash' && m.invoiceId && invLink) return `<a href="../invoices/view-invoice.html?id=${encodeURIComponent(m.invoiceId)}" class="text-blue-700 hover:underline">${escapeText(m.register || 'ទូដែក')}</a>`;
-                if (m.type === 'cod' && codLink) return `<a href="../../ops/delivery/deliveries.html" class="text-blue-700 hover:underline">${escapeText(m.register || 'ទូដែក · COD')}</a>`;
+                if (m.type === 'cod' && codLink) return `<a href="../../ops/delivery/delivery.html" class="text-blue-700 hover:underline">${escapeText(m.register || 'ទូដែក · COD')}</a>`;
                 if (m.shiftId && !shiftLink) return `${m.register} · ${m.shiftId.split('-').slice(-1)[0]}`;
                 if (m.shiftId) return `<a href="../shifts/view-shift.html?id=${m.shiftId}" class="text-blue-700 hover:underline">${m.register} · ${m.shiftId.split('-').slice(-1)[0]}</a>`;
                 return escapeText(m.register || 'ទូដែក');
@@ -237,7 +237,7 @@
                     <td class="py-2.5 px-4 text-right sm-td sm-figure">${fmtKHR(m.khr)}</td>
                     <td class="py-2.5 px-4 sm-td">${actorHtml(m)}</td>
                     <td class="py-2.5 px-4 sm-td">${m.confirmedBy ? personChip(m.confirmedBy) : '<span class="text-slate-400">—</span>'}${m.diffUSD || m.diffKHR ? `<p class="sm-td-sub text-rose-600">ខុស ${fmtSigned(m.diffUSD || 0, fmtUSD)} · ${fmtSigned(m.diffKHR || 0, fmtKHR, 0.5)}</p>` : ''}</td>
-                    <td class="py-2.5 px-4">${statusChip(MOVEMENT_STATUS[m.status])}</td>
+                    <td class="py-2.5 px-4 whitespace-nowrap">${statusChip(MOVEMENT_STATUS[m.status])}</td>
                 </tr>`).join('');
             document.getElementById('cards').innerHTML = rows.map(m => `
                 <div class="p-4">

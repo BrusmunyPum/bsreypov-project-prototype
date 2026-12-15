@@ -192,7 +192,12 @@ const ACTIVE_BRANCH_ID = (() => {
 })();
 /* ទិន្នន័យគំរូ (ប្រវត្តិ 14 ថ្ងៃ វេនបើក ការលក់)៖ សាខាទាំងបីនៃ DIGITECHKH និងហាងកាហ្វេ
    តម្លៃ = ទំហំការលក់ និងស្តុកធៀបនឹងសាខាកណ្តាល · ហាង ឬសាខាផ្សេងទៀតចាប់ផ្តើមទទេ */
-const DEMO_SCOPES = { 'SHOP-01|BR-01': 0.8, 'SHOP-01|BR-02': 0.42, 'SHOP-01|BR-03': 0.3, 'SHOP-01|BR-04': 0.35, 'SHOP-01|BR-06': 1, 'SHOP-01|BR-07': 0.68, 'SHOP-01|BR-08': 0.62 };
+const DEMO_SCOPES = {
+    'SHOP-01|BR-01': 0.62, 'SHOP-01|BR-02': 0.45, 'SHOP-01|BR-03': 0.34,
+    'SHOP-01|BR-04': 0.35, 'SHOP-01|BR-06': 1, 'SHOP-01|BR-07': 0.52,
+    'SHOP-01|BR-08': 0.38, 'SHOP-01|BR-09': 0.40, 'SHOP-01|BR-10': 0.36,
+    'SHOP-01|BR-11': 0.32
+};
 const DEMO_SCALE = DEMO_SCOPES[`${ACTIVE_SHOP_ID}|${ACTIVE_BRANCH_ID}`] || 0;
 const IS_DEMO_DATA = DEMO_SCALE > 0;
 // គ្រាប់ពូជចៃដន្យដាច់តាមសាខា (សាខាកណ្តាលរក្សាប្រវត្តិដដែល)
@@ -310,7 +315,7 @@ const MERCHANT = {
     nameKh: 'SP GROUP BUSINESS',
     name: 'SP GROUP BUSINESS',
     logo: 'shared/assets/spg-logo-mark.png',   // SP GROUP BUSINESS (ក្រុមហ៊ុនមេ) · សញ្ញាបេះដូង (កាត់ពី spg-logo.PNG) · ឡូហ្គោពេញ = spg-logo-512.png
-    branch: 'ហាង SP GROUP BUSINESS កណ្តាល',
+    branch: 'សាខា FENNA (ហ្វេនណា)',
     tin: 'K001-901234567',
     phone: '098 263 330',   // លេខលើវិក្កយបត្រ និងស្ទីគ័រដឹកជញ្ជូនរបស់អតិថិជន
     account: 'spgroup@aclb',
@@ -460,7 +465,7 @@ const STAFF_SEED = [
     { id: 'MGR-02', name: 'ម៉ៅ ស្រីនាង', initials: 'មស', pin: '111111', phone: '089 444 555', email: 'sreynang@digitechkh.com', password: '111111', role: 'manager' },
     { id: 'MGR-03', name: 'នួន សុខលី', initials: 'នស', pin: '111111', phone: '011 606 275', email: 'sokly@digitechkh.com', password: '111111', role: 'manager' },
     { id: 'ADM-01', name: 'ហេង ចាន់ថា', initials: 'ហច', pin: '111111', phone: '012 999 000', email: 'chantha@digitechkh.com', password: '111111', role: 'admin' },
-    { id: 'SLS-01', name: 'លឹម ស្រីមុំ', initials: 'លស', pin: '111111', phone: '012 710 225', email: 'sales@digitechkh.com', password: '111111', role: 'sales', branchIds: ['BR-01', 'BR-02'] },
+    { id: 'SLS-01', name: 'លឹម ស្រីមុំ', initials: 'លស', pin: '111111', phone: '012 710 225', email: 'sales@digitechkh.com', password: '111111', role: 'sales', branchIds: ['BR-01', 'BR-02', 'BR-09', 'BR-10', 'BR-11', 'BR-03'] },
     // ម្ចាស់ក្រុមហ៊ុនទីពីរ · ម្ចាស់ម្នាក់ = ហាងមួយ · ទីតាំងច្រើន = សាខា
     // DIGITECHKH សាខាទួលគោក (BR-02) និងសាខាសែនសុខ (BR-03)
     { id: 'MGR-04', name: 'ហ៊ុន សុផល', initials: 'ហស', pin: '111111', phone: '012 470 118', email: 'sophal@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-02' },
@@ -484,12 +489,19 @@ const STAFF_SEED = [
     { id: 'FIN-01', name: 'សុខ សុវណ្ណា', initials: 'សស', pin: '111111', phone: '011 830 445', email: 'finance@digitechkh.com', password: '111111', roleId: 'finance' },
     { id: 'DEL-01', name: 'ស៊ុន វិបុល', initials: 'សវ', pin: '111111', phone: '012 640 118', email: 'vibol@digitechkh.com', password: '111111', roleId: 'rider', branchId: 'BR-01', branches: ['BR-01', 'BR-04'], riderId: 'RD-01' },
     { id: 'DEL-02', name: 'កែវ សំណាង', initials: 'កស', pin: '111111', phone: '096 771 205', email: 'samnang@digitechkh.com', password: '111111', roleId: 'rider', branchId: 'BR-01', riderId: 'RD-02' },
-    // អ្នកគ្រប់គ្រងតំបន់គំរូ (ម៉ាត 2 សាខា៖ កណ្តាល + ទួលគោក)
-    { id: 'MGR-06', name: 'សុខ សុវណ្ណ', initials: 'សស', pin: '111111', phone: '012 810 442', email: 'area.manager@digitechkh.com', password: '111111', roleId: 'area_manager', branchIds: ['BR-01', 'BR-02'] },
+    // អ្នកគ្រប់គ្រងតំបន់គំរូ (សាខាម៉ាកផលិតផលទាំង 6)
+    { id: 'MGR-06', name: 'សុខ សុវណ្ណ', initials: 'សស', pin: '111111', phone: '012 810 442', email: 'area.manager@digitechkh.com', password: '111111', roleId: 'area_manager', branchIds: ['BR-01', 'BR-02', 'BR-09', 'BR-10', 'BR-11', 'BR-03'] },
     // គ្លីនិក SP Clinic (BR-07 · SP-VS) និង មណ្ឌលការពារសុខភាព SP Prevention (BR-08 · SP-PVT)
     { id: 'MGR-08', name: 'វេជ្ជ. សុខ ចាន់នី', initials: 'សច', pin: '111111', phone: '012 889 701', email: 'clinic.manager@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-07' },
     { id: 'CAS-18', name: 'ហេង ស្រីពេជ្រ', initials: 'ហស', pin: '111111', phone: '093 889 702', email: 'clinic.cashier@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-07' },
     { id: 'CAS-19', name: 'លី ម៉ូនីកា', initials: 'លម', pin: '111111', phone: '096 889 703', email: 'prev.cashier@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-08' },
+    // សាខាម៉ាកក្រោមចំណុះក្រុមហ៊ុនមេ SP GROUP BUSINESS (NUTRA GLOW · THURA · VETRA)
+    { id: 'MGR-10', name: 'ឈុន សុខហៀង', initials: 'ឈស', pin: '111111', phone: '012 889 710', email: 'sokheang@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-09' },
+    { id: 'CAS-13', name: 'សុខ មុន្នី', initials: 'សម', pin: '111111', phone: '093 889 713', email: 'mony@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-09' },
+    { id: 'MGR-11', name: 'ប្រាក់ សម្ផស្ស', initials: 'បស', pin: '111111', phone: '012 889 711', email: 'samphors@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-10' },
+    { id: 'CAS-14', name: 'ចាន់ ណាវី', initials: 'ចណ', pin: '111111', phone: '093 889 714', email: 'navy@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-10' },
+    { id: 'MGR-12', name: 'សេង សាន់នី', initials: 'សស', pin: '111111', phone: '012 889 712', email: 'sunny@digitechkh.com', password: '111111', role: 'manager', branchId: 'BR-11' },
+    { id: 'CAS-15', name: 'កែវ សុភី', initials: 'កស', pin: '111111', phone: '093 889 715', email: 'sophy@digitechkh.com', password: '111111', role: 'cashier', branchId: 'BR-11' },
 ];
 const STAFF_KEY = 'pos_staff';
 
@@ -537,12 +549,16 @@ function shopBranches(shopId) {
     const list = shop === ACTIVE_SHOP_ID ? posRead(BRANCHES_KEY, null) : posReadAt(BRANCHES_KEY, null, 'BR-01', shop);
     if (list && list.length) return list;
     const sh = shopById(shop) || {};
-    // ហាងគំរូ DIGITECHKH មានបីសាខា (6 បញ្ជរ)
-    if (shop === 'SHOP-01') return [
-        { id: 'BR-01', name: sh.branch || 'ហាង SP GROUP BUSINESS កណ្តាល (OBM/OCM)', address: 'ផ្លូវបេតុង ផ្ទះលេខ C42-C43 សង្កាត់ស្រះចក ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ', phone: sh.phone || '098 263 330', registers: 3 },
-        { id: 'BR-02', name: 'ហាង SP GROUP BUSINESS ទួលគោក', address: 'ផ្លូវ 516 សង្កាត់បឹងកក់ 1 ខណ្ឌទួលគោក', phone: '023 999 777', registers: 2, shiftCodes: ['A', 'B'] },
-        { id: 'BR-03', name: 'H4 Shop និងសុខភាព សែនសុខ', address: 'ផ្លូវ 1986 សង្កាត់ភ្នំពេញថ្មី ខណ្ឌសែនសុខ', phone: '023 999 666', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-MART' }
-    ].map(b => Object.assign({ businessId: 'BIZ-MART' }, b)).concat(EXTRA_BRANCH_SEED.map(b => Object.assign({}, b)));
+    // សាខាម៉ាកទាំង 8 ក្រោមចំណុះក្រុមហ៊ុនមេ SP GROUP BUSINESS (+ ឃ្លាំងកណ្តាល)
+    if (shop === 'SHOP-01') {
+        const legacyNames = ['ហាង SP GROUP BUSINESS កណ្តាល', 'ហាង SP GROUP BUSINESS កណ្តាល (OBM/OCM)'];
+        const br01Name = (sh.branch && !legacyNames.includes(sh.branch)) ? sh.branch : 'សាខា FENNA (ហ្វេនណា)';
+        return [
+            { id: 'BR-01', brandId: 'fenna', sortOrder: 1, name: br01Name, address: 'ផ្លូវបេតុង ផ្ទះលេខ C42-C43 សង្កាត់ស្រះចក ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ', phone: sh.phone || '098 263 330', registers: 3 },
+            { id: 'BR-02', brandId: 'lumiglow', sortOrder: 2, name: 'សាខា LUMIGLOW (លូមីក្លូ)', address: 'ផ្លូវ 516 សង្កាត់បឹងកក់ 1 ខណ្ឌទួលគោក រាជធានីភ្នំពេញ', phone: '023 999 777', registers: 2, shiftCodes: ['A', 'B'] },
+            { id: 'BR-03', brandId: 'h4_shop', sortOrder: 6, name: 'H4 Shop និងសុខភាព សែនសុខ', address: 'ផ្លូវ 1986 សង្កាត់ភ្នំពេញថ្មី ខណ្ឌសែនសុខ រាជធានីភ្នំពេញ', phone: '023 999 666', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-MART' }
+        ].map(b => Object.assign({ businessId: 'BIZ-MART' }, b)).concat(EXTRA_BRANCH_SEED.map(b => Object.assign({}, b)));
+    }
     return [{ id: 'BR-01', name: sh.branch || 'សាខាទី 1', address: '', phone: sh.phone || '', businessId: shopBusinesses(shop)[0].id,
         registers: shop === 'SHOP-01' ? 3 : Math.max(1, shopSetup(shop).registers || 1) }];
 }
@@ -592,14 +608,17 @@ const BUSINESS_SEED = {
 };
 /* សាខាបន្ថែមរបស់អាជីវកម្ម SP Group (គ្លីនិក · H4 ភោជនីយដ្ឋាន · ឃ្លាំងកណ្តាល) */
 const EXTRA_BRANCH_SEED = [
-    { id: 'BR-04', name: 'H4 ភោជនីយដ្ឋាន បឹងកេងកង', address: 'ផ្លូវ 57 សង្កាត់បឹងកេងកង 1 ខណ្ឌបឹងកេងកង', phone: '023 999 555', registers: 2, shiftCodes: ['A', 'B'], businessId: 'BIZ-REST',
+    { id: 'BR-04', brandId: 'h4_rest', sortOrder: 1, name: 'H4 ភោជនីយដ្ឋាន បឹងកេងកង', address: 'ផ្លូវ 57 សង្កាត់បឹងកេងកង 1 ខណ្ឌបឹងកេងកង រាជធានីភ្នំពេញ', phone: '023 999 555', registers: 2, shiftCodes: ['A', 'B'], businessId: 'BIZ-REST',
         locations: [{ id: 'kitchen', name: 'ផ្ទះបាយ' }, { id: 'bar', name: 'បារភេសជ្ជៈ' }, { id: 'dry', name: 'បន្ទប់ស្តុកស្ងួត' }] },
-    { id: 'BR-06', name: 'ឃ្លាំងកណ្តាល ចោមចៅ', address: 'ផ្លូវជាតិលេខ 4 សង្កាត់ចោមចៅ ខណ្ឌពោធិ៍សែនជ័យ', phone: '023 999 333', registers: 0, till: false, businessId: 'BIZ-WH',
+    { id: 'BR-06', brandId: 'spg', sortOrder: 1, name: 'ឃ្លាំងកណ្តាល ចោមចៅ', address: 'ផ្លូវជាតិលេខ 4 សង្កាត់ចោមចៅ ខណ្ឌពោធិ៍សែនជ័យ រាជធានីភ្នំពេញ', phone: '023 999 333', registers: 0, till: false, businessId: 'BIZ-WH',
         locations: [{ id: 'main', name: 'បន្ទប់ស្តុកស្ងួត' }, { id: 'cold', name: 'បន្ទប់ត្រជាក់' }] },
-    { id: 'BR-07', name: 'គ្លីនិក SP Clinic (SP-VS)', address: 'មហាវិថីសហព័ន្ធរុស្ស៊ី រាជធានីភ្នំពេញ', phone: '070 567 719', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-CLINIC',
+    { id: 'BR-07', brandId: 'sp_clinic', sortOrder: 1, name: 'គ្លីនិក SP Clinic (SP-VS)', address: 'មហាវិថីសហព័ន្ធរុស្ស៊ី រាជធានីភ្នំពេញ', phone: '070 567 719', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-CLINIC',
         locations: [{ id: 'dispensary', name: 'បន្ទប់ឱសថស្ថាន និងផ្តល់ថ្នាំ' }, { id: 'store', name: 'បន្ទប់ស្តុកគ្លីនិក' }] },
-    { id: 'BR-08', name: 'មណ្ឌលការពារសុខភាព SP Prevention (SP-PVT)', address: 'សង្កាត់ទួលគោក រាជធានីភ្នំពេញ', phone: '086 882 920', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-CLINIC',
-        locations: [{ id: 'dispensary', name: 'ផ្នែកប្រឹក្សា និងឱសថ' }, { id: 'store', name: 'បន្ទប់ស្តុក' }] }
+    { id: 'BR-08', brandId: 'sp_clinic', sortOrder: 2, name: 'មណ្ឌលការពារសុខភាព SP Prevention (SP-PVT)', address: 'សង្កាត់ទួលគោក រាជធានីភ្នំពេញ', phone: '086 882 920', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-CLINIC',
+        locations: [{ id: 'dispensary', name: 'ផ្នែកប្រឹក្សា និងឱសថ' }, { id: 'store', name: 'បន្ទប់ស្តុក' }] },
+    { id: 'BR-09', brandId: 'nutraglow', sortOrder: 3, name: 'សាខា NUTRA GLOW (នូត្រាក្លូ)', address: 'មហាវិថីព្រះមុនីវង្ស សង្កាត់បឹងរាំង ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ', phone: '089 551 467', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-MART' },
+    { id: 'BR-10', brandId: 'thura', sortOrder: 4, name: 'សាខា THURA (ធូរ៉ា)', address: 'ផ្លូវ 271 សង្កាត់ទំនប់ទឹក ខណ្ឌបឹងកេងកង រាជធានីភ្នំពេញ', phone: '023 999 810', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-MART' },
+    { id: 'BR-11', brandId: 'vetra', sortOrder: 5, name: 'សាខា VETRA (វេត្រា)', address: 'ផ្លូវ 310 សង្កាត់បឹងកេងកង 2 ខណ្ឌបឹងកេងកង រាជធានីភ្នំពេញ', phone: '023 999 811', registers: 1, shiftCodes: ['A', 'B'], businessId: 'BIZ-MART' }
 ];
 
 function shopBusinesses(shopId) {
@@ -619,7 +638,11 @@ function businessOf(branchId, shopId) {
     const b = shopBranches(shopId).find(x => x.id === (branchId || ACTIVE_BRANCH_ID));
     return businessById(branchBusinessId(b, shopId), shopId) || shopBusinesses(shopId)[0];
 }
-function businessBranches(bizId, shopId) { return shopBranches(shopId).filter(b => branchBusinessId(b, shopId) === bizId); }
+function businessBranches(bizId, shopId) {
+    return shopBranches(shopId)
+        .filter(b => branchBusinessId(b, shopId) === bizId)
+        .sort((a, b) => (a.sortOrder || 999) - (b.sortOrder || 999));
+}
 function businessName(id) { return (businessById(id) || {}).name || '—'; }
 function branchHasTill(branchOrId) {
     const b = typeof branchOrId === 'string' ? shopBranches().find(x => x.id === branchOrId) : branchOrId;
@@ -1057,6 +1080,25 @@ SCHEMA_MIGRATIONS[18] = function migrateV18() {
         });
         lsSet(catKey, allCat);
     });
+};
+/* v19៖ រៀបចំសាខាម៉ាកទាំង 8 ក្រោមចំណុះក្រុមហ៊ុនមេ SP GROUP BUSINESS (FENNA · LUMIGLOW · NUTRA GLOW · THURA · VETRA · H4 Shop · H4 Restaurant · SP Clinic/Prevention + ឃ្លាំងកណ្តាល) */
+SCHEMA_MIGRATIONS[19] = function migrateV19() {
+    const prof = lsGet('pos_shop_profile', null);
+    if (prof && prof['SHOP-01']) {
+        prof['SHOP-01'].nameKh = 'SP GROUP BUSINESS';
+        prof['SHOP-01'].name = 'SP GROUP BUSINESS';
+        if (['ហាង SP GROUP BUSINESS កណ្តាល', 'ហាង SP GROUP BUSINESS កណ្តាល (OBM/OCM)'].includes(prof['SHOP-01'].branch)) {
+            prof['SHOP-01'].branch = 'សាខា FENNA (ហ្វេនណា)';
+        }
+        lsSet('pos_shop_profile', prof);
+    }
+    localStorage.removeItem('pos_businesses');
+    localStorage.removeItem('pos_branches');
+    Object.keys(localStorage).filter(k => /^(pos_seed_v3|pos_mgr_seed_v2|pos_shifts|pos_shift_sales|pos_approvals|pos_cash_movements|pos_events)($|#|@)/.test(k)).forEach(k => localStorage.removeItem(k));
+};
+/* v20៖ បន្ថែមវេនលំនាំដើម (staffDefaults) សម្រាប់បុគ្គលិកសាខាម៉ាកថ្មី (NUTRA GLOW · THURA · VETRA) ដើម្បីឱ្យគ្រប់សាខាម៉ាកទាំង 8 មានវេនបើក និងការលក់ប្រចាំថ្ងៃ */
+SCHEMA_MIGRATIONS[20] = function migrateV20() {
+    Object.keys(localStorage).filter(k => /^(pos_seed_v3|pos_mgr_seed_v2|pos_shifts|pos_shift_sales|pos_approvals|pos_cash_movements|pos_events)($|#|@)/.test(k)).forEach(k => localStorage.removeItem(k));
 };
 function runSchemaMigrations() {
     const from = Number(lsGet(SCHEMA_KEY, 0)) || 0;
@@ -1524,7 +1566,7 @@ function avatarHtml(id, cls) {
     const p = personById(id);
     if (!p) return '';
     const c = cls || 'w-8 h-8';
-    return `<span class="${c} rounded-full overflow-hidden inline-flex items-center justify-center flex-shrink-0 bg-slate-200 text-slate-600 font-semibold text-[11px] relative">${p.initials || '?'}<img src="${avatarSrc(id)}" alt="${escapeText(p.name || '')}" class="absolute inset-0 w-full h-full object-cover" onerror="this.src='${defaultAvatarDataUri(p)}'"></span>`;
+    return `<span class="${c} rounded-full overflow-hidden inline-flex items-center justify-center flex-shrink-0 bg-slate-200 text-slate-600 font-semibold text-[11px] relative">${p.initials || '?'}<img src="${avatarSrc(id)}" alt="${escapeText(p.name || '')}" loading="lazy" class="absolute inset-0 w-full h-full object-cover" onerror="this.src='${defaultAvatarDataUri(p)}'"></span>`;
 }
 
 /* រូបតំណាងលំនាំដើមសម្រាប់អតិថិជន (ក្រុមហ៊ុន/បុគ្គល) និងអ្នកផ្គត់ផ្គង់ (SVG ស្អាតច្បាស់) */
@@ -1751,7 +1793,14 @@ const POS_SETTINGS_DEFAULTS = {
         // គ្លីនិក SP Clinic (BR-07) និង SP Prevention (BR-08)
         'CAS-18': { template: 'A', dayOff: 0 },
         'CAS-19': { template: 'A', dayOff: 0 },
-        'MGR-08': { template: '', dayOff: 0 }
+        'MGR-08': { template: '', dayOff: 0 },
+        // សាខាម៉ាក NUTRA GLOW (BR-09) · THURA (BR-10) · VETRA (BR-11)
+        'CAS-13': { template: 'A', dayOff: 0 },
+        'MGR-10': { template: '', dayOff: 6 },
+        'CAS-14': { template: 'A', dayOff: 1 },
+        'MGR-11': { template: '', dayOff: 0 },
+        'CAS-15': { template: 'A', dayOff: 4 },
+        'MGR-12': { template: '', dayOff: 0 }
     }
 };
 
@@ -2217,16 +2266,66 @@ const LOCAL_ITEM_SEED = [
 /* ===== ក្រុមហ៊ុនមេ SP GROUP BUSINESS និងម៉ាកអាជីវកម្មក្រោមចំណុះទាំង 8 (សរុប 9 ឡូហ្គោ) · អ្នកផ្តល់ប្រឹក្សា · ក្រុមហ៊ុនដឹកជញ្ជូន · គំរូបោះពុម្ព ===== */
 const SPG_MAIN_COMPANY = 'SP GROUP BUSINESS';
 const SPG_BRANDS = [
-    { id: 'spg', name: 'SP GROUP BUSINESS', kh: 'អេសភី គ្រុប ប៊ីសនេស (ក្រុមហ៊ុនមេ)', isMainCompany: true, tagline: 'Main Company · Business Ecosystem · Better Life · Natural Flow', logo: 'shared/assets/brands/sp-group.png', cat: 'accessory' },
-    { id: 'fenna', name: 'FENNA', kh: 'ហ្វេនណា · ថែទាំសុខភាពស្ត្រី និងគ្រួសារ', tagline: 'Life & Love', logo: 'shared/assets/brands/fenna.png', cat: 'fenna' },
-    { id: 'sp_clinic', name: 'SP CLINIC', kh: 'គ្លីនិក អេសភី · ថែទាំសុខភាពបន្តពូជធម្មជាតិ', tagline: 'Mother of Natural Fertility Care', logo: 'shared/assets/brands/sp-clinic.png', cat: 'fenna' },
-    { id: 'lumiglow', name: 'LUMIGLOW', kh: 'លូមីក្លូ · ផលិតផលថែរក្សាស្បែកមុខ', tagline: 'Radiant Skin Care', logo: 'shared/assets/brands/lumiglow.png', cat: 'lumiglow' },
-    { id: 'nutraglow', name: 'NUTRA GLOW', kh: 'នូត្រាក្លូ · សាប៊ូថែរក្សាសក់ និងកុមារ', tagline: 'Natural Hair & Baby Care', logo: 'shared/assets/brands/nutraglow.png', cat: 'nutraglow' },
-    { id: 'thura', name: 'THURA', kh: 'ធូរ៉ា · ឱសថបុរាណ និងតែធម្មជាតិ', tagline: 'Traditional Herbal Care', logo: 'shared/assets/brands/thura.png', cat: 'thura' },
-    { id: 'vetra', name: 'VETRA', kh: 'វេត្រា · អាហារបំប៉នជំនួយដំណេក', tagline: 'Natural Sleep & Wellness', logo: 'shared/assets/brands/vetra.png', cat: 'vetra' },
-    { id: 'h4_shop', name: 'H4 SHOP', kh: 'ហាងអាហារ H4 · រៀបអាហារជូនអ្នកចំអិន', tagline: 'Head · Heart · Hand · Health', logo: 'shared/assets/brands/h4-shop.png', cat: 'food' },
-    { id: 'h4_rest', name: 'H4 RESTAURANT', kh: 'ភោជនីយដ្ឋាន H4 · ចម្អិនអាហារជូនអ្នក', tagline: 'Head · Heart · Hand · Health', logo: 'shared/assets/brands/h4-restaurant.png', cat: 'food' }
+    { id: 'spg', name: 'SP GROUP BUSINESS', kh: 'អេសភី គ្រុប ប៊ីសនេស (ក្រុមហ៊ុនមេ)', isMainCompany: true, tagline: 'Main Company · Business Ecosystem · Better Life · Natural Flow', logo: 'shared/assets/brands/sp-group.png', mark: 'shared/assets/brands/marks/sp-group.png', cat: 'accessory' },
+    { id: 'fenna', name: 'FENNA', kh: 'ហ្វេនណា · ថែទាំសុខភាពស្ត្រី និងគ្រួសារ', tagline: 'Life & Love', logo: 'shared/assets/brands/fenna.png', mark: 'shared/assets/brands/marks/fenna.png', cat: 'fenna' },
+    { id: 'sp_clinic', name: 'SP CLINIC', kh: 'គ្លីនិក អេសភី · ថែទាំសុខភាពបន្តពូជធម្មជាតិ', tagline: 'Mother of Natural Fertility Care', logo: 'shared/assets/brands/sp-clinic.png', mark: 'shared/assets/brands/marks/sp-clinic.png', cat: 'fenna' },
+    { id: 'lumiglow', name: 'LUMIGLOW', kh: 'លូមីក្លូ · ផលិតផលថែរក្សាស្បែកមុខ', tagline: 'Radiant Skin Care', logo: 'shared/assets/brands/lumiglow.png', mark: 'shared/assets/brands/marks/lumiglow.png', cat: 'lumiglow' },
+    { id: 'nutraglow', name: 'NUTRA GLOW', kh: 'នូត្រាក្លូ · សាប៊ូថែរក្សាសក់ និងកុមារ', tagline: 'Natural Hair & Baby Care', logo: 'shared/assets/brands/nutraglow.png', mark: 'shared/assets/brands/marks/nutraglow.png', cat: 'nutraglow' },
+    { id: 'thura', name: 'THURA', kh: 'ធូរ៉ា · ឱសថបុរាណ និងតែធម្មជាតិ', tagline: 'Traditional Herbal Care', logo: 'shared/assets/brands/thura.png', mark: 'shared/assets/brands/marks/thura.png', cat: 'thura' },
+    { id: 'vetra', name: 'VETRA', kh: 'វេត្រា · អាហារបំប៉នជំនួយដំណេក', tagline: 'Natural Sleep & Wellness', logo: 'shared/assets/brands/vetra.png', mark: 'shared/assets/brands/marks/vetra.png', cat: 'vetra' },
+    { id: 'h4_shop', name: 'H4 SHOP', kh: 'ហាងអាហារ H4 · រៀបអាហារជូនអ្នកចំអិន', tagline: 'Head · Heart · Hand · Health', logo: 'shared/assets/brands/h4-shop.png', mark: 'shared/assets/brands/marks/h4-shop.png', cat: 'food' },
+    { id: 'h4_rest', name: 'H4 RESTAURANT', kh: 'ភោជនីយដ្ឋាន H4 · ចម្អិនអាហារជូនអ្នក', tagline: 'Head · Heart · Hand · Health', logo: 'shared/assets/brands/h4-restaurant.png', mark: 'shared/assets/brands/marks/h4-restaurant.png', cat: 'food' }
 ];
+const SPG_BRANCH_BRAND_MAP = {
+    'BR-01': 'fenna',
+    'BR-02': 'lumiglow',
+    'BR-03': 'h4_shop',
+    'BR-04': 'h4_rest',
+    'BR-05': 'h4_rest',
+    'BR-06': 'spg',
+    'BR-07': 'sp_clinic',
+    'BR-08': 'sp_clinic',
+    'BR-09': 'nutraglow',
+    'BR-10': 'thura',
+    'BR-11': 'vetra'
+};
+function spgBrandOfBranch(branchOrId) {
+    const b = typeof branchOrId === 'object' && branchOrId
+        ? branchOrId
+        : (typeof branchById === 'function' && branchOrId ? branchById(branchOrId) : null);
+    const bid = (b && b.id) || (typeof branchOrId === 'string' ? branchOrId : '');
+    if (b && b.brandId) return spgBrandById(b.brandId);
+    if (bid && SPG_BRANCH_BRAND_MAP[bid]) return spgBrandById(SPG_BRANCH_BRAND_MAP[bid]);
+    const nm = String((b && b.name) || '').toLowerCase();
+    const btype = (bid && typeof branchTypeOf === 'function') ? branchTypeOf(bid) : '';
+    if (/h4/.test(nm) && (/shop|សែនសុខ|ហាង/.test(nm) || btype === 'mart')) return spgBrandById('h4_shop');
+    if (/h4|ភោជនីយដ្ឋាន|restaurant/.test(nm) || btype === 'restaurant') return spgBrandById('h4_rest');
+    if (/clinic|គ្លីនិក|prevention|sp-vs|sp-pvt/.test(nm) || btype === 'clinic') return spgBrandById('sp_clinic');
+    if (/fenna|ហ្វេនណា/.test(nm)) return spgBrandById('fenna');
+    if (/lumiglow|លូមីក្លូ/.test(nm)) return spgBrandById('lumiglow');
+    if (/nutra|នូត្រា/.test(nm)) return spgBrandById('nutraglow');
+    if (/thura|ធូរ៉ា/.test(nm)) return spgBrandById('thura');
+    if (/vetra|វេត្រា/.test(nm)) return spgBrandById('vetra');
+    return spgBrandById('spg');
+}
+function branchLogoHtml(branchOrId, sizeCls, roundedCls) {
+    const br = spgBrandOfBranch(branchOrId);
+    const sz = sizeCls || 'w-7 h-7';
+    const rd = roundedCls || 'rounded-full';
+    const src = spgAssetUrl(br.mark || br.logo);
+    const alt = String(br.name || 'SPG').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return `<span class="bms-branch-logo ${sz} ${rd} inline-flex items-center justify-center overflow-hidden flex-shrink-0"><img src="${src}" alt="${alt}" loading="lazy" class="w-full h-full object-contain p-[1.5px]"></span>`;
+}
+function brandLogoHtml(brandOrId, sizeCls, roundedCls) {
+    const br = (typeof brandOrId === 'object' && brandOrId && (brandOrId.mark || brandOrId.logo))
+        ? brandOrId
+        : spgBrandById(typeof brandOrId === 'object' && brandOrId ? brandOrId.id : (brandOrId || 'spg'));
+    const sz = sizeCls || 'w-7 h-7';
+    const rd = roundedCls || 'rounded-full';
+    const src = spgAssetUrl(br.mark || br.logo);
+    const alt = String(br.name || 'SPG').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return `<span class="bms-branch-logo ${sz} ${rd} inline-flex items-center justify-center overflow-hidden flex-shrink-0"><img src="${src}" alt="${alt}" loading="lazy" class="w-full h-full object-contain p-[1.5px]"></span>`;
+}
 function spgBrandById(id) {
     const norm = id === 'sp_group' ? 'spg' : id;
     return SPG_BRANDS.find(b => b.id === norm) || SPG_BRANDS[0];
@@ -5397,7 +5496,8 @@ function genSaleTimes(rng, fromMs, toMs, dayFactor) {
     const first = new Date(fromMs);
     first.setMinutes(0, 0, 0);
     for (let h = first.getTime(); h < toMs; h += 3600000) {
-        const n = Math.round(HOUR_WEIGHT[new Date(h).getHours()] * SALES_PER_HOUR * (DEMO_SCALE || 1) * (dayFactor || 1) * (0.7 + rng() * 0.6));
+        const exp = HOUR_WEIGHT[new Date(h).getHours()] * SALES_PER_HOUR * (DEMO_SCALE || 1) * (dayFactor || 1) * (0.7 + rng() * 0.6);
+        const n = Math.floor(exp) + (rng() < (exp - Math.floor(exp)) ? 1 : 0);
         for (let k = 0; k < n; k++) {
             const t = h + rng() * 3600000;
             if (t > fromMs && t < toMs) times.push(t);
@@ -5409,11 +5509,16 @@ function genSaleTimes(rng, fromMs, toMs, dayFactor) {
 function genBasket(rng) {
     const pool = PRODUCTS.filter(p => !p.ingredient && p.kind !== 'service');
     if (!pool.length) return [];
+    const brBrand = (typeof spgBrandOfBranch === 'function' ? (spgBrandOfBranch(ACTIVE_BRANCH_ID) || {}).id : '') || '';
+    const focusBrand = ['fenna', 'lumiglow', 'nutraglow', 'thura', 'vetra', 'h4_shop'].includes(brBrand) ? brBrand : '';
     const lines = [];
     const br = rng();
     const n = br < 0.45 ? 1 : br < 0.75 ? 2 : br < 0.9 ? 3 : br < 0.97 ? 4 : 5;
     for (let k = 0; k < n; k++) {
-        const p = pickWeighted(rng, pool, x => PRODUCT_WEIGHT[x.sku] !== undefined ? PRODUCT_WEIGHT[x.sku] : 1); // ប្រវត្តិ៖ រួមទាំងទំនិញដែលផ្អាកលក់ពេលក្រោយ មិនរាប់គ្រឿងផ្សំ
+        const p = pickWeighted(rng, pool, x => {
+            const baseW = PRODUCT_WEIGHT[x.sku] !== undefined ? PRODUCT_WEIGHT[x.sku] : 1;
+            return focusBrand && x.brandId === focusBrand ? baseW * 6 : baseW;
+        }); // ប្រវត្តិ៖ រួមទាំងទំនិញដែលផ្អាកលក់ពេលក្រោយ មិនរាប់គ្រឿងផ្សំ
         if (lines.some(l => l.sku === p.sku)) continue;
         const qr = rng();
         let qty = qr < 0.8 ? 1 : qr < 0.95 ? 2 : 3;
@@ -5492,6 +5597,9 @@ function ensurePosSeed() {
         const endMs = Math.min(now.getTime() - 3 * 60000, shiftEndDate(shift).getTime());
         const dow = now.getDay();
         const times = genSaleTimes(rng, openedAt.getTime() + 4 * 60000, endMs, dow === 6 ? 1.15 : dow === 0 ? 1.1 : 1);
+        if (!times.length && endMs > openedAt.getTime() + 2 * 60000) {
+            times.push(Math.min(endMs - 30000, openedAt.getTime() + (3 + Math.floor(rng() * 10)) * 60000));
+        }
         const prefix = receiptPrefix(lead.register, now);
         const sales = times.map((t, i) => {
             const items = genBasket(rng).map(l => priceLine(l, new Date(t), null, l.price));

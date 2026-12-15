@@ -57,6 +57,11 @@
                                     <h3 class="sm-card-title text-slate-800">សង្ខេបចំណូលលក់ សាច់ប្រាក់ចូល និងចំណាយតាមប្រេន</h3>
                                     <p class="sm-card-sub text-slate-500">បូកបញ្ចូលទាំងការលក់បញ្ជរ POS · ការកម្មង់ OBM/OCM · វិក្កយបត្រលក់ដុំ OWS</p>
                                 </div>
+                                <div id="obmBrandChartSwitch" class="no-print"></div>
+                            </div>
+                            <div id="obmBrandChartSection" class="px-5 pt-3 pb-2 border-b border-slate-100 no-print">
+                                <div id="obmBrandLegend" class="flex flex-wrap items-center gap-4 sm-td-sub text-slate-500 mb-1"></div>
+                                <div id="obmBrandChart" class="w-full h-[250px]"></div>
                             </div>
                             <div id="channelAndBrandTable" class="overflow-x-auto"></div>
                         </section>
@@ -104,6 +109,10 @@
                                 <i class="fas fa-bullhorn"></i> បន្ថែមយុទ្ធនាការថ្មី
                             </button>
                         </div>
+                        <div id="mktChartWrap" class="px-5 pt-4 pb-2 border-b border-slate-100 no-print">
+                            <div id="mktLegend" class="flex flex-wrap items-center gap-4 sm-td-sub text-slate-500 mb-1"></div>
+                            <div id="mktChart" class="w-full h-[220px]"></div>
+                        </div>
                         <div id="mktTableHost" class="overflow-x-auto"></div>
                     </section>
                 </div>
@@ -112,6 +121,7 @@
         </main>
     </div>
 
+    <script async src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
     <script src="../../shared/scripts/ui-components.js"></script>
     <script src="../../shared/scripts/data.js"></script>
     <script src="../../shared/scripts/manager-data.js"></script>
@@ -124,6 +134,7 @@
         }
     </script>
     <script src="../../shared/scripts/portal.js"></script>
+    <script src="../../shared/scripts/charts.js"></script>
     <script>
         const OBM_EXP_KEY = 'pos_obm_expenses';
         const OBM_MKT_KEY = 'pos_obm_marketing';
@@ -173,6 +184,11 @@
             ? new URLSearchParams(location.search).get('tab') : 'report';
         let expStatusFilter = 'all';
         let routineCycle = 'daily';
+        let OBM_BRAND_CHART_MODE = 'channels';
+        function setObmBrandChartMode(mode) {
+            OBM_BRAND_CHART_MODE = mode === 'net' ? 'net' : 'channels';
+            renderAll();
+        }
 
         function obmExpenses() {
             let list = posRead(OBM_EXP_KEY, null);
@@ -368,21 +384,90 @@
         }
 
         function renderReportTab(m) {
-            document.getElementById('kpiGrid').innerHTML = [
-                kpiCard('ចំណូលលក់សរុប (Sales Total)', fmtUSD(m.salesTotal), `${m.txCount} វិក្កយបត្រ · មធ្យម ${fmtUSD(m.avgDailySales)}/ថ្ងៃ`),
-                kpiCard('សាច់ប្រាក់ចូលពិត (Cash In)', fmtUSD(m.cashIn), `POS ${fmtUSD(m.posTotal)} · OBM ${fmtUSD(m.onlTotal)} · OWS ${fmtUSD(m.wsTotal)}`),
-                kpiCard('ចំណាយបានអនុម័ត (Cash Out)', fmtUSD(m.cashOut), `ប្រតិបត្តិការ ${fmtUSD(m.expApprovedTotal)} · អ្នកផ្គត់ផ្គង់ ${fmtUSD(m.billPaidInRange)}${m.pendingExpCount ? ` · រង់ចាំអនុម័ត ${m.pendingExpCount}` : ''}`, m.pendingExpCount ? 'text-amber-700' : ''),
-                kpiCard('សាច់ប្រាក់សុទ្ធ (Net Cash)', fmtUSD(m.netCash), 'Cash In − ចំណាយដែល CEO បានអនុម័តរួច', m.netCash < 0 ? 'text-rose-600' : ''),
-                kpiCard('បំណុលអតិថិជន (Outstanding AR)', fmtUSD(m.totalAr), 'វិក្កយបត្រលក់ដុំ OWS និង COD មិនទាន់ទូទាត់', m.totalAr > 2000 ? 'text-amber-700' : '', '../../manager/invoices/invoices.html'),
-                kpiCard('ចំណាយទីផ្សារ (Marketing)', fmtUSD(m.mktApprovedTotal), `ក្នុងចំណោមយុទ្ធនាការសកម្ម ${obmCampaigns().length} យុទ្ធនាការ`),
-                kpiCard('ជិតផុតកំណត់ & ជិតអស់ស្តុក', `${m.nearExpiryCount} / ${m.lowCount} មុខ`, `ជិតផុតកំណត់ ≤60 ថ្ងៃ (${m.nearExpiryCount}) · ជិតអស់ (${m.lowCount})`, (m.nearExpiryCount || m.lowCount) ? 'text-amber-700' : '', '../../manager/stock/stock.html#expiry'),
-                kpiCard('តម្លៃស្តុកសរុប (ថ្លៃដើម)', fmtUSD(m.stockCostVal), `តម្លៃលក់រាយសរុប ${fmtUSD(m.stockRetailVal)}`, '', 'stock-value.html')
+            const kpiHost = document.getElementById('kpiGrid');
+            kpiHost.innerHTML = [
+                kpiSparkCard({ label: 'ចំណូលលក់សរុប (Sales Total)', value: fmtUSD(m.salesTotal), sub: `${m.txCount} វិក្កយបត្រ · មធ្យម ${fmtUSD(m.avgDailySales)}/ថ្ងៃ`, icon: 'mdi:cash-multiple', theme: 'emerald' }),
+                kpiSparkCard({ label: 'សាច់ប្រាក់ចូលពិត (Cash In)', value: fmtUSD(m.cashIn), sub: `POS ${fmtUSD(m.posTotal)} · OBM ${fmtUSD(m.onlTotal)} · OWS ${fmtUSD(m.wsTotal)}`, icon: 'mdi:wallet-plus-outline', theme: 'sky' }),
+                kpiSparkCard({ label: 'ចំណាយបានអនុម័ត (Cash Out)', value: fmtUSD(m.cashOut), sub: `ប្រតិបត្តិការ ${fmtUSD(m.expApprovedTotal)} · អ្នកផ្គត់ផ្គង់ ${fmtUSD(m.billPaidInRange)}${m.pendingExpCount ? ` · រង់ចាំអនុម័ត ${m.pendingExpCount}` : ''}`, icon: 'mdi:cash-minus', theme: m.pendingExpCount ? 'amber' : 'slate', valueTone: m.pendingExpCount ? 'text-amber-700' : '' }),
+                kpiSparkCard({ label: 'សាច់ប្រាក់សុទ្ធ (Net Cash)', value: fmtUSD(m.netCash), sub: 'Cash In − ចំណាយដែល CEO បានអនុម័តរួច', icon: 'mdi:scale-balance', theme: m.netCash < 0 ? 'rose' : 'emerald', valueTone: m.netCash < 0 ? 'text-rose-600' : '' }),
+                kpiSparkCard({ label: 'បំណុលអតិថិជន (Outstanding AR)', value: fmtUSD(m.totalAr), sub: 'វិក្កយបត្រលក់ដុំ OWS និង COD មិនទាន់ទូទាត់', icon: 'mdi:account-clock-outline', theme: m.totalAr > 2000 ? 'amber' : 'slate', valueTone: m.totalAr > 2000 ? 'text-amber-700' : '', href: '../../manager/invoices/invoices.html' }),
+                kpiSparkCard({ label: 'ចំណាយទីផ្សារ (Marketing)', value: fmtUSD(m.mktApprovedTotal), sub: `ក្នុងចំណោមយុទ្ធនាការសកម្ម ${obmCampaigns().length} យុទ្ធនាការ`, icon: 'mdi:bullhorn-outline', theme: 'orange' }),
+                kpiSparkCard({ label: 'ជិតផុតកំណត់ & ជិតអស់ស្តុក', value: `${m.nearExpiryCount} / ${m.lowCount} មុខ`, sub: `ជិតផុតកំណត់ ≤60 ថ្ងៃ (${m.nearExpiryCount}) · ជិតអស់ (${m.lowCount})`, icon: 'mdi:alert-decagram-outline', theme: (m.nearExpiryCount || m.lowCount) ? 'amber' : 'emerald', valueTone: (m.nearExpiryCount || m.lowCount) ? 'text-amber-700' : '', href: '../../manager/stock/stock.html#expiry' }),
+                kpiSparkCard({ label: 'តម្លៃស្តុកសរុប (ថ្លៃដើម)', value: fmtUSD(m.stockCostVal), sub: `តម្លៃលក់រាយសរុប ${fmtUSD(m.stockRetailVal)}`, icon: 'mdi:package-variant-closed', theme: 'sky', href: 'stock-value.html' })
             ].join('');
+
+            // ក្រាហ្វ ECharts បំបែកចំណូលតាមប្រេន និងច្រកលក់
+            const chartSec = document.getElementById('obmBrandChartSection');
+            const swEl = document.getElementById('obmBrandChartSwitch');
+            if (chartSec) {
+                chartSec.classList.toggle('hidden', !m.byBrand.length);
+                if (swEl) {
+                    swEl.innerHTML = m.byBrand.length ? chartSwitchHtml(OBM_BRAND_CHART_MODE, [
+                        { id: 'channels', icon: 'fa-layer-group', label: 'តាមច្រកលក់' },
+                        { id: 'net', icon: 'fa-chart-column', label: 'ចំណូល ទល់ ចំណាយ' }
+                    ], 'setObmBrandChartMode') : '';
+                }
+                if (m.byBrand.length) {
+                    const pal = chartPalette();
+                    const list = m.byBrand.slice(0, 9);
+                    const bNames = list.map(b => b.name.length > 16 ? b.name.slice(0, 15) + '…' : b.name);
+                    const legEl = document.getElementById('obmBrandLegend');
+                    if (OBM_BRAND_CHART_MODE === 'net') {
+                        if (legEl) legEl.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.sales}"></span>ចំណូលសរុប</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.rose}"></span>ចំណាយផ្ទាល់</span>`;
+                        posChart('obmBrandChart', {
+                            grid: { left: 6, right: 10, top: 18, bottom: 4, containLabel: true },
+                            xAxis: chartCategoryAxis(bNames, { axisLabel: { color: pal.axisLabel, fontSize: 11.5, fontFamily: CHART_FONT, interval: 0, rotate: list.length > 5 ? 18 : 0 } }),
+                            yAxis: chartValueAxis(v => '$' + v.toLocaleString('en-US')),
+                            tooltip: {
+                                formatter: ps => {
+                                    const b = list[ps[0].dataIndex];
+                                    const tot = b.pos + b.online + b.wholesale;
+                                    return chartTipTitle(b.name) +
+                                        chartTipRow(pal.sales, chartTr('ចំណូលសរុប', 'Total Revenue'), fmtUSD(tot)) +
+                                        chartTipRow(pal.rose, chartTr('ចំណាយផ្ទាល់', 'Direct Expenses'), fmtUSD(b.expenses)) +
+                                        chartTipDivider() +
+                                        chartTipRow(pal.profit, chartTr('សល់សុទ្ធតាមប្រេន', 'Net Contribution'), fmtUSD(tot - b.expenses));
+                                }
+                            },
+                            series: [
+                                chartBarSeries(chartTr('ចំណូលសរុប', 'Total Revenue'), list.map(b => +(b.pos + b.online + b.wholesale).toFixed(2)), pal.salesLight, pal.salesStrong, { barMaxWidth: 22, showBackground: true, borderRadius: [5, 5, 0, 0] }),
+                                chartBarSeries(chartTr('ចំណាយផ្ទាល់', 'Direct Expenses'), list.map(b => +b.expenses.toFixed(2)), pal.rose, '#be123c', { barMaxWidth: 22, borderRadius: [5, 5, 0, 0] })
+                            ]
+                        });
+                    } else {
+                        if (legEl) legEl.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.sales}"></span>លក់បញ្ជរ POS</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.profit}"></span>កម្មង់ OBM/OCM</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.amber}"></span>លក់ដុំ OWS</span>`;
+                        posChart('obmBrandChart', {
+                            grid: { left: 6, right: 10, top: 18, bottom: 4, containLabel: true },
+                            xAxis: chartCategoryAxis(bNames, { axisLabel: { color: pal.axisLabel, fontSize: 11.5, fontFamily: CHART_FONT, interval: 0, rotate: list.length > 5 ? 18 : 0 } }),
+                            yAxis: chartValueAxis(v => '$' + v.toLocaleString('en-US')),
+                            tooltip: {
+                                formatter: ps => {
+                                    const b = list[ps[0].dataIndex];
+                                    const tot = b.pos + b.online + b.wholesale;
+                                    return chartTipTitle(b.name, fmtUSD(tot)) +
+                                        chartTipRow(pal.sales, chartTr('លក់បញ្ជរ POS', 'POS Retail'), fmtUSD(b.pos)) +
+                                        chartTipRow(pal.profit, chartTr('កម្មង់ OBM/OCM', 'OBM/OCM Online'), fmtUSD(b.online)) +
+                                        chartTipRow(pal.amber, chartTr('លក់ដុំ OWS', 'OWS Wholesale'), fmtUSD(b.wholesale)) +
+                                        (b.expenses ? chartTipDivider() + chartTipRow(pal.rose, chartTr('ចំណាយផ្ទាល់', 'Direct Expenses'), '-' + fmtUSD(b.expenses)) : '');
+                                }
+                            },
+                            series: [
+                                chartBarSeries(chartTr('លក់បញ្ជរ POS', 'POS Retail'), list.map(b => +b.pos.toFixed(2)), pal.salesLight, pal.salesStrong, { stack: 'ch', barMaxWidth: 32, borderRadius: [0, 0, 0, 0] }),
+                                chartBarSeries(chartTr('កម្មង់ OBM/OCM', 'OBM/OCM Online'), list.map(b => +b.online.toFixed(2)), pal.profit, pal.profitStrong, { stack: 'ch', barMaxWidth: 32, borderRadius: [0, 0, 0, 0] }),
+                                chartBarSeries(chartTr('លក់ដុំ OWS', 'OWS Wholesale'), list.map(b => +b.wholesale.toFixed(2)), pal.amber, '#d97706', { stack: 'ch', barMaxWidth: 32, borderRadius: [5, 5, 0, 0] })
+                            ]
+                        });
+                    }
+                }
+            }
 
             const brandRows = m.byBrand.map(b => {
                 const tot = b.pos + b.online + b.wholesale;
                 return `<tr class="sm-td hover:bg-slate-50/60">
-                    <td class="py-2.5 px-5 font-semibold text-slate-800">${escapeText(b.name)}</td>
+                    <td class="py-2.5 px-5 font-semibold text-slate-800"><span class="inline-flex items-center gap-2.5">${typeof brandLogoHtml === 'function' ? brandLogoHtml(b.id, 'w-7 h-7') : ''}<span>${escapeText(b.name)}</span></span></td>
                     <td class="py-2.5 px-3 text-right sm-figure">${fmtUSD(b.pos)}</td>
                     <td class="py-2.5 px-3 text-right sm-figure">${fmtUSD(b.online)}</td>
                     <td class="py-2.5 px-3 text-right sm-figure">${fmtUSD(b.wholesale)}</td>
@@ -455,10 +540,10 @@
             const rej = all.filter(x => x.status === 'rejected');
 
             document.getElementById('expKpiRow').innerHTML = [
-                kpiCard('ចំណាយបានអនុម័តសរុប', fmtUSD(sumOf(appr)), `${appr.length} ប័ណ្ណចំណាយ (បញ្ចូលក្នុង Cash Out)`),
-                kpiCard('រង់ចាំ CEO អនុម័ត', fmtUSD(sumOf(pend)), `${pend.length} សំណើ (មិនទាន់កាត់សាច់ប្រាក់សុទ្ធ)`, pend.length ? 'text-amber-700' : ''),
-                kpiCard('ចំណាយទីផ្សារបានអនុម័ត', fmtUSD(sumOf(appr.filter(x => x.category === 'Marketing'))), 'ផ្សារភ្ជាប់ទៅ 06_Marketing_Plan'),
-                kpiCard('បានបដិសេធ', fmtUSD(sumOf(rej)), `${rej.length} សំណើ`)
+                kpiSparkCard({ label: 'ចំណាយបានអនុម័តសរុប', value: fmtUSD(sumOf(appr)), sub: `${appr.length} ប័ណ្ណចំណាយ (បញ្ចូលក្នុង Cash Out)`, icon: 'mdi:check-decagram-outline', theme: 'emerald' }),
+                kpiSparkCard({ label: 'រង់ចាំ CEO អនុម័ត', value: fmtUSD(sumOf(pend)), sub: `${pend.length} សំណើ (មិនទាន់កាត់សាច់ប្រាក់សុទ្ធ)`, icon: 'mdi:clipboard-clock-outline', theme: pend.length ? 'amber' : 'slate', valueTone: pend.length ? 'text-amber-700' : '' }),
+                kpiSparkCard({ label: 'ចំណាយទីផ្សារបានអនុម័ត', value: fmtUSD(sumOf(appr.filter(x => x.category === 'Marketing'))), sub: 'ផ្សារភ្ជាប់ទៅ 06_Marketing_Plan', icon: 'mdi:bullhorn-outline', theme: 'sky' }),
+                kpiSparkCard({ label: 'បានបដិសេធ', value: fmtUSD(sumOf(rej)), sub: `${rej.length} សំណើ`, icon: 'mdi:close-circle-outline', theme: 'slate' })
             ].join('');
 
             const stTabs = [
@@ -488,7 +573,7 @@
                     const chipLbl = e.status === 'approved' ? 'CEO អនុម័តរួច' : e.status === 'rejected' ? 'បដិសេធ' : 'រង់ចាំ CEO អនុម័ត';
                     return `<tr class="sm-td hover:bg-slate-50/60">
                         <td class="py-3 px-5 whitespace-nowrap"><span class="font-semibold text-slate-800 sm-figure block">${escapeText(e.id)}</span><span class="sm-td-sub text-slate-400 sm-figure">${fmtDate(e.date)} · ${escapeText(personName(e.by))}</span></td>
-                        <td class="py-3 px-3"><span class="font-medium text-slate-800 block">${escapeText(e.categoryLabel || e.category)}</span><span class="sm-td-sub text-slate-500">${escapeText(!e.brandName || e.brandName === 'SP Group' ? 'SP GROUP BUSINESS' : e.brandName)}</span></td>
+                        <td class="py-3 px-3"><span class="font-medium text-slate-800 block">${escapeText(e.categoryLabel || e.category)}</span><span class="sm-td-sub text-slate-500 inline-flex items-center gap-1.5 mt-0.5">${typeof brandLogoHtml === 'function' ? brandLogoHtml(e.brandId || 'spg', 'w-4 h-4') : ''}<span>${escapeText(!e.brandName || e.brandName === 'SP Group' ? 'SP GROUP BUSINESS' : e.brandName)}</span></span></td>
                         <td class="py-3 px-3"><span class="text-slate-800 block">${escapeText(e.title)}</span>${e.note ? `<span class="sm-td-sub text-slate-400">${escapeText(e.note)}</span>` : ''}${e.decisionNote ? `<span class="sm-td-sub text-amber-700 block">CEO: ${escapeText(e.decisionNote)}</span>` : ''}</td>
                         <td class="py-3 px-3 whitespace-nowrap"><span class="text-slate-700 block">${escapeText(e.payMethodLabel || e.payMethod)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(e.ref || '—')}</span></td>
                         <td class="py-3 px-3 text-right sm-figure font-bold text-slate-900">${fmtUSD(e.amountUSD)}</td>
@@ -624,11 +709,44 @@
             const totalTarget = cmps.reduce((n, c) => n + (Number(c.targetOrders) || 0), 0);
 
             document.getElementById('mktKpiRow').innerHTML = [
-                kpiCard('ថវិកាទីផ្សារសរុប (Budget)', fmtUSD(totalBudget), `${cmps.length} យុទ្ធនាការក្នុងផែនការ`),
-                kpiCard('ចំណាយបានអនុម័ត (Spent)', fmtUSD(totalSpent), `${totalBudget > 0 ? Math.round(totalSpent / totalBudget * 100) : 0}% នៃថវិកាផែនការ`),
-                kpiCard('ថវិកានៅសល់ (Remaining)', fmtUSD(Math.max(0, totalBudget - totalSpent)), totalSpent > totalBudget ? `លើសថវិកា ${fmtUSD(totalSpent - totalBudget)}` : 'ស្ថិតក្នុងដែនថវិកា', totalSpent > totalBudget ? 'text-rose-600' : ''),
-                kpiCard('គោលដៅការកម្មង់សរុប', `${totalTarget} ការកម្មង់`, `ថ្លៃដើមទីផ្សារមធ្យម ~${fmtUSD(totalTarget ? totalSpent / totalTarget : 0)}/កម្មង់`)
+                kpiSparkCard({ label: 'ថវិកាទីផ្សារសរុប (Budget)', value: fmtUSD(totalBudget), sub: `${cmps.length} យុទ្ធនាការក្នុងផែនការ`, icon: 'mdi:target', theme: 'emerald' }),
+                kpiSparkCard({ label: 'ចំណាយបានអនុម័ត (Spent)', value: fmtUSD(totalSpent), sub: `${totalBudget > 0 ? Math.round(totalSpent / totalBudget * 100) : 0}% នៃថវិកាផែនការ`, icon: 'mdi:cash-check', theme: 'sky' }),
+                kpiSparkCard({ label: 'ថវិកានៅសល់ (Remaining)', value: fmtUSD(Math.max(0, totalBudget - totalSpent)), sub: totalSpent > totalBudget ? `លើសថវិកា ${fmtUSD(totalSpent - totalBudget)}` : 'ស្ថិតក្នុងដែនថវិកា', icon: 'mdi:wallet-outline', theme: totalSpent > totalBudget ? 'rose' : 'amber', valueTone: totalSpent > totalBudget ? 'text-rose-600' : '' }),
+                kpiSparkCard({ label: 'គោលដៅការកម្មង់សរុប', value: `${totalTarget} ការកម្មង់`, sub: `ថ្លៃដើមទីផ្សារមធ្យម ~${fmtUSD(totalTarget ? totalSpent / totalTarget : 0)}/កម្មង់`, icon: 'mdi:shopping-outline', theme: 'slate' })
             ].join('');
+
+            const mktWrap = document.getElementById('mktChartWrap');
+            if (mktWrap) {
+                mktWrap.classList.toggle('hidden', !cmps.length);
+                if (cmps.length) {
+                    const pal = chartPalette();
+                    const leg = document.getElementById('mktLegend');
+                    if (leg) leg.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.cost}"></span>ថវិកាផែនការ</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.sales}"></span>ចំណាយពិត (Approved)</span>`;
+                    const cmpSpent = cmps.map(c => apprMkt.filter(e => e.campaignId === c.id || (!e.campaignId && e.brandId === c.brandId)).reduce((n, e) => n + (Number(e.amountUSD) || 0), 0));
+                    posChart('mktChart', {
+                        grid: { left: 6, right: 12, top: 16, bottom: 4, containLabel: true },
+                        xAxis: chartCategoryAxis(cmps.map(c => c.brandName || c.id)),
+                        yAxis: chartValueAxis(v => '$' + v),
+                        tooltip: {
+                            formatter: ps => {
+                                const idx = ps[0].dataIndex;
+                                const c = cmps[idx];
+                                const sp = cmpSpent[idx];
+                                const pct = c.budgetUSD > 0 ? Math.round(sp / c.budgetUSD * 100) : 0;
+                                return chartTipTitle(c.name, `${pct}%`) +
+                                    chartTipRow(pal.cost, chartTr('ថវិកាផែនការ', 'Planned Budget'), fmtUSD(c.budgetUSD)) +
+                                    chartTipRow(pal.sales, chartTr('ចំណាយពិត', 'Approved Spend'), fmtUSD(sp)) +
+                                    chartTipRow(pal.amber, chartTr('នៅសល់', 'Remaining'), fmtUSD((Number(c.budgetUSD) || 0) - sp));
+                            }
+                        },
+                        series: [
+                            chartBarSeries(chartTr('ថវិកាផែនការ', 'Planned Budget'), cmps.map(c => +(Number(c.budgetUSD) || 0).toFixed(2)), pal.cost, pal.costStrong, { barMaxWidth: 26, borderRadius: [5, 5, 0, 0] }),
+                            chartBarSeries(chartTr('ចំណាយពិត', 'Approved Spend'), cmpSpent.map(v => +v.toFixed(2)), pal.salesLight, pal.salesStrong, { barMaxWidth: 26, borderRadius: [5, 5, 0, 0] })
+                        ]
+                    });
+                }
+            }
 
             document.getElementById('mktTableHost').innerHTML = `<table class="w-full min-w-[780px]">
                 <thead><tr class="border-b border-slate-100 bg-slate-50/60 sm-th text-slate-500">
@@ -645,7 +763,7 @@
                     const pct = c.budgetUSD > 0 ? Math.min(100, Math.round(spent / c.budgetUSD * 100)) : 0;
                     return `<tr class="sm-td hover:bg-slate-50/60">
                         <td class="py-3 px-5"><span class="font-semibold text-slate-800 block">${escapeText(c.name)}</span><span class="sm-td-sub text-slate-400">${escapeText(c.owner)} · គោលដៅ ${c.targetOrders} កម្មង់ · ${fmtDate(c.from)}–${fmtDate(c.to)}</span></td>
-                        <td class="py-3 px-3"><span class="font-medium text-slate-800 block">${escapeText(c.brandName)}</span><span class="sm-td-sub text-slate-500">${escapeText(c.channel)}</span></td>
+                        <td class="py-3 px-3"><span class="font-medium text-slate-800 inline-flex items-center gap-1.5">${typeof brandLogoHtml === 'function' ? brandLogoHtml(c.brandId || 'spg', 'w-5 h-5') : ''}<span>${escapeText(c.brandName)}</span></span><span class="sm-td-sub text-slate-500 block mt-0.5">${escapeText(c.channel)}</span></td>
                         <td class="py-3 px-3 text-right sm-figure font-semibold">${fmtUSD(c.budgetUSD)}</td>
                         <td class="py-3 px-3 text-right sm-figure text-slate-800">${fmtUSD(spent)}</td>
                         <td class="py-3 px-3 text-right sm-figure font-semibold ${rem < 0 ? 'text-rose-600' : 'text-slate-700'}">${fmtUSD(rem)}</td>
@@ -764,11 +882,16 @@
 
         window.onDateRangeApplied = renderAll;
         window.onStoreChanged = renderAll;
+        window.onThemeChanged = renderAll;
         document.addEventListener('DOMContentLoaded', () => {
             renderDateRangePicker('dateRange');
             selectPreset('ខែនេះ');
             renderAll();
         });
     </script>
+    <script src="../../shared/i18n/en.js"></script>
+    <script src="../../shared/i18n/en.manager.js"></script>
+    <script src="../../shared/i18n/en.admin.js"></script>
+    <script src="../../shared/scripts/i18n.js"></script>
 </body>
 </html>

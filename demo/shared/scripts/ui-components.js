@@ -174,8 +174,11 @@ function bmsPopupBranchPillHtml(branchId, dark) {
     const cls = dark
         ? 'bg-white/10 text-slate-100 border-white/15'
         : idn.pill;
-    return `<div class="mb-2.5"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[12.5px] font-semibold ${cls}" data-popup-branch="${br.id}">
-        <iconify-icon icon="${idn.icon}" width="14"></iconify-icon>
+    const lead = typeof branchLogoHtml === 'function'
+        ? branchLogoHtml(br.id, 'w-4 h-4')
+        : `<iconify-icon icon="${idn.icon}" width="14"></iconify-icon>`;
+    return `<div class="mb-2.5"><span class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border text-[12.5px] font-semibold ${cls}" data-popup-branch="${br.id}">
+        ${lead}
         <span>${br.name}</span>
     </span></div>`;
 }

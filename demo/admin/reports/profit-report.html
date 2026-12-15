@@ -58,13 +58,12 @@
                         </div>
                         <p class="sm-td-sub text-slate-400">តម្លៃមិនរួមអាករ 10% · ដកការប្រគល់វិញ និងការបញ្ចុះតម្លៃរួច</p>
                     </div>
-                    <div class="px-5 pt-4 pb-2 border-b border-slate-100">
-                        <div class="flex items-center gap-4 sm-td-sub text-slate-500">
-                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>ប្រាក់ចំណេញដុល</span>
-                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300"></span>ថ្លៃដើម</span>
-                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 rounded bg-amber-500"></span>អត្រាចំណេញ</span>
+                    <div class="px-5 pt-4 pb-3 border-b border-slate-100">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+                            <div id="profitLegend" class="flex flex-wrap items-center gap-4 sm-td-sub text-slate-500"></div>
+                            <div id="profitChartSwitch" class="no-print"></div>
                         </div>
-                        <div id="chart" class="w-full h-[260px]"></div>
+                        <div id="chart" class="w-full h-[280px]"></div>
                     </div>
                     <div class="overflow-x-auto"><table class="w-full min-w-[720px]">
                         <thead><tr class="border-b border-slate-100 bg-slate-50/60">
@@ -102,6 +101,12 @@
             { id: 'cashier', label: 'តាមបុគ្គលិក', head: 'បុគ្គលិក', unit: 'វិក្កយបត្រ' }
         ];
         let view = 'day';
+        let PROFIT_CHART_MODE = (function () { try { return sessionStorage.getItem('bms_profit_chart_mode') || 'stacked'; } catch (e) { return 'stacked'; } })();
+        function setProfitChartMode(m) {
+            PROFIT_CHART_MODE = m;
+            try { sessionStorage.setItem('bms_profit_chart_mode', m); } catch (e) {}
+            renderAll();
+        }
 
         /* បំបែកការលក់ជាបន្ទាត់ទំនិញ៖ ចំណូលមិនរួមអាករ ថ្លៃដើម និងចំនួនដែលនៅសល់បន្ទាប់ពីប្រគល់វិញ */
         function lines(sales) {
@@ -155,11 +160,37 @@
 
             document.getElementById('viewTabs').innerHTML = VIEWS.map(v => `<button onclick="view='${v.id}'; renderAll()" type="button" class="sm-badge h-9 px-3.5 rounded-xl transition ${view === v.id
                 ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${v.label}</button>`).join('');
-            document.getElementById('kpiRow').innerHTML =
-                kpiCard('ចំណូលមិនរួមអាករ', fmtUSD(tot.net), `${tot.tx} វិក្កយបត្រ · មធ្យម ${fmtUSD(tot.net / days)}/ថ្ងៃ`) +
-                kpiCard('ថ្លៃដើម និងខូចខាត', fmtUSD(tot.cost + waste), `ថ្លៃដើម ${fmtUSD(tot.cost)} (${tot.qty} ឯកតា) · ខូច/បាត់ ${fmtUSD(waste)}`, waste > 0 ? 'text-amber-700' : '') +
-                kpiCard('ប្រាក់ចំណេញ (ដកខូចខាត)', fmtUSD(netProfit), `ចំណូល − ថ្លៃដើម − ខូចខាត · មធ្យម ${fmtUSD(netProfit / days)}/ថ្ងៃ`) +
-                kpiCard('អត្រាចំណេញ', netMargin.toFixed(1) + '%', `ក្នុង $100 ដែលលក់ ចំណេញ ${fmtUSD(netMargin)}`);
+            const kpiHost = document.getElementById('kpiRow');
+            kpiHost.innerHTML =
+                kpiSparkCard({
+                    label: 'ចំណូលមិនរួមអាករ',
+                    value: fmtUSD(tot.net),
+                    sub: `${tot.tx} វិក្កយបត្រ · មធ្យម ${fmtUSD(tot.net / days)}/ថ្ងៃ`,
+                    icon: 'mdi:cash-multiple',
+                    theme: 'emerald'
+                }) +
+                kpiSparkCard({
+                    label: 'ថ្លៃដើម និងខូចខាត',
+                    value: fmtUSD(tot.cost + waste),
+                    sub: `ថ្លៃដើម ${fmtUSD(tot.cost)} (${tot.qty} ឯកតា) · ខូច/បាត់ ${fmtUSD(waste)}`,
+                    icon: 'mdi:tag-outline',
+                    theme: waste > 0 ? 'amber' : 'slate',
+                    valueTone: waste > 0 ? 'text-amber-700' : ''
+                }) +
+                kpiSparkCard({
+                    label: 'ប្រាក់ចំណេញ (ដកខូចខាត)',
+                    value: fmtUSD(netProfit),
+                    sub: `ចំណូល − ថ្លៃដើម − ខូចខាត · មធ្យម ${fmtUSD(netProfit / days)}/ថ្ងៃ`,
+                    icon: 'mdi:trending-up',
+                    theme: 'sky'
+                }) +
+                kpiSparkCard({
+                    label: 'អត្រាចំណេញ',
+                    value: netMargin.toFixed(1) + '%',
+                    sub: `ក្នុង $100 ដែលលក់ ចំណេញ ${fmtUSD(netMargin)}`,
+                    icon: 'mdi:percent-circle-outline',
+                    theme: 'amber'
+                });
 
             let rows;
             if (view === 'day') rows = group(all, x => saleBizDate(x.sale), 'sales').sort((a, b) => b.key.localeCompare(a.key)).map(r => Object.assign(r, { label: fmtDate(r.key + 'T12:00') }));
@@ -194,29 +225,94 @@
             </tr>` : '';
         }
 
-        /* ជួរឈរជង់ ថ្លៃដើម + ប្រាក់ចំណេញ (= ចំណូល) និងខ្សែអត្រាចំណេញលើអ័ក្សខាងស្តាំ */
+        /* ក្រាហ្វប្រាក់ចំណេញ ECharts (ប្តូររវាង របារជង់ + អត្រា · ប្រៀបធៀប · ផ្ទៃរលោង) */
         function renderChart(rows) {
+            const pal = chartPalette();
             const short = t => t.length > 14 ? t.slice(0, 13) + '…' : t;
             const labels = rows.map(r => view === 'day' ? r.label.slice(0, 5) : short(r.label));
+            const mode = PROFIT_CHART_MODE;
+
+            const sw = document.getElementById('profitChartSwitch');
+            if (sw) {
+                sw.innerHTML = chartSwitchHtml(mode, [
+                    { id: 'stacked', icon: 'fa-layer-group', label: 'របារជង់ + អត្រា' },
+                    { id: 'grouped', icon: 'fa-chart-column', label: 'ប្រៀបធៀប' },
+                    { id: 'area', icon: 'fa-chart-area', label: 'ផ្ទៃរលោង' }
+                ], 'setProfitChartMode');
+            }
+            const leg = document.getElementById('profitLegend');
+            if (leg) {
+                leg.innerHTML = mode === 'stacked'
+                    ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.sales}"></span>ប្រាក់ចំណេញដុល</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.cost}"></span>ថ្លៃដើម</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-0.5 rounded" style="background:${pal.amber}"></span>អត្រាចំណេញ %</span>`
+                    : `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${pal.sales}"></span>ចំណូល</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${pal.profit}"></span>ប្រាក់ចំណេញដុល</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-0.5 rounded" style="background:${pal.amber}"></span>អត្រាចំណេញ %</span>`;
+            }
+
+            const tooltipCfg = {
+                axisPointer: { type: mode === 'area' ? 'cross' : 'shadow' },
+                formatter: ps => {
+                    const r = rows[ps[0].dataIndex];
+                    if (!r) return '';
+                    return chartTipTitle(r.label, `${r.margin.toFixed(1)}%`) +
+                        chartTipRow(pal.sales, chartTr('ចំណូល', 'Revenue'), fmtUSD(r.net)) +
+                        chartTipRow(pal.cost, chartTr('ថ្លៃដើម', 'Cost'), fmtUSD(r.cost)) +
+                        chartTipRow(pal.profit, chartTr('ប្រាក់ចំណេញដុល', 'Gross profit'), fmtUSD(r.profit)) +
+                        chartTipDivider() +
+                        chartTipRow(pal.amber, chartTr('អត្រាចំណេញ', 'Margin'), r.margin.toFixed(1) + '%');
+                }
+            };
+
+            const xAxisCfg = chartCategoryAxis(labels, {
+                boundaryGap: mode !== 'area',
+                axisLabel: {
+                    color: pal.axisLabel,
+                    fontSize: 12,
+                    fontFamily: CHART_FONT,
+                    interval: 0,
+                    rotate: rows.length > 7 && view !== 'day' ? 28 : 0
+                }
+            });
+            const yAxes = [
+                chartValueAxis(v => '$' + v.toLocaleString('en-US')),
+                chartValueAxis(v => v + '%', { splitLine: { show: false }, min: 0, max: v => Math.max(40, Math.min(100, Math.ceil((v.max || 40) / 10) * 10 + 10)) })
+            ];
+            const marginLine = Object.assign(
+                chartAreaSeries(chartTr('អត្រាចំណេញ', 'Margin'), rows.map(r => ({ value: +r.margin.toFixed(1) })), pal.amber, {
+                    area: false, width: 2.3, symbolSize: 6, z: 5
+                }),
+                { yAxisIndex: 1 }
+            );
+
+            let series;
+            if (mode === 'grouped') {
+                series = [
+                    chartBarSeries(chartTr('ចំណូល', 'Revenue'), rows.map(r => +r.net.toFixed(2)), pal.salesLight, pal.salesStrong, { barMaxWidth: 20, showBackground: true, borderRadius: [5, 5, 0, 0] }),
+                    chartBarSeries(chartTr('ប្រាក់ចំណេញដុល', 'Gross profit'), rows.map(r => +Math.max(r.profit, 0).toFixed(2)), pal.profit, pal.profitStrong, { barMaxWidth: 20, borderRadius: [5, 5, 0, 0] }),
+                    marginLine
+                ];
+            } else if (mode === 'area') {
+                series = [
+                    chartAreaSeries(chartTr('ចំណូល', 'Revenue'), rows.map(r => ({ value: +r.net.toFixed(2) })), pal.sales, { showPeak: rows.length > 2, peakFmt: v => fmtUSD(v), width: 2.8, z: 4 }),
+                    chartAreaSeries(chartTr('ប្រាក់ចំណេញដុល', 'Gross profit'), rows.map(r => ({ value: +Math.max(r.profit, 0).toFixed(2) })), pal.profit, { areaTopAlpha: 0.18, width: 2.4, z: 3 }),
+                    marginLine
+                ];
+            } else {
+                series = [
+                    chartBarSeries(chartTr('ថ្លៃដើម', 'Cost'), rows.map(r => +r.cost.toFixed(2)), pal.cost, pal.costStrong, { stack: 'n', barMaxWidth: 34, borderRadius: [0, 0, 0, 0] }),
+                    chartBarSeries(chartTr('ប្រាក់ចំណេញដុល', 'Gross profit'), rows.map(r => +Math.max(r.profit, 0).toFixed(2)), pal.salesLight, pal.salesStrong, { stack: 'n', barMaxWidth: 34, borderRadius: [6, 6, 0, 0] }),
+                    marginLine
+                ];
+            }
+
             posChart('chart', {
-                grid: { left: 4, right: 4, top: 24, bottom: 4, containLabel: true },
-                xAxis: chartCategoryAxis(labels, { axisLabel: { color: (typeof chartIsDark === 'function' && chartIsDark()) ? '#a2a2a2' : '#737373', fontSize: 12, fontFamily: CHART_FONT, interval: 0, rotate: rows.length > 7 && view !== 'day' ? 30 : 0 } }),
-                yAxis: [chartValueAxis(v => '$' + v), chartValueAxis(v => v + '%', { splitLine: { show: false }, min: 0, max: v => Math.max(40, Math.ceil(v.max / 10) * 10) })],
-                tooltip: {
-                    formatter: ps => {
-                        const r = rows[ps[0].dataIndex];
-                        return chartTipTitle(r.label) +
-                            chartTipRow(CHART_TONE.slate, 'ចំណូល', fmtUSD(r.net)) +
-                            chartTipRow(CHART_TONE.slate, 'ថ្លៃដើម', fmtUSD(r.cost)) +
-                            chartTipRow(CHART_TONE.accent, 'ប្រាក់ចំណេញដុល', fmtUSD(r.profit)) +
-                            chartTipRow(CHART_TONE.amber, 'អត្រាចំណេញ', r.margin.toFixed(1) + '%');
-                    }
-                },
-                series: [
-                    { type: 'bar', stack: 'n', barMaxWidth: 36, itemStyle: { color: (typeof chartIsDark === 'function' && chartIsDark()) ? '#545454' : CHART_TONE.slate }, data: rows.map(r => +r.cost.toFixed(2)) },
-                    { type: 'bar', stack: 'n', barMaxWidth: 36, itemStyle: { color: CHART_TONE.accent, borderRadius: [4, 4, 0, 0] }, data: rows.map(r => +Math.max(r.profit, 0).toFixed(2)) },
-                    { type: 'line', yAxisIndex: 1, smooth: true, symbol: 'circle', symbolSize: 6, lineStyle: { width: 2, color: CHART_TONE.amber }, itemStyle: { color: CHART_TONE.amber }, data: rows.map(r => +r.margin.toFixed(1)) }
-                ]
+                grid: { left: 6, right: 8, top: mode === 'area' ? 32 : 22, bottom: 4, containLabel: true },
+                xAxis: xAxisCfg,
+                yAxis: yAxes,
+                tooltip: tooltipCfg,
+                series
             });
         }
 

@@ -64,16 +64,19 @@
                     </section>
 
                     <section id="chartCard" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm min-w-0 xl:flex xl:flex-col">
-                        <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex flex-wrap items-start justify-between gap-3">
+                        <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                             <div>
                                 <p id="chartTitle" class="sm-card-title text-slate-800">ចំណូល និងប្រាក់ចំណេញ 14 ថ្ងៃ</p>
                                 <p id="chartSub" class="sm-card-sub text-slate-500">បូកសរុបតាមវិសាលភាព · ចុចលើថ្ងៃណាមួយដើម្បីមើលលម្អិត</p>
                             </div>
-                            <div id="chartLegend" class="flex items-center gap-4 sm-td-sub text-slate-500"></div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div id="chartLegend" class="flex flex-wrap items-center gap-3.5 sm-td-sub text-slate-500"></div>
+                                <div id="chartModeSwitch"></div>
+                            </div>
                         </div>
                         <div class="p-5 xl:flex-1 xl:flex xl:flex-col">
-                            <div id="dayDetail" class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 pb-4 mb-4 border-b border-dashed border-slate-200"></div>
-                            <div id="chart" class="h-[240px] xl:h-auto xl:flex-1 xl:min-h-[240px] w-full relative"></div>
+                            <div id="dayDetail" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pb-4 mb-3 border-b border-dashed border-slate-200"></div>
+                            <div id="chart" class="h-[260px] xl:h-auto xl:flex-1 xl:min-h-[270px] w-full relative"></div>
                         </div>
                     </section>
                 </div>
@@ -106,6 +109,7 @@
         let SELECTED_DAY = '';
         let CHART_INST = null;
         let CHART_DAYS = [];
+        let CHART_MODE = (function () { try { return sessionStorage.getItem('bms_owner_chart_mode') || 'area'; } catch (e) { return 'area'; } })();
         const SUMMARIES = {};
         const LOAD_INFLIGHT = {};
 
@@ -128,8 +132,11 @@
 
         function branchPillHtml(branchId) {
             const idn = bizIdentityOf(branchId);
-            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.pill}">
-                <iconify-icon icon="${idn.icon}" width="13"></iconify-icon>
+            const lead = typeof branchLogoHtml === 'function'
+                ? branchLogoHtml(branchId, 'w-4 h-4')
+                : `<iconify-icon icon="${idn.icon}" width="13"></iconify-icon>`;
+            return `<span class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${idn.pill}">
+                ${lead}
                 <span>${esc(branchShortName(branchId))}</span>
             </span>`;
         }
@@ -231,15 +238,6 @@
             return out;
         }
 
-        /* កាតតួលេខ៖ ដូច kpiCard() នៃទំព័រផ្សេងៗ (ស្លាក · តួលេខ · បន្ទាត់រង · គ្មានរូបតំណាង) */
-        function kpiCardHtml(label, value, sub, icon, accentCls, extraAttr) {
-            return `<div ${extraAttr || ''} class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm min-w-0">
-                <span class="sm-kpi-label text-slate-500">${label}</span>
-                <h3 class="sm-kpi-value text-slate-800 mt-1 sm-figure">${value}</h3>
-                <p class="sm-kpi-sub text-slate-500 mt-1">${sub}</p>
-            </div>`;
-        }
-
         /* ក្បាលទំព័រតាមវិសាលភាព */
         function renderHeaderAndHero(sc, ids, agg) {
             const titleEl = document.getElementById('portalTitle');
@@ -260,7 +258,7 @@
             </p>`;
         }
 
-        /* 1. KPI Row */
+        /* កាត KPI បែបទំនើប៖ រូបតំណាងខាងឆ្វេង · តួលេខ · ក្រាហ្វតូច (ECharts Sparkline) ខាងស្តាំ */
         function renderKpis(sc, ids, agg) {
             const isWhBranch = sc.level === 'branch' && branchTypeOf(sc.branchId) === 'warehouse';
             const host = document.getElementById('kpiRow');
@@ -269,23 +267,59 @@
                 const wh = s ? s.warehouse : { pendingRequests: 0, pickingRequests: 0, inTransitCount: 0, inTransitUnits: 0, openPOs: 0, latePOs: 0 };
                 const stockVal = s ? (SHOW_COST() ? s.stock.value : s.stock.retail) : 0;
                 host.innerHTML =
-                    kpiCardHtml(SHOW_COST() ? 'តម្លៃស្តុក (ថ្លៃដើម)' : 'តម្លៃស្តុក (តម្លៃលក់)', s ? fmtUSD(stockVal) : '…', s ? `${s.stock.units.toLocaleString('en-US')} ឯកតា · ${s.stock.productCount} មុខ` : 'កំពុងគណនា…', 'mdi:package-variant-closed', 'bg-slate-100 text-slate-700', 'data-kpi="wh-stock"') +
-                    kpiCardHtml('សំណើរង់ចាំអនុម័ត', s ? String(wh.pendingRequests) : '…', wh.pendingRequests ? 'ពីសាខានានា · ចុចដើម្បីអនុម័ត' : 'មិនមានសំណើរង់ចាំ', 'mdi:clipboard-clock-outline', wh.pendingRequests ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-600', 'data-kpi="wh-req"') +
-                    kpiCardHtml('កំពុងរៀបចំផ្ញើ', s ? String(wh.pickingRequests) : '…', wh.pickingRequests ? 'អនុម័តរួច · រង់ចាំវេចខ្ចប់' : 'រួចរាល់ទាំងអស់', 'mdi:package-up', 'bg-amber-50 text-amber-700', 'data-kpi="wh-pick"') +
-                    kpiCardHtml('កំពុងដឹកជញ្ជូន / PO', s ? `${wh.inTransitCount} / ${wh.openPOs}` : '…', wh.latePOs ? `PO យឺត ${wh.latePOs} · ដឹក ${wh.inTransitUnits} ឯកតា` : `កំពុងដឹក ${wh.inTransitUnits} ឯកតា`, 'mdi:truck-delivery-outline', 'bg-sky-50 text-sky-700', 'data-kpi="wh-transit"');
+                    kpiSparkCard({ label: SHOW_COST() ? 'តម្លៃស្តុក (ថ្លៃដើម)' : 'តម្លៃស្តុក (តម្លៃលក់)', value: s ? fmtUSD(stockVal) : '…', sub: s ? `${s.stock.units.toLocaleString('en-US')} ឯកតា · ${s.stock.productCount} មុខ` : 'កំពុងគណនា…', icon: 'mdi:package-variant-closed', theme: 'emerald', extraAttr: 'data-kpi="wh-stock"' }) +
+                    kpiSparkCard({ label: 'សំណើរង់ចាំអនុម័ត', value: s ? String(wh.pendingRequests) : '…', sub: wh.pendingRequests ? 'ពីសាខានានា · ចុចដើម្បីអនុម័ត' : 'មិនមានសំណើរង់ចាំ', icon: 'mdi:clipboard-clock-outline', theme: wh.pendingRequests ? 'rose' : 'slate', valueTone: wh.pendingRequests ? 'text-rose-600' : '', extraAttr: 'data-kpi="wh-req"' }) +
+                    kpiSparkCard({ label: 'កំពុងរៀបចំផ្ញើ', value: s ? String(wh.pickingRequests) : '…', sub: wh.pickingRequests ? 'អនុម័តរួច · រង់ចាំវេចខ្ចប់' : 'រួចរាល់ទាំងអស់', icon: 'mdi:package-up', theme: wh.pickingRequests ? 'amber' : 'slate', valueTone: wh.pickingRequests ? 'text-amber-700' : '', extraAttr: 'data-kpi="wh-pick"' }) +
+                    kpiSparkCard({ label: 'កំពុងដឹកជញ្ជូន / PO', value: s ? `${wh.inTransitCount} / ${wh.openPOs}` : '…', sub: wh.latePOs ? `PO យឺត ${wh.latePOs} · ដឹក ${wh.inTransitUnits} ឯកតា` : `កំពុងដឹក ${wh.inTransitUnits} ឯកតា`, icon: 'mdi:truck-delivery-outline', theme: wh.latePOs ? 'rose' : 'sky', valueTone: wh.latePOs ? 'text-rose-600' : '', extraAttr: 'data-kpi="wh-transit"' });
                 return;
             }
 
             const showCost = SHOW_COST();
+
             const card2 = showCost
-                ? kpiCardHtml('ប្រាក់ចំណេញដុលថ្ងៃនេះ', fmtUSD(agg.today.profit), `អត្រា ${agg.today.margin.toFixed(1)}% · ${fmtDelta(agg.today.profit, agg.yesterday.profit, true)}`, 'mdi:trending-up', 'bg-emerald-50 text-emerald-700', 'data-kpi="profit"')
-                : kpiCardHtml('ការលក់ 7 ថ្ងៃចុងក្រោយ', fmtUSD(agg.week.gross), `${agg.week.tx} វិក្កយបត្រ · មធ្យម ${fmtUSD(agg.week.gross / 7)}/ថ្ងៃ`, 'mdi:calendar-week', 'bg-emerald-50 text-emerald-700', 'data-kpi="week-sales"');
+                ? kpiSparkCard({
+                    label: 'ប្រាក់ចំណេញដុលថ្ងៃនេះ',
+                    value: fmtUSD(agg.today.profit),
+                    sub: `អត្រា ${agg.today.margin.toFixed(1)}% · ${fmtDelta(agg.today.profit, agg.yesterday.profit, true)}`,
+                    icon: 'mdi:trending-up',
+                    theme: 'sky',
+                    extraAttr: 'data-kpi="profit"'
+                })
+                : kpiSparkCard({
+                    label: 'ការលក់ 7 ថ្ងៃចុងក្រោយ',
+                    value: fmtUSD(agg.week.gross),
+                    sub: `${agg.week.tx} វិក្កយបត្រ · មធ្យម ${fmtUSD(agg.week.gross / 7)}/ថ្ងៃ`,
+                    icon: 'mdi:calendar-week',
+                    theme: 'sky',
+                    extraAttr: 'data-kpi="week-sales"'
+                });
 
             host.innerHTML =
-                kpiCardHtml('ការលក់ថ្ងៃនេះ', fmtUSD(agg.today.gross), fmtDelta(agg.today.gross, agg.yesterday.gross, true), 'mdi:cash-multiple', 'bg-sky-50 text-sky-700', 'data-kpi="sales"') +
+                kpiSparkCard({
+                    label: 'ការលក់ថ្ងៃនេះ',
+                    value: fmtUSD(agg.today.gross),
+                    sub: fmtDelta(agg.today.gross, agg.yesterday.gross, true),
+                    icon: 'mdi:cash-multiple',
+                    theme: 'emerald',
+                    extraAttr: 'data-kpi="sales"'
+                }) +
                 card2 +
-                kpiCardHtml('វិក្កយបត្រថ្ងៃនេះ', agg.today.tx.toLocaleString('en-US'), fmtDelta(agg.today.tx, agg.yesterday.tx, false), 'mdi:receipt-text-outline', 'bg-orange-50 text-orange-700', 'data-kpi="bills"') +
-                kpiCardHtml('មធ្យម / វិក្កយបត្រ', fmtUSD(agg.today.avg), fmtDelta(agg.today.avg, agg.yesterday.avg, true), 'mdi:calculator-variant-outline', 'bg-slate-100 text-slate-700', 'data-kpi="avg"');
+                kpiSparkCard({
+                    label: 'វិក្កយបត្រថ្ងៃនេះ',
+                    value: agg.today.tx.toLocaleString('en-US'),
+                    sub: fmtDelta(agg.today.tx, agg.yesterday.tx, false),
+                    icon: 'mdi:receipt-text-outline',
+                    theme: 'amber',
+                    extraAttr: 'data-kpi="bills"'
+                }) +
+                kpiSparkCard({
+                    label: 'មធ្យម / វិក្កយបត្រ',
+                    value: fmtUSD(agg.today.avg),
+                    sub: fmtDelta(agg.today.avg, agg.yesterday.avg, true),
+                    icon: 'mdi:calculator-variant-outline',
+                    theme: 'slate',
+                    extraAttr: 'data-kpi="avg"'
+                });
         }
 
         /* 2. Level-specific main block */
@@ -294,14 +328,17 @@
             const showCost = SHOW_COST();
 
             if (sc.level === 'all') {
-                // កម្រិត 1៖ កាតមួយសម្រាប់អាជីវកម្មនីមួយៗ (ម៉ាត · ភោជនីយដ្ឋាន · ឃ្លាំងកណ្តាល)
+                // កម្រិត 1៖ កាតមួយសម្រាប់អាជីវកម្មនីមួយៗ (ម៉ាត · គ្លីនិក · ភោជនីយដ្ឋាន · ឃ្លាំងកណ្តាល)
                 const bizList = scopeBusinesses();
+                const firstBrs = bizList[0] ? businessBranches(bizList[0].id).filter(b => ids.includes(b.id)) : [];
+                const useBento4 = bizList.length === 4 && firstBrs.length >= 4 && bizList.some(x => x.type === 'warehouse');
                 host.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-${Math.min(3, Math.max(1, bizList.length))} gap-4" data-level="all-businesses">
-                    ${bizList.map(z => {
+                    ${bizList.map((z, zIdx) => {
                         const idn = bizIdentityOf(z.type);
                         const brs = businessBranches(z.id).filter(b => ids.includes(b.id));
                         const zAlerts = businessAttentionCount(z.id);
                         const isWh = z.type === 'warehouse';
+                        const spanCls = useBento4 ? (zIdx === 0 ? 'lg:row-span-2' : isWh ? 'lg:col-span-2' : '') : '';
                         if (isWh) {
                             const whBr = brs[0];
                             const ws = whBr ? SUMMARIES[whBr.id] : null;
@@ -309,14 +346,14 @@
                             const pendingReq = ws ? ws.warehouse.pendingRequests : null;
                             const transit = ws ? ws.warehouse.inTransitCount : null;
                             const openClick = whBr ? `setViewScope({ level: 'branch', branchId: '${whBr.id}' })` : '';
-                            return `<section data-biz-card="${z.id}" data-biz-type="warehouse" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                            return `<section data-biz-card="${z.id}" data-biz-type="warehouse" class="${spanCls} bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
                                 <button type="button" onclick="${openClick}" class="w-full text-left px-5 py-4 border-b border-slate-100 hover:bg-slate-50/80 transition cursor-pointer">
                                     <div class="flex items-start justify-between gap-3">
                                         <div class="flex items-center gap-3 min-w-0">
                                             <span class="w-10 h-10 rounded-xl ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-[22px]"></iconify-icon></span>
                                             <div class="min-w-0">
-                                                <p class="sm-card-title text-slate-900 truncate">${esc(bizShortName(z))}</p>
-                                                <p class="sm-td-sub text-slate-500 truncate">${whBr ? esc(whBr.name) : ''}</p>
+                                                <p class="sm-card-title text-slate-900 leading-snug">${esc(bizShortName(z))}</p>
+                                                ${whBr ? `<p class="sm-td-sub text-slate-500 flex items-center gap-1.5 mt-0.5">${branchLogoHtml(whBr.id, 'w-5 h-5')}<span class="leading-snug">${esc(whBr.name)}</span></p>` : ''}
                                             </div>
                                         </div>
                                         <div class="flex items-center gap-1.5 flex-shrink-0">
@@ -347,31 +384,32 @@
                         }
 
                         const zAgg = sumBranches(brs.map(b => b.id));
-                        return `<section data-biz-card="${z.id}" data-biz-type="${z.type}" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                        return `<section data-biz-card="${z.id}" data-biz-type="${z.type}" class="${spanCls} bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
                             <button type="button" onclick="setViewScope({ level: 'business', businessId: '${z.id}' })" class="w-full text-left px-5 py-4 border-b border-slate-100 hover:bg-slate-50/80 transition cursor-pointer">
-                                <div class="flex items-start justify-between gap-3">
+                                <div class="flex items-center justify-between gap-2.5">
                                     <div class="flex items-center gap-3 min-w-0">
                                         <span class="w-10 h-10 rounded-xl ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-[22px]"></iconify-icon></span>
                                         <div class="min-w-0">
-                                            <p class="sm-card-title text-slate-900 truncate">${esc(bizShortName(z))}</p>
+                                            <p class="sm-card-title text-slate-900 leading-snug">${esc(bizShortName(z))}</p>
                                             <p class="sm-td-sub text-slate-500">${brs.length} សាខា · ${zAgg.today.tx} វិក្កយបត្រ</p>
                                         </div>
                                     </div>
                                     <div class="text-right flex-shrink-0">
                                         <p class="text-[18px] font-bold sm-figure text-slate-900" data-biz-sales="${z.id}">${fmtUSD(zAgg.today.gross)}</p>
-                                        <p class="text-[12.5px] text-slate-500 sm-figure">${showCost ? `ចំណេញ ${fmtUSD(zAgg.today.profit)}` : `${zAgg.today.tx} វិក្កយបត្រ`}${zAlerts ? ` · <span class="text-rose-600 font-semibold">${zAlerts} ត្រូវមើល</span>` : ''}</p>
+                                        <p class="text-[12px] text-slate-500 sm-figure">${showCost ? `ចំណេញ ${fmtUSD(zAgg.today.profit)}` : `${zAgg.today.tx} វិក្កយបត្រ`}</p>
                                     </div>
                                 </div>
+                                ${zAlerts ? `<div class="mt-2.5 pt-2 border-t border-slate-100/80 flex items-center justify-between text-[12.5px]"><span class="text-rose-600 font-semibold inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>${zAlerts} ត្រូវមើល</span><span class="text-slate-400">មើលសាខាទាំងអស់ <i class="fas fa-arrow-right text-[10px] ml-0.5"></i></span></div>` : ''}
                             </button>
                             <div class="divide-y divide-slate-100 flex-1">
                                 ${brs.map(b => {
                                     const bs = SUMMARIES[b.id];
                                     const bAlerts = branchAttentionCount(b.id);
                                     return `<button type="button" data-branch-row="${b.id}" onclick="setViewScope({ level: 'branch', branchId: '${b.id}' })"
-                                        class="w-full min-h-[52px] px-5 py-3 hover:bg-slate-50 transition flex items-center justify-between gap-3 text-left cursor-pointer">
-                                        <div class="min-w-0 flex items-center gap-2.5">
-                                            <span class="w-2 h-2 rounded-full ${idn.dot} flex-shrink-0"></span>
-                                            <span class="sm-td font-medium text-slate-800 truncate">${esc(branchShortName(b.id))}</span>
+                                        class="w-full min-h-[54px] px-5 py-3 hover:bg-slate-50 transition flex items-center justify-between gap-3 text-left cursor-pointer">
+                                        <div class="min-w-0 flex items-center gap-3">
+                                            ${branchLogoHtml(b.id, 'w-8 h-8')}
+                                            <span class="sm-td font-medium text-slate-800 leading-snug">${esc(branchShortName(b.id))}</span>
                                         </div>
                                         <div class="flex items-center gap-3 flex-shrink-0">
                                             <div class="text-right">
@@ -418,8 +456,8 @@
                                     const al = branchAttentionCount(b.id);
                                     return `<tr data-branch-row="${b.id}" onclick="setViewScope({ level: 'branch', branchId: '${b.id}' })" class="hover:bg-slate-50 transition cursor-pointer">
                                         <td class="py-3 px-5">
-                                            <div class="flex items-center gap-2.5">
-                                                <span class="w-2.5 h-2.5 rounded-full ${idn.dot} flex-shrink-0"></span>
+                                            <div class="flex items-center gap-3">
+                                                ${branchLogoHtml(b.id, 'w-9 h-9')}
                                                 <div class="min-w-0">
                                                     <p class="sm-td font-semibold text-slate-900">${esc(b.name)}</p>
                                                     <p class="text-[12.5px] text-slate-500">${s ? `វេនបើក ${s.open} · ស្តុកជិតអស់ ${s.stock.lowCount}` : 'កំពុងគណនា…'}</p>
@@ -861,7 +899,13 @@
             if (el && !CHART_INST) el.innerHTML = '<div class="absolute inset-0 flex items-center justify-center"><p class="sm-td-sub text-slate-500"><i class="fas fa-circle-info mr-1.5"></i>មិនអាចផ្ទុកក្រាហ្វបានទេ · ពិនិត្យអ៊ីនធឺណិត ហើយផ្ទុកទំព័រឡើងវិញ</p></div>';
         }
 
-        /* ក្រាហ្វ 14 ថ្ងៃ (បូកសរុបតាមវិសាលភាព) */
+        function setDashboardChartMode(mode) {
+            CHART_MODE = mode === 'combo' ? 'combo' : 'area';
+            try { sessionStorage.setItem('bms_owner_chart_mode', CHART_MODE); } catch (e) {}
+            renderChart(viewScope(), sumBranches(scopeBranchIds()));
+        }
+
+        /* ក្រាហ្វ 14 ថ្ងៃ (បូកសរុបតាមវិសាលភាព · ប្តូររវាង ផ្ទៃរលោង និង របារ + អត្រាចំណេញ) */
         function renderChart(sc, agg) {
             const card = document.getElementById('chartCard');
             const wrap = document.getElementById('attentionAndChart');
@@ -872,11 +916,34 @@
 
             const showCost = SHOW_COST();
             const days = agg.days14 || [];
+            const pal = chartPalette();
+            const isCombo = CHART_MODE === 'combo';
+
             document.getElementById('chartTitle').textContent = showCost ? 'ចំណូល និងប្រាក់ចំណេញ 14 ថ្ងៃ' : 'ការលក់ប្រចាំថ្ងៃ 14 ថ្ងៃ';
-            document.getElementById('chartLegend').innerHTML = showCost
-                ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>ការលក់</span>
-                   <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-700"></span>ប្រាក់ចំណេញដុល</span>`
-                : `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>ការលក់ប្រចាំថ្ងៃ</span>`;
+
+            const switchEl = document.getElementById('chartModeSwitch');
+            if (switchEl) {
+                switchEl.innerHTML = chartSwitchHtml(CHART_MODE, [
+                    { id: 'area', icon: 'fa-chart-area', label: 'ផ្ទៃរលោង' },
+                    { id: 'combo', icon: 'fa-chart-column', label: showCost ? 'របារ + អត្រា' : 'របារ + វិក្កយបត្រ' }
+                ], 'setDashboardChartMode');
+            }
+
+            if (isCombo) {
+                document.getElementById('chartLegend').innerHTML = showCost
+                    ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.sales}"></span>ការលក់</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.profit}"></span>ប្រាក់ចំណេញដុល</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-0.5 rounded" style="background:${pal.amber}"></span>អត្រាចំណេញ %</span>`
+                    : `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${pal.sales}"></span>ការលក់ប្រចាំថ្ងៃ</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-0.5 rounded" style="background:${pal.amber}"></span>វិក្កយបត្រ</span>`;
+            } else {
+                document.getElementById('chartLegend').innerHTML = showCost
+                    ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${pal.sales}"></span>ការលក់</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${pal.profit}"></span>ប្រាក់ចំណេញដុល</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-3.5 border-t border-dashed border-slate-400"></span>មធ្យម 14 ថ្ងៃ</span>`
+                    : `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${pal.sales}"></span>ការលក់ប្រចាំថ្ងៃ</span>
+                       <span class="inline-flex items-center gap-1.5"><span class="w-3.5 border-t border-dashed border-slate-400"></span>មធ្យម 14 ថ្ងៃ</span>`;
+            }
 
             const chartEl = document.getElementById('chart');
             const partial = agg.totalCount && agg.loadedCount < agg.totalCount;
@@ -891,13 +958,25 @@
             if (!SELECTED_DAY || !days.some(d => d.date === SELECTED_DAY)) {
                 SELECTED_DAY = days[days.length - 1].date;
             }
-            const d = days.find(x => x.date === SELECTED_DAY) || days[days.length - 1];
+            const selIdx = Math.max(0, days.findIndex(x => x.date === SELECTED_DAY));
+            const d = days[selIdx] || days[days.length - 1];
+            const prevD = selIdx > 0 ? days[selIdx - 1] : null;
             const margin = d.net > 0 ? (d.profit / d.net) * 100 : 0;
+
+            let dayDeltaHtml = '';
+            if (prevD && prevD.gross > 0) {
+                const pct = ((d.gross - prevD.gross) / prevD.gross) * 100;
+                const up = pct >= 0;
+                dayDeltaHtml = `<span class="ml-1.5 text-[12px] font-semibold sm-figure ${up ? 'text-emerald-600' : 'text-rose-600'}">${up ? '↑' : '↓'} ${Math.abs(pct).toFixed(1)}%</span>`;
+            }
+
             document.getElementById('dayDetail').innerHTML = `
-                <div><p class="text-[12.5px] text-slate-500">ថ្ងៃជ្រើសរើស</p><p class="sm-value text-slate-900 mt-0.5">${fmtDate(d.date + 'T12:00')}</p></div>
-                <div><p class="text-[12.5px] text-slate-500">ការលក់សរុប</p><p class="sm-value sm-figure text-slate-900 mt-0.5">${fmtUSD(d.gross)}</p></div>
-                ${showCost ? `<div><p class="text-[12.5px] text-slate-500">ប្រាក់ចំណេញដុល</p><p class="sm-value sm-figure text-emerald-700 mt-0.5">${fmtUSD(d.profit)} <span class="text-[12px] font-normal text-slate-500">(${margin.toFixed(1)}%)</span></p></div>` : `<div><p class="text-[12.5px] text-slate-500">មធ្យម/វិក្កយបត្រ</p><p class="sm-value sm-figure text-slate-900 mt-0.5">${fmtUSD(d.tx ? d.gross / d.tx : 0)}</p></div>`}
-                <div><p class="text-[12.5px] text-slate-500">វិក្កយបត្រ / លុប</p><p class="sm-value sm-figure text-slate-900 mt-0.5">${d.tx} <span class="text-[12.5px] font-normal text-slate-500">· លុប ${d.voids}</span></p></div>`;
+                <div class="bms-day-metric is-primary"><p class="text-[12.5px] text-slate-500">ថ្ងៃជ្រើសរើស</p><p class="sm-value text-slate-900 mt-0.5">${fmtDate(d.date + 'T12:00')}</p></div>
+                <div class="bms-day-metric"><p class="text-[12.5px] text-slate-500">ការលក់សរុប</p><p class="sm-value sm-figure text-slate-900 mt-0.5">${fmtUSD(d.gross)}${dayDeltaHtml}</p></div>
+                ${showCost
+                    ? `<div class="bms-day-metric"><p class="text-[12.5px] text-slate-500">ប្រាក់ចំណេញដុល</p><p class="sm-value sm-figure text-emerald-700 mt-0.5">${fmtUSD(d.profit)} <span class="text-[12px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70">(${margin.toFixed(1)}%)</span></p></div>`
+                    : `<div class="bms-day-metric"><p class="text-[12.5px] text-slate-500">មធ្យម/វិក្កយបត្រ</p><p class="sm-value sm-figure text-slate-900 mt-0.5">${fmtUSD(d.tx ? d.gross / d.tx : 0)}</p></div>`}
+                <div class="bms-day-metric"><p class="text-[12.5px] text-slate-500">វិក្កយបត្រ / លុប</p><p class="sm-value sm-figure text-slate-900 mt-0.5">${d.tx} <span class="text-[12.5px] font-normal text-slate-500">· លុប ${d.voids}</span></p></div>`;
 
             const el = chartEl;
             if (!el) return;
@@ -906,38 +985,102 @@
                 whenEchartsReady(() => renderChart(viewScope(), sumBranches(scopeBranchIds())));
                 return;
             }
-            if (!CHART_INST) {
-                el.innerHTML = '';
-                CHART_INST = echarts.init(el);
-                window.addEventListener('resize', () => { if (CHART_INST) CHART_INST.resize(); });
-                // ក្រាហ្វខ្ពស់ស្មើបណ្ណ «ត្រូវការការយកចិត្តទុកដាក់» · ប្តូរទំហំពេលបញ្ជីប្តូរ (ប្តូរផ្ទាំងតម្រង)
-                if (window.ResizeObserver) new ResizeObserver(() => { if (CHART_INST) CHART_INST.resize(); }).observe(el);
-                // ចុចត្រង់ណាក្នុងតំបន់ក្រាហ្វ → ជ្រើសថ្ងៃជិតបំផុត (បន្ទាត់មានចំណុចតូច ដូច្នេះមិនពឹងលើការចុចលើចំណុច)
-                CHART_INST.getZr().on('click', e => {
-                    const p = [e.offsetX, e.offsetY];
-                    if (!CHART_INST.containPixel('grid', p)) return;
-                    const hit = CHART_DAYS[Math.round(CHART_INST.convertFromPixel({ gridIndex: 0 }, p)[0])];
-                    if (hit) { SELECTED_DAY = hit.date; renderChart(viewScope(), sumBranches(scopeBranchIds())); }
-                });
-            }
+
             CHART_DAYS = days;
             const labels = days.map(x => x.date.slice(5));
-            const selIdx = days.findIndex(x => x.date === SELECTED_DAY);
             const pt = k => days.map((x, i) => ({ value: Math.round(x[k] * 100) / 100, big: i === selIdx }));
-            /* ចំណូលតាមថ្ងៃ = ទិន្នន័យតាមពេលវេលា → បន្ទាត់ + ផ្ទៃ · ចំណុចធំ + បន្ទាត់ដាច់ = ថ្ងៃដែលបានជ្រើស */
-            const series = showCost ? [
-                chartAreaSeries('ការលក់', pt('gross'), '#047857', { markIndex: selIdx }),
-                chartAreaSeries('ប្រាក់ចំណេញដុល', pt('profit'), '#404040', { area: false, width: 2 })
-            ] : [
-                chartAreaSeries('ការលក់', pt('gross'), '#047857', { markIndex: selIdx })
-            ];
-            CHART_INST.setOption({
-                tooltip: { trigger: 'axis', axisPointer: { type: 'line' }, valueFormatter: v => '$' + Number(v).toFixed(2) },
-                grid: { left: 48, right: 16, top: 14, bottom: 26 },
-                xAxis: { type: 'category', boundaryGap: false, data: labels, axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#737373', fontSize: 11 } },
-                yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#737373', fontSize: 11, formatter: v => '$' + v } },
-                series
-            }, true);
+
+            const tooltipCfg = {
+                trigger: 'axis',
+                axisPointer: { type: isCombo ? 'shadow' : 'cross' },
+                formatter: ps => {
+                    const idx = ps && ps[0] ? ps[0].dataIndex : 0;
+                    const row = days[idx];
+                    if (!row) return '';
+                    const prev = idx > 0 ? days[idx - 1] : null;
+                    const rowMargin = row.net > 0 ? (row.profit / row.net) * 100 : 0;
+                    let badge = '';
+                    let badgeBg = '';
+                    if (prev && prev.gross > 0) {
+                        const dp = ((row.gross - prev.gross) / prev.gross) * 100;
+                        badge = `${dp >= 0 ? '↑' : '↓'} ${Math.abs(dp).toFixed(1)}%`;
+                        badgeBg = dp >= 0 ? 'rgba(16,185,129,.22)' : 'rgba(244,63,94,.25)';
+                    }
+                    return chartTipTitle(fmtDate(row.date + 'T12:00'), badge, badgeBg) +
+                        chartTipRow(pal.sales, chartTr('ការលក់សរុប', 'Total sales'), fmtUSD(row.gross)) +
+                        (showCost
+                            ? chartTipRow(pal.cost, chartTr('ថ្លៃដើម', 'Cost'), fmtUSD(row.cost)) +
+                              chartTipRow(pal.profit, chartTr('ប្រាក់ចំណេញដុល', 'Gross profit'), fmtUSD(row.profit), `(${rowMargin.toFixed(1)}%)`)
+                            : chartTipRow(pal.profit, chartTr('មធ្យម/វិក្កយបត្រ', 'Avg / receipt'), fmtUSD(row.tx ? row.gross / row.tx : 0))) +
+                        chartTipDivider() +
+                        chartTipRow(pal.amber, chartTr('វិក្កយបត្រ', 'Receipts'), `${row.tx}${row.voids ? ` · ${chartTr('លុប', 'Voids')} ${row.voids}` : ''}`);
+                }
+            };
+
+            let option;
+            if (isCombo) {
+                const series = showCost ? [
+                    chartBarSeries(chartTr('ការលក់', 'Sales'), days.map(x => +x.gross.toFixed(2)), pal.salesLight, pal.salesStrong, { barMaxWidth: 16, activeIndex: selIdx, showBackground: true, borderRadius: [5, 5, 0, 0] }),
+                    chartBarSeries(chartTr('ប្រាក់ចំណេញដុល', 'Gross profit'), days.map(x => +x.profit.toFixed(2)), pal.profit, pal.profitStrong, { barMaxWidth: 16, activeIndex: selIdx, borderRadius: [5, 5, 0, 0] }),
+                    Object.assign(
+                        chartAreaSeries(chartTr('អត្រាចំណេញ %', 'Margin %'), days.map((x, i) => ({ value: +(x.net > 0 ? (x.profit / x.net) * 100 : 0).toFixed(1), big: i === selIdx })), pal.amber, { area: false, width: 2.3, symbolSize: 6, z: 5 }),
+                        { yAxisIndex: 1 }
+                    )
+                ] : [
+                    chartBarSeries(chartTr('ការលក់', 'Sales'), days.map(x => +x.gross.toFixed(2)), pal.salesLight, pal.salesStrong, { barMaxWidth: 22, activeIndex: selIdx, showBackground: true, borderRadius: [6, 6, 0, 0] }),
+                    Object.assign(
+                        chartAreaSeries(chartTr('វិក្កយបត្រ', 'Receipts'), days.map((x, i) => ({ value: x.tx, big: i === selIdx })), pal.amber, { area: false, width: 2.3, symbolSize: 6, z: 5 }),
+                        { yAxisIndex: 1 }
+                    )
+                ];
+                option = {
+                    grid: { left: 8, right: 10, top: 22, bottom: 4, containLabel: true },
+                    tooltip: tooltipCfg,
+                    xAxis: chartCategoryAxis(labels, { boundaryGap: true }),
+                    yAxis: [
+                        chartValueAxis(v => '$' + v.toLocaleString('en-US')),
+                        showCost
+                            ? chartValueAxis(v => v + '%', { splitLine: { show: false }, min: 0, max: 100 })
+                            : chartValueAxis(v => v, { splitLine: { show: false }, min: 0 })
+                    ],
+                    series
+                };
+            } else {
+                const series = showCost ? [
+                    chartAreaSeries(chartTr('ការលក់', 'Sales'), pt('gross'), pal.sales, {
+                        markIndex: selIdx, highlightBand: true, showPeak: true, showAvg: true,
+                        avgFmt: v => fmtUSD(v), peakFmt: v => fmtUSD(v),
+                        areaTopAlpha: 0.30, areaMidAlpha: 0.11, width: 3, z: 4
+                    }),
+                    chartAreaSeries(chartTr('ប្រាក់ចំណេញដុល', 'Gross profit'), pt('profit'), pal.profit, {
+                        areaTopAlpha: 0.18, areaMidAlpha: 0.06, width: 2.5, z: 3
+                    })
+                ] : [
+                    chartAreaSeries(chartTr('ការលក់', 'Sales'), pt('gross'), pal.sales, {
+                        markIndex: selIdx, highlightBand: true, showPeak: true, showAvg: true,
+                        avgFmt: v => fmtUSD(v), peakFmt: v => fmtUSD(v),
+                        areaTopAlpha: 0.30, areaMidAlpha: 0.11, width: 3, z: 4
+                    })
+                ];
+                option = {
+                    grid: { left: 8, right: 14, top: 34, bottom: 4, containLabel: true },
+                    tooltip: tooltipCfg,
+                    xAxis: chartCategoryAxis(labels, { boundaryGap: false }),
+                    yAxis: chartValueAxis(v => '$' + v.toLocaleString('en-US')),
+                    series
+                };
+            }
+
+            posChart(el, option, chart => {
+                CHART_INST = chart;
+                chartBindCategoryClick(chart, () => CHART_DAYS.length, idx => {
+                    const hit = CHART_DAYS[idx];
+                    if (hit && hit.date !== SELECTED_DAY) {
+                        SELECTED_DAY = hit.date;
+                        renderChart(viewScope(), sumBranches(scopeBranchIds()));
+                    }
+                });
+            });
         }
 
         /* 4. ស្តុក (ជិតអស់តាមសាខា · កំពុងដឹកជញ្ជូន · សំណើឃ្លាំង) + ប្រៀបធៀបសាខា */
@@ -1024,7 +1167,7 @@
                                     const pct = Math.min(100, (r.val / maxSales) * 100);
                                     return `<button type="button" onclick="setViewScope({ level: 'branch', branchId: '${r.id}' })" class="w-full text-left group cursor-pointer">
                                         <div class="flex items-center justify-between gap-2 text-[13.5px]">
-                                            <span class="font-medium text-slate-800 group-hover:text-blue-700 truncate">${i + 1}. ${esc(branchShortName(r.id))}</span>
+                                            <span class="min-w-0 flex items-center gap-2 font-medium text-slate-800 group-hover:text-blue-700"><span class="text-slate-400 sm-figure w-4 flex-shrink-0">${i + 1}.</span>${branchLogoHtml(r.id, 'w-6 h-6')}<span class="truncate">${esc(branchShortName(r.id))}</span></span>
                                             <span class="font-semibold sm-figure text-slate-900 whitespace-nowrap">${SUMMARIES[r.id] ? fmtUSD(r.val) : '…'}</span>
                                         </div>
                                         <div class="sm-rail mt-1.5"><span class="${idn.dot}" style="width:${pct}%"></span></div>
@@ -1039,7 +1182,7 @@
                                     const pct = r.val > 0 ? Math.max(6, Math.min(100, (r.val / maxWaste) * 100)) : 0;
                                     return `<button type="button" onclick="setViewScope({ level: 'branch', branchId: '${r.id}' })" class="w-full text-left group cursor-pointer">
                                         <div class="flex items-center justify-between gap-2 text-[13.5px]">
-                                            <span class="font-medium text-slate-800 group-hover:text-blue-700 truncate">${i + 1}. ${esc(branchShortName(r.id))}</span>
+                                            <span class="min-w-0 flex items-center gap-2 font-medium text-slate-800 group-hover:text-blue-700"><span class="text-slate-400 sm-figure w-4 flex-shrink-0">${i + 1}.</span>${branchLogoHtml(r.id, 'w-6 h-6')}<span class="truncate">${esc(branchShortName(r.id))}</span></span>
                                             <span class="font-semibold sm-figure ${r.val > 0 ? 'text-amber-700' : 'text-slate-400'} whitespace-nowrap">${SUMMARIES[r.id] ? fmtUSD(r.val) : '…'}</span>
                                         </div>
                                         <div class="sm-rail mt-1.5"><span style="width:${pct}%;background:#d97706"></span></div>
@@ -1147,6 +1290,9 @@
             renderStockAndRank(sc, ids, agg);
             renderBranchDetail(sc);
         }
+
+        window.renderAll = renderOverview;
+        window.onThemeChanged = renderOverview;
 
         document.addEventListener('DOMContentLoaded', () => {
             if (typeof ensureDemoOverviewAttention === 'function') ensureDemoOverviewAttention();

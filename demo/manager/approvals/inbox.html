@@ -62,7 +62,7 @@
                 </div>
 
                 <!-- ព័ត៌មានសង្ខេប (ដូចបន្ទាត់ព័ត៌មាននៅទំព័របញ្ចុះតម្លៃ) -->
-                <p class="sm-td-sub text-slate-500 flex items-center gap-1.5 px-1"><i class="fas fa-circle-info text-slate-400"></i><span id="inboxSummary"></span><span class="hidden sm:inline text-slate-400">· តម្រៀប៖ ទឹកប្រាក់ធំមុន រួចចាស់មុន</span></p>
+                <p class="sm-td-sub text-slate-500 flex items-center gap-1.5 px-1"><i class="fas fa-circle-info text-slate-400"></i><span id="inboxSummary"></span><span class="max-sm:hidden inline text-slate-400">· តម្រៀប៖ ទឹកប្រាក់ធំមុន រួចចាស់មុន</span></p>
 
                 <!-- 3. បញ្ជីសំណើ / ការពិនិត្យ -->
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
@@ -206,8 +206,11 @@
         function branchPillHtml(branchId) {
             if (!MULTI()) return '';
             const idn = bizIdentityOf(branchId);
-            return `<span data-branch-pill="${branchId}" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[12.5px] font-semibold whitespace-nowrap ${idn.pill}">
-                <iconify-icon icon="${idn.icon}" width="14"></iconify-icon>
+            const lead = typeof branchLogoHtml === 'function'
+                ? branchLogoHtml(branchId, 'w-4 h-4')
+                : `<iconify-icon icon="${idn.icon}" width="14"></iconify-icon>`;
+            return `<span data-branch-pill="${branchId}" class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full border text-[12.5px] font-semibold whitespace-nowrap ${idn.pill}">
+                ${lead}
                 <span>${esc(branchShortName(branchId))}</span>
             </span>`;
         }
