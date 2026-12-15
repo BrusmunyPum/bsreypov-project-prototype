@@ -3,7 +3,9 @@
 (function () {
   var D = window.I18N_EN = window.I18N_EN || {};
 
-  Object.assign(D, {
+  // ថែមតែពាក្យថ្មី · មិនជំនួសការបកប្រែដែលមានរួច (en.js … en.team.js)
+  function addNew(d, o) { for (var k in o) if (!Object.prototype.hasOwnProperty.call(d, k)) d[k] = o[k]; return d; }
+  addNew(D, {
     /* ===== Calendar & attendance weekday short headers ===== */
     "អា": "Su",
     "ច": "Mo",
@@ -1001,7 +1003,7 @@
     "ការកំណត់ Telegram": "Telegram settings"
   });
 
-  window.I18N_WORDS = Object.assign(window.I18N_WORDS || {}, {
+  window.I18N_WORDS = addNew(window.I18N_WORDS || {}, {
     "ព្រឹក": "morning",
     "រសៀល": "afternoon",
     "ល្ងាច": "evening",

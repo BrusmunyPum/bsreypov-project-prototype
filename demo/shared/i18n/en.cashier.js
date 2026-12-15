@@ -5,7 +5,9 @@
   var D = window.I18N_EN = window.I18N_EN || {};
   var KH = /[ក-៿]/;
 
-  Object.assign(D, {
+  // ថែមតែពាក្យថ្មី · មិនជំនួសការបកប្រែដែលមានរួច (en.js … en.team.js)
+  function addNew(d, o) { for (var k in o) if (!Object.prototype.hasOwnProperty.call(d, k)) d[k] = o[k]; return d; }
+  addNew(D, {
     /* ===== Page titles ===== */
     "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - អេក្រង់អតិថិជន": "Business Management System - Customer display",
     "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម (BMS) - អេក្រង់ផ្ទះបាយ": "Business Management System (BMS) - Kitchen screen",

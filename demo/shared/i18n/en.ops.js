@@ -4,7 +4,9 @@
 (function () {
   var D = window.I18N_EN = window.I18N_EN || {};
 
-  Object.assign(D, {
+  // ថែមតែពាក្យថ្មី · មិនជំនួសការបកប្រែដែលមានរួច (en.js … en.team.js)
+  function addNew(d, o) { for (var k in o) if (!Object.prototype.hasOwnProperty.call(d, k)) d[k] = o[k]; return d; }
+  addNew(D, {
     /* ===== 404 page (demo/404.html) ===== */
     "ប្រព័ន្ធគ្រប់គ្រងអាជីវកម្ម - រកមិនឃើញទំព័រ": "Business Management System - Page not found",
     "រកមិនឃើញទំព័រនេះទេ។ ប្រហែលជាតំណភ្ជាប់ខុស ឬទំព័រត្រូវបានផ្លាស់ទី។":
