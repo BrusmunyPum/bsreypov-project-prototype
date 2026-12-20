@@ -58,6 +58,8 @@ Since migration v16 the system runs **SP GROUP BUSINESS** as the main parent com
   - every approval and rejection needs a PIN, and every rejection a reason;
   - every decision goes to an audit log that cannot be edited.
 - **Owner company overview:** the owner works by scope (ទាំងអស់ → business → branch) and has one inbox for everything waiting. There is no role switching.
-- **Owner sidebar:** 8 fixed items (overview, inbox and 6 hubs with tab bars). The section «ការងារនៅ [branch]» gives the owner every tool that the branch's manager has.
+- **Owner works in two modes that never mix:**
+  - **Company mode** (all, or one business): the overview, the inbox and 6 hubs with tab bars.
+  - **Managing one site** («ចូលគ្រប់គ្រង»): the sidebar becomes only that site's manager tools. A branch card switches between sites of the same business, and one coloured bar «← ត្រឡប់ទៅក្រុមហ៊ុន» leads back.
 - **Owner never uses the POS:** the till pages are blocked for the owner, and shift pages are read-only.
 - **Permissions split by job:** for example, `bill.create` (record a supplier bill) is separate from `bill.pay`, which only the owner has.

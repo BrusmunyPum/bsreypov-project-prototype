@@ -794,6 +794,8 @@
                 ? `${sm.periodLabel} · ខែពេញ${toDate}`
                 : `${sm.periodLabel} · ${sm.days} ថ្ងៃ · ប្រាក់ខែគោល និងឧបត្ថម្ភគិតតាមថ្ងៃ (${sm.days}/${sm.monthDays})`;
 
+            // ប្រាក់បៀវត្សរ៍បើកទូទាំងក្រុមហ៊ុន (តាមនីតិបុគ្គល) · ប្រាប់ម្ចាស់ពេលកំពុងមើលតែអាជីវកម្មមួយ
+            if (typeof isBusinessScope === 'function' && isBusinessScope()) document.getElementById('tableSub').textContent += ' · តារាងនេះគិតបុគ្គលិកទូទាំងក្រុមហ៊ុន (មិនតម្រងតាមអាជីវកម្ម)';
             updatePrintHeader(currentPayrollData.summary);
             renderKPIs(currentPayrollData.summary);
             renderTabs(currentPayrollData.summary);

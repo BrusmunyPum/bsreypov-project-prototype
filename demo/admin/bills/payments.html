@@ -56,8 +56,11 @@
         /* ការទូទាត់អ្នកផ្គត់ផ្គង់៖ ហិរញ្ញវត្ថុកត់ (ដល់ដែនកំណត់) · លើសដែន = សំណើទៅម្ចាស់ក្រុមហ៊ុន · លុបការបង់ = ម្ចាស់ក្រុមហ៊ុនតែប៉ុណ្ណោះ (នៅទំព័រវិក្កយបត្រ) */
         let tab = 'paid';
         function setTab(t) { tab = t; render(); }
+        // តាមវិសាលភាពម្ចាស់ (ទាំងអស់ · អាជីវកម្មមួយ) ដូចទំព័រវិក្កយបត្រ · វិក្កយបត្រគ្មានសាខា = ឃ្លាំងកណ្តាល
+        function billBranchOf(b) { return b.branchId || (typeof warehouseBranchId === 'function' ? warehouseBranchId() : ACTIVE_BRANCH_ID); }
         function render() {
-            const bills = opsBills();
+            const scopeIds = typeof scopeBranchIds === 'function' ? scopeBranchIds() : [];
+            const bills = opsBills().filter(b => !scopeIds.length || scopeIds.includes(billBranchOf(b)));
             const pays = bills.flatMap(b => (b.payments || []).map(p => ({ b, p }))).sort((x, y) => y.p.at.localeCompare(x.p.at));
             const reqs = bills.flatMap(b => (b.payRequests || []).map(r => ({ b, r }))).sort((x, y) => y.r.at.localeCompare(x.r.at));
             const pend = reqs.filter(x => x.r.status === 'pending');

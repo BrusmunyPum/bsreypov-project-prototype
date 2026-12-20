@@ -51,6 +51,8 @@ Seeded roles (the owner can edit them and create more under **តួនាទី
 | `finance` | ហិរញ្ញវត្ថុ | all sites | Enters supplier bills, records supplier payments (`supplier.pay`, alone up to $500, over → owner), settles COD, records invoice payments, sees cost/profit, requests payroll. Never approves own bill/payment, voids payments, or changes prices, staff, roles or settings | `admin/bills/` |
 | `rider` | អ្នកដឹកជញ្ជូន | own site | Own assigned deliveries only: start, delivered or failed; hands in COD. Never sees other riders' work or settles own cash | `ops/delivery/tasks.html` |
 
+**Display name of the branch manager:** there is one role, `branch_manager`, with the same permissions and limits everywhere. Screens show the word staff use at that site: **អ្នកគ្រប់គ្រងហាង** at a mart, **អ្នកគ្រប់គ្រងភោជនីយដ្ឋាន** at a restaurant, **អ្នកគ្រប់គ្រងគ្លីនិក** at a clinic. A person with sites of several types, or a role the owner has renamed, shows the role's own name. The code is `roleNameOf()` / `BRANCH_MANAGER_TITLE` in `data.js`. The roles page keeps «អ្នកគ្រប់គ្រងសាខា» with a note.
+
 Receiving goods: storekeeper, warehouse staff or a manager, but never the person who created the PO; there is no owner exception. Online (`online.*`) is *later*: no active role has it. Other role types (waiter, storekeeper…) still have screens in the code (`ROLE_REGISTRY`). The owner creates them only when needed.
 
 Each role has **limits** (refund $, adjustment $). Item discounts are not a role limit: every manager discount needs the owner's approval (see [business-flows.md](business-flows.md#markdowns-and-discounts)). The owner's **approval rules** (ច្បាប់ និងការកំណត់ → ច្បាប់អនុម័ត) cap every role's limit. Above the cap, the request goes to the owner. See [business-flows.md](business-flows.md#approvals).
@@ -81,11 +83,9 @@ The manager sidebar is filtered by the three checks above. A mart manager theref
 
 ### Owner
 
-The owner works by **scope**, chosen on the scope card at the top of the sidebar: **ទាំងអស់** (all) → a business → one branch.
+The owner works in **two modes that never mix**. The scope is chosen on the scope card at the top of the sidebar: **ទាំងអស់** (all) → a business → one branch.
 
-The sidebar has two parts.
-
-**1. Eight fixed items:**
+**Mode 1 · Company (ទាំងអស់, or one business).** This is the owner's own job: compare, decide and approve. The sidebar has:
 - **ទិដ្ឋភាពរួម** (overview) and **សំណើ និងការពិនិត្យ** (one inbox for everything waiting).
 - Six **hubs**. Each hub opens a page with a tab bar, shown as a card grid on phones:
 
@@ -98,12 +98,20 @@ The sidebar has two parts.
 | អ្នកផ្គត់ផ្គង់ និងវិក្កយបត្រ | អ្នកផ្គត់ផ្គង់ · ការបញ្ជាទិញ · ទទួលទំនិញ (cost confirmation) · វិក្កយបត្រអ្នកផ្គត់ផ្គង់ |
 | ការកំណត់ | ការកំណត់ · កំណត់ហេតុសកម្មភាព · Telegram |
 
-**2. The bottom section changes with the scope:**
-- **All or one business:** «ចូលធ្វើការនៅទីតាំង» (recently opened sites, each with its waiting count) and «ទីតាំងផ្សេងទៀត…».
-- **One branch:** «ការងារនៅ [branch]» lists every tool that branch's manager has.
-  - Tools are grouped into ថ្ងៃនេះ · លក់ · ស្តុក · បុគ្គលិក · សាខា, or the warehouse group.
-  - Groups can be collapsed, and each person's collapsed groups are remembered.
-  - A **បើកកម្មវិធី** row opens តុ and ផ្ទះបាយ / បារ at restaurants. The owner acts as themself, and actions are flagged `by_owner`.
+- **«ចូលគ្រប់គ្រងទីតាំង»:** recently opened sites, each with its waiting count, then «ទីតាំងផ្សេងទៀត…».
+- **One business** (for example ម៉ាត) only filters the numbers; the menu is the same. A line under the header says «កំពុងមើលតែ ម៉ាត · 6 សាខា» with **«មើលទាំងអស់»**. The business overview's comparison table has a **«គ្រប់គ្រង»** button on each branch.
+
+**Mode 2 · Managing one site (ចូលគ្រប់គ្រង).** The owner temporarily does that site's manager job.
+- **How to enter:** a branch row on the overview, «ចូលគ្រប់គ្រងទីតាំង» in the sidebar, the scope picker, or an alert or inbox item. An alert or inbox item opens the exact page (for example the branch's stock page).
+- **Sidebar:**
+  - At the top, a **branch card** (logo, name, business). Clicking it switches to **another site of the same business** and keeps the current page, for example FENNA stock → LUMIGLOW stock. It never offers a site of another business type. When the business has only one site, the card cannot be clicked.
+  - **ទិដ្ឋភាពទីតាំង** and **សំណើ និងការពិនិត្យ**.
+  - Every tool that site's manager has, grouped into ថ្ងៃនេះ · លក់ · ស្តុក · បុគ្គលិក · សាខា, or the warehouse group. Groups can be collapsed, and each person's collapsed groups are remembered. A **បើកកម្មវិធី** row opens តុ and ផ្ទះបាយ / បារ at restaurants.
+  - The company hubs are hidden.
+- **One way out:** a bar in the business colour under the header says «កំពុងគ្រប់គ្រង [site]», with a white button **«← ត្រឡប់ទៅក្រុមហ៊ុន»**. If the owner entered from one business, the button reads «← ត្រឡប់ទៅម៉ាតទាំងអស់» instead. There is no breadcrumb, and on phones there is no scope chip in the header.
+- **Messages:** entering shows «កំពុងគ្រប់គ្រង … · ម៉ឺនុយខាងឆ្វេងមានតែការងារទីតាំងនេះ · ចុច «ត្រឡប់…» ខាងលើដើម្បីចេញ» for 7 seconds. Switching and leaving also show a short message.
+- **Phone tabs:** ទីតាំង · សំណើ · ស្តុក · ច្រើនទៀត. In company mode they are ទិដ្ឋភាពរួម · សំណើ · របាយការណ៍ · ច្រើនទៀត.
+- The owner acts as themself, and actions are flagged `by_owner`.
 
 **Rules for the owner:**
 - No role switching. The user menu keeps «ផ្ទាំងកម្មវិធី BMS».

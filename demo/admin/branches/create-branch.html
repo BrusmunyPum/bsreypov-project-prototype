@@ -41,6 +41,9 @@
                     <section class="form-card rounded-2xl border border-slate-200/80 shadow-sm">
                         <div class="px-5 py-4 border-b border-slate-100"><h3 class="sm-card-title text-slate-800">សាខា</h3><p class="sm-card-sub text-slate-500">ឈ្មោះបង្ហាញលើវិក្កយបត្រ អេក្រង់អតិថិជន និងរបាយការណ៍</p></div>
                         <div class="px-5 py-5 grid gap-x-4 md:grid-cols-2">
+                            <div class="md:col-span-2 mb-4"><span class="sm-td font-semibold text-slate-700">ជាសាខារបស់អាជីវកម្មណា</span>
+                                <div id="bizPick" role="radiogroup" aria-label="អាជីវកម្ម" class="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                                <span id="bizErr" class="f-err"></span></div>
                             <label class="block md:col-span-2"><span class="sm-td font-semibold text-slate-700">ឈ្មោះសាខា</span>
                                 <input id="name" type="text"  placeholder="ឧ. ម៉ាត សាខាទួលគោក" class="f-input mt-1.5"><span id="nameErr" class="f-err"></span></label>
                             <label class="block md:col-span-2"><span class="sm-td font-semibold text-slate-700">អាសយដ្ឋាន <span class="font-normal text-slate-400">មិនចាំបាច់</span></span>
@@ -93,6 +96,45 @@
         const minRegs = editing ? Math.max(1, ...deviceList().filter(d => d.shopId === CURRENT_SHOP_ID && (d.branchId || 'BR-01') === editing.id)
             .map(d => branchRegisters(editing.id).indexOf(d.register) + 1)) : 1;
         let regs = editing ? Number(editing.registers) || 1 : 1;
+        // អាជីវកម្មរបស់សាខា៖ កំណត់ប្រភេទ (ម៉ាត ភោជនីយដ្ឋាន គ្លីនិក ឃ្លាំង) និងមុខងារ · ពេលកែ មិនអាចប្តូរបាន (ស្តុក និងវិក្កយបត្រចាស់ជាប់អាជីវកម្មដើម)
+        const NAME_HINT = { mart: 'ឧ. ម៉ាត សាខាទួលគោក', restaurant: 'ឧ. ភោជនីយដ្ឋាន សាខាទួលគោក', clinic: 'ឧ. គ្លីនិក សាខាទួលគោក', warehouse: 'ឧ. ឃ្លាំង សែនសុខ' };
+        let bizId = editing ? branchBusinessId(editing) : (() => {
+            const q = new URLSearchParams(location.search).get('biz');
+            if (q && businessById(q)) return q;
+            const sc = typeof viewScope === 'function' ? viewScope() : {};
+            if (sc.level === 'business' && businessById(sc.businessId)) return sc.businessId;
+            return shopBusinesses().length === 1 ? shopBusinesses()[0].id : '';
+        })();
+        function pickBiz(id) {
+            if (editing) return;
+            bizId = id;
+            document.getElementById('bizErr').textContent = '';
+            renderBiz();
+        }
+        function renderBiz() {
+            const items = editing ? shopBusinesses().filter(z => z.id === bizId) : shopBusinesses();
+            document.getElementById('bizPick').innerHTML = items.map(z => {
+                const idn = bizIdentityOf(z.type);
+                const on = z.id === bizId;
+                const n = businessBranches(z.id).length;
+                return `<button type="button" role="radio" aria-checked="${on}" ${editing ? 'disabled' : `onclick="pickBiz('${z.id}')"`}
+                    class="min-h-[56px] px-3 py-2.5 rounded-xl border-2 text-left flex items-center gap-3 transition ${on ? 'border-blue-600 bg-blue-50/50' : 'border-slate-200 hover:border-slate-300 bg-white'} ${editing ? 'cursor-default' : ''}">
+                    <span class="w-10 h-10 rounded-xl ${idn.bg} ${idn.text} inline-flex items-center justify-center shrink-0"><i class="fas ${idn.fa}"></i></span>
+                    <span class="min-w-0 flex-1"><span class="sm-td font-semibold text-slate-800 block">${escapeText(z.name)}</span>
+                        <span class="sm-td-sub text-slate-500 block">${idn.label} · មាន <span class="sm-figure">${n}</span> ទីតាំង</span></span>
+                    <i class="fas ${on ? 'fa-circle-check text-blue-600' : 'fa-circle text-slate-200'} text-lg shrink-0"></i></button>`;
+            }).join('') + (editing ? '<p class="sm-td-sub text-slate-500 sm:col-span-2">ប្តូរអាជីវកម្មរបស់សាខាមិនបានទេ ព្រោះស្តុក និងវិក្កយបត្រចាស់ជាប់អាជីវកម្មនេះ</p>' : '');
+            const biz = businessById(bizId);
+            document.getElementById('name').placeholder = NAME_HINT[(biz || {}).type] || NAME_HINT.mart;
+            renderSummary();
+        }
+        function renderSummary() {
+            if (editing) return;
+            const biz = businessById(bizId);
+            document.getElementById('summary').innerHTML = `<i class="fas fa-circle-info text-slate-400 mr-1.5"></i>${biz
+                ? `សាខាថ្មីនឹងនៅក្រោម <b class="text-slate-800">${escapeText(biz.name)}</b> ហើយប្រើមុខងារ${bizIdentityOf(biz.type).label} (កែមុខងារបាននៅផ្ទាំង «ប្រភេទអាជីវកម្ម និងមុខងារ») · `
+                : 'ជ្រើសអាជីវកម្មខាងឆ្វេងជាមុន · '}សាខាថ្មីចាប់ផ្តើមទទេ៖ គ្មានវេន ការលក់ ឬស្តុក។`;
+        }
 
         function bump(d) { regs = Math.min(maxRegs, Math.max(minRegs, regs + d)); renderRegs(); }
 
@@ -109,6 +151,11 @@
             e.preventDefault();
             const name = val('name'), address = val('address'), phone = val('phone');
             let bad = 0;
+            if (!editing && !businessById(bizId)) {
+                document.getElementById('bizErr').textContent = 'សូមជ្រើសអាជីវកម្ម';
+                document.getElementById('bizPick').scrollIntoView({ block: 'center', behavior: 'smooth' });
+                return false;
+            }
             bad += setErr('name', name.length < 2 ? 'សូមវាយឈ្មោះសាខា' : list.some(b => b.name === name && (!editing || b.id !== editing.id)) ? 'មានសាខាឈ្មោះនេះរួចហើយ' : '');
             bad += setErr('phone', phone && normPhone(phone).length < 9 ? 'លេខទូរស័ព្ទមិនគ្រប់ខ្ទង់ · ឧ. 023 888 222' : '');
             if (bad) { document.querySelector('.f-input.is-error').focus(); return false; }
@@ -120,8 +167,8 @@
                 flashToast(`បានរក្សាទុក ${name}`);
             } else {
                 const id = `BR-${String(Math.max(0, ...list.map(b => Number(b.id.split('-')[1]) || 0)) + 1).padStart(2, '0')}`;
-                saveBranches(list.concat([{ id, name, address, phone, registers: regs, createdAt: isoLocal(new Date()) }]));
-                adminLog('settings', `បន្ថែមសាខា ${name} · ${regs} បញ្ជរ`);
+                saveBranches(list.concat([{ id, businessId: bizId, name, address, phone, registers: regs, sortOrder: 100 + list.length, createdAt: isoLocal(new Date()) }]));
+                adminLog('settings', `បន្ថែមសាខា ${name} ក្នុង ${businessName(bizId)} · ${regs} បញ្ជរ`);
                 markRecordViewed(id);
                 flashToast(`បានបន្ថែម ${name} · ប្តូរទៅសាខានេះ ដើម្បីរៀបចំបញ្ជរ និងស្តុក`);
             }
@@ -140,6 +187,7 @@
                 ? `<i class="fas fa-circle-info text-slate-400 mr-1.5"></i>ឈ្មោះថ្មីបង្ហាញលើវិក្កយបត្របន្ទាប់ · វិក្កយបត្រចាស់មិនប្តូរ`
                 : `<i class="fas fa-circle-info text-slate-400 mr-1.5"></i>សាខាថ្មីចាប់ផ្តើមទទេ៖ គ្មានវេន ការលក់ ឬស្តុក។ ទំនិញបញ្ចូលម្តងសម្រាប់ក្រុមហ៊ុន · សាខានីមួយៗមានតម្លៃ ស្តុក វេន និងសាច់ប្រាក់ផ្ទាល់ខ្លួន។`;
             renderRegs();
+            renderBiz();
             wireInputs();
             document.getElementById('name').focus();
         });

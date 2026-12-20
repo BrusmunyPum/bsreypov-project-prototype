@@ -42,8 +42,8 @@
                     <div id="tabs" class="flex flex-wrap gap-1"></div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" onclick="location.href='../suppliers/suppliers.html'" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-truck text-slate-400"></i> អ្នកផ្គត់ផ្គង់</button>
-                        <button type="button" data-need-perm="stock.receive" onclick="openReceiveChooser('../..')" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-truck-ramp-box text-slate-400"></i> ទទួលទំនិញ</button>
-                        <button type="button" onclick="location.href='create-order.html'" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> បញ្ជាទិញ</button>
+                        <button type="button" id="receiveBtn" data-need-perm="stock.receive" onclick="openReceiveChooser('../..')" class="sm-badge h-9 px-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-truck-ramp-box text-slate-400"></i> ទទួលទំនិញ</button>
+                        <button type="button" onclick="newOrder()" class="sm-badge h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-plus"></i> បញ្ជាទិញ</button>
                     </div>
                 </div>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
@@ -96,11 +96,32 @@
         ];
         let tab = 'open';
         let listReady = false;
+        /* ម្ចាស់ក្រុមហ៊ុនក្នុងទិដ្ឋភាពរួម (ទាំងអស់ ឬអាជីវកម្មមួយ)៖ មើលការបញ្ជាទិញគ្រប់ទីតាំងក្នុងវិសាលភាព
+           ចុចជួរ = ចូលគ្រប់គ្រងទីតាំងនោះ លើការបញ្ជាទិញនោះផ្ទាល់ (ទទួល បិទ កែ ធ្វើនៅក្នុងទីតាំង ដូចច្បាប់ពីររបៀប) */
+        const OVERVIEW = typeof viewScope === 'function' && isOwnerId(sessionUserId()) && viewScope().level !== 'branch';
+        function allOrders() {
+            if (!OVERVIEW) return purchaseOrders();
+            return scopeBranchIds().flatMap(b => (lsGet(storeKey(PO_KEY, b), []) || []).map(po => Object.assign({ branchId: b }, po)))
+                .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        }
+        function openInSite(bid, id, hash) {
+            openWorkItemInBranch(bid, `manager/purchase/view-order.html?id=${encodeURIComponent(id)}${hash || ''}`);
+        }
+        async function newOrder() {
+            if (!OVERVIEW) { location.href = 'create-order.html'; return; }
+            const ids = scopeBranchIds();
+            const bid = ids.length === 1 ? ids[0] : await showOptionDialog({
+                title: 'បញ្ជាទិញសម្រាប់ទីតាំងណា',
+                message: 'ការបញ្ជាទិញជាប់ទីតាំងមួយ (ស្តុកចូលទីតាំងនោះ) · លោកអ្នកនឹងចូលគ្រប់គ្រងទីតាំងនោះ',
+                options: ids.map(b => ({ value: b, label: branchShortName(b), desc: bizShortName(businessOf(b)), icon: bizIdentityOf(b).fa }))
+            });
+            if (bid) openWorkItemInBranch(bid, 'manager/purchase/create-order.html');
+        }
         function setTab(id) { tab = id; render(); }
 
         function render() {
             if (listReady) saveListState('purchase', { tab });
-            const all = purchaseOrders();
+            const all = allOrders();
             document.getElementById('tabs').innerHTML = TABS.map(x => `<button type="button" onclick="setTab('${x.id}')"
                 class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-2 ${tab === x.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${x.label}
                 <span class="text-[12px] sm-figure ${tab === x.id ? 'text-blue-100' : 'text-slate-400'}">${all.filter(x.test).length}</span></button>`).join('');
@@ -110,21 +131,25 @@
             empty.classList.toggle('hidden', !!list.length);
             empty.innerHTML = list.length ? '' : emptyState('fa-cart-arrow-down', tab === 'late' ? 'គ្មានការដឹកយឺត' : tab === 'open' ? 'គ្មានការបញ្ជាទិញកំពុងរង់ចាំ' : 'មិនទាន់មានការបញ្ជាទិញ',
                 tab === 'late' ? 'អ្នកផ្គត់ផ្គង់ទាំងអស់ដឹកទាន់ពេល' : 'បញ្ជាទិញពីបញ្ជីទំនិញជិតអស់ ដើម្បីកុំឱ្យដាច់ស្តុក',
-                tab === 'late' ? '' : '<button type="button" onclick="location.href=\'create-order.html\'" class="mt-4 sm-badge h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-plus"></i> បញ្ជាទិញ</button>');
-            const menu = (po, mid) => `<div id="${mid}" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 text-left min-w-[220px]">
+                tab === 'late' ? '' : '<button type="button" onclick="newOrder()" class="mt-4 sm-badge h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2"><i class="fas fa-plus"></i> បញ្ជាទិញ</button>');
+            const menu = (po, mid) => OVERVIEW ? `<div id="${mid}" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 text-left min-w-[220px]">
+                ${mItem('fa-arrow-right-to-bracket', `បើកនៅ ${escapeText(branchShortName(po.branchId))}`, `openInSite('${po.branchId}', '${po.id}')`)}</div>` : `<div id="${mid}" class="hidden bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 text-left min-w-[220px]">
                 ${poOpen(po) && !poReceiveBlock(po, ME_MANAGER) ? mItem('fa-clipboard-check', 'ទទួលទំនិញ', `location.href='view-order.html?id=${po.id}#receive'`) : mItem('fa-eye', 'មើលព័ត៌មាន', `location.href='view-order.html?id=${po.id}'`)}
                 ${mItem('fa-copy', 'ចម្លងសារបញ្ជាទិញ', `copyMsg('${po.id}')`)}</div>`;
-            const open = id => `onclick="if (!event.target.closest('button')) location.href='view-order.html?id=${id}'"`;
+            const open = (id, po) => OVERVIEW
+                ? `onclick="if (!event.target.closest('button')) openInSite('${po.branchId}', '${id}')"`
+                : `onclick="if (!event.target.closest('button')) location.href='view-order.html?id=${id}'"`;
+            const site = po => OVERVIEW ? `<span class="sm-td-sub text-slate-500 block">${escapeText(branchShortName(po.branchId))}</span>` : '';
             const sup = po => escapeText((supplierById(po.supplierId) || {}).name || '—');
-            document.getElementById('rows').innerHTML = pg.rows.map(po => `<tr data-row-id="${po.id}" ${open(po.id)} class="cursor-pointer hover:bg-slate-50 transition">
-                <td class="py-2.5 px-5"><p class="sm-td-strong text-slate-800">${sup(po)}</p><p class="sm-td-sub text-slate-400 sm-figure">${po.id} · ${fmtDate(po.createdAt)}</p></td>
+            document.getElementById('rows').innerHTML = pg.rows.map(po => `<tr data-row-id="${po.id}" ${open(po.id, po)} class="cursor-pointer hover:bg-slate-50 transition">
+                <td class="py-2.5 px-5"><p class="sm-td-strong text-slate-800">${sup(po)}</p>${site(po)}<p class="sm-td-sub text-slate-400 sm-figure">${po.id} · ${fmtDate(po.createdAt)}</p></td>
                 <td class="py-2.5 px-3 sm-td sm-figure text-right text-slate-700">${po.lines.length} មុខ · ${poUnits(po, 'qty')}</td>
                 <td class="py-2.5 px-3 sm-td sm-figure ${poLate(po) ? 'text-amber-700 font-semibold' : 'text-slate-700'}">${fmtDate(po.expectedOn)}</td>
                 <td class="py-2.5 px-3 sm-td sm-figure text-right text-slate-700">${poUnits(po, 'received')} / ${poUnits(po, 'qty')}</td>
                 <td class="py-2.5 px-3">${poChip(po)}</td>
                 <td class="py-2.5 px-5 text-right">${dots('m-' + po.id)}${menu(po, 'm-' + po.id)}</td></tr>`).join('');
-            document.getElementById('cards').innerHTML = pg.rows.map(po => `<div data-row-id="${po.id}" ${open(po.id)} class="p-4 flex items-start gap-3 cursor-pointer">
-                <div class="min-w-0 flex-1"><p class="sm-value text-slate-800 truncate">${sup(po)}</p>
+            document.getElementById('cards').innerHTML = pg.rows.map(po => `<div data-row-id="${po.id}" ${open(po.id, po)} class="p-4 flex items-start gap-3 cursor-pointer">
+                <div class="min-w-0 flex-1"><p class="sm-value text-slate-800 truncate">${sup(po)}</p>${site(po)}
                     <p class="sm-td-sub text-slate-500 sm-figure">ត្រូវមកដល់ ${fmtDate(po.expectedOn)} · ${po.lines.length} មុខ · ${poUnits(po, 'received')}/${poUnits(po, 'qty')}</p><div class="mt-1.5">${poChip(po)}</div></div>
                 ${dots('c-' + po.id)}${menu(po, 'c-' + po.id)}</div>`).join('');
             document.getElementById('pager').innerHTML = pg.html;
@@ -137,6 +162,8 @@
             const saved = loadListState('purchase') || {};
             const url = new URLSearchParams(location.search).get('tab');
             tab = TABS.some(x => x.id === url) ? url : TABS.some(x => x.id === saved.tab) ? saved.tab : 'open';
+            // ទិដ្ឋភាពរួម៖ ទទួលទំនិញធ្វើនៅក្នុងទីតាំង (ចុចការបញ្ជាទិញ) · លាក់ប៊ូតុងទទួលដែលធ្វើតែលើទីតាំងសកម្ម
+            if (OVERVIEW) document.getElementById('receiveBtn').classList.add('hidden');
             listReady = true; render(); flashViewedRow();
         });
     </script>

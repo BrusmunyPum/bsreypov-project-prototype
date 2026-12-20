@@ -253,7 +253,7 @@
             // ចំណងជើងនៅក្បាលទំព័ររួចហើយ (ដូចទំព័រផ្សេងៗ) · នៅទីនេះបង្ហាញតែបន្ទាត់ព័ត៌មាន ថ្ងៃ និងស្ថានភាពគណនា
             document.getElementById('scopeHero').innerHTML = `<p class="sm-td-sub text-slate-500 flex items-center gap-1.5 px-1">
                 <i class="fas fa-circle-info text-slate-400"></i>
-                <span>ថ្ងៃនេះ ${esc(todayFmt)} · ${esc(scopeMetaSubtitle(sc))}</span>
+                <span>ថ្ងៃនេះ ${esc(todayFmt)} · ${esc(scopeMetaSubtitle(sc))}${sc.level === 'branch' ? '' : ' · ចុចសាខាណាមួយ ដើម្បីចូលគ្រប់គ្រង'}</span>
                 ${loading ? `<span class="text-amber-700"><i class="fas fa-spinner fa-spin mr-1"></i>កំពុងគណនា ${agg.loadedCount}/${agg.totalCount} សាខា…</span>` : ''}
             </p>`;
         }
@@ -378,7 +378,7 @@
                                 </div>
                                 <div class="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between">
                                     <span class="text-[13px] text-slate-500">មិនលក់រាយ · ផ្គត់ផ្គង់គ្រប់សាខា</span>
-                                    <button type="button" onclick="${openClick}" class="text-[13.5px] font-semibold text-slate-700 hover:text-slate-900 cursor-pointer">បើកឃ្លាំង <i class="fas fa-arrow-right text-[11px] ml-1"></i></button>
+                                    <button type="button" onclick="${openClick}" class="text-[13.5px] font-semibold text-slate-700 hover:text-slate-900 cursor-pointer">គ្រប់គ្រងឃ្លាំង <i class="fas fa-arrow-right text-[11px] ml-1"></i></button>
                                 </div>
                             </section>`;
                         }
@@ -405,8 +405,8 @@
                                 ${brs.map(b => {
                                     const bs = SUMMARIES[b.id];
                                     const bAlerts = branchAttentionCount(b.id);
-                                    return `<button type="button" data-branch-row="${b.id}" onclick="setViewScope({ level: 'branch', branchId: '${b.id}' })"
-                                        class="w-full min-h-[54px] px-5 py-3 hover:bg-slate-50 transition flex items-center justify-between gap-3 text-left cursor-pointer">
+                                    return `<button type="button" data-branch-row="${b.id}" onclick="setViewScope({ level: 'branch', branchId: '${b.id}' })" aria-label="គ្រប់គ្រង ${esc(branchShortName(b.id))}"
+                                        class="group w-full min-h-[54px] px-5 py-3 hover:bg-slate-50 transition flex items-center justify-between gap-3 text-left cursor-pointer">
                                         <div class="min-w-0 flex items-center gap-3">
                                             ${branchLogoHtml(b.id, 'w-8 h-8')}
                                             <span class="sm-td font-medium text-slate-800 leading-snug">${esc(branchShortName(b.id))}</span>
@@ -416,7 +416,8 @@
                                                 <p class="sm-td font-semibold sm-figure text-slate-900" data-br-sales="${b.id}">${bs ? fmtUSD(bs.today.gross) : '…'}</p>
                                                 ${showCost ? `<p class="text-[12px] text-slate-500 sm-figure">${bs ? `ចំណេញ ${fmtUSD(bs.today.profit)}` : ''}</p>` : ''}
                                             </div>
-                                            ${bAlerts ? `<span class="min-w-[22px] h-6 px-1.5 rounded-full bg-rose-600 text-white text-[12px] font-bold inline-flex items-center justify-center sm-figure">${bAlerts}</span>` : `<i class="fas fa-chevron-right text-[11px] text-slate-300"></i>`}
+                                            ${bAlerts ? `<span class="min-w-[22px] h-6 px-1.5 rounded-full bg-rose-600 text-white text-[12px] font-bold inline-flex items-center justify-center sm-figure">${bAlerts}</span>` : ''}
+                                            <i data-manage-hint class="fas fa-chevron-right text-[11px] text-slate-400 group-hover:text-blue-700"></i>
                                         </div>
                                     </button>`;
                                 }).join('')}
@@ -436,25 +437,26 @@
                     <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <p class="sm-card-title text-slate-900">ប្រៀបធៀបសាខាក្នុង ${esc(bizShortName(bz))}</p>
-                            <p class="sm-card-sub text-slate-500">ចុចលើសាខាណាមួយដើម្បីចូលមើលលម្អិតកម្រិតសាខា</p>
+                            <p class="sm-card-sub text-slate-500">ចុច «គ្រប់គ្រង» ដើម្បីចូលធ្វើការនៅសាខានោះ (ម៉ឺនុយនឹងបង្ហាញតែការងារសាខា)</p>
                         </div>
                         <span class="sm-badge px-2.5 py-1 rounded-full border ${idn.pill}">${brs.length} សាខា</span>
                     </div>
                     <div class="overflow-x-auto">
-                        <table class="w-full min-w-[600px]">
+                        <table class="w-full min-w-[720px]">
                             <thead><tr class="border-b border-slate-100 bg-slate-50/70">
                                 <th class="sm-th py-2.5 px-5 text-left text-slate-500">សាខា</th>
                                 <th class="sm-th py-2.5 px-3 text-right text-slate-500">ការលក់ថ្ងៃនេះ</th>
                                 ${showCost ? '<th class="sm-th py-2.5 px-3 text-right text-slate-500">ចំណេញដុល</th>' : ''}
                                 <th class="sm-th py-2.5 px-3 text-right text-slate-500">វិក្កយបត្រ</th>
                                 <th class="sm-th py-2.5 px-3 text-right text-slate-500">ខូច / ខ្វះ (7 ថ្ងៃ)</th>
-                                <th class="sm-th py-2.5 px-5 text-right text-slate-500">ត្រូវពិនិត្យ</th>
+                                <th class="sm-th py-2.5 px-3 text-right text-slate-500">ត្រូវពិនិត្យ</th>
+                                <th class="sm-th py-2.5 px-5"><span class="sr-only">គ្រប់គ្រង</span></th>
                             </tr></thead>
                             <tbody class="divide-y divide-slate-100">
                                 ${brs.map(b => {
                                     const s = SUMMARIES[b.id];
                                     const al = branchAttentionCount(b.id);
-                                    return `<tr data-branch-row="${b.id}" onclick="setViewScope({ level: 'branch', branchId: '${b.id}' })" class="hover:bg-slate-50 transition cursor-pointer">
+                                    return `<tr data-branch-row="${b.id}" onclick="setViewScope({ level: 'branch', branchId: '${b.id}' })" class="group hover:bg-slate-50 transition cursor-pointer">
                                         <td class="py-3 px-5">
                                             <div class="flex items-center gap-3">
                                                 ${branchLogoHtml(b.id, 'w-9 h-9')}
@@ -468,8 +470,11 @@
                                         ${showCost ? `<td class="py-3 px-3 text-right sm-td sm-figure text-emerald-700 font-semibold">${s ? fmtUSD(s.today.profit) : '…'}</td>` : ''}
                                         <td class="py-3 px-3 text-right sm-td sm-figure text-slate-700">${s ? s.today.tx : '…'}</td>
                                         <td class="py-3 px-3 text-right sm-td sm-figure ${s && s.week.shortageValue > 0 ? 'text-amber-700 font-semibold' : 'text-slate-500'}">${s ? fmtUSD(s.week.shortageValue) : '…'}</td>
+                                        <td class="py-3 px-3 text-right">
+                                            ${al ? `<span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-rose-600 text-white text-[12px] font-bold sm-figure">${al}</span>` : '<span class="text-slate-500 text-sm">ធម្មតា</span>'}
+                                        </td>
                                         <td class="py-3 px-5 text-right">
-                                            ${al ? `<span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-rose-600 text-white text-[12px] font-bold sm-figure">${al}</span>` : '<span class="text-slate-400 text-sm">ធម្មតា</span>'}
+                                            <span data-manage-hint class="sm-badge h-9 px-3 rounded-xl border border-slate-200 bg-white group-hover:border-blue-600 group-hover:text-blue-700 text-slate-700 font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">គ្រប់គ្រង<i class="fas fa-arrow-right text-[10px]"></i></span>
                                         </td>
                                     </tr>`;
                                 }).join('')}
@@ -479,7 +484,8 @@
                                     ${showCost ? `<td class="py-3 px-3 text-right sm-td sm-figure text-emerald-700">${fmtUSD(agg.today.profit)}</td>` : ''}
                                     <td class="py-3 px-3 text-right sm-td sm-figure text-slate-800">${agg.today.tx}</td>
                                     <td class="py-3 px-3 text-right sm-td sm-figure text-slate-800">${fmtUSD(agg.week.shortageValue)}</td>
-                                    <td class="py-3 px-5 text-right sm-td-sub text-slate-500">${businessAttentionCount(bz.id)} ចំណុច</td>
+                                    <td class="py-3 px-3 text-right sm-td-sub text-slate-500">${businessAttentionCount(bz.id)} ចំណុច</td>
+                                    <td class="py-3 px-5"></td>
                                 </tr>
                             </tbody>
                         </table>

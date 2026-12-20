@@ -70,7 +70,7 @@ const PORTAL_CONFIGS = {
             { id: 'cash', label: 'ចលនាសាច់ប្រាក់', icon: 'mdi:safe', href: 'manager/cash/cash.html', badgeFn: 'mgrPendingDropCount', badgeTone: 'amber' },
             { group: 'កម្មង់ និងដឹកជញ្ជូន', id: 'online', label: 'ការកម្មង់ OBM/OCM', icon: 'mdi:send-outline', href: 'ops/online/online-orders.html', ops: 'online', badgeFn: 'opsOnlineBadge', badgeTone: 'amber' },
             { id: 'delivery-new', label: 'ដឹកជូនភ្ញៀវ', icon: 'mdi:moped-outline', href: 'ops/delivery/new-delivery.html', ops: 'delivery' },
-            { id: 'delivery', label: 'ចាត់អ្នកដឹក និងប្រាក់ COD', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
+            { id: 'delivery', label: 'ចាត់អ្នកដឹក និងប្រាក់ COD', icon: 'mdi:map-marker-path', href: 'ops/delivery/delivery.html', ops: 'delivery', badgeFn: 'opsDeliveryBadge', badgeTone: 'amber' },
             { group: 'ភោជនីយដ្ឋាន', id: 'kitchen', label: 'អេក្រង់ផ្ទះបាយ', icon: 'mdi:chef-hat', href: 'ops/kitchen/kitchen.html', ops: 'kitchen', badgeFn: 'opsKitchenBadge' },
             { id: 'tables', label: 'តុ', icon: 'mdi:table-chair', href: 'cashier/tables/tables.html', ops: 'tables', badgeFn: 'opsTablesBadge', badgeTone: 'amber' },
             { id: 'daily-close', label: 'បិទស្តុកប្រចាំថ្ងៃ', icon: 'mdi:weather-night', href: 'manager/daily-close/daily-close.html', ops: 'restaurant', badgeFn: 'opsCloseBadge', badgeTone: 'amber' },
@@ -250,6 +250,8 @@ function setViewScope(nextScope, opts) {
     if (!sess) return;
     let sc = Object.assign({}, nextScope || { level: 'all' });
 
+    const prevScope = sess.viewScope || { level: 'all' };
+    const prevLevel = prevScope.level;
     if (sc.level === 'branch') {
         if (!mine.includes(sc.branchId)) { showToast('ទីតាំងនេះនៅក្រៅវិសាលភាពរបស់លោកអ្នក', 'error'); return; }
         sess.branchId = sc.branchId;
@@ -284,9 +286,26 @@ function setViewScope(nextScope, opts) {
         }
     }
 
+    // ប្រាប់ម្ចាស់ក្រុមហ៊ុនថារបៀបប្តូរ (សារលើទំព័របន្ទាប់) · ចូល = ម៉ឺនុយមានតែការងារទីតាំង · ចេញ = ត្រឡប់ទៅក្រុមហ៊ុន
+    if (isOwnerNavMode()) {
+        if (sc.level === 'branch' && prevLevel !== 'branch') {
+            const retSc = (o.keepReturn && typeof returnScopeGet === 'function' ? returnScopeGet() : prevScope) || { level: 'all' };
+            const back = retSc.level === 'business' ? `ត្រឡប់ទៅ${bizShortName(businessById(retSc.businessId))}ទាំងអស់` : 'ត្រឡប់ទៅក្រុមហ៊ុន';
+            flashToast(`កំពុងគ្រប់គ្រង ${branchShortName(sc.branchId)} · ម៉ឺនុយខាងឆ្វេងមានតែការងារទីតាំងនេះ · ចុច «${back}» ខាងលើដើម្បីចេញ`, 'info', 7000);
+        }
+        else if (sc.level === 'branch') flashToast(`បានប្តូរទៅ ${branchShortName(sc.branchId)}`, 'info');
+        else if (prevLevel === 'branch') {
+            const cameFrom = sc.level === 'business' && (businessOf(prevScope.branchId) || {}).id === sc.businessId;
+            flashToast(sc.level === 'business'
+                ? (cameFrom ? `បានត្រឡប់ទៅ${bizShortName(businessById(sc.businessId))}ទាំងអស់` : `កំពុងមើលតែ${bizShortName(businessById(sc.businessId))}`)
+                : 'បានត្រឡប់ទៅទិដ្ឋភាពក្រុមហ៊ុន', 'info');
+        }
+    }
     sess.viewScope = sc;
     lsSet('pos_session', sess);
-    if (!o.keepReturn && typeof returnScopeClear === 'function') returnScopeClear();
+    // ចូលទីតាំងពីទិដ្ឋភាពក្រុមហ៊ុន/អាជីវកម្ម → ចាំកន្លែងមក ដើម្បី «ត្រឡប់» ទៅកន្លែងដដែល (ឧ. ម៉ាតទាំងអស់)
+    if (!o.keepReturn && sc.level === 'branch' && prevScope && prevScope.level !== 'branch' && typeof returnScopeSet === 'function') returnScopeSet(prevScope);
+    else if (!o.keepReturn && typeof returnScopeClear === 'function') returnScopeClear();
 
     const root = getRoleRoot();
     if (o.href) {
@@ -376,6 +395,8 @@ function branchSwitcherHtml() {
 
     if (isOwnerNavMode()) {
         const sc = viewScope();
+        // គ្រប់គ្រងទីតាំងមួយ៖ របារពណ៌ (ចេញ) + កាតក្នុងម៉ឺនុយ (ប្តូរ) គ្រប់គ្រាន់ · មិនស្ទួនលើក្បាលទំព័រ
+        if (sc.level === 'branch') return '';
         const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(sc.branchId);
         const label = scopeChipLabel(sc);
         // កុំព្យូទ័រ៖ កាតវិសាលភាពក្នុងរបារចំហៀង + ផ្លូវវិសាលភាព ជំនួសម៉ឺនុយក្បាលទំព័រ (កុំឱ្យស្ទួន) · ទូរស័ព្ទ/តាប្លេត៖ បង្ហាញតែរូប + ឈ្មោះខ្លី
@@ -866,6 +887,54 @@ function injectOwnerHubBar() {
     main.insertAdjacentHTML('afterbegin', html);
 }
 
+/* ===== របៀបពីររបស់ម្ចាស់ក្រុមហ៊ុន (មិនលាយគ្នា) =====
+   1) ក្រុមហ៊ុន (ទាំងអស់ / អាជីវកម្មមួយ)៖ ទិដ្ឋភាពរួម · សំណើ · មជ្ឈមណ្ឌល 6 · «ចូលគ្រប់គ្រងទីតាំង»
+   2) គ្រប់គ្រងទីតាំងមួយ៖ ម៉ឺនុយមានតែការងាររបស់ទីតាំងនោះ (ដូចអ្នកគ្រប់គ្រងសាខាប្រភេទនោះ) · មជ្ឈមណ្ឌលក្រុមហ៊ុនលាក់
+      ចេញវិញតាមរបារពណ៌ខាងលើ «← ត្រឡប់ទៅក្រុមហ៊ុន» (ប៊ូតុងតែមួយ) */
+/* ទីតាំងក្នុងអាជីវកម្មដូចគ្នា (ម៉ាត ↔ ម៉ាត · មិនដែលម៉ាត ↔ ភោជនីយដ្ឋាន) */
+function ownerSiblingBranches(bid) {
+    const me = SESSION.userId;
+    const mine = branchesOf(personById(me));
+    const bz = businessOf(bid);
+    return bz ? businessBranches(bz.id).filter(b => mine.includes(b.id)) : [];
+}
+/* កាតទីតាំងខាងលើរបារចំហៀង (របៀបគ្រប់គ្រងទីតាំង)៖ ឈ្មោះ + ប្រភេទ · ចុច = ប្តូរទៅទីតាំងផ្សេងក្នុងអាជីវកម្មដូចគ្នា ទំព័រដដែល */
+function ownerBranchCardHtml(bid, alertsHere) {
+    const me = SESSION.userId;
+    const bz = businessOf(bid);
+    const sibs = ownerSiblingBranches(bid);
+    const canSwitch = sibs.length > 1;
+    const logo = typeof branchLogoHtml === 'function' ? branchLogoHtml(bid, 'w-9 h-9') : '';
+    const menu = canSwitch ? `<div id="sbSiblingMenu" role="menu" class="sb-menu hidden z-[70] p-1.5 rounded-lg max-h-[70vh] overflow-y-auto">
+        <p class="px-3 pt-1.5 pb-1 sb-group">ប្តូរទៅ${escapeText(bizShortName(bz))}ផ្សេង · ទំព័រដដែល</p>
+        ${sibs.map(b => {
+            const cur = b.id === bid;
+            const n = branchAttentionCount(b.id, me);
+            return `<button type="button" role="menuitem" data-sibling-branch="${b.id}" ${cur ? 'aria-current="true"' : `onclick="closeSidebarMenus(); setViewScope({ level: 'branch', branchId: '${b.id}' }, { keepReturn: true })"`}
+                class="sb-menu-item ${cur ? 'is-current' : ''} w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-left">
+                ${typeof branchLogoHtml === 'function' ? branchLogoHtml(b.id, 'w-6 h-6') : ''}
+                <span class="flex-1 truncate">${escapeText(branchShortName(b.id))}</span>
+                ${n ? `<span class="sb-count sb-count-urgent sm-figure">${n > 99 ? '99+' : n}</span>` : ''}
+                ${cur ? '<iconify-icon icon="mdi:check" class="text-[18px] sb-check"></iconify-icon>' : ''}
+            </button>`;
+        }).join('')}
+    </div>` : '';
+    return `<div class="px-3 pt-3 pb-1">
+        <button id="sbScopeCard" data-branch-card="${bid}" type="button" ${canSwitch ? `data-sb-menu onclick="openSidebarMenu(this, 'sbSiblingMenu', 'down')" aria-haspopup="menu" aria-expanded="false"` : ''}
+            aria-label="កំពុងគ្រប់គ្រង ${escapeText(branchName(bid))}${canSwitch ? ' · ចុចដើម្បីប្តូរទីតាំង' : ''}"
+            class="sb-scope-card w-full p-2.5 rounded-xl text-left flex items-center gap-2.5 transition ${canSwitch ? 'cursor-pointer' : 'cursor-default'}">
+            <span class="relative flex-shrink-0">
+                ${logo}
+            </span>
+            <span class="min-w-0 flex-1">
+                <span class="sb-card-name block text-[14.5px] font-semibold sb-strong leading-snug">${escapeText(branchShortName(bid))}</span>
+                <span class="sb-card-sub block sb-sub text-[12px] leading-snug mt-0.5">${escapeText(bizShortName(bz))} · កំពុងគ្រប់គ្រង</span>
+            </span>
+            ${canSwitch ? '<iconify-icon icon="mdi:unfold-more-horizontal" class="text-lg sb-muted flex-shrink-0"></iconify-icon>' : ''}
+        </button>
+    </div>${menu}`;
+}
+
 /* របារចំហៀងសម្រាប់ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់៖
    1) កាតវិសាលភាពខាងលើ (បើកផ្ទាំងជ្រើសវិសាលភាព)
    2) ផ្នែកខាងលើ «ម្ចាស់ក្រុមហ៊ុន» ថេរជានិច្ច មិនប្តូរលំដាប់ (8 មុខ)
@@ -876,18 +945,20 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
     const mine = branchesOf(personById(me));
     const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(sc.branchId);
     const alertsHere = scopeAttentionCount(scopeBranchIds(sc, me), me);
+    const inBranch = sc.level === 'branch';
 
-    const scopeCardHtml = `<div class="px-3 pt-3 pb-1">
+    let scopeCardHtml = inBranch ? ownerBranchCardHtml(sc.branchId, alertsHere) : `<div class="px-3 pt-3 pb-1">
         <button id="sbScopeCard" type="button" onclick="openScopePicker()" aria-label="ប្តូរវិសាលភាព · ឥឡូវ ${escapeText(scopeChipLabel(sc, me))}" aria-haspopup="dialog"
             class="sb-scope-card w-full p-2.5 rounded-xl text-left flex items-center gap-2.5 transition cursor-pointer">
-            <span class="w-9 h-9 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0">
-                <iconify-icon icon="${idn.icon}" class="text-xl"></iconify-icon>
+            <span class="relative flex-shrink-0">
+                <span class="w-9 h-9 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center">
+                    <iconify-icon icon="${idn.icon}" class="text-xl"></iconify-icon>
+                </span>
             </span>
             <span class="min-w-0 flex-1">
-                <span class="block text-[14.5px] font-semibold sb-strong leading-tight truncate">${escapeText(scopeChipLabel(sc, me))}</span>
-                <span class="block sb-sub text-[12px] leading-snug truncate mt-0.5">${escapeText(scopeMetaSubtitle(sc, me))}</span>
+                <span class="sb-card-name block text-[14.5px] font-semibold sb-strong leading-snug">${escapeText(scopeChipLabel(sc, me))}</span>
+                <span class="sb-card-sub block sb-sub text-[12px] leading-snug mt-0.5">${escapeText(scopeMetaSubtitle(sc, me))}</span>
             </span>
-            <span data-scope-count class="sb-count sb-count-urgent flex-shrink-0 sm-figure ${alertsHere ? '' : 'hidden'}">${alertsHere > 99 ? '99+' : alertsHere}</span>
             <iconify-icon icon="mdi:unfold-more-horizontal" class="text-lg sb-muted flex-shrink-0"></iconify-icon>
         </button>
     </div>`;
@@ -898,10 +969,10 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
     const hubs = ownerHubs().map(h => Object.assign({}, h, { tabs: visibleHubTabs(h, me) })).filter(h => h.tabs.length);
     const curHub = currentOwnerHub(me);
     const topItems = [
-        { id: 'dashboard', label: `ទិដ្ឋភាពរួម · ${scopeNavSuffix(sc, me)}`, icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html', always: true },
+        { id: 'dashboard', label: inBranch ? 'ទិដ្ឋភាពទីតាំង' : `ទិដ្ឋភាពរួម · ${scopeNavSuffix(sc, me)}`, icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html', always: true },
         { id: 'approvals', match: ['approvals', 'reviews'], label: 'សំណើ និងការពិនិត្យ', icon: 'mdi:shield-check-outline', href: 'manager/approvals/inbox.html', badgeFn: 'inboxBadgeCount', badgeUrgent: true, permAny: ['sale.approve', 'review.mark', 'stock.request.approve', 'bill.pay', 'discount.manage'] }
     ].filter(item => item.always || (item.permAny || []).some(pm => mine.some(bid => canFor(me, pm, { branchId: bid }))))
-        .concat(hubs.map(h => ({ id: h.id, hub: true, label: h.label, icon: h.icon, href: h.tabs[0].href })));
+        .concat(inBranch ? [] : hubs.map(h => ({ id: h.id, hub: true, label: h.label, icon: h.icon, href: h.tabs[0].href })));
 
     const herePath = typeof pagePathKey === 'function' ? pagePathKey(location.pathname) : '';
     const isTopActive = item => {
@@ -910,8 +981,8 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
         return (item.match || [item.id]).includes(activeId);
     };
 
-    const topHtml = `<div id="sbTopSection" data-sb-section="owner-top">
-        <p class="sb-group px-3 pt-1 pb-1">${topGroup}</p>
+    const topHtml = `<div id="sbTopSection" data-sb-section="${inBranch ? 'branch-top' : 'owner-top'}">
+        ${inBranch ? '' : `<p class="sb-group px-3 pt-1 pb-1">${topGroup}</p>`}
         ${topItems.map(item => {
             const on = isTopActive(item);
             const badge = item.badgeFn
@@ -929,7 +1000,6 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
     if (sc.level === 'branch') {
         const bid = sc.branchId;
         const btype = branchTypeOf(bid);
-        const bidn = bizIdentityOf(btype);
         // ការងារនៅសាខា៖ គ្រប់ឧបករណ៍ដែលអ្នកគ្រប់គ្រងសាខាប្រភេទនោះមាន (ដូចរបារចំហៀងអ្នកគ្រប់គ្រង) · ត្រងតាម featureOn + canFor
         const isWh = btype === 'warehouse';
         const groups = isWh ? [
@@ -960,7 +1030,7 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
             ] },
             // ដឹកជញ្ជូន (តែទីតាំងបើក delivery)៖ ចាត់អ្នកដឹក តាមដាន និងទទួលប្រាក់ COD
             { id: 'delivery', label: 'ដឹកជញ្ជូន', items: [
-                { id: 'delivery', label: 'ចាត់អ្នកដឹក តាមដាន និងប្រាក់ COD', icon: 'mdi:moped-outline', href: 'ops/delivery/delivery.html', feat: 'delivery', perm: 'delivery.assign', badgeFn: 'opsDeliveryBadge' },
+                { id: 'delivery', label: 'ចាត់អ្នកដឹក តាមដាន និងប្រាក់ COD', icon: 'mdi:map-marker-path', href: 'ops/delivery/delivery.html', feat: 'delivery', perm: 'delivery.assign', badgeFn: 'opsDeliveryBadge' },
                 { id: 'delivery-new', label: 'ដឹកជូនភ្ញៀវ', icon: 'mdi:moped-outline', href: 'ops/delivery/new-delivery.html', feat: 'delivery', perm: 'delivery.create' }
             ] },
             { id: 'stock', label: 'ស្តុក', items: [
@@ -1005,11 +1075,7 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
                 <iconify-icon icon="${a.icon}" class="text-xl"></iconify-icon><span class="text-[12px] leading-tight">${escapeText(a.label)}</span></a>`).join('')}</div>
         </div>` : '';
 
-        bottomHtml = `<div id="sbBottomSection" data-sb-section="branch-work" data-branch-type="${btype}" class="pt-4">
-            <p class="sb-group px-3 pb-1.5 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full ${bidn.dot} flex-shrink-0"></span>
-                <span class="truncate">ការងារនៅ ${escapeText(branchShortName(bid))}</span>
-            </p>
+        bottomHtml = `<div id="sbBottomSection" data-sb-section="branch-work" data-branch-type="${btype}" class="pt-3">
             ${appsHtml}
             ${shown.map(g => {
                 const isClosed = collapsed.includes(g.id) && !g.items.some(toolActive);
@@ -1038,7 +1104,7 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
         const pool = scopeBranchIds(sc, me);
         const list = rec.concat(pool.filter(id => !rec.includes(id))).slice(0, 3);
         bottomHtml = `<div id="sbBottomSection" data-sb-section="recent-branches" class="pt-4">
-            <p class="sb-group px-3 pb-1">ចូលធ្វើការនៅទីតាំង</p>
+            <p class="sb-group px-3 pb-1">ចូលគ្រប់គ្រងទីតាំង</p>
             ${list.map(bid => {
                 const bidn = bizIdentityOf(bid);
                 const cnt = branchAttentionCount(bid, me);
@@ -1103,7 +1169,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
         : `<div class="w-8 h-8 rounded-full sb-avatar border flex items-center justify-center font-semibold text-xs flex-shrink-0">${cfg.userInitials}</div>`;
     // ឈ្មោះតួនាទីពិតរបស់អ្នកប្រើ (ឧ. អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល) ពេលនៅទិដ្ឋភាពរបស់ខ្លួន · ប្តូរទិដ្ឋភាព = ឈ្មោះទិដ្ឋភាព
     const myRole = cfg.userId && typeof roleOfPerson === 'function' && typeof personById === 'function' ? roleOfPerson(personById(cfg.userId)) : null;
-    const ownRoleName = myRole && ((ROLE_REGISTRY[myRole.base] || {}).portal === portalId || ownerMode) ? myRole.name : '';
+    const ownRoleName = myRole && ((ROLE_REGISTRY[myRole.base] || {}).portal === portalId || ownerMode) ? (typeof roleNameOf === 'function' ? roleNameOf(personById(cfg.userId)) : myRole.name) : '';
     const roleLabel = ownRoleName || {
         adminPortal: 'ម្ចាស់ក្រុមហ៊ុន',
         managerPortal: 'អ្នកគ្រប់គ្រងសាខា',
@@ -1419,65 +1485,47 @@ function appsButtonHtml(tone) {
         <iconify-icon icon="mdi:apps" class="text-[22px]"></iconify-icon><span class="sm-badge hidden lg:!inline">កម្មវិធី</span></a>`;
 }
 
-/* របារ «កំពុងធ្វើការនៅ [សាខា]» + Breadcrumb (ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់ប៉ុណ្ណោះ) */
+/* របារវិសាលភាពក្រោមក្បាលទំព័រ (ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់) — ឧបករណ៍តែមួយ មិនស្ទួន៖
+   • គ្រប់គ្រងទីតាំងមួយ → របារពណ៌ប្រភេទអាជីវកម្ម «កំពុងគ្រប់គ្រង [ទីតាំង]» + ប៊ូតុងតែមួយ «← ត្រឡប់ទៅក្រុមហ៊ុន»
+   • អាជីវកម្មមួយ → បន្ទាត់តម្រង «កំពុងមើលតែ [ម៉ាត]» + «មើលទាំងអស់»
+   • ទាំងអស់ → គ្មាន (ចំណងជើងប្រាប់រួចហើយ) */
 function ownerContextBarsHtml() {
     if (!isOwnerNavMode()) return '';
     const me = SESSION.userId;
     const sc = viewScope(me);
-    const mine = branchesOf(personById(me));
-    const allLabel = allScopeTitle(me);
-    let stripHtml = '';
 
     if (sc.level === 'branch') {
         const bid = sc.branchId;
         const idn = bizIdentityOf(bid);
         const ret = typeof returnScopeGet === 'function' ? returnScopeGet() : null;
-        const retLabel = ret && ret.level === 'business' ? `← ត្រឡប់ទៅ${bizShortName(businessById(ret.businessId))}` : `← ត្រឡប់ទៅ${allLabel}`;
-        stripHtml = `<div id="workingInStrip" class="${idn.strip} text-white px-4 md:px-6 py-1.5 flex items-center justify-between gap-3 flex-shrink-0 no-print">
-            <span class="inline-flex items-center gap-2 text-[13.5px] font-semibold min-w-0 truncate">
+        const retLabel = ret && ret.level === 'business' ? `ត្រឡប់ទៅ${bizShortName(businessById(ret.businessId))}ទាំងអស់` : 'ត្រឡប់ទៅក្រុមហ៊ុន';
+        return `<div id="workingInStrip" class="${idn.strip} text-white px-3 md:px-6 py-1.5 flex items-center justify-between gap-3 flex-shrink-0 no-print">
+            <span class="inline-flex items-center gap-2 text-[13.5px] font-semibold min-w-0">
                 <iconify-icon icon="${idn.icon}" class="text-base flex-shrink-0"></iconify-icon>
-                <span class="truncate">កំពុងធ្វើការនៅ ${escapeText(branchName(bid))}</span>
+                <span class="truncate">កំពុងគ្រប់គ្រង ${escapeText(branchShortName(bid))}</span>
             </span>
             <button type="button" id="workingInReturnBtn" onclick="${ret ? 'returnToOverviewScope()' : "setViewScope({ level: 'all' }, { href: 'admin/dashboard/dashboard.html' })"}"
-                class="text-[13px] font-semibold text-white/95 hover:text-white underline underline-offset-2 whitespace-nowrap flex-shrink-0 cursor-pointer">
-                ${escapeText(retLabel)}
+                class="min-h-[32px] px-3 rounded-lg bg-white/95 hover:bg-white text-slate-800 text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 shadow-sm cursor-pointer">
+                <i class="fas fa-arrow-left text-[11px]"></i>${escapeText(retLabel)}
             </button>
         </div>`;
     }
 
-    // Breadcrumb: ទាំងអស់ › ម៉ាត › សាខាទួលគោក (ចុចបានគ្រប់ផ្នែក)
-    const crumbs = [];
-    if (sc.level === 'all') {
-        crumbs.push(`<span class="inline-flex items-center gap-1.5 font-semibold text-slate-800"><iconify-icon icon="mdi:domain" class="text-base text-emerald-600"></iconify-icon>${escapeText(allLabel)}</span>`);
-    } else if (sc.level === 'business') {
+    if (sc.level === 'business') {
         const bz = businessById(sc.businessId);
         const idn = bizIdentityOf(sc.businessId);
-        crumbs.push(`<button type="button" data-crumb="all" onclick="setViewScope({ level: 'all' })" class="text-slate-500 hover:text-slate-900 font-medium cursor-pointer">${escapeText(allLabel)}</button>`);
-        crumbs.push(`<span class="text-slate-300 select-none" aria-hidden="true">›</span>`);
-        crumbs.push(`<span class="inline-flex items-center gap-1.5 font-semibold ${idn.text}"><iconify-icon icon="${idn.icon}" class="text-base"></iconify-icon>${escapeText(bizShortName(bz))}</span>`);
-    } else if (sc.level === 'branch') {
-        const bid = sc.branchId;
-        const bz = businessOf(bid);
-        const idn = bizIdentityOf(bid);
-        const bizBrs = bz ? businessBranches(bz.id).filter(b => mine.includes(b.id)) : [];
-        crumbs.push(`<button type="button" data-crumb="all" onclick="setViewScope({ level: 'all' })" class="text-slate-500 hover:text-slate-900 font-medium cursor-pointer">${escapeText(allLabel)}</button>`);
-        if (bz && !(bizBrs.length === 1 && bz.type === 'warehouse')) {
-            crumbs.push(`<span class="text-slate-300 select-none" aria-hidden="true">›</span>`);
-            crumbs.push(`<button type="button" data-crumb="business" data-biz-id="${bz.id}" onclick="setViewScope({ level: 'business', businessId: '${bz.id}' })" class="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 font-medium cursor-pointer"><iconify-icon icon="${idn.icon}" class="text-base ${idn.text}"></iconify-icon>${escapeText(bizShortName(bz))}</button>`);
-        }
-        crumbs.push(`<span class="text-slate-300 select-none" aria-hidden="true">›</span>`);
-        crumbs.push(`<span class="inline-flex items-center gap-1.5 font-semibold text-slate-900 truncate">${typeof branchLogoHtml === 'function' ? branchLogoHtml(bid, 'w-5 h-5') : `<span class="w-2 h-2 rounded-full ${idn.dot} flex-shrink-0"></span>`}${escapeText(branchShortName(bid))}</span>`);
+        return `<div id="scopeFilterBar" class="bg-white border-b border-slate-200/80 px-3 md:px-6 py-2 flex items-center justify-between gap-3 flex-shrink-0 no-print">
+            <span class="inline-flex items-center gap-2 text-[13.5px] text-slate-600 min-w-0">
+                <span class="w-6 h-6 rounded-md ${idn.bg} ${idn.text} inline-flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-base"></iconify-icon></span>
+                <span class="truncate">កំពុងមើលតែ <b class="font-semibold text-slate-900">${escapeText(bizShortName(bz))}</b> · ${scopeBranchIds(sc, me).length} ${bz && bz.type === 'warehouse' ? 'ឃ្លាំង' : 'សាខា'}</span>
+            </span>
+            <button type="button" id="scopeShowAllBtn" onclick="setViewScope({ level: 'all' })"
+                class="min-h-[32px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 cursor-pointer">
+                <i class="fas fa-xmark text-[11px]"></i>មើលទាំងអស់
+            </button>
+        </div>`;
     }
-
-    const crumbHtml = `<nav id="ownerBreadcrumb" aria-label="ផ្លូវវិសាលភាព" class="bg-white/90 border-b border-slate-200/80 px-4 md:px-6 py-2 flex items-center gap-2 text-[13.5px] overflow-x-auto scrollbar-hide flex-shrink-0 no-print">
-        ${crumbs.join('')}
-        <button type="button" onclick="openScopePicker()" class="ml-auto max-sm:hidden inline-flex items-center gap-1.5 text-[12.5px] text-slate-400 hover:text-slate-700 whitespace-nowrap flex-shrink-0 cursor-pointer" title="ប្តូរវិសាលភាព">
-            <iconify-icon icon="mdi:swap-horizontal" class="text-base"></iconify-icon><span>ប្តូរ</span>
-        </button>
-    </nav>`;
-
-    // នៅ «ទាំងអស់» ផ្លូវវិសាលភាពមានតែមួយផ្នែក → មិនបង្ហាញ (ចំណងជើងក្បាលទំព័រប្រាប់រួចហើយ)
-    return stripHtml + (sc.level === 'all' ? '' : crumbHtml);
+    return '';
 }
 
 /* របារខាងក្រោមសម្រាប់ទូរស័ព្ទ (< 768px · ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់) · ទំហំប៉ះ ≥ 44px */
@@ -1487,10 +1535,12 @@ function initOwnerMobileTabBar() {
     const activeId = (document.body && document.body.dataset.active) || '';
     const here = typeof pagePathKey === 'function' ? pagePathKey(location.pathname) : '';
     const n = typeof inboxBadgeCount === 'function' ? inboxBadgeCount() : 0;
-    const reportHref = can('cost.view') ? 'admin/reports/profit-report.html' : 'manager/reports/sales-report.html';
+    // គ្រប់គ្រងទីតាំងមួយ៖ ផ្ទាំងទី 3 = ស្តុកទីតាំងនោះ (មិនមែនរបាយការណ៍ក្រុមហ៊ុន) — របៀបទាំងពីរមិនលាយគ្នា
+    const inBranch = viewScope().level === 'branch';
+    const reportHref = inBranch ? 'manager/stock/stock.html' : (can('cost.view') ? 'admin/reports/profit-report.html' : 'manager/reports/sales-report.html');
     const isDash = here.startsWith('admin/dashboard/') || activeId === 'dashboard';
     const isApr = activeId === 'approvals' || activeId === 'reviews';
-    const isRep = here.includes('/reports/') || activeId === 'reports';
+    const isRep = inBranch ? here.startsWith('manager/stock/') : (here.includes('/reports/') || activeId === 'reports');
 
     const bar = document.createElement('nav');
     bar.id = 'ownerMobileTabBar';
@@ -1500,7 +1550,7 @@ function initOwnerMobileTabBar() {
     bar.innerHTML = `
         <a href="${root}/admin/dashboard/dashboard.html" class="${tabCls(isDash)}" ${isDash ? 'aria-current="page"' : ''}>
             <iconify-icon icon="mdi:view-dashboard-outline" class="text-[22px]"></iconify-icon>
-            <span class="text-[11.5px] leading-tight">ទិដ្ឋភាពរួម</span>
+            <span class="text-[11.5px] leading-tight">${inBranch ? 'ទីតាំង' : 'ទិដ្ឋភាពរួម'}</span>
         </a>
         <a href="${root}/manager/approvals/inbox.html" class="${tabCls(isApr)}" ${isApr ? 'aria-current="page"' : ''}>
             <span class="relative inline-flex">
@@ -1510,8 +1560,8 @@ function initOwnerMobileTabBar() {
             <span class="text-[11.5px] leading-tight">សំណើ</span>
         </a>
         <a href="${root}/${reportHref}" class="${tabCls(isRep)}" ${isRep ? 'aria-current="page"' : ''}>
-            <iconify-icon icon="mdi:chart-box-outline" class="text-[22px]"></iconify-icon>
-            <span class="text-[11.5px] leading-tight">របាយការណ៍</span>
+            <iconify-icon icon="${inBranch ? 'mdi:package-variant-closed' : 'mdi:chart-box-outline'}" class="text-[22px]"></iconify-icon>
+            <span class="text-[11.5px] leading-tight">${inBranch ? 'ស្តុក' : 'របាយការណ៍'}</span>
         </a>
         <button type="button" onclick="openPortalDrawer()" class="${tabCls(false)}">
             <iconify-icon icon="mdi:dots-horizontal" class="text-[22px]"></iconify-icon>
@@ -2163,7 +2213,7 @@ function updatePortalBadges() {
     // កាតវិសាលភាព និងសាខាថ្មីៗ៖ ចំនួនដូចគ្នានឹងប្រអប់សំណើ (inboxBadgeCount) · គណនាឡើងវិញក្រោយទំព័របង្កើតទិន្នន័យគំរូ
     const me = typeof SESSION !== 'undefined' && SESSION ? SESSION.userId : null;
     if (me && typeof scopeAttentionCount === 'function') {
-        document.querySelectorAll('[data-scope-count]').forEach(el => put(el, scopeAttentionCount(scopeBranchIds(viewScope(me), me), me)));
+        // ចំនួនលើកាតវិសាលភាពត្រូវបានដកចេញ (ស្ទួននឹង «សំណើ» ខាងក្រោម)
         document.querySelectorAll('[data-branch-count]').forEach(el => put(el, branchAttentionCount(el.dataset.branchCount, me)));
     }
 }

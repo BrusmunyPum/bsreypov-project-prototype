@@ -218,7 +218,7 @@
         function openDetail(branchId, href) {
             if (!href) return;
             const root = (document.body && document.body.dataset.roleRoot) || '../..';
-            // ម្ចាស់ក្រុមហ៊ុន/តំបន់៖ ប្តូរទៅសាខារបស់ធាតុជានិច្ច (ទោះ ACTIVE_BRANCH_ID ដូចគ្នា) ដើម្បីបង្ហាញ «កំពុងធ្វើការនៅ…» និង «← ត្រឡប់»
+            // ម្ចាស់ក្រុមហ៊ុន/តំបន់៖ ប្តូរទៅសាខារបស់ធាតុជានិច្ច (ទោះ ACTIVE_BRANCH_ID ដូចគ្នា) ដើម្បីបង្ហាញ «កំពុងគ្រប់គ្រង…» និង «← ត្រឡប់»
             const sc = typeof viewScope === 'function' ? viewScope() : { level: 'branch', branchId: ACTIVE_BRANCH_ID };
             const needSwitch = branchId && (branchId !== ACTIVE_BRANCH_ID || (typeof isOwnerNavMode === 'function' && isOwnerNavMode() && !(sc.level === 'branch' && sc.branchId === branchId)));
             if (needSwitch && typeof openWorkItemInBranch === 'function') {

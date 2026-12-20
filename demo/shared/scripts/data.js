@@ -1161,7 +1161,18 @@ function saveRole(role) {
     posWrite(ROLES_KEY, list);
 }
 function roleOfPerson(p) { return p && p.roleId ? roleById(p.roleId, p.shopId || 'SHOP-01') : null; }
-function roleNameOf(p) { const r = roleOfPerson(p); return r ? r.name : NO_ROLE.label; }
+/* ឈ្មោះតួនាទីតាមប្រភេទទីតាំង៖ តួនាទី «អ្នកគ្រប់គ្រងសាខា» តែមួយ (សិទ្ធិ · ដែនកំណត់ដដែល) តែបង្ហាញពាក្យដែលបុគ្គលិកប្រើនៅទីតាំងនោះ
+   ម៉ាត = អ្នកគ្រប់គ្រងហាង · ភោជនីយដ្ឋាន · គ្លីនិក · ឃ្លាំង · ទីតាំងច្រើនប្រភេទ ឬម្ចាស់ក្រុមហ៊ុនប្តូរឈ្មោះតួនាទី → ឈ្មោះតួនាទីដើម */
+const BRANCH_MANAGER_TITLE = { mart: 'អ្នកគ្រប់គ្រងហាង', restaurant: 'អ្នកគ្រប់គ្រងភោជនីយដ្ឋាន', clinic: 'អ្នកគ្រប់គ្រងគ្លីនិក', warehouse: 'អ្នកគ្រប់គ្រងឃ្លាំង' };
+function roleNameOf(p) {
+    const r = roleOfPerson(p);
+    if (!r) return NO_ROLE.label;
+    if (r.id === 'branch_manager' && r.name === 'អ្នកគ្រប់គ្រងសាខា') {
+        const types = [...new Set(branchesOf(p).map(bid => branchTypeOf(bid)))];
+        if (types.length === 1 && BRANCH_MANAGER_TITLE[types[0]]) return BRANCH_MANAGER_TITLE[types[0]];
+    }
+    return r.name;
+}
 function roleStaffCount(role) {
     return typeof SHOP_STAFF === 'undefined' ? 0 : SHOP_STAFF.filter(p => p.active !== false && p.roleId === role.id).length;
 }
@@ -3645,16 +3656,21 @@ function updateLiveSale(id, patch) {
 }
 
 /* សារលទ្ធផលបន្ទាប់ពីទំព័រទម្រង់រក្សាទុក ហើយត្រឡប់ទៅបញ្ជី (បង្ហាញម្តងនៅទំព័របន្ទាប់) */
-function flashToast(msg, type = 'success') {
-    try { sessionStorage.setItem('pos_flash', msg); sessionStorage.setItem('pos_flash_type', type); } catch (e) { /* មិនអាចរក្សាទុក */ }
+// ms (ស្រេចចិត្ត)៖ សារវែង (ឧ. ពន្យល់ការប្តូររបៀប) នៅយូរជាងលំនាំដើម
+function flashToast(msg, type = 'success', ms) {
+    try {
+        sessionStorage.setItem('pos_flash', msg); sessionStorage.setItem('pos_flash_type', type);
+        if (ms) sessionStorage.setItem('pos_flash_ms', String(ms)); else sessionStorage.removeItem('pos_flash_ms');
+    } catch (e) { /* មិនអាចរក្សាទុក */ }
 }
 document.addEventListener('DOMContentLoaded', () => {
-    let msg = '', type = 'success';
+    let msg = '', type = 'success', ms = 0;
     try {
         msg = sessionStorage.getItem('pos_flash') || ''; type = sessionStorage.getItem('pos_flash_type') || 'success';
-        sessionStorage.removeItem('pos_flash'); sessionStorage.removeItem('pos_flash_type');
+        ms = Number(sessionStorage.getItem('pos_flash_ms')) || 0;
+        sessionStorage.removeItem('pos_flash'); sessionStorage.removeItem('pos_flash_type'); sessionStorage.removeItem('pos_flash_ms');
     } catch (e) { return; }
-    if (msg && typeof showToast === 'function') setTimeout(() => showToast(msg, type), 300);
+    if (msg && typeof showToast === 'function') setTimeout(() => (ms ? showToast(msg, type, ms) : showToast(msg, type)), 300);
 });
 
 /* ===== «មិនធ្វើវិញ» សម្រាប់កំណត់ត្រាចុចតែម្តង (គ្មានប្រអប់បញ្ជាក់ ឧ. ខូចខាត/បោះចោល) =====
@@ -4750,6 +4766,40 @@ function ensureDemoOps() {
     ]);
     posWrite(DEMO_OPS_KEY, { at: isoLocal(new Date()) });
 }
+/* ការបញ្ជាទិញគំរូមានតម្លៃ (ទំព័រ «តម្លៃទិញ» និង «ការបញ្ជាទិញ» របស់ម្ចាស់មិនទទេ)
+   ដាក់តម្លៃលើការបញ្ជាទិញឃ្លាំងដែលគ្មានតម្លៃ · បន្ថែមការបញ្ជាទិញម៉ាត FENNA និងគ្លីនិក (មានការឡើងថ្លៃមួយ) */
+const DEMO_PO_KEY = 'pos_demo_po_v1';
+function ensureDemoPurchasing() {
+    if (!IS_DEMO_SHOP || localStorage.getItem(DEMO_PO_KEY)) return;
+    const wh = warehouseBranchId();
+    const PRICE = { 'SPG-078': 19.8, 'SPG-071': 19.8, 'SPG-026': 2.9, 'SPG-023': 13.8, '2001': 0.012, '2003': 0.004, '2004': 0.05, 'SPG-038': 51, 'SPG-070': 19.1 };
+    const readAt = (key, b) => { try { return JSON.parse(localStorage.getItem(storeKey(key, b)) || 'null'); } catch (e) { return null; } };
+    const writeAt = (key, b, v) => { try { localStorage.setItem(storeKey(key, b), JSON.stringify(v)); } catch (e) { /* ការផ្ទុកត្រូវបានបិទ */ } };
+    if (wh) {
+        const list = readAt('pos_purchase_orders', wh) || [];
+        list.forEach(po => (po.lines || []).forEach(l => { if (l.price == null && PRICE[l.sku] != null) l.price = PRICE[l.sku]; }));
+        writeAt('pos_purchase_orders', wh, list);
+    }
+    const at = (days, h) => { const d = new Date(); d.setDate(d.getDate() - days); d.setHours(h, 10, 0, 0); return isoLocal(d); };
+    const ymd = days => isoDate(new Date(Date.now() - days * 86400000)).replace(/-/g, '').slice(2);
+    const due = days => isoDate(new Date(Date.now() + days * 86400000));
+    const mk = (id, sup, by, daysAgo, expectIn, lines, extra) => Object.assign({ id, supplierId: sup, expectedOn: due(expectIn), note: '', brandId: 'spg', paymentTerms: 'បង់ក្នុង 15 ថ្ងៃ',
+        lines: lines.map(([sku, qty, price, received]) => ({ sku, qty, price, received: received || 0 })), status: 'ordered', createdBy: by, createdAt: at(daysAgo, 9), receipts: [] }, extra || {});
+    const done = (lines, daysAgo, by, inv) => ({ status: 'received', receipts: [{ at: at(daysAgo, 14), by, invoice: inv, lines: lines.map(([sku, qty]) => ({ sku, qty, extra: 0 })) }] });
+    const add = (b, pos) => { if (shopBranches().some(x => x.id === b)) writeAt('pos_purchase_orders', b, (readAt('pos_purchase_orders', b) || []).concat(pos)); };
+    // ម៉ាត FENNA៖ លើកមុនទទួលគ្រប់ · លើកនេះថ្លៃឡើង (19.80 → 21.00) រង់ចាំដឹក
+    add('BR-01', [
+        mk(`PO-${ymd(20)}-11`, 'SUP-02', 'MGR-01', 20, -16, [['SPG-078', 120, 19.8, 120], ['SPG-071', 48, 19.8, 48]], done([['SPG-078', 120], ['SPG-071', 48]], 16, 'MGR-02', 'FN-50981')),
+        mk(`PO-${ymd(2)}-11`, 'SUP-02', 'MGR-01', 2, 2, [['SPG-078', 96, 21], ['SPG-071', 48, 19.8]])
+    ]);
+    // គ្លីនិក SP Clinic៖ មួយទទួលគ្រប់ · មួយយឺត
+    add('BR-07', [
+        mk(`PO-${ymd(25)}-71`, 'SUP-06', 'MGR-08', 25, -20, [['SPG-038', 24, 51, 24], ['SPG-070', 48, 19.1, 48]], done([['SPG-038', 24], ['SPG-070', 48]], 20, 'MGR-08', 'SP-3310')),
+        mk(`PO-${ymd(6)}-71`, 'SUP-06', 'MGR-08', 6, -1, [['SPG-038', 24, 52.5], ['SPG-070', 48, 19.1]])
+    ]);
+    localStorage.setItem(DEMO_PO_KEY, '1');
+}
+
 const SUPPLIER_SEED_NAMES = { 'SUP-01': 'រោងចក្រផលិត THURA និង VETRA', 'SUP-02': 'រោងចក្រផលិត FENNA', 'SUP-07': 'រោងកិនកាហ្វេ មណ្ឌលគិរី', 'SUP-08': 'ហាងលក់ដុំ តែ និងទឹកដោះគោ សុខា' };
 
 function transferShort(t) {
@@ -5611,6 +5661,7 @@ function ensurePosSeed() {
     ensureDemoTransfers();
     ensureDemoMarkdowns();
     ensureDemoOps();
+    ensureDemoPurchasing();
     if (!IS_DEMO_DATA || posRead(POS_KEYS.seed, null)) return;
     const now = new Date();
     const tpl = templateAt(now) || lastStartedTemplate(now);

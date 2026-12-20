@@ -121,7 +121,7 @@ Khmer needs room: do not shrink text below these sizes, do not use `uppercase` o
 - Use business words, not technical ones: `ទីតាំង` (location: a branch or the warehouse), `សាខា` (branch only), `ឃ្លាំងកណ្តាល` (central warehouse), `ម្ចាស់ក្រុមហ៊ុន` (owner), `អ្នកគ្រប់គ្រងសាខា` (branch manager).
 - Use `·` (middle dot) to join short facts: `3 អាជីវកម្ម · 5 ទីតាំង`.
 - Money: `fmtUSD()` / `fmtKHR()`. Dates and times: `fmtDate()` / `fmtTime()` / `fmtKhDate()`. Never print raw ISO dates or `toFixed` money.
-- Labels must say what the thing *does or holds* (a list called «សាខាថ្មីៗ» was renamed to «ចូលធ្វើការនៅទីតាំង» for this reason).
+- Labels must say what the thing *does or holds* (a list called «សាខាថ្មីៗ» was renamed to «ចូលគ្រប់គ្រងទីតាំង» for this reason).
 
 ## 7. Navigation, roles and access
 
@@ -133,6 +133,10 @@ Khmer needs room: do not shrink text below these sizes, do not use `uppercase` o
   - **Never uses the POS:** till pages are blocked for the owner (`OWNER_BLOCKED_PATHS`) and shift pages are read-only.
 - Owner hub pages get the shared tab bar automatically (`ownerHubBarHtml`). Do not add a second tab bar for the same pages.
 - One control per job: do not repeat the scope switcher, a "back to all" button and a breadcrumb that all do the same thing.
+- Owner modes never mix:
+  - **Company mode** shows the hubs.
+  - **Managing one site** shows only that site's tools. Its single way out is the coloured bar «← ត្រឡប់ទៅក្រុមហ៊ុន», and the branch card switches only between sites of the same business.
+  - Do not add company hubs to the branch sidebar, and do not add a second back button.
 - There is no area manager role in the demo data (only branch managers). The multi-branch code stays so the owner can create such a role later. Sales, purchaser, finance and rider are normal seeded roles.
 - **No keyboard shortcuts or shortcut hints yet** (no Ctrl/⌘+K, no `Esc`/`↑↓` hints in the UI). Focus outlines must stay visible.
 

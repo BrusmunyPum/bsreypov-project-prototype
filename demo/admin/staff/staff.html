@@ -35,9 +35,16 @@
 
             <div class="w-full space-y-5">
                 <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
-                    <div id="roleTabs" class="flex flex-wrap gap-1"></div>
-                    <div class="flex items-center gap-2 w-full sm:w-auto">
-                        <label class="relative flex-1 sm:w-[220px]">
+                    <div class="flex items-center gap-1 w-full lg:w-auto">
+                        <div id="roleTabs" class="flex flex-wrap gap-1"></div>
+                        <button id="filterToggle" onclick="toggleFilters()" type="button" aria-expanded="false" class="sm:hidden ml-auto sm-badge h-9 px-3.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold inline-flex items-center gap-2"><i class="fas fa-sliders text-slate-500"></i> តម្រង<span id="filterCount" class="sm-figure"></span></button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                        <div id="staffFilters" class="max-sm:hidden grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                            <div id="siteFilter" data-bms-select data-onchange="renderAll()" class="w-full sm:w-[300px] h-9"></div>
+                            <div id="roleFilter" data-bms-select data-onchange="renderAll()" class="w-full sm:w-[170px] h-9"></div>
+                        </div>
+                        <label class="relative flex-1 sm:flex-none sm:w-[220px]">
                             <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                             <input id="search" oninput="renderList()" type="text" placeholder="ស្វែងរកឈ្មោះ ឬលេខទូរស័ព្ទ"
                                 class="sm-td w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none">
@@ -79,13 +86,70 @@
         /* បុគ្គលិក និងសិទ្ធិ (ឯកសាររចនាលេខ 03 ផ្នែក 5) — មានតែម្ចាស់ក្រុមហ៊ុនប៉ុណ្ណោះដែលបន្ថែម ប្តូរតួនាទី ឬផ្អាកគណនី
            សកម្មភាពលើបុគ្គលិកម្នាក់ៗនៅក្នុង staff-actions.js (ប្រើរួមជាមួយទំព័រមើលបុគ្គលិក) */
 
-        // ផ្ទាំងតាមប្រភេទតួនាទី (មានតែប្រភេទដែលមានបុគ្គលិក) · ឈ្មោះតួនាទីពិតបង្ហាញលើជួរនីមួយៗ
-        const TABS = [{ id: 'all', label: 'ទាំងអស់' }]
-            .concat(Object.keys(ROLE_REGISTRY).filter(k => loadStaff().some(p => p.role === k)).map(k => ({ id: k, label: ROLE_NAME[k] })))
-            .concat(loadStaff().some(p => !p.role) ? [{ id: 'norole', label: 'គ្មានតួនាទី' }] : [])
-            .concat([{ id: 'inactive', label: 'បានផ្អាក' }]);
-        let tab = 'all';
+        // ផ្ទាំងតាមស្ថានភាព · តម្រងទីតាំង (អាជីវកម្ម ឬសាខា) និងតួនាទីជាបញ្ជីជ្រើសរើស
+        // ពេលម្ចាស់កំពុងមើលតែអាជីវកម្មមួយ (ឬសាខាមួយ) តម្រងទីតាំងចាប់ផ្តើមតាមវិសាលភាពនោះ
+        const TABS = [{ id: 'active', label: 'កំពុងធ្វើការ' }, { id: 'inactive', label: 'បានផ្អាក' }];
+        let tab = 'active';
         let listReady = false; // រក្សាទុកតម្រងបន្ទាប់ពីស្តារឡើងវិញរួចប៉ុណ្ណោះ
+
+        // ឈ្មោះខ្លីសម្រាប់បញ្ជីជ្រើស៖ ដក «សាខា» ខាងមុខ · ឈ្មោះវែង ដកកូដក្នុងវង់ក្រចកខាងចុង
+        function siteLabel(bid) {
+            const n = branchShortName(bid).replace(/^សាខា\s+/, '');
+            return n.length > 26 ? n.replace(/\s*\([^)]*\)\s*$/, '') : n;
+        }
+        function siteOptions() {
+            const opts = [{ value: '', label: 'គ្រប់ទីតាំង' }];
+            const biz = shopBusinesses();
+            biz.forEach(z => {
+                const brs = businessBranches(z.id);
+                if (!brs.length) return;
+                if (biz.length > 1 && brs.length > 1) opts.push({ value: 'biz:' + z.id, label: `${bizShortName(z)}ទាំងអស់ (${brs.length} ទីតាំង)` });
+                brs.forEach(b => opts.push({ value: b.id, label: siteLabel(b.id) }));
+            });
+            return opts;
+        }
+        function siteBranchIds() {
+            const v = bmsGetSelect('siteFilter') || '';
+            if (!v) return null;
+            return v.startsWith('biz:') ? businessBranches(v.slice(4)).map(b => b.id) : [v];
+        }
+        function scopeSiteValue() {
+            const sc = typeof viewScope === 'function' ? viewScope() : { level: 'all' };
+            if (sc.level === 'branch' && sc.branchId) return sc.branchId;
+            if (sc.level === 'business' && sc.businessId) return businessBranches(sc.businessId).length > 1 ? 'biz:' + sc.businessId : (businessBranches(sc.businessId)[0] || {}).id || '';
+            return '';
+        }
+        function atSite(p) {
+            const ids = siteBranchIds();
+            return !ids || branchesOf(p).some(b => ids.includes(b));
+        }
+        function roleKey(p) { return p.roleId || p.role || 'norole'; }
+        function roleOptions() {
+            const inSite = loadStaff().filter(p => atSite(p) && (tab === 'inactive' ? !p.active : p.active));
+            const cur = bmsGetSelect('roleFilter') || '';
+            const seen = new Map();
+            loadStaff().forEach(p => {
+                const k = roleKey(p);
+                if (!seen.has(k)) seen.set(k, p.role ? ((roleOfPerson(p) || {}).name || ROLE_NAME[p.role] || k) : 'គ្មានតួនាទី');
+            });
+            return [{ value: '', label: 'គ្រប់តួនាទី' }].concat([...seen.entries()]
+                .map(([k, label]) => ({ value: k, label, n: inSite.filter(p => roleKey(p) === k).length }))
+                .filter(o => o.n || o.value === cur)
+                .map(o => ({ value: o.value, label: `${o.label} (${o.n})` })));
+        }
+        function activeFilterCount() { return (bmsGetSelect('siteFilter') ? 1 : 0) + (bmsGetSelect('roleFilter') ? 1 : 0); }
+        function toggleFilters(force) {
+            const box = document.getElementById('staffFilters');
+            const open = typeof force === 'boolean' ? force : box.classList.contains('max-sm:hidden');
+            box.classList.toggle('max-sm:hidden', !open);
+            document.getElementById('filterToggle').setAttribute('aria-expanded', String(open));
+        }
+        function clearFilters() {
+            bmsSetSelect('siteFilter', '');
+            bmsSetSelect('roleFilter', '');
+            document.getElementById('search').value = '';
+            renderAll();
+        }
 
         function lastShift(p) {
             const list = typeof mgrShiftsOfPerson === 'function'
@@ -110,7 +174,8 @@
 
         function visible() {
             const q = document.getElementById('search').value.trim().toLowerCase();
-            return loadStaff().filter(p => tab === 'inactive' ? !p.active : (p.active && (tab === 'all' || p.role === tab || (tab === 'norole' && !p.role))))
+            const role = bmsGetSelect('roleFilter') || '';
+            return loadStaff().filter(p => (tab === 'inactive' ? !p.active : p.active) && atSite(p) && (!role || roleKey(p) === role))
                 .filter(p => !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || (q.replace(/\D/g, '') && normPhone(p.phone || '').includes(q.replace(/\D/g, ''))))
                 .sort((a, b) => roleConfig(a.role).order - roleConfig(b.role).order || a.id.localeCompare(b.id));
         }
@@ -121,19 +186,23 @@
         }
 
         function renderTabs() {
-            const all = loadStaff();
-            const count = id => id === 'inactive' ? all.filter(p => !p.active).length : all.filter(p => p.active && (id === 'all' || p.role === id || (id === 'norole' && !p.role))).length;
+            const all = loadStaff().filter(atSite);
+            const count = id => all.filter(p => id === 'inactive' ? !p.active : p.active).length;
             document.getElementById('roleTabs').innerHTML = TABS.map(t => `<button type="button" onclick="setTab('${t.id}')"
                 class="sm-badge h-9 px-3.5 rounded-xl transition inline-flex items-center gap-2 ${tab === t.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${t.label}
                 <span class="text-[12px] sm-figure ${tab === t.id ? 'text-blue-100' : 'text-slate-400'}">${count(t.id)}</span></button>`).join('');
         }
 
         function renderList() {
-            if (listReady) saveListState('staff', { tab, q: document.getElementById('search').value });
+            if (listReady) saveListState('staff', { tab, q: document.getElementById('search').value, site: bmsGetSelect('siteFilter') || '', role: bmsGetSelect('roleFilter') || '', scope: scopeSiteValue() });
+            const n = activeFilterCount();
+            document.getElementById('filterCount').textContent = n ? ` · ${n}` : '';
             const list = visible();
             const empty = document.getElementById('empty');
             empty.classList.toggle('hidden', !!list.length);
-            empty.innerHTML = list.length ? '' : emptyState('fa-users', tab === 'inactive' ? 'គ្មានគណនីដែលបានផ្អាក' : 'រកមិនឃើញបុគ្គលិក', 'សូមសាកល្បងពាក្យស្វែងរកផ្សេង');
+            const filtered = activeFilterCount() || document.getElementById('search').value.trim();
+            empty.innerHTML = list.length ? '' : emptyState(filtered ? 'fa-filter-circle-xmark' : 'fa-users', tab === 'inactive' ? 'គ្មានគណនីដែលបានផ្អាក' : 'រកមិនឃើញបុគ្គលិក', filtered ? 'សូមប្តូរទីតាំង តួនាទី ឬពាក្យស្វែងរក' : '',
+                filtered ? '<button onclick="clearFilters()" type="button" class="sm-badge mt-4 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">ជម្រះតម្រង</button>' : '');
             const me = id => id === ME_MANAGER ? '<span class="sm-badge ml-1.5 px-1.5 rounded bg-slate-100 text-slate-600">លោកអ្នក</span>' : '';
             // ចុចលើជួរ = មើលព័ត៌មាន · ប៊ូតុង ⋮ នៅតែបើកម៉ឺនុយ
             const open = id => `onclick="if (!event.target.closest('button, a')) openStaff('${id}')"`;
@@ -158,9 +227,16 @@
         }
 
         function renderAll() {
+            const keepRole = bmsGetSelect('roleFilter') || '';
+            bmsSetSelectOptions('roleFilter', roleOptions());
+            bmsSetSelect('roleFilter', keepRole);
             renderTabs();
             renderList();
-            document.getElementById('planUsage').innerHTML = `បុគ្គលិកសកម្ម <span class="sm-figure">${loadStaff().filter(p => p.active).length}</span> នាក់ · `;
+            const ids = siteBranchIds();
+            const here = loadStaff().filter(p => p.active && atSite(p)).length;
+            document.getElementById('planUsage').innerHTML = ids
+                ? `បង្ហាញ <span class="sm-figure">${here}</span> នាក់ ក្នុងចំណោមបុគ្គលិកសកម្ម <span class="sm-figure">${loadStaff().filter(p => p.active).length}</span> នាក់ · `
+                : `បុគ្គលិកសកម្ម <span class="sm-figure">${here}</span> នាក់ · `;
         }
 
         async function addPerson() {
@@ -193,7 +269,8 @@
             const person = Object.assign({ id: nextStaffId(role), name: v.name, initials: initialsOf(v.name), pin: v.pin, role, roleId,
                 phone: v.phone.trim(), email: v.email.trim().toLowerCase(), password: v.password }, scope);
             addStaff(person);
-            tab = role;
+            tab = 'active';
+            bmsSetSelect('roleFilter', '');
             renderAll();
             showToast(`បានបន្ថែម ${person.name}`);
             await showNewPassword(person, v.password);
@@ -204,6 +281,14 @@
             const saved = loadListState('staff') || {};
             if (TABS.some(t => t.id === saved.tab)) tab = saved.tab;
             if (saved.q) document.getElementById('search').value = saved.q;
+            bmsSetSelectOptions('siteFilter', siteOptions());
+            // តម្រងទីតាំងចាប់ផ្តើមតាមវិសាលភាពម្ចាស់ · ចងចាំការជ្រើសផ្ទាល់ខ្លួន លុះត្រាវិសាលភាពមិនបានប្តូរ
+            const scopeSite = scopeSiteValue();
+            const site = saved.scope === scopeSite && saved.site !== undefined ? saved.site : scopeSite;
+            bmsSetSelect('siteFilter', siteOptions().some(o => o.value === site) ? site : '');
+            bmsSetSelectOptions('roleFilter', roleOptions());
+            bmsSetSelect('roleFilter', saved.role || '');
+            if (activeFilterCount() && window.matchMedia('(max-width: 639px)').matches) toggleFilters(true);
             listReady = true;
             renderAll();
             flashViewedRow();

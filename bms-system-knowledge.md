@@ -212,7 +212,9 @@ The owner changes features per site under **ប្រភេទអាជីវក
 ### What the owner sees
 - Works by **scope** (ទាំងអស់ → business → branch) via a scope card in the sidebar. **No role switching.**
 - Sidebar = **8 fixed items**: overview, inbox («សំណើ និងការពិនិត្យ») + **6 hubs** with tab bars: របាយការណ៍ · ទំនិញ និងកាតាឡុក · អាជីវកម្ម និងសាខា · បុគ្គលិក និងតួនាទី · អ្នកផ្គត់ផ្គង់ និងវិក្កយបត្រ · ការកំណត់.
-- Bottom section depends on scope: recent sites with waiting counts, or «ការងារនៅ [branch]» giving every tool that branch's manager has (groups collapsible, remembered per person).
+- **Two modes, never mixed:**
+  - **Company** (all, or one business): the 8 items plus «ចូលគ្រប់គ្រងទីតាំង», with recent sites and their waiting counts. One business only filters the numbers («កំពុងមើលតែ … · មើលទាំងអស់»).
+  - **Managing one site:** the hubs are hidden. The sidebar shows a branch card (it switches only between sites of the same business and keeps the page), ទិដ្ឋភាពទីតាំង, the inbox, and every tool that site's manager has (groups collapsible, remembered per person). The only way back is the coloured bar «កំពុងគ្រប់គ្រង … · ← ត្រឡប់ទៅក្រុមហ៊ុន».
 - **Owner never uses the POS:** `OWNER_BLOCKED_PATHS = ['cashier/terminal/', 'cashier/shift/', 'cashier/receipts/']`; shift pages read-only (no countersign/reopen); payment at a table refused. Owner decisions are logged `by_owner`.
 - Cost/profit only via `admin-data.js` (owner pages only).
 
