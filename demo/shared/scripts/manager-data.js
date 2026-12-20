@@ -2049,11 +2049,11 @@ function printStickers(md) {
     doc.open();
     doc.write(`<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>ស្លាកបញ្ចុះតម្លៃ ${md.code}</title>
         <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
-        <style>@page { size: 80mm auto; margin: 0; } html, body { margin: 0; width: 80mm; font-family: 'Kantumruy Pro', sans-serif; color: #171717; background: #fff; }
+        <style>html, body { margin: 0; width: 80mm; font-family: 'Kantumruy Pro', sans-serif; color: #171717; background: #fff; }
         .sheet { width: 72mm; margin: 0 auto; } svg { max-width: 68mm; height: auto; }</style></head>
         <body><div class="sheet">${stickerSheetHtml(md)}</div></body></html>`);
     doc.close();
-    const go = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { window.print(); } };
+    const go = () => { fitSlipPage(doc, '.sheet'); try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { window.print(); } };
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => setTimeout(go, 150)); else setTimeout(go, 400);
     patchById(MARKDOWN_KEY, md.id, { printedAt: isoLocal(new Date()) });
 }

@@ -1511,14 +1511,14 @@ function homeOf(personId, branchId) {
     if (!r) return 'index.html';
     if (isMultiBranchOverviewUser(personId) && branchesOf(p).length > 1) return 'admin/dashboard/dashboard.html';
     const b = branchId || sessionBranchFor(personId);
-    // ភោជនីយដ្ឋាន៖ អ្នកគិតលុយចាប់ផ្តើមនៅទំព័រតុ (ភ្ញៀវញ៉ាំសិន បង់ពេលចប់) · ផ្ទាំងគិតលុយសម្រាប់ទូទាត់ និងខ្ចប់យកទៅ
+    // ភោជនីយដ្ឋាន៖ អ្នកគិតលុយចាប់ផ្តើមនៅផ្ទាំងគិតលុយ (ប៊ូតុង «តុ» = កម្មង់តាមតុ · គ្មានតុ = ខ្ចប់យកទៅ)
     const home = r.home === 'cashier/terminal/pos-terminal.html' ? cashierStartPage(b) : r.home;
     const list = [home].concat(HOME_FALLBACKS).filter(Boolean);
     return list.find(h => canOpenPathFor(personId, h, b)) || 'apps/home/home.html';
 }
 
 function cashierStartPage(branchId) {
-    return featureOn('tables', branchId) ? 'cashier/tables/tables.html' : 'cashier/terminal/pos-terminal.html';
+    return 'cashier/terminal/pos-terminal.html';
 }
 
 function normalizeRole(role) {
@@ -5507,6 +5507,19 @@ function totalPending() {
    ប្រព័ន្ធពិតបង្កើតកូដ KHQR តាមស្តង់ដារបាគង (ស្លាក 99 មានពេលបង្កើត និងពេលផុតកំណត់)
    ហើយពិនិត្យការទូទាត់តាម MD5 នៃកូដ (ស្រាវជ្រាវ §8)។ នៅទីនេះយើងគណនាសញ្ញាសម្គាល់សាមញ្ញ
    ដើម្បីរក្សាទុកជាមួយការទូទាត់ដែលរង់ចាំ — មិនមែន MD5 ពិតទេ។ */
+
+/* ក្រដាសបង្កាន់ដៃ 80mm៖ «size: 80mm auto» មិនត្រឹមត្រូវ → Chrome ប្រើ A4/Letter ហើយសន្លឹកតូចនៅជ្រុង
+   វាស់កម្ពស់ផ្នែកខ្ពស់បំផុត (section = មួយទំព័រ) រួចកំណត់ @page 80mm × កម្ពស់ពិត មុនបោះពុម្ព */
+function fitSlipPage(doc, selector) {
+    try {
+        const parts = [...doc.querySelectorAll(selector || 'body > *')];
+        const px = Math.max(doc.body.scrollHeight / Math.max(1, parts.length), ...parts.map(e => e.getBoundingClientRect().height));
+        const mm = Math.ceil(px * 25.4 / 96) + 6;
+        const st = doc.createElement('style');
+        st.textContent = `@page { size: 80mm ${mm}mm; margin: 0; }`;
+        doc.head.appendChild(st);
+    } catch (e) { /* បោះពុម្ពតាមលំនាំដើម */ }
+}
 
 function buildKhqrPayload(receiptId, amount, createdAt, expiresAt, bank) {
     const tlv = (tag, value) => `${tag}${String(value.length).padStart(2, '0')}${value}`;

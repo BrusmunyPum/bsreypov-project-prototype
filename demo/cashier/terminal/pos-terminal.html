@@ -45,6 +45,8 @@
         .pos-nav-count.is-warn { background: #f59e0b; color: #1f1300; }
         html:not(.dark) .pos-nav-count { background: #e7e7e7; color: #404040; }
         html:not(.dark) .pos-nav-count.is-warn { background: #f59e0b; color: #1f1300; }
+        /* ភោជនីយដ្ឋាន (មានប៊ូតុង «តុ»)៖ 1024–1279px ក្បាលចង្អៀត → រូបតំណាងតែប៉ុណ្ណោះ ដូចអេក្រង់តូច */
+        @media (max-width: 1279px) { body.pos-has-tables .pos-nav nav .sm-badge { display: none !important; } }
         html.dark .pos-nav button[aria-label="ការជូនដំណឹង"] { background-color: transparent !important; color: #d4d4d4 !important; }
         html.dark .pos-nav button[aria-label="ការជូនដំណឹង"]:hover { background-color: rgba(255, 255, 255, .1) !important; color: #fff !important; }
         html.dark #moreMenu button.text-rose-600, html.dark #moreMenu button.text-rose-600 * { color: #fb7185 !important; }
@@ -270,6 +272,14 @@
         <!-- សកម្មភាពពេលលក់ -->
         <nav class="flex items-center gap-1 flex-shrink-0" aria-label="សកម្មភាពបញ្ជរ">
             <span id="appsBtnHost" class="contents"></span>
+            <!-- ភោជនីយដ្ឋាន៖ ត្រឡប់ទៅប្លង់តុ · លេខពណ៌ទឹកក្រូច = តុដែលភ្ញៀវសុំគិតលុយ -->
+            <a id="posTablesLink" href="../tables/tables.html" onclick="event.preventDefault(); openTablePicker()" aria-label="តុ"
+               class="hidden pos-nav-btn pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center gap-2 transition">
+                <i class="fas fa-chair text-sm"></i>
+                <span class="sm-badge hidden xl:!inline">តុ</span>
+                <span id="tablesBusy" class="pos-nav-count sm-figure">0/0</span>
+                <span id="tablesBillCount" class="hidden pos-nav-count is-warn">0</span>
+            </a>
             <div class="relative">
                 <button id="heldBtn" onclick="toggleRowActionMenu(event, 'heldMenu')" type="button" aria-label="ការលក់ព្យួរ"
                     class="pos-nav-btn pos-tap px-3 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center gap-2 transition">
@@ -677,6 +687,167 @@
             checkout = false;
             persistCart();
             location.href = (src && src.back) || '../tables/tables.html';
+        }
+
+        /* ===== កម្មង់តាមតុនៅផ្ទាំងគិតលុយ (ភោជនីយដ្ឋាន) =====
+           អ្នករត់តុប្រាប់ → អ្នកគិតលុយចុច «តុ» ជ្រើសតុ → ចុចម្ហូប (កន្ត្រក = ជុំថ្មី) → «បញ្ជូនទៅផ្ទះបាយ» (មិនទាន់បង់ · តុនៅបើក)
+           ភ្ញៀវសុំគិតលុយ → «ចេញវិក្កយបត្រ» (មាន KHQR) → «គិតលុយ» តាមលំហូរទូទាត់ធម្មតា · ខ្ចប់យកទៅ = គ្មានតុ បង់មុនដូចមុន
+           កែ ឬលុបម្ហូបដែលបានបញ្ជូន បំបែកវិក្កយបត្រ = ទំព័រព័ត៌មានតុ (មូលហេតុ + PIN អ្នកគ្រប់គ្រង) */
+        const TABLE_MODE_KEY = 'pos_table_mode';
+        function tablesOn() { return typeof featureOn === 'function' && featureOn('tables') && typeof opsTables === 'function'; }
+        function tableMode() {
+            if (!tablesOn()) return null;
+            const m = sessRead(TABLE_MODE_KEY, null);
+            if (!m || !opsTable(m.tableId)) return null;
+            if (m.tabId) {
+                const t = opsTabById(m.tabId);
+                if (!t || !(t.status === 'open' || t.status === 'billed')) { sessRemove(TABLE_MODE_KEY); return null; }
+            }
+            return m;
+        }
+        function setTableMode(m) { if (m) sessWrite(TABLE_MODE_KEY, m); else sessRemove(TABLE_MODE_KEY); }
+        function tableModeTab() { const m = tableMode(); return m && m.tabId ? opsTabById(m.tabId) : null; }
+        function tableModeName() { const m = tableMode(); return m ? (opsTable(m.tableId) || {}).name || m.tableId : ''; }
+
+        function openTablePicker() {
+            if (!tablesOn()) return;
+            if (checkout) return showToast('បញ្ចប់ការទូទាត់ជាមុនសិន', 'info');
+            if (tableBill()) return showToast('កំពុងគិតលុយតុមួយ · បញ្ចប់ ឬចុច «ទៅតុវិញ» ជាមុន', 'info');
+            const tables = opsTables();
+            const zones = [...new Set(tables.map(t => t.zone))];
+            const cur = tableMode();
+            let host = document.getElementById('tablePicker');
+            if (!host) {
+                host = document.createElement('div');
+                host.id = 'tablePicker';
+                host.className = 'fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-6';
+                host.setAttribute('role', 'dialog');
+                host.setAttribute('aria-modal', 'true');
+                host.setAttribute('aria-label', 'ជ្រើសតុ');
+                host.addEventListener('click', e => { if (e.target === host) closeTablePicker(); });
+                // ក្នុង .pos-shell ដើម្បីឱ្យពណ៌ភ្លឺ/ងងឹតដូចផ្ទាំងគិតលុយ
+                (document.querySelector('.pos-shell') || document.body).appendChild(host);
+            }
+            const card = t => {
+                const tab = opsOpenTabFor(t.id);
+                const on = cur && cur.tableId === t.id;
+                const billed = tab && tab.status === 'billed';
+                const tone = billed ? 'border-amber-400 bg-amber-400/10' : tab ? 'border-slate-400 bg-white/[0.07]' : 'border-white/10 hover:border-white/25';
+                return `<button type="button" onclick="pickTable('${t.id}')" class="text-left rounded-xl border-2 ${tone} ${on ? 'ring-2 ring-blue-500' : ''} p-3 min-h-[84px] flex flex-col transition">
+                    <span class="flex items-center justify-between gap-2"><span class="sm-value text-white">${escapeText(t.name)}</span>
+                        <span class="sm-td-sub text-slate-400 whitespace-nowrap"><i class="fas ${tab ? 'fa-user-group' : 'fa-chair'} mr-1"></i>${tab ? tab.guests : t.seats}</span></span>
+                    ${tab ? `<span class="sm-value text-white sm-figure mt-1">${fmtUSD(opsTabTotal(tab))}</span>` : ''}
+                    <span class="mt-auto sm-td-sub ${billed ? 'text-amber-300 font-semibold' : tab ? 'text-slate-300' : 'text-slate-500'}">${billed ? 'ចេញវិក្កយបត្ររួច' : tab ? `${opsMinutesSince(tab.openedAt)} នាទី` : 'ទំនេរ'}</span></button>`;
+            };
+            host.innerHTML = `<div class="w-full sm:max-w-[920px] max-h-[92vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-[#171717] border border-white/10 shadow-2xl">
+                <div class="px-4 sm:px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
+                    <div class="min-w-0"><p class="sm-card-title text-white">ជ្រើសតុ</p><p class="sm-td-sub text-slate-400">តុទំនេរ = បើកថ្មី · តុមានភ្ញៀវ = បន្ថែមម្ហូប ឬគិតលុយ</p></div>
+                    <button type="button" onclick="closeTablePicker()" aria-label="បិទ" class="pos-tap-sm rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 inline-flex items-center justify-center"><i class="fas fa-xmark"></i></button>
+                </div>
+                <div class="pos-scroll overflow-y-auto px-4 sm:px-5 py-4 space-y-4">${zones.map(z => `<section>
+                    <p class="sm-td font-semibold text-slate-300 mb-2">${escapeText(z)}</p>
+                    <div class="grid gap-2.5" style="grid-template-columns:repeat(auto-fill,minmax(118px,1fr))">${tables.filter(t => t.zone === z).map(card).join('')}</div></section>`).join('')}</div>
+                <div class="px-4 sm:px-5 py-3 border-t border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
+                    <p class="sm-td-sub text-slate-400 min-w-0">ខ្ចប់យកទៅ = មិនជ្រើសតុ · ចុចម្ហូប ហើយគិតលុយភ្លាម</p>
+                    ${cur ? `<button type="button" onclick="leaveTableMode(); closeTablePicker()" class="pos-tap-sm px-4 rounded-xl border border-white/15 text-slate-200 hover:bg-white/10 sm-td font-semibold whitespace-nowrap">ខ្ចប់យកទៅ</button>` : ''}
+                </div></div>`;
+            host.classList.remove('hidden');
+        }
+        function closeTablePicker() { const h = document.getElementById('tablePicker'); if (h) h.classList.add('hidden'); }
+        function pickTable(tableId) {
+            const cur = tableMode();
+            // កន្ត្រកលក់ខ្ចប់ដែលកំពុងធ្វើ មិនផ្លាស់ទៅតុដោយមិនដឹងខ្លួនទេ
+            if (cart.length && !cur) return showToast('កន្ត្រកមានទំនិញ · គិតលុយ ឬព្យួរការលក់នេះជាមុន ទើបជ្រើសតុ', 'warning');
+            if (cart.length && cur && cur.tableId !== tableId) return showToast(`ម្ហូបថ្មីសម្រាប់ ${tableModeName()} មិនទាន់បញ្ជូន · បញ្ជូន ឬដកចេញជាមុន`, 'warning');
+            const tab = opsOpenTabFor(tableId);
+            const t = opsTable(tableId);
+            setTableMode(tab ? { tableId, tabId: tab.id } : { tableId, tabId: null, guests: Math.min(2, t.seats || 2) });
+            closeTablePicker();
+            renderCart();
+            if (window.innerWidth < 1024) openCartPanel();
+        }
+        async function leaveTableMode() {
+            if (!tableMode()) return;
+            if (cart.length) {
+                const ok = await showCustomConfirm({ title: `ម្ហូបថ្មីសម្រាប់ ${tableModeName()} មិនទាន់បញ្ជូន`, message: 'ចេញពីតុនេះ ហើយដកម្ហូបដែលមិនទាន់បញ្ជូនចេញ?', confirmText: 'ដកចេញ ហើយចេញ', danger: true });
+                if (!ok) return;
+                cart = [];
+                persistCart();
+            }
+            setTableMode(null);
+            renderCart();
+        }
+        function bumpGuests(d) {
+            const m = tableMode();
+            if (!m || m.tabId) return;
+            m.guests = Math.max(1, Math.min(40, (m.guests || 2) + d));
+            setTableMode(m);
+            renderCart();
+        }
+        function sendTableRound() {
+            const m = tableMode();
+            if (!m || !cart.length || !requireOpenShift()) return;
+            const tabId = m.tabId || opsOpenTab(m.tableId, m.guests).id;
+            const items = cart.map(l => ({ sku: l.sku, qty: l.qty, note: '' }));
+            const n = items.reduce((x, l) => x + l.qty, 0);
+            const tab = opsSendRound(tabId, items);
+            if (!tab) return showToast('បញ្ជូនមិនបាន · បើកព័ត៌មានតុ ដើម្បីពិនិត្យ', 'error');
+            const r = tab.rounds[tab.rounds.length - 1];
+            opsPrintKitchenTicket(tab, r.items, { round: tab.rounds.length, at: r.at, by: r.by });
+            const name = tableModeName();
+            cart = [];
+            persistCart();
+            setTableMode(null);
+            renderCart();
+            if (window.innerWidth < 1024) closeCartPanel();
+            showToast(`${name} · បានបញ្ជូន ${+n.toFixed(2)} មុខ (${opsStationSummary(r.items)})`, 'success', 5000);
+        }
+        function printTableBill() {
+            const tab = tableModeTab();
+            if (!tab || !opsTabActiveLines(tab).length) return showToast('មិនទាន់មានម្ហូបលើតុនេះ', 'warning');
+            if (cart.length) return showToast('បញ្ជូនម្ហូបថ្មីជាមុន ឬដកចេញ', 'warning');
+            opsBillTab(tab.id);
+            opsPrintBill(opsTabById(tab.id));
+            const name = tableModeName();
+            setTableMode(null);
+            renderCart();
+            showToast(`បានបោះពុម្ពវិក្កយបត្រ${name} · ភ្ញៀវស្កេន KHQR លើវិក្កយបត្រ ឬបង់សាច់ប្រាក់`, 'success', 6000);
+        }
+        function payTable() {
+            const tab = tableModeTab();
+            if (!tab) return;
+            if (cart.length) return showToast('បញ្ជូនម្ហូបថ្មីជាមុន ឬដកចេញ', 'warning');
+            if (tab.split) { location.href = `../tables/table-order.html?tab=${tab.id}`; return; }
+            const items = opsTabCartItems(tab);
+            if (!items.length) return showToast('មិនទាន់មានម្ហូបលើតុនេះ', 'warning');
+            opsCheckout({ type: 'tab', id: tab.id }, items, `../tables/table-order.html?tab=${tab.id}`);
+            cart = (loadCart().items || []);
+            setTableMode(null);
+            renderCart();
+            enterCheckout();
+        }
+        function tableModeCardHtml() {
+            const m = tableMode();
+            if (!m) return '';
+            const tab = tableModeTab();
+            const sent = tab ? opsTabTotal(tab) : 0;
+            const billed = tab && tab.status === 'billed';
+            const guests = tab ? `<span class="sm-td-sub text-slate-400">${tab.guests} នាក់ · ${opsMinutesSince(tab.openedAt)} នាទី</span>`
+                : `<span class="inline-flex items-center gap-1.5"><button type="button" onclick="bumpGuests(-1)" aria-label="បន្ថយភ្ញៀវ" class="w-9 h-9 rounded-lg border border-white/15 text-slate-200 hover:bg-white/10"><i class="fas fa-minus text-xs"></i></button>
+                    <span class="sm-td text-white sm-figure min-w-[52px] text-center">${m.guests} នាក់</span>
+                    <button type="button" onclick="bumpGuests(1)" aria-label="បន្ថែមភ្ញៀវ" class="w-9 h-9 rounded-lg border border-white/15 text-slate-200 hover:bg-white/10"><i class="fas fa-plus text-xs"></i></button></span>`;
+            return `<div class="mx-3 mt-3 mb-1 p-3 rounded-xl border-2 ${billed ? 'border-amber-400/70' : 'border-blue-500/70'} bg-white/[0.03]">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-lg bg-blue-600/20 text-blue-300 inline-flex items-center justify-center flex-shrink-0"><i class="fas fa-chair"></i></span>
+                    <div class="min-w-0 flex-1">
+                        <p class="sm-value text-white truncate">${escapeText(tableModeName())} ${billed ? '<span class="sm-td-sub text-amber-300 font-semibold ml-1">ចេញវិក្កយបត្ររួច</span>' : ''}</p>
+                        <p class="sm-td-sub text-slate-400">${tab ? `បានបញ្ជូន <span class="sm-figure text-slate-200">${fmtUSD(sent)}</span> · ${tab.rounds.length} ជុំ` : 'តុថ្មី · មិនទាន់បញ្ជូន'}</p>
+                    </div>
+                    <button type="button" onclick="leaveTableMode()" aria-label="ចេញពីតុនេះ" class="pos-tap-sm rounded-lg hover:bg-white/10 text-slate-400 hover:text-white inline-flex items-center justify-center flex-shrink-0"><i class="fas fa-xmark"></i></button>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-2.5">${guests}
+                    ${tab ? `<a href="../tables/table-order.html?tab=${tab.id}" class="sm-td-sub text-slate-300 hover:text-white font-semibold whitespace-nowrap">ព័ត៌មានតុ · លុបម្ហូប <i class="fas fa-chevron-right text-[10px] ml-0.5"></i></a>` : ''}</div>
+            </div>`;
         }
 
         /* ===== អេក្រង់អតិថិជន (CFD) — បោះផ្សាយតែអ្វីដែលអតិថិជនគួរឃើញ ===== */
@@ -1456,6 +1627,7 @@
         function heldApproval(h) { return h && h.approvalId ? liveApprovals().find(a => a.id === h.approvalId) || null : null; }
 
         function holdSale(extra) {
+            if (tableMode()) return showToast('ម្ហូបតុមិនព្យួរទេ · ចុច «បញ្ជូនទៅផ្ទះបាយ» ឬដកចេញ', 'info');
             if (!cart.length || !requireOpenShift() || tableBillLocked()) return;
             const sh = SH();
             const held = heldOfShift(sh.id);
@@ -1535,8 +1707,11 @@
             document.getElementById('cartBackBtn').style.display = checkout ? '' : 'none';
             const bill = tableBill();
             document.getElementById('cartClearBtn').style.display = checkout || !cart.length || bill ? 'none' : '';
-            document.getElementById('cartHoldBtn').style.display = checkout || !cart.length || bill ? 'none' : '';
+            const tmode = !checkout && tableMode();
+            document.getElementById('cartHoldBtn').style.display = checkout || !cart.length || bill || tmode ? 'none' : '';
+            document.getElementById('cartTitle').textContent = checkout ? 'ការទូទាត់' : tmode ? `${tableModeName()} · ជុំថ្មី` : 'កន្ត្រកទំនិញ';
 
+            if (typeof window.paintTables === 'function') window.paintTables();
             if (checkout) {
                 renderCheckout(t);
                 return;
@@ -1552,6 +1727,19 @@
                         <p class="sm-value text-slate-300 sm-figure mt-0.5">${value}</p>
                     </div>`;
                 // មិនបង្ហាញទឹកប្រាក់សាច់ប្រាក់សរុបទេ — ការរាប់បិទវេនត្រូវតែបិទភ្នែក (C1)
+                if (tmode) {
+                    lines.innerHTML = tableModeCardHtml() + `
+                        <div class="px-5 py-8 text-center">
+                            <i class="fas fa-utensils text-[30px] text-slate-500 mb-3"></i>
+                            <p class="sm-card-title text-slate-200">ចុចម្ហូបដែលភ្ញៀវកម្មង់</p>
+                            <p class="sm-card-sub text-slate-400 mt-1">${tableModeTab() ? 'បន្ថែមជុំថ្មី ឬចេញវិក្កយបត្រ / គិតលុយខាងក្រោម' : 'បន្ទាប់មកចុច «បញ្ជូនទៅផ្ទះបាយ»'}</p>
+                        </div>`;
+                    renderTotals(t);
+                    renderChargeButton(t);
+                    return;
+                }
+                const pickTableBtn = tablesOn() ? `<button type="button" onclick="openTablePicker()" class="mt-5 w-full pos-tap px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-chair"></i> ជ្រើសតុ (ញ៉ាំនៅហាង)</button>
+                    <p class="sm-td-sub text-slate-500 mt-2">ខ្ចប់យកទៅ៖ ចុចម្ហូបភ្លាម ហើយគិតលុយ</p>` : '';
                 lines.innerHTML = `
                     <div class="h-full flex flex-col items-center justify-center px-5 py-8 text-center">
                         <i class="fas fa-barcode text-[36px] text-slate-500 mb-3"></i>
@@ -1561,6 +1749,7 @@
                             ${stat('លក់រួចក្នុងវេននេះ', `${sales.length} វិក្កយបត្រ`)}
                             ${stat('ការលក់ព្យួរ', `${held} ការលក់`)}
                         </div>
+                        ${pickTableBtn}
                     </div>`;
             } else {
                 const billNote = bill ? `
@@ -1574,7 +1763,7 @@
                             <i class="fas fa-arrow-left mr-1"></i>ទៅតុវិញ
                         </button>
                     </div>` : '';
-                lines.innerHTML = billNote + cart.map(l => {
+                lines.innerHTML = (tmode ? tableModeCardHtml() : '') + billNote + cart.map(l => {
                     const p = getProduct(l.sku);
                     const last = l.qty === 1;
                     const key = lineKey(l);
@@ -1645,6 +1834,23 @@
 
         function renderChargeButton() {
             const ready = cart.length > 0;
+            if (tableMode()) {
+                const tab = tableModeTab();
+                const n = cart.reduce((x, l) => x + Number(l.qty || 0), 0);
+                const has = tab && opsTabActiveLines(tab).length > 0;
+                document.getElementById('paymentPanel').innerHTML = ready || !has ? `
+                    <button onclick="sendTableRound()" type="button" ${ready ? '' : 'disabled'}
+                        class="sm-card-title w-full !min-h-[64px] px-5 rounded-xl font-bold transition inline-flex items-center justify-between gap-3 ${ready ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-white/5 text-slate-600 cursor-not-allowed'}">
+                        <span class="inline-flex items-center gap-2.5"><i class="fas fa-fire-burner"></i> បញ្ជូនទៅផ្ទះបាយ</span>
+                        <span class="sm-td sm-figure">${ready ? `${+n.toFixed(2)} មុខ` : ''}</span>
+                    </button>
+                    ${ready && has ? '<p class="sm-td-sub text-slate-400 text-center">បញ្ជូនជុំនេះសិន ទើបចេញវិក្កយបត្រ ឬគិតលុយបាន</p>' : ''}` : `
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="printTableBill()" type="button" class="!min-h-[64px] px-3 rounded-xl border border-white/20 text-slate-100 hover:bg-white/10 sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-receipt"></i> ចេញវិក្កយបត្រ</button>
+                        <button onclick="payTable()" type="button" class="!min-h-[64px] px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-bold inline-flex items-center justify-center gap-2"><i class="fas fa-cash-register"></i> គិតលុយ <span class="sm-figure">${fmtUSD(opsTabTotal(tab))}</span></button>
+                    </div>`;
+                return;
+            }
             document.getElementById('paymentPanel').innerHTML = `
                 <button onclick="enterCheckout()" type="button" ${ready ? '' : 'disabled'}
                     class="sm-card-title w-full !min-h-[64px] px-5 rounded-xl font-bold transition inline-flex items-center justify-between gap-3 ${ready
@@ -1666,11 +1872,13 @@
                        <span class="sm-td text-slate-300 sm-figure">អតិថិជនសន្សំបាន − ${fmtUSD(t.discount)}</span>
                    </div>`
                 : '';
+            const tm = !checkout && tableMode();
+            const tmTab = tm ? tableModeTab() : null;
             document.getElementById('cartTotals').innerHTML = discountRow + `
                 <div class="flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="sm-card-title ${empty ? 'text-slate-500' : 'text-white'}">សរុបត្រូវបង់</p>
-                        <p class="sm-td-sub text-slate-500">រួមទាំងអាករលើតម្លៃបន្ថែម 10%</p>
+                        <p class="sm-card-title ${empty ? 'text-slate-500' : 'text-white'}">${tm ? 'ជុំថ្មី' : 'សរុបត្រូវបង់'}</p>
+                        <p class="sm-td-sub text-slate-500">${tm ? `សរុបលើតុ <span class="sm-figure text-slate-300">${fmtUSD((tmTab ? opsTabTotal(tmTab) : 0) + t.gross)}</span>` : 'រួមទាំងអាករលើតម្លៃបន្ថែម 10%'}</p>
                     </div>
                     <div class="text-right leading-none">
                         <span class="pos-total block ${empty ? 'opacity-40' : ''}">${fmtUSD(t.gross)}</span>
@@ -2366,6 +2574,13 @@
 
             const saved = loadCart();
             cart = saved.items || [];
+            // ពីទំព័រតុ៖ ?table=T5 → ចូលកម្មង់តុនោះភ្លាម
+            const qTable = new URLSearchParams(location.search).get('table');
+            if (qTable && tablesOn() && opsTable(qTable) && !cart.length) {
+                const tab = opsOpenTabFor(qTable);
+                setTableMode(tab ? { tableId: qTable, tabId: tab.id } : { tableId: qTable, tabId: null, guests: Math.min(2, opsTable(qTable).seats || 2) });
+                history.replaceState(null, '', location.pathname);
+            }
 
             renderShiftChip();
             renderHeld();
@@ -2435,6 +2650,27 @@
             }, 120);
             document.addEventListener('focusout', refocusScan);
             document.addEventListener('click', refocusScan);
+            const tablesLink = document.getElementById('posTablesLink');
+            if (tablesLink && typeof featureOn === 'function' && featureOn('tables') && typeof opsTablesBadge === 'function') {
+                tablesLink.classList.remove('hidden');
+                document.body.classList.add('pos-has-tables');
+                // ស្ថានភាពតុ៖ មានភ្ញៀវ/សរុប (ប្រផេះ) · ចេញវិក្កយបត្ររួចរង់ចាំបង់ (ទឹកក្រូច)
+                window.paintTables = () => {
+                    const total = opsTables().length;
+                    const busy = opsTabs().filter(t => t.status === 'open' || t.status === 'billed').length;
+                    const n = opsTablesBadge();
+                    document.getElementById('tablesBusy').textContent = `${busy}/${total}`;
+                    const el = document.getElementById('tablesBillCount');
+                    el.textContent = n;
+                    el.classList.toggle('hidden', !n);
+                    const label = `តុ · មានភ្ញៀវ ${busy} · ទំនេរ ${Math.max(0, total - busy)}${n ? ` · រង់ចាំបង់ ${n}` : ''}`;
+                    tablesLink.setAttribute('aria-label', label);
+                    tablesLink.title = label;
+                };
+                paintTables();
+                setInterval(paintTables, 15000);
+                window.addEventListener('storage', paintTables);
+            }
             const delLink = document.getElementById('posDeliveryLink');
             if (delLink && typeof featureOn === 'function' && featureOn('delivery') && typeof can === 'function' && can('delivery.create')) {
                 delLink.classList.remove('hidden');

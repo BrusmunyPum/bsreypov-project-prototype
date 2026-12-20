@@ -56,7 +56,7 @@
                         </div>
                         <div class="px-5 py-4">
                             <p class="sm-td font-semibold text-slate-700 mb-2">ជុំថ្មី <span class="font-normal text-slate-400">មិនទាន់បញ្ជូន</span></p>
-                            <div id="pending"></div>
+                            <div id="pending" class="scroll-mt-4"></div>
                             <button id="sendBtn" type="button" onclick="sendRound()" class="w-full h-12 mt-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"><i class="fas fa-fire-burner"></i> <span id="sendLabel">បញ្ជូនទៅផ្ទះបាយ</span></button>
                         </div>
                     </section>
@@ -77,8 +77,14 @@
                 </div>
             </div>
         </main>
+        <!-- ទូរស័ព្ទ៖ របារបញ្ជូនជាប់ខាងក្រោម (ម៉ឺនុយវែង · មិនចាំបាច់រំកិលចុះទៅរកប៊ូតុង) -->
+        <div id="sendBar" class="hidden md:!hidden flex-shrink-0 border-t border-slate-200 bg-white px-3 py-2.5 flex items-center gap-2.5" style="padding-bottom:max(10px, env(safe-area-inset-bottom))">
+            <button type="button" onclick="document.getElementById('pending').scrollIntoView({ behavior: 'smooth' })" class="h-12 px-3 rounded-xl border border-slate-200 text-slate-700 sm-td font-semibold inline-flex items-center gap-2 whitespace-nowrap"><i class="fas fa-list"></i><span id="sendBarCount"></span></button>
+            <button type="button" onclick="sendRound()" class="flex-1 h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white sm-td font-semibold inline-flex items-center justify-center gap-2"><i class="fas fa-fire-burner"></i> បញ្ជូនទៅផ្ទះបាយ</button>
+        </div>
     </div>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="../../shared/scripts/ui-components.js"></script>
     <script src="../../shared/scripts/data.js"></script>
     <script src="../../shared/scripts/ops-data.js"></script>
@@ -139,11 +145,13 @@
                     </div>
                     ${notes.length ? `<div class="flex flex-wrap gap-1 mt-2">${notes.map(n => `<button type="button" onclick="toggleNote(${i}, '${n}')" class="sm-td-sub h-8 px-2.5 rounded-lg border ${l.note.split(' · ').includes(n) ? 'border-slate-800 bg-slate-800 text-white' : 'border-slate-200 text-slate-500 hover:bg-slate-50'}">${n}</button>`).join('')}</div>` : ''}
                 </div>`;
-            }).join('')}</div>` : '<p class="sm-td-sub text-slate-400">ចុចម្ហូបនៅខាងឆ្វេង ដើម្បីបន្ថែម</p>';
+            }).join('')}</div>` : '<p class="sm-td-sub text-slate-400">ចុចម្ហូបក្នុងម៉ឺនុយ ដើម្បីបន្ថែម</p>';
             const n = pending.reduce((s, l) => s + l.qty, 0);
             const btn = document.getElementById('sendBtn');
             btn.disabled = !n || opsSplitLocked(TAB());
             document.getElementById('sendLabel').textContent = n ? `បញ្ជូនទៅផ្ទះបាយ · ${n} មុខ` : 'បញ្ជូនទៅផ្ទះបាយ';
+            document.getElementById('sendBar').classList.toggle('hidden', !n || opsSplitLocked(TAB()));
+            document.getElementById('sendBarCount').textContent = `${n} មុខ`;
         }
         function roundStatus(tab, r) {
             const ts = opsTickets().filter(t => t.source.type === 'table' && t.source.id === tab.id && t.at === r.at);
@@ -271,7 +279,7 @@
             pending = [];
             opsPrintKitchenTicket(tab, tab.rounds[tab.rounds.length - 1].items, { round: tab.rounds.length, at: tab.rounds[tab.rounds.length - 1].at, by: tab.rounds[tab.rounds.length - 1].by });
             renderPending(); renderTab();
-            showToast(`បានបញ្ជូន ${n} មុខទៅផ្ទះបាយ`);
+            showToast(`បានបញ្ជូន ${n} មុខទៅផ្ទះបាយ`, 'success');
         }
         function reprintRound(ri) {
             const tab = TAB();

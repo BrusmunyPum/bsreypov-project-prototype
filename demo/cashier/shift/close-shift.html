@@ -210,6 +210,7 @@
             if (step === 1) {
                 const b = shiftBlockers();
                 if (b.held) return `មានការលក់ព្យួរ ${b.held} · សូមបន្ត ឬបោះបង់នៅផ្ទាំងគិតលុយជាមុន`;
+                if (b.billedTables.length) return `មានតុ ${b.billedTables.length} កំពុងរង់ចាំគិតលុយ · សូមគិតលុយជាមុន`;
             }
             if (step === 2 && !(totalCountedUSD() + totalCountedKHR())) {
                 return 'រាប់ក្រដាសប្រាក់យ៉ាងហោចណាស់មួយសន្លឹកសិន';
@@ -327,7 +328,10 @@
             return {
                 held: heldOfShift(sh.id).filter(h => !waiting(h)).length,
                 drops: movementsOfShift(sh.id).filter(m => m.type === 'drop' && m.status === 'pending').length,
-                requests: pendingReq
+                requests: pendingReq,
+                // ភោជនីយដ្ឋាន៖ តុសុំគិតលុយ = ភ្ញៀវកំពុងរង់ចាំបង់ → ត្រូវគិតលុយមុនបិទវេន · តុកំពុងញ៉ាំ = បន្តទៅវេនបន្ទាប់ (មិនរារាំង)
+                billedTables: typeof opsTabs === 'function' && featureOn('tables') ? opsTabs().filter(t => t.status === 'billed') : [],
+                openTables: typeof opsTabs === 'function' && featureOn('tables') ? opsTabs().filter(t => t.status === 'open') : []
             };
         }
 
@@ -362,6 +366,8 @@
                 ${b.drops ? `<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 flex flex-wrap items-center gap-3">
                     <i class="fas fa-vault"></i><p class="sm-card-sub flex-1 min-w-0">ការផ្ទេរចូលទូដែក ${b.drops} ដងមិនទាន់មានអ្នកគ្រប់គ្រងទទួល។ លោកអ្នកនៅតែបិទវេនបាន · អ្នកគ្រប់គ្រងបញ្ជាក់ការទទួលក្រោយ។</p>
                     <button onclick="confirmDropsHere()" type="button" class="sm-badge px-4 py-2 rounded-xl bg-white border border-amber-300 font-semibold">អ្នកគ្រប់គ្រងបញ្ជាក់នៅទីនេះ</button></div>` : ''}
+                ${b.billedTables.length ? row('bg-amber-50 border-amber-200 text-amber-800', 'fa-bell', `ភ្ញៀវ ${b.billedTables.map(t => (opsTable(t.tableId) || { name: t.tableId }).name).join(' · ')} កំពុងរង់ចាំគិតលុយ (${fmtUSD(b.billedTables.reduce((n, t) => n + opsTabTotal(t), 0))})។ សូមគិតលុយជាមុនសិន ទើបអាចបិទវេនបាន។`, '../tables/tables.html', 'ទៅទំព័រតុ') : ''}
+                ${b.openTables.length ? row('bg-slate-50 border-slate-200 text-slate-700', 'fa-utensils', `តុ ${b.openTables.length} នៅមានភ្ញៀវកំពុងញ៉ាំ (${fmtUSD(b.openTables.reduce((n, t) => n + opsTabTotal(t), 0))}) · លោកអ្នកនៅតែបិទវេនបាន · អ្នកគិតលុយវេនបន្ទាប់នឹងគិតលុយតុទាំងនេះ។`) : ''}
                 ${b.requests ? row('bg-blue-50 border-blue-200 text-blue-800', 'fa-hourglass-half', `មានសំណើ ${b.requests} កំពុងរង់ចាំអ្នកគ្រប់គ្រង។ បើអនុម័តក្រោយបិទវេន ការផ្ទៀងផ្ទាត់នឹងត្រូវកែតម្រូវដោយអ្នកគ្រប់គ្រង។`) : ''}
             </div>`;
 

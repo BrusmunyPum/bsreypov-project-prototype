@@ -26,6 +26,10 @@
     <style>
         .ctl-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
         @media (max-width: 1023px) { .ctl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        /* ប្លង់តុ៖ ទូរស័ព្ទ 3 តុក្នុងមួយជួរ (អ្នករត់តុរកតុបានលឿន) · កុំប្រើ grid-cols-2 lg:grid-cols-4 ព្រោះច្បាប់ KPI ទូរស័ព្ទ (custom.css) បង្រួមជា 1 ជួរ */
+        .tables-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        @media (min-width: 768px) { .tables-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        @media (min-width: 1280px) { .tables-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
     </style>
 </head>
@@ -39,6 +43,7 @@
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
 
             <div class="w-full space-y-5">
+                <div id="billQueue"></div>
                 <div id="kpis" class="ctl-kpis"></div>
                 <div id="zones" class="space-y-5"></div>
             </div>
@@ -51,19 +56,25 @@
     <script src="../../shared/scripts/portal.js"></script>
     <script>
 
+        // អ្នកគិតលុយ៖ ចុចតុ = ទៅផ្ទាំងគិតលុយ កម្មង់តុនោះ (កន្លែងតែមួយ) · អ្នកគ្រប់គ្រង = ទំព័រព័ត៌មានតុ
+        const TO_POS = typeof roleOf === 'function' && SESSION && roleOf(SESSION.userId) === 'cashier';
+        function goTable(tableId, tabId) {
+            if (TO_POS) { location.href = `../terminal/pos-terminal.html?table=${encodeURIComponent(tableId)}`; return; }
+            if (tabId) location.href = `table-order.html?tab=${tabId}`; else openTable(tableId);
+        }
         /* តុ (អ្នកគិតលុយ · អ្នករត់តុ)៖ ប្លង់តុតាមតំបន់ · ទំនេរ / មានភ្ញៀវ / សុំគិតលុយ */
         function tableCard(t) {
             const tab = opsOpenTabFor(t.id);
-            if (!tab) return `<button type="button" onclick="openTable('${t.id}')" class="text-left rounded-2xl border border-slate-200 bg-white hover:border-blue-500 transition p-4 min-h-[112px] flex flex-col">
-                <span class="flex items-center justify-between"><span class="sm-value text-slate-800">${t.name}</span><span class="sm-td-sub text-slate-400"><i class="fas fa-chair mr-1"></i>${t.seats}</span></span>
+            if (!tab) return `<button type="button" onclick="goTable('${t.id}')" class="text-left rounded-2xl border border-slate-200 bg-white hover:border-blue-500 transition p-3 sm:p-4 min-h-[92px] sm:min-h-[112px] flex flex-col min-w-0">
+                <span class="flex items-center justify-between"><span class="sm-value text-slate-800">${t.name}</span><span class="sm-td-sub text-slate-400 whitespace-nowrap"><i class="fas fa-chair mr-1"></i>${t.seats}</span></span>
                 <span class="mt-auto sm-td-sub text-slate-400">ទំនេរ</span></button>`;
             const billed = tab.status === 'billed';
             const mins = opsMinutesSince(tab.openedAt);
             const rounds = tab.rounds.length;
-            return `<button type="button" onclick="location.href='table-order.html?tab=${tab.id}'" class="text-left rounded-2xl border-2 ${billed ? 'border-amber-400 bg-amber-50/60' : 'border-slate-800 bg-white'} transition p-4 min-h-[112px] flex flex-col">
-                <span class="flex items-center justify-between"><span class="sm-value text-slate-900">${t.name}</span><span class="sm-td-sub text-slate-500"><i class="fas fa-user-group mr-1"></i>${tab.guests}</span></span>
+            return `<button type="button" onclick="goTable('${t.id}', '${tab.id}')" class="text-left rounded-2xl border-2 ${billed ? 'border-amber-400 bg-amber-50/60' : 'border-slate-800 bg-white'} transition p-3 sm:p-4 min-h-[92px] sm:min-h-[112px] flex flex-col min-w-0">
+                <span class="flex items-center justify-between"><span class="sm-value text-slate-900">${t.name}</span><span class="sm-td-sub text-slate-500 whitespace-nowrap"><i class="fas fa-user-group mr-1"></i>${tab.guests}</span></span>
                 <span class="sm-figure sm-value text-slate-900 mt-1">${fmtUSD(opsTabTotal(tab))}</span>
-                <span class="mt-auto sm-td-sub ${billed ? 'text-amber-800 font-semibold' : 'text-slate-500'}">${billed ? 'សុំគិតលុយ' : `${mins} នាទី · ${rounds} ជុំ`}</span></button>`;
+                <span class="mt-auto sm-td-sub ${billed ? 'text-amber-800 font-semibold' : 'text-slate-500'}">${billed ? 'សុំគិតលុយ' : `${mins} នាទី<span class="max-sm:hidden"> · ${rounds} ជុំ</span>`}</span></button>`;
         }
         function render() {
             const tables = opsTables();
@@ -73,6 +84,7 @@
             }
             const tabs = opsTabs().filter(t => t.status === 'open' || t.status === 'billed');
             const billed = tabs.filter(t => t.status === 'billed');
+            renderBillQueue(billed);
             document.getElementById('kpis').innerHTML = opsKpi('តុមានភ្ញៀវ', `${tabs.length} / ${tables.length}`, `${tabs.reduce((n, t) => n + t.guests, 0)} នាក់`)
                 + opsKpi('សុំគិតលុយ', billed.length, billed.length ? billed.map(t => opsTable(t.tableId).name).join(' · ') : 'គ្មាន', billed.length ? 'text-amber-700' : '')
                 + opsKpi('ទឹកប្រាក់លើតុ', fmtUSD(tabs.reduce((n, t) => n + opsTabTotal(t), 0)), 'មិនទាន់គិតលុយ')
@@ -80,7 +92,26 @@
             const zones = [...new Set(tables.map(t => t.zone))];
             document.getElementById('zones').innerHTML = zones.map(z => `<section>
                 <h3 class="sm-card-title text-slate-700 mb-2">${z}</h3>
-                <div class="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">${tables.filter(t => t.zone === z).map(tableCard).join('')}</div></section>`).join('');
+                <div class="tables-grid grid gap-2 sm:gap-3">${tables.filter(t => t.zone === z).map(tableCard).join('')}</div></section>`).join('');
+        }
+        /* តុដែលចេញវិក្កយបត្ររួច (ភ្ញៀវសុំគិតលុយ)៖ នៅខាងលើ ចាស់ជាងនៅមុន · ចុច = ទៅគិតលុយតុនោះ */
+        function renderBillQueue(billed) {
+            const host = document.getElementById('billQueue');
+            if (!billed.length) { host.innerHTML = ''; return; }
+            const list = billed.slice().sort((a, b) => String(a.billedAt || '').localeCompare(String(b.billedAt || '')));
+            host.innerHTML = `<section class="rounded-2xl border border-amber-300 bg-amber-50 p-3 sm:p-4">
+                <div class="flex items-center gap-2 mb-2.5"><i class="fas fa-bell text-amber-600"></i>
+                    <h3 class="sm-card-title text-amber-900">ចេញវិក្កយបត្ររួច · រង់ចាំបង់</h3>
+                    <span class="sm-td-sub text-amber-800">${list.length} តុ</span></div>
+                <div class="flex flex-wrap gap-2">${list.map(t => {
+                    const tb = opsTable(t.tableId) || { name: t.tableId };
+                    const mins = t.billedAt ? opsMinutesSince(t.billedAt) : 0;
+                    return `<button type="button" onclick="goTable('${t.tableId}', '${t.id}')" class="h-11 px-3.5 rounded-xl bg-white border border-amber-300 hover:border-amber-500 inline-flex items-center gap-2.5 text-left">
+                        <span class="sm-td font-semibold text-slate-900">${escapeText(tb.name)}</span>
+                        <span class="sm-figure sm-td text-slate-700">${fmtUSD(opsTabTotal(t))}</span>
+                        <span class="sm-td-sub ${mins >= 5 ? 'text-rose-700 font-semibold' : 'text-amber-800'}">${mins} នាទី</span>
+                        <i class="fas fa-chevron-right text-xs text-amber-700"></i></button>`;
+                }).join('')}</div></section>`;
         }
         async function openTable(id) {
             const t = opsTable(id);
@@ -95,7 +126,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             // អ្នកគិតលុយបើកវេនជាមុន (ប្រាក់បាតថត) ទើបទទួលតុ · បើកវេនរួចត្រឡប់មកទំព័រតុវិញ
             if (SESSION && roleOf(SESSION.userId) === 'cashier' && featureOn('till') && !currentShift()) { location.replace('../shift/open-shift.html'); return; }
-            render(); setInterval(render, 30000);
+            render(); setInterval(render, 15000);
         });
     </script>
     <script src="../../shared/i18n/en.js"></script>

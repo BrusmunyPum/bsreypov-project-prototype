@@ -224,21 +224,33 @@ function opsSendRound(tabId, items) {
 /* ===== បោះពុម្ពសំបុត្រផ្ទះបាយ (80mm) =====
    សំបុត្រមួយសន្លឹកក្នុងមួយស្ថានីយ (ផ្ទះបាយ / បារ) · ជុំថ្មី ឬ «លុបចោល» ពេលលុបម្ហូប · បោះពុម្ពឡើងវិញបាន
    ប្រព័ន្ធពិត៖ ម៉ាស៊ីនមេផ្ញើទៅម៉ាស៊ីនបោះពុម្ពវិក្កយបត្រនៅស្ថានីយនីមួយៗ */
-const KITCHEN_STATION_LABEL = { kitchen: 'ផ្ទះបាយ', bar: 'បារ' };
+const KITCHEN_STATION_LABEL = { kitchen: 'ផ្ទះបាយ', bar: 'បារ', counter: 'បញ្ជរ · យកជូនភ្ញៀវ' };
+/* ម្ហូបតាមស្ថានីយ · ទំនិញគ្មានស្ថានីយ (នំ ទំនិញរួចស្រេច) = «បញ្ជរ» ដើម្បីកុំឱ្យបាត់ (មានអ្នកយកជូនភ្ញៀវ) */
+function opsItemsByStation(items) {
+    const by = {};
+    items.forEach(l => { const st = stationOf(getProduct(l.sku)) || 'counter'; (by[st] = by[st] || []).push(l); });
+    return by;
+}
+function opsStationSummary(items) {
+    return Object.entries(opsItemsByStation(items)).map(([st, its]) => `${(KITCHEN_STATION_LABEL[st] || st).split(' · ')[0]} ${+its.reduce((n, l) => n + Number(l.qty || 0), 0).toFixed(2)}`).join(' · ');
+}
 function opsKitchenTicketHtml(tab, items, o) {
     const table = tab ? (opsTable(tab.tableId) || { name: tab.tableId }) : { name: '' };
-    const by = {};
-    items.forEach(l => { const st = stationOf(getProduct(l.sku)); if (st) (by[st] = by[st] || []).push(l); });
+    const by = opsItemsByStation(items);
     const cancelled = !!o.cancelled;
     const time = String(o.at || opsNow()).slice(11, 16);
-    return Object.entries(by).map(([st, its]) => `<section class="tk">
+    const parts = Object.entries(by);
+    // សន្លឹកច្រើន (ផ្ទះបាយ · បារ · បញ្ជរ)៖ សន្លឹកនីមួយៗប្រាប់ 1/3 និងសង្ខេបជុំ ដើម្បីកុំភ្លេចសន្លឹកផ្សេង
+    const summary = parts.length > 1 ? `<div class="mt">ជុំនេះ៖ ${escapeText(opsStationSummary(items))}</div>` : '';
+    return parts.map(([st, its], i) => `<section class="tk">
+        ${parts.length > 1 ? `<div class="mt" style="text-align:right">${i + 1}/${parts.length}</div>` : ''}
         ${cancelled ? '<div class="cx">លុបចោល / CANCELLED</div>' : ''}
         <div class="st">${KITCHEN_STATION_LABEL[st] || st}</div>
         <div class="tb">${escapeText(o.title || table.name)}</div>
         <div class="mt">${o.meta ? escapeText(o.meta) : `${tab.guests} នាក់ · ជុំទី ${o.round}`} · ${time}</div>
         <hr>
         ${its.map(l => `<div class="ln${cancelled ? ' dead' : ''}"><span class="q">${l.qty}×</span><span class="nm">${escapeText(getProduct(l.sku).name)}${l.note ? `<br><span class="nt">${escapeText(l.note)}</span>` : ''}${cancelled && l.cancelReason ? `<br><span class="nt">${escapeText(l.cancelReason)}</span>` : ''}</span></div>`).join('')}
-        <hr><div class="mt">${escapeText(opsPersonName(o.by || currentActorId()))}</div></section>`).join('');
+        <hr>${summary}<div class="mt">${escapeText(opsPersonName(o.by || currentActorId()))}</div></section>`).join('');
 }
 function opsPrintKitchenTicket(tab, items, o) {
     const body = opsKitchenTicketHtml(tab, items, o || {});
@@ -258,16 +270,38 @@ function opsPrintTakeawayTicket(sale) {
 function opsBillHtml(tab) {
     const table = opsTable(tab.tableId) || { name: tab.tableId };
     const total = opsTabTotal(tab);
+    const now = String(opsNow());
+    // តម្លៃរាយ (@ $1.75) ពេលច្រើនជាងមួយ ឱ្យភ្ញៀវពិនិត្យបាន · ឈ្មោះវែងចុះបន្ទាត់ តម្លៃនៅស្តាំជានិច្ច
     const lines = opsTabCartItems(tab).map(l => { const p = getProduct(l.sku);
-        return `<div class="ln"><span class="q">${l.qty}×</span><span class="nm">${escapeText(p.name)}</span><span class="pr">${fmtUSD(p.price * l.qty)}</span></div>`; }).join('');
+        return `<div class="ln"><span class="q">${+Number(l.qty).toFixed(2)}×</span><span class="nm">${escapeText(p.name)}${l.qty > 1 ? `<span class="nt"><br>@ ${fmtUSD(p.price)}</span>` : ''}</span><span class="pr">${fmtUSD(p.price * l.qty)}</span></div>`; }).join('');
+    const shop = (typeof branchName === 'function' && branchName(ACTIVE_BRANCH_ID)) || (typeof MERCHANT !== 'undefined' && MERCHANT.nameKh) || '';
     return `<section class="tk">
+        ${shop ? `<div class="mt" style="font-weight:600">${escapeText(shop)}</div>` : ''}
         <div class="st">វិក្កយបត្រ</div>
         <div class="tb">${escapeText(table.name)}</div>
-        <div class="mt">${tab.guests} នាក់ · ${String(opsNow()).slice(11, 16)}</div>
+        <div class="mt">${tab.guests} នាក់ · ${now.slice(8, 10)}/${now.slice(5, 7)}/${now.slice(0, 4)} ${now.slice(11, 16)} · យោង ${escapeText(String(tab.id).slice(-6))}</div>
         <hr>${lines}<hr>
         <div class="ln tt"><span class="nm">សរុប</span><span class="pr">${fmtUSD(total)}</span></div>
-        <div class="mt">${fmtKHR(toKHR(total, fxRate()))}</div>
-        <hr><div class="mt">មិនមែនបង្កាន់ដៃបង់ប្រាក់ទេ · សូមបង់នៅបញ្ជរ</div></section>`;
+        <div class="mt">${fmtKHR(toKHR(total, fxRate()))} · តម្លៃរួមអាករ</div>
+        ${opsBillQrHtml(tab, total)}
+        <hr><div class="mt">មិនមែនបង្កាន់ដៃបង់ប្រាក់ទេ<br>ស្កេន KHQR ឬបង់នៅបញ្ជរ · អរគុណ</div></section>`;
+}
+/* KHQR លើវិក្កយបត្រតុ៖ ភ្ញៀវស្កេនបង់នៅតុ · គណនីធនាគារដំបូងដែលបើក · គ្មានធនាគារ ឬគ្មានបណ្ណាល័យ QR = គ្មានកូដ
+   ប្រព័ន្ធពិត៖ ធនាគារជូនដំណឹងពេលប្រាក់ចូល (យោង = លេខតុ) ហើយបញ្ជរបង្ហាញ «បានបង់» ដោយស្វ័យប្រវត្តិ */
+function opsBillQrHtml(tab, total) {
+    if (typeof QRCode === 'undefined' || typeof activePayBanks !== 'function' || typeof buildKhqrPayload !== 'function') return '';
+    const bank = (activePayBanks()[0] || {}).id;
+    if (!bank || !(total > 0)) return '';
+    try {
+        const now = Date.now();
+        const payload = buildKhqrPayload(tab.id, total, now, now + 3 * 3600000, bank);
+        const box = document.createElement('div');
+        new QRCode(box, { text: payload, width: 240, height: 240, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+        const c = box.querySelector('canvas');
+        const url = c ? c.toDataURL('image/png') : '';
+        if (!url) return '';
+        return `<hr><div class="mt" style="font-weight:700">ស្កេនបង់ KHQR</div><div class="qr"><img src="${url}" alt="KHQR"></div><div class="mt">${escapeText(bankName(bank))} · ${fmtUSD(total)}</div>`;
+    } catch (e) { return ''; }
 }
 function opsPrintBill(tab) { return opsPrintSlip('វិក្កយបត្រ', opsBillHtml(tab)); }
 
@@ -283,15 +317,15 @@ function opsPrintSlip(title, body) {
     doc.open();
     doc.write(`<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>${title}</title>
         <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
-        <style>@page { size: 80mm auto; margin: 0; } html, body { margin: 0; width: 80mm; font-family: 'Kantumruy Pro', sans-serif; color: #000; background: #fff; }
+        <style>html, body { margin: 0; width: 80mm; font-family: 'Kantumruy Pro', sans-serif; color: #000; background: #fff; }
         .tk { width: 72mm; margin: 0 auto; padding: 3mm 0; page-break-after: always; } .tk:last-child { page-break-after: auto; }
         .st { font-size: 15pt; font-weight: 700; text-align: center; } .tb { font-size: 22pt; font-weight: 700; text-align: center; line-height: 1.2; }
         .mt { font-size: 10pt; text-align: center; } hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
         .ln { display: flex; gap: 3mm; font-size: 14pt; padding: 1mm 0; } .q { font-weight: 700; min-width: 11mm; } .nm { flex: 1; } .nt { font-size: 10pt; } .pr { white-space: nowrap; } .tt { font-weight: 700; font-size: 16pt; }
-        .cx { font-size: 15pt; font-weight: 700; text-align: center; border: 2px solid #000; padding: 1mm; margin-bottom: 2mm; } .dead .nm { text-decoration: line-through; }</style></head>
+        .cx { font-size: 15pt; font-weight: 700; text-align: center; border: 2px solid #000; padding: 1mm; margin-bottom: 2mm; } .dead .nm { text-decoration: line-through; } .qr { text-align: center; margin: 2mm 0; } .qr img { width: 44mm; height: 44mm; }</style></head>
         <body>${body}</body></html>`);
     doc.close();
-    const go = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { window.print(); } };
+    const go = () => { fitSlipPage(doc, '.tk'); try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { window.print(); } };
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => setTimeout(go, 150)); else setTimeout(go, 400);
     return true;
 }

@@ -188,7 +188,7 @@ One account per role. All use password `111111` and PIN `111111`.
 | Branch manager (`branch_manager`) | `vanna` (mart) · `resto.manager` (restaurant) | `manager/dashboard/dashboard.html` | **Stock requests** → new request (suggested = max − on hand, rounded up to the pack; buy-direct items are not listed) → receive when it arrives; receive a short transfer (reason required); confirm a variance on a transfer you sent |
 | Warehouse manager (`warehouse_manager`) | `wh.manager` | `manager/dashboard/dashboard.html` | Requests to approve, to pick and in transit; approve / reduce / reject per line; print the picking list (oldest first); send with the driver's name; push stock without a request |
 | Warehouse staff (`warehouse_staff`) | `wh.store` | stock center screens | Pick and send approved requests; cannot approve |
-| Cashier (`cashier`) | `makara` (mart) · `resto.cashier1` (restaurant) | `cashier/terminal/pos-terminal.html` | Mart till shows no dishes; restaurant: open a table, send to kitchen, **split the bill** (by items or equally by N), pay each part |
+| Cashier (`cashier`) | `makara` (mart) · `resto.cashier1` (restaurant) | `cashier/terminal/pos-terminal.html` | Mart till shows no dishes; restaurant: **«តុ»** on the POS → pick table → send to kitchen → bill (KHQR) → pay; **split the bill** from «ព័ត៌មានតុ» |
 | Kitchen (`kitchen`) | `resto.kitchen` | `cashier/display/kitchen.html` | Tickets, waste, daily close (leave a line empty → "not counted") |
 | Sales (`sales`) | `sales` | `manager/invoices/invoices.html` | Sidebar: វិក្កយបត្រលក់ដុំ · អតិថិជន · ស្តុក (read-only) · របាយការណ៍លក់របស់ខ្ញុំ. Create → confirm within the credit limit; over the limit → "send to owner" → `chantha` approves in the inbox «លក់ដុំ»; «ផ្ញើជាមួយការដឹក» on a confirmed invoice; «ស្នើលុបចោល» instead of cancelling; never voids a payment |
 | Purchaser (`purchaser`) | `purchaser` | `manager/purchase/purchase-orders.html` | Sidebar: អ្នកផ្គត់ផ្គង់ · ការបញ្ជាទិញ · តម្លៃទិញ. Create a PO with an agreed price (over $200 → owner); cannot receive goods or pay |
@@ -198,6 +198,7 @@ One account per role. All use password `111111` and PIN `111111`.
 
 ### Phase 4 scenarios to try
 
+1. **Table order at the POS:** the waiter tells the order → `resto.cashier2` taps **«តុ»** on the POS, picks the table, taps dishes → **«បញ្ជូនទៅផ្ទះបាយ»** (not paid; the table stays open). Guest asks for the bill → tap the table → **«ចេញវិក្កយបត្រ»** (bill has KHQR) → **«គិតលុយ»**. A cashier cannot close the shift while a billed table is unpaid; tables still eating carry over to the next shift. Takeaway = no table, pay first.
 1. **Open table at the nightly close:** `resto.cashier1` opens a table and sends dishes → `resto.manager` does the daily close while the table is still open → no false shortage (the ingredients left stock at send).
 2. **Split bill:** on a table, choose "split bill" → by items or equally by N → pay each part at the till → the table closes when every part is paid.
 3. **Not counted:** in the daily close, leave one line empty → saved as "not counted" (stock not changed), shown in the variance report and in the owner's Telegram message.
