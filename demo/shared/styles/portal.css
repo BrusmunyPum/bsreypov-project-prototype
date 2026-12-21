@@ -560,16 +560,6 @@ html.dark .f-input { background: #111111; border-color: #404040; color: #e7e7e7;
     background: rgba(255, 255, 255, .12);
     border-color: rgba(255, 255, 255, .20);
 }
-#portalSidebar .sb-pick-btn {
-    border: 1px dashed rgba(255, 255, 255, .22);
-    color: var(--sb-text);
-    background: transparent;
-}
-#portalSidebar .sb-pick-btn:hover {
-    background: var(--sb-hover-bg);
-    color: var(--sb-strong);
-    border-color: rgba(255, 255, 255, .36);
-}
 #scopePickerSheet .scope-opt-focus {
     background-color: rgb(241 245 249) !important;
     outline: 2px solid #047857;
@@ -593,15 +583,6 @@ html.dark #scopePickerSheet .scope-opt:hover,
 html.dark #scopePickerSheet .scope-opt-focus { background-color: rgba(255, 255, 255, .07) !important; }
 html.dark #scopePickerInput { color: #fafafa !important; }
 
-/* បន្ទាត់តម្រង «កំពុងមើលតែ [អាជីវកម្ម]» (ជំនួស breadcrumb) */
-html.dark #scopeFilterBar {
-    background-color: #171717 !important;
-    border-color: #292929 !important;
-}
-html.dark #scopeFilterBar .text-slate-900 { color: #f4f4f4 !important; }
-html.dark #scopeFilterBar .text-slate-600 { color: #d4d4d4 !important; }
-html.dark #scopeShowAllBtn { background-color: #1f1f1f !important; border-color: #3a3a3a !important; color: #e7e7e7 !important; }
-html.dark #scopeShowAllBtn:hover { background-color: #292929 !important; }
 /* ប៊ូតុង «← ត្រឡប់ទៅក្រុមហ៊ុន» លើរបារពណ៌ — នៅតែពណ៌ស (ចំណុចចេញច្បាស់) */
 html.dark #workingInReturnBtn { background-color: rgba(255, 255, 255, .95) !important; color: #171717 !important; }
 
@@ -636,7 +617,7 @@ html.dark #branchOnlyGateModal button[onclick*="pickBranchForGate"]:hover {
     }
 }
 @media print {
-    #workingInStrip, #scopeFilterBar, #ownerMobileTabBar, #scopePickerModal, #branchOnlyGateModal {
+    #workingInStrip, #ownerMobileTabBar, #scopePickerModal, #branchOnlyGateModal {
         display: none !important;
     }
 }
@@ -765,44 +746,13 @@ a.bms-kpi-card:hover {
     border-color: #cbd5e1 !important;
     box-shadow: 0 4px 14px rgba(15, 23, 42, .06) !important;
 }
+/* ព្រួញ → លើកាត KPI៖ លាក់ពេលធម្មតា បង្ហាញតែពេលដាក់ម៉ៅស៍ ដូច្នេះកាតទាំងអស់មើលទៅដូចគ្នា */
+.kpi-go { opacity: 0; }
+a:hover .kpi-go, a:focus-visible .kpi-go { opacity: 1; }
 html.dark a.bms-kpi-card:hover {
     border-color: #404040 !important;
     box-shadow: 0 4px 16px rgba(0, 0, 0, .35) !important;
 }
-.bms-kpi-inner {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: flex-start;
-    column-gap: 12px;
-}
-.bms-kpi-body {
-    min-width: 0;
-}
-.bms-kpi-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    font-size: 18px;
-}
-@container (max-width: 215px) {
-    .bms-kpi-inner {
-        grid-template-columns: 1fr;
-        row-gap: 8px;
-    }
-    .bms-kpi-icon {
-        width: 34px !important;
-        height: 34px !important;
-        font-size: 15px !important;
-    }
-    .bms-kpi-body .sm-kpi-value {
-        font-size: 23px !important;
-    }
-}
-
 /* ប្រអប់សង្ខេបថ្ងៃដែលបានជ្រើសលើក្រាហ្វ 14 ថ្ងៃ */
 .bms-day-metric {
     padding: 8px 11px;

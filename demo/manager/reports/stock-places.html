@@ -84,7 +84,10 @@
             return (ids.includes(WH) ? [WH] : []).concat(ids.filter(id => id !== WH));
         }
         const nameOf = sku => ((typeof companyItem === 'function' && companyItem(sku)) || getProduct(sku) || { name: sku }).name;
+        // ម្ចាស់ក្រុមហ៊ុន៖ ប៊ូតុងតម្រងលើក្បាលទំព័រជាអ្នកកំណត់ទីតាំង ដូច្នេះលាក់ប្រអប់ជ្រើសនេះ ដើម្បីកុំឲ្យស្ទួន
+        const HEADER_FILTER = typeof isOwnerNavMode === 'function' && isOwnerNavMode();
         function render() {
+            if (HEADER_FILTER && typeof defaultScopeFilter === 'function') PLACES_SCOPE = defaultScopeFilter();
             const ORDER = activeOrder();
             const data = SCOPE_DATA;
             const transit = inTransitBySku();
@@ -120,7 +123,8 @@
                 + kpiCard('ទំនិញនៅសល់តិចជាង 7 ថ្ងៃ', `${rows.filter(x => x.days != null && x.days < 7).length}`, 'តាមការប្រើ 14 ថ្ងៃចុងក្រោយ');
         }
         document.addEventListener('DOMContentLoaded', () => {
-            if (typeof bmsSetSelectOptions === 'function') {
+            if (HEADER_FILTER) document.getElementById('placesScopeSelect').classList.add('hidden');
+            else if (typeof bmsSetSelectOptions === 'function') {
                 const bizList = shopBusinesses().filter(z => BRANCHES.some(b => branchBusinessId(b) === z.id));
                 const allLabel = typeof allScopeTitle === 'function' ? allScopeTitle() : 'ក្រុមហ៊ុនទាំងមូល';
                 const opts = [{ value: 'company', label: allLabel }]

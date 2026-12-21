@@ -5920,7 +5920,7 @@ function scopeChipLabel(sc, personId) {
         const unit = bz && bz.type === 'warehouse' ? 'ឃ្លាំង' : 'សាខា';
         return `${bizShortName(bz)} · ${cnt} ${unit}`;
     }
-    if (s.level === 'custom') return `ជ្រើសរើស · ${(s.branchIds || []).length} ទីតាំង`;
+    if (s.level === 'custom') return (s.branchIds || []).length === 1 ? branchShortName(s.branchIds[0]) : `ជ្រើសរើស · ${(s.branchIds || []).length} ទីតាំង`;
     return branchShortName(s.branchId);
 }
 
@@ -5928,7 +5928,7 @@ function scopeNavSuffix(sc, personId) {
     const s = sc || viewScope(personId);
     if (s.level === 'all') return allScopeTitle(personId);
     if (s.level === 'business') return bizShortName(businessById(s.businessId));
-    if (s.level === 'custom') return `${(s.branchIds || []).length} សាខា`;
+    if (s.level === 'custom') return (s.branchIds || []).length === 1 ? branchShortName(s.branchIds[0]) : `${(s.branchIds || []).length} សាខា`;
     return branchShortName(s.branchId);
 }
 
@@ -5944,8 +5944,8 @@ function scopeMetaSubtitle(sc, personId) {
         const bz = businessById(s.businessId);
         return `${bz ? bz.name : ''} · ${siteCountText(brs)}`;
     }
-    if (s.level === 'branch') {
-        const bz = businessOf(s.branchId);
+    if (s.level === 'branch' || (s.level === 'custom' && brs.length === 1)) {
+        const bz = businessOf(s.level === 'branch' ? s.branchId : brs[0].id);
         return bz ? bz.name : '';
     }
     return siteCountText(brs);

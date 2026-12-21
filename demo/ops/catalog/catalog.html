@@ -33,15 +33,18 @@
              data-subtitle="មុខទំនិញមួយមានតែម្តង · អាជីវកម្មនីមួយៗកំណត់តម្លៃ និងប្រភេទ · សាខាបើក/បិទ និងតម្លៃផ្ទាល់"></div>
         <main class="flex-1 w-full overflow-x-hidden overflow-y-auto px-4 md:px-6 py-5">
             <div class="w-full space-y-5">
-                <div class="bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
-                    <div id="tabs" class="flex flex-wrap gap-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:w-full"></div>
-                    <label class="relative w-full sm:w-[240px]">
+                <!-- ជួរផ្ទាំងរបស់ទំព័រ៖ តែក្នុង «កាតាឡុកអាជីវកម្ម» (ជ្រើសអាជីវកម្ម / ការកំណត់សាខា) · «ទំនិញក្រុមហ៊ុន» មានក្នុងរបារមជ្ឈមណ្ឌលរួចហើយ -->
+                <div id="tabsBar" class="hidden bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm">
+                    <div id="tabs" class="flex flex-wrap gap-1 max-md:flex-nowrap max-md:overflow-x-auto"></div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="relative w-full sm:w-[260px]">
                         <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                         <input id="search" oninput="render()" type="text" placeholder="ស្វែងរកឈ្មោះ ឬលេខកូដ"
-                            class="sm-td w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none">
+                            class="sm-td w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-white focus:border-blue-500 focus:outline-none">
                     </label>
+                    <div id="toolbar" class="flex-1 min-w-0"></div>
                 </div>
-                <div id="toolbar"></div>
                 <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                     <div id="table" class="overflow-x-auto"></div>
                 </section>
@@ -69,34 +72,42 @@
         const query = () => document.getElementById('search').value.trim().toLowerCase();
         const match = it => { const q = query(); return !q || it.name.toLowerCase().includes(q) || String(it.sku).includes(q) || String(it.barcode || '').includes(q); };
         const th = (t, r) => `<th class="sm-th py-2.5 px-3 ${r ? 'text-right' : 'text-left'} text-slate-500 whitespace-nowrap">${t}</th>`;
-        const chip = (t, on) => `<span class="sm-badge inline-flex px-2 py-0.5 rounded-full border ${on === false ? 'bg-slate-50 text-slate-400 border-slate-200 line-through' : 'bg-emerald-50 text-emerald-700 border-emerald-200'} whitespace-nowrap">${escapeText(t)}</span>`;
         const btn = (label, act, tone) => `<button type="button" onclick="${act}" class="sm-badge h-8 px-3 rounded-lg ${tone === 'primary' ? 'bg-blue-600 hover:bg-blue-700 text-white' : tone === 'danger' ? 'text-rose-600 hover:bg-rose-50' : 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-700'} font-semibold whitespace-nowrap">${label}</button>`;
         const bizType = b => (BUSINESS_TYPES[b.type] || {}).label || b.type;
+        // ស្លាកអាជីវកម្មខ្លី (ពណ៌ + រូបតំណាងតាមប្រភេទ) · ឈ្មោះពេញនៅ title
+        const bizChip = (b, on) => { const idn = bizIdentityOf(b.type); return `<span title="${escapeText(b.name)}${on === false ? ' · ផ្អាកលក់' : ''}" class="sm-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full border whitespace-nowrap ${on === false ? 'bg-slate-50 text-slate-400 border-slate-200 line-through' : idn.pill}"><iconify-icon icon="${idn.icon}" class="text-sm"></iconify-icon>${escapeText(bizShortName(b))}</span>`; };
 
+        // ផ្ទាំងអាជីវកម្ម៖ ឈ្មោះខ្លី + រូបតំណាង · ប្តូរ = ប្តូរ URL (របារមជ្ឈមណ្ឌលខាងលើបន្លិចត្រឹមត្រូវ)
         function renderTabs() {
-            const tabs = (OWNER ? [{ id: 'items', label: 'ទំនិញក្រុមហ៊ុន' }].concat(shopBusinesses().map(b => ({ id: `biz:${b.id}`, label: b.name }))) : [])
-                .concat(MY_BRANCHES.length ? [{ id: 'branch', label: 'ការកំណត់សាខា' }] : []);
-            document.getElementById('tabs').innerHTML = tabs.map(t => `<button type="button" onclick="tab='${t.id}'; render()"
-                class="sm-badge h-9 px-3.5 rounded-xl transition whitespace-nowrap flex-shrink-0 ${tab === t.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}">${escapeText(t.label)}</button>`).join('');
+            const bar = document.getElementById('tabsBar');
+            const inner = OWNER && tab !== 'items';
+            bar.classList.toggle('hidden', !inner);
+            if (!inner) return;
+            const tabs = shopBusinesses().map(b => ({ id: `biz:${b.id}`, label: bizShortName(b), icon: bizIdentityOf(b.type).icon }))
+                .concat(MY_BRANCHES.length ? [{ id: 'branch', label: 'ការកំណត់សាខា', icon: 'mdi:store-cog-outline' }] : []);
+            document.getElementById('tabs').innerHTML = tabs.map(t => `<button type="button" onclick="goTab('${t.id}')" data-cat-tab="${t.id}"
+                class="sm-badge h-9 px-3.5 rounded-xl transition whitespace-nowrap flex-shrink-0 inline-flex items-center gap-1.5 ${tab === t.id ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'}"><iconify-icon icon="${t.icon}" class="text-base"></iconify-icon>${escapeText(t.label)}</button>`).join('');
         }
+        function goTab(id) { location.href = `?tab=${id}`; }
 
         /* ===== ទំនិញក្រុមហ៊ុន ===== */
         function carriedBy(sku) { return shopBusinesses().filter(b => bizCatalog(b.id).items[sku]); }
         function renderItems() {
             const list = companyItems().filter(match);
-            document.getElementById('toolbar').innerHTML = `<div class="flex flex-wrap gap-2">${btn('<i class="fas fa-plus mr-1"></i> បន្ថែមទំនិញ', "location.href='../../admin/products/create-product.html'", 'primary')}
+            document.getElementById('toolbar').innerHTML = `<div class="flex flex-wrap items-center gap-2">
+                <span class="sm-td-sub text-slate-500 sm-figure">${list.length} មុខ</span><span class="flex-1"></span>
+                ${btn('<i class="fas fa-plus mr-1"></i> បន្ថែមទំនិញ', "location.href='../../admin/products/create-product.html'", 'primary')}
                 ${btn('<i class="fas fa-file-import mr-1"></i> នាំចូលបញ្ជីក្រុមហ៊ុន', "location.href='../../admin/products/import-products.html'")}
                 ${btn('<i class="fas fa-file-arrow-down mr-1"></i> គំរូ CSV បញ្ជីក្រុមហ៊ុន', 'downloadItemsTemplate()')}</div>`;
             document.getElementById('table').innerHTML = `<table class="w-full min-w-[860px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
-                ${th('ទំនិញ')}${th('ប្រភេទទំនិញ')}${th('ឯកតា')}${th('កេស')}${th('អ្នកផ្គត់ផ្គង់លំនាំដើម')}${th('លក់/កាន់ដោយ')}${th('')}</tr></thead>
+                ${th('ទំនិញ')}${th('ប្រភេទទំនិញ')}${th('ឯកតា · កេស')}${th('អ្នកផ្គត់ផ្គង់លំនាំដើម')}${th('លក់នៅ')}${th('')}</tr></thead>
                 <tbody class="divide-y divide-slate-100">${list.map(it => {
                     const sup = typeof SUPPLIER_SEED !== 'undefined' ? null : null;
-                    return `<tr class="sm-td"><td class="py-2.5 px-3"><span class="flex items-center gap-3">${productThumb(it)}<span class="min-w-0"><span class="block font-medium text-slate-800">${escapeText(it.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(it.sku)}${it.barcode && it.barcode !== it.sku ? ` · ${escapeText(it.barcode)}` : ''}</span></span></span></td>
-                    <td class="py-2.5 px-3 text-slate-600">${KIND[it.kind] || it.kind}${it.kind === 'recipe' ? ` <span class="sm-td-sub text-slate-400">· ${(it.recipe || []).length} គ្រឿងផ្សំ</span>` : ''}</td>
-                    <td class="py-2.5 px-3 text-slate-600">${escapeText(it.unit || '')}</td>
-                    <td class="py-2.5 px-3 text-slate-600 sm-figure">${it.packQty > 1 ? `1 ${escapeText(it.packUnit || 'កេស')} = ${it.packQty}` : '—'}</td>
-                    <td class="py-2.5 px-3 text-slate-600">${escapeText(defaultSupplierName(it.sku))}</td>
-                    <td class="py-2.5 px-3"><div class="flex flex-wrap gap-1">${carriedBy(it.sku).map(b => chip(b.name, bizCatalog(b.id).items[it.sku].active)).join('') || '<span class="sm-td-sub text-slate-400">មិនទាន់មាន</span>'}</div></td>
+                    return `<tr class="sm-td"><td class="py-2.5 px-3"><span class="flex items-center gap-3">${productThumb(it)}<span class="min-w-0 max-w-[250px] whitespace-normal break-words"><span class="block font-medium text-slate-800 leading-snug">${escapeText(it.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(it.sku)}${it.barcode && it.barcode !== it.sku ? ` · ${escapeText(it.barcode)}` : ''}</span></span></span></td>
+                    <td class="py-2.5 px-3 text-slate-600 max-w-[150px] whitespace-normal">${KIND[it.kind] || it.kind}${it.kind === 'recipe' ? `<span class="block sm-td-sub text-slate-400">${(it.recipe || []).length} គ្រឿងផ្សំ</span>` : ''}</td>
+                    <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${escapeText(it.unit || '')}${it.packQty > 1 ? `<span class="block sm-td-sub text-slate-400 sm-figure">1 ${escapeText(it.packUnit || 'កេស')} = ${it.packQty}</span>` : ''}</td>
+                    <td class="py-2.5 px-3 text-slate-600 max-w-[170px] whitespace-normal leading-snug">${escapeText(defaultSupplierName(it.sku))}</td>
+                    <td class="py-2.5 px-3"><div class="flex flex-wrap gap-1 min-w-[200px]">${carriedBy(it.sku).map(b => bizChip(b, bizCatalog(b.id).items[it.sku].active)).join('') || '<span class="sm-td-sub text-slate-400">មិនទាន់មាន</span>'}</div></td>
                     <td class="py-2.5 px-3 text-right">${it.kind === 'service' ? '' : btn('កែ', `editItem('${it.sku}')`)}</td></tr>`;
                 }).join('')}</tbody></table>`;
             document.getElementById('note').innerHTML = '<i class="fas fa-circle-info mr-1 text-slate-400"></i>មុខទំនិញនីមួយៗមានតែម្តងក្នុងក្រុមហ៊ុន (ឧ. FENNA Advance Wash) · តម្លៃលក់ និងប្រភេទកំណត់ក្នុងកាតាឡុកអាជីវកម្មនីមួយៗ · ស្តុករាប់ជាឯកតាមូលដ្ឋាន កេសសម្រាប់ទិញ និងផ្ទេរ';
@@ -142,7 +153,7 @@
             document.getElementById('table').innerHTML = `<table class="w-full min-w-[900px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
                 ${th('ទំនិញក្រុមហ៊ុន')}${th('ឈ្មោះបង្ហាញក្នុងអាជីវកម្មនេះ')}${th('ប្រភេទ')}${th('តម្លៃលក់', 1)}${th('ឯកតាលក់')}${RESTO ? th('ស្ថានីយ') : ''}${th('សាខា')}${th('លក់')}${th('')}</tr></thead>
                 <tbody class="divide-y divide-slate-100">${inCat.map(it => { const e = cat.items[it.sku]; return `<tr class="sm-td ${e.active === false ? 'bg-slate-50/60' : ''}">
-                    <td class="py-2 px-3"><span class="flex items-center gap-3">${productThumb(it)}<span class="min-w-0"><span class="block font-medium text-slate-800">${escapeText(it.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(it.sku)} · ${KIND[it.kind]}</span></span></span></td>
+                    <td class="py-2 px-3"><span class="flex items-center gap-3">${productThumb(it)}<span class="min-w-0 max-w-[250px] whitespace-normal break-words"><span class="block font-medium text-slate-800 leading-snug">${escapeText(it.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(it.sku)} · ${KIND[it.kind]}</span></span></span></td>
                     <td class="py-2 px-3"><input type="text" value="${escapeText(e.name || '')}" placeholder="${escapeText(it.name)}" onchange="setBiz('${bizId}', '${it.sku}', { name: this.value.trim() || undefined }, 'ប្តូរឈ្មោះបង្ហាញ')" class="f-input" style="height:36px;min-width:180px"></td>
                     <td class="py-2 px-3">${catSel(it.sku, e)}</td>
                     <td class="py-2 px-3 text-right">${price(it.sku, e)}</td>
@@ -223,7 +234,7 @@
             document.getElementById('table').innerHTML = `<table class="w-full min-w-[1080px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
                 ${th('ទំនិញ')}${th('តម្លៃអាជីវកម្ម', 1)}${th('តម្លៃសាខា', 1)}${th('លក់នៅសាខានេះ')}${th('អស់')}${th('អប្បបរមា', 1)}${th('អតិបរមា', 1)}${th('ស្នើទិញ', 1)}${th('ទិញផ្ទាល់')}</tr></thead>
                 <tbody class="divide-y divide-slate-100">${list.map(p => `<tr class="sm-td ${p.active === false ? 'bg-slate-50/60' : ''}">
-                    <td class="py-2 px-3"><span class="flex items-center gap-3">${productThumb(p)}<span class="min-w-0"><span class="block font-medium text-slate-800">${escapeText(p.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(p.sku)}${p.bizActive ? '' : ' · អាជីវកម្មបានផ្អាក'}</span></span></span></td>
+                    <td class="py-2 px-3"><span class="flex items-center gap-3">${productThumb(p)}<span class="min-w-0 max-w-[250px] whitespace-normal break-words"><span class="block font-medium text-slate-800 leading-snug">${escapeText(p.name)}</span><span class="sm-td-sub text-slate-400 sm-figure">${escapeText(p.sku)}${p.bizActive ? '' : ' · អាជីវកម្មបានផ្អាក'}</span></span></span></td>
                     <td class="py-2 px-3 text-right sm-figure text-slate-600">${p.ingredient ? '—' : fmtUSD(p.bizPrice)}</td>
                     <td class="py-2 px-3 text-right">${p.ingredient || p.kind === 'service' ? '—' : `<input type="text" inputmode="decimal" value="${p.priceOverride ? p.price.toFixed(2) : ''}" placeholder="${p.bizPrice.toFixed(2)}" onchange="setBranchPrice('${p.sku}', this.value)" class="f-input text-right sm-figure ${p.priceOverride ? 'border-blue-500' : ''}" style="height:36px;width:90px">`}</td>
                     <td class="py-2 px-3">${btn(p.branchActive ? 'លក់' : 'មិនលក់', `setBranch('${p.sku}', { active: ${p.branchActive === p.branchDefaultOn ? !p.branchActive : 'null'} }, '${p.branchActive ? 'បិទនៅសាខា' : 'បើកនៅសាខា'}')`, p.branchActive ? 'primary' : '')}${p.localTo ? '<span class="block sm-td-sub text-amber-700">ទំនិញក្នុងស្រុក</span>' : ''}</td>

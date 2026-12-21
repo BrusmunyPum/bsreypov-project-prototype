@@ -554,7 +554,13 @@
                     </div>
                 </section>`;
 
-            const quickCard = `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+            const quickCard = sc.filterOnly ? `<section data-filter-manage class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="sm-card-title text-slate-900">កំពុងមើលតែ ${esc(branchShortName(bid))}</p>
+                    <p class="sm-card-sub text-slate-500">ម៉ឺនុយម្ចាស់ក្រុមហ៊ុននៅដដែល · ចង់ធ្វើការងារសាខានេះ (វេន ស្តុក…) ចុចប៊ូតុងនេះ</p>
+                </div>
+                <button type="button" onclick="setViewScope({ level: 'branch', branchId: '${bid}' })" class="sm-badge h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-2 cursor-pointer">ចូលគ្រប់គ្រងសាខានេះ<iconify-icon icon="mdi:arrow-right"></iconify-icon></button>
+            </section>` : `<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <p class="sm-card-title text-slate-900">ផ្លូវកាត់ការងារ · ${esc(branchShortName(bid))}</p>
                     <span class="sm-badge px-2.5 py-0.5 rounded-full border ${idn.pill}">${esc(idn.label)}</span>
@@ -625,7 +631,7 @@
             };
             document.getElementById('attentionTabs').innerHTML = ATT_CATS.map(c => {
                 const on = ATT_FILTER === c.id;
-                return `<button type="button" onclick="ATT_FILTER='${c.id}'; renderAttention(viewScope(), scopeBranchIds())"
+                return `<button type="button" onclick="ATT_FILTER='${c.id}'; renderAttention(dashScope(), scopeBranchIds())"
                     class="sm-badge h-8 px-2.5 rounded-xl transition inline-flex flex-shrink-0 items-center cursor-pointer whitespace-nowrap ${on ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100 font-medium'}">
                     ${c.label}<span class="ml-1 text-[12px] sm-figure ${on ? 'text-blue-100' : 'text-slate-400'}">${counts[c.id] || 0}</span>
                 </button>`;
@@ -908,7 +914,7 @@
         function setDashboardChartMode(mode) {
             CHART_MODE = mode === 'combo' ? 'combo' : 'area';
             try { sessionStorage.setItem('bms_owner_chart_mode', CHART_MODE); } catch (e) {}
-            renderChart(viewScope(), sumBranches(scopeBranchIds()));
+            renderChart(dashScope(), sumBranches(scopeBranchIds()));
         }
 
         /* ក្រាហ្វ 14 ថ្ងៃ (បូកសរុបតាមវិសាលភាព · ប្តូររវាង ផ្ទៃរលោង និង របារ + អត្រាចំណេញ) */
@@ -988,7 +994,7 @@
             if (!el) return;
             if (!window.echarts) {
                 if (!el.querySelector('[data-chart-loading]')) el.innerHTML = chartSkeletonHtml('កំពុងផ្ទុកក្រាហ្វ…');
-                whenEchartsReady(() => renderChart(viewScope(), sumBranches(scopeBranchIds())));
+                whenEchartsReady(() => renderChart(dashScope(), sumBranches(scopeBranchIds())));
                 return;
             }
 
@@ -1083,7 +1089,7 @@
                     const hit = CHART_DAYS[idx];
                     if (hit && hit.date !== SELECTED_DAY) {
                         SELECTED_DAY = hit.date;
-                        renderChart(viewScope(), sumBranches(scopeBranchIds()));
+                        renderChart(dashScope(), sumBranches(scopeBranchIds()));
                     }
                 });
             });
@@ -1284,8 +1290,13 @@
                 </section>`;
         }
 
+        // តម្រងសាខាមួយ (ប៊ូតុងតម្រងលើក្បាលទំព័រ) = ទិដ្ឋភាពសាខានោះ តែនៅទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន (filterOnly · គ្មានផ្លូវកាត់ការងារ)
+        function dashScope() {
+            const raw = viewScope();
+            return raw.level === 'custom' && (raw.branchIds || []).length === 1 ? { level: 'branch', branchId: raw.branchIds[0], filterOnly: true } : raw;
+        }
         function renderOverview() {
-            const sc = viewScope();
+            const sc = dashScope();
             const ids = scopeBranchIds(sc);
             const agg = sumBranches(ids);
             renderHeaderAndHero(sc, ids, agg);

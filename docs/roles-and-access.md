@@ -83,7 +83,9 @@ The manager sidebar is filtered by the three checks above. A mart manager theref
 
 ### Owner
 
-The owner works in **two modes that never mix**. The scope is chosen on the scope card at the top of the sidebar: **ទាំងអស់** (all) → a business → one branch.
+The owner works in **two modes that never mix**, with one control each:
+- **Filter button** in the page header («🏢 ទាំងអស់ ▾»): a small dropdown with ✓ and no red badges. It shows all sites, one business or one branch. The owner menu stays. It appears on overview, requests, reports, staff, and suppliers & bills, and is remembered across those pages. A ✕ next to it goes back to all sites.
+- **Sidebar card** «ទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន»: opens the big search window to pick a site to **manage** (Mode 2). Businesses are headings only there. The two look different on purpose.
 
 **Mode 1 · Company (ទាំងអស់, or one business).** This is the owner's own job: compare, decide and approve. The sidebar has:
 - **ទិដ្ឋភាពរួម** (overview) and **សំណើ និងការពិនិត្យ** (one inbox for everything waiting).
@@ -98,8 +100,8 @@ The owner works in **two modes that never mix**. The scope is chosen on the scop
 | អ្នកផ្គត់ផ្គង់ និងវិក្កយបត្រ | អ្នកផ្គត់ផ្គង់ · ការបញ្ជាទិញ · ទទួលទំនិញ (cost confirmation) · វិក្កយបត្រអ្នកផ្គត់ផ្គង់ |
 | ការកំណត់ | ការកំណត់ · កំណត់ហេតុសកម្មភាព · Telegram |
 
-- **«ចូលគ្រប់គ្រងទីតាំង»:** recently opened sites, each with its waiting count, then «ទីតាំងផ្សេងទៀត…».
-- **One business** (for example ម៉ាត) only filters the numbers; the menu is the same. A line under the header says «កំពុងមើលតែ ម៉ាត · 6 សាខា» with **«មើលទាំងអស់»**. The business overview's comparison table has a **«គ្រប់គ្រង»** button on each branch.
+- **«ចូលគ្រប់គ្រងទីតាំង»:** below a divider, with the number of sites. Up to 3 recently opened sites, each with its waiting count. A «ទីតាំងផ្សេងទៀត… +N» row appears only when there are more; it opens the manage picker.
+- **Filtering** to one business or one branch only narrows the numbers; the menu is the same. The filter button shows what is selected. On report pages, clicking a business or branch row in the scope table sets the filter. The business overview's comparison table has a **«គ្រប់គ្រង»** button on each branch.
 
 **Mode 2 · Managing one site (ចូលគ្រប់គ្រង).** The owner temporarily does that site's manager job.
 - **How to enter:** a branch row on the overview, «ចូលគ្រប់គ្រងទីតាំង» in the sidebar, the scope picker, or an alert or inbox item. An alert or inbox item opens the exact page (for example the branch's stock page).

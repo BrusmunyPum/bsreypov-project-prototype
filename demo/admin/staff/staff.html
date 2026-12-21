@@ -108,7 +108,10 @@
             });
             return opts;
         }
+        // ម្ចាស់ក្រុមហ៊ុន៖ ត្រងតាមប៊ូតុងតម្រងលើក្បាលទំព័រ (មិនមានតម្រងទីតាំងស្ទួនក្នុងទំព័រ)
+        const HEADER_FILTER = (typeof isOwnerNavMode === 'function' && isOwnerNavMode());
         function siteBranchIds() {
+            if (HEADER_FILTER) return viewScope().level === 'all' ? null : scopeBranchIds();
             const v = bmsGetSelect('siteFilter') || '';
             if (!v) return null;
             return v.startsWith('biz:') ? businessBranches(v.slice(4)).map(b => b.id) : [v];
@@ -137,7 +140,7 @@
                 .filter(o => o.n || o.value === cur)
                 .map(o => ({ value: o.value, label: `${o.label} (${o.n})` })));
         }
-        function activeFilterCount() { return (bmsGetSelect('siteFilter') ? 1 : 0) + (bmsGetSelect('roleFilter') ? 1 : 0); }
+        function activeFilterCount() { return (!HEADER_FILTER && bmsGetSelect('siteFilter') ? 1 : 0) + (bmsGetSelect('roleFilter') ? 1 : 0); }
         function toggleFilters(force) {
             const box = document.getElementById('staffFilters');
             const open = typeof force === 'boolean' ? force : box.classList.contains('max-sm:hidden');
@@ -281,6 +284,7 @@
             const saved = loadListState('staff') || {};
             if (TABS.some(t => t.id === saved.tab)) tab = saved.tab;
             if (saved.q) document.getElementById('search').value = saved.q;
+            if (HEADER_FILTER) document.getElementById('siteFilter').classList.add('hidden');
             bmsSetSelectOptions('siteFilter', siteOptions());
             // តម្រងទីតាំងចាប់ផ្តើមតាមវិសាលភាពម្ចាស់ · ចងចាំការជ្រើសផ្ទាល់ខ្លួន លុះត្រាវិសាលភាពមិនបានប្តូរ
             const scopeSite = scopeSiteValue();

@@ -386,7 +386,30 @@ function returnToOverviewScope() {
     setViewScope(ret, { href: 'admin/dashboard/dashboard.html', silent: true });
 }
 
-/* ក្បាលទំព័រ៖ បង្ហាញវិសាលភាពបច្ចុប្បន្ន + ប៊ូតុង «← ទាំងអស់» ពេលមិននៅ All (អ្នកមានសាខាតែមួយ = គ្មាន) */
+/* ម៉ឺនុយតម្រង៖ បើក/បិទបញ្ជីសាខារបស់អាជីវកម្មមួយ (មិនបិទម៉ឺនុយ) */
+function toggleFilterBiz(event, bizId) {
+    if (event) { event.stopPropagation(); event.preventDefault(); }
+    const box = document.querySelector(`[data-filter-branches="${bizId}"]`);
+    const btn = document.querySelector(`[data-filter-expand="${bizId}"]`);
+    if (!box || !btn) return;
+    const open = box.classList.contains('hidden');
+    box.classList.toggle('hidden', !open);
+    btn.setAttribute('aria-expanded', String(open));
+    const ic = btn.querySelector('iconify-icon');
+    if (ic) ic.classList.toggle('rotate-180', open);
+}
+
+/* ទំព័រម្ចាស់ក្រុមហ៊ុនដែលមានប៊ូតុងតម្រង៖ ទិដ្ឋភាពរួម · សំណើ · របាយការណ៍ · បុគ្គលិក · អ្នកផ្គត់ផ្គង់ និងវិក្កយបត្រ
+   (ទំនិញ អាជីវកម្ម និងការកំណត់ ជារបស់ក្រុមហ៊ុនទាំងមូល → គ្មានតម្រង) */
+const OWNER_FILTER_HUBS = ['reports', 'staff', 'bills'];
+function ownerFilterPage() {
+    const here = typeof pagePathKey === 'function' ? pagePathKey(location.pathname) : '';
+    if (here.startsWith('admin/dashboard/') || here.startsWith('manager/approvals/')) return true;
+    const hub = typeof currentOwnerHub === 'function' ? currentOwnerHub(SESSION.userId) : null;
+    return !!hub && OWNER_FILTER_HUBS.includes(hub.hub.id);
+}
+
+/* ក្បាលទំព័រ៖ ម្ចាស់ក្រុមហ៊ុន = ប៊ូតុងតម្រងទិន្នន័យ · អ្នកផ្សេង = ម៉ឺនុយប្តូរទីតាំង (អ្នកមានសាខាតែមួយ = គ្មាន) */
 function branchSwitcherHtml() {
     if (typeof SESSION === 'undefined' || !SESSION || typeof branchesOf !== 'function') return '';
     const mine = branchesOf(personById(SESSION.userId));
@@ -395,21 +418,52 @@ function branchSwitcherHtml() {
 
     if (isOwnerNavMode()) {
         const sc = viewScope();
-        // គ្រប់គ្រងទីតាំងមួយ៖ របារពណ៌ (ចេញ) + កាតក្នុងម៉ឺនុយ (ប្តូរ) គ្រប់គ្រាន់ · មិនស្ទួនលើក្បាលទំព័រ
-        if (sc.level === 'branch') return '';
-        const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(sc.branchId);
+        // គ្រប់គ្រងទីតាំងមួយ៖ របារពណ៌ (ចេញ) + កាតក្នុងម៉ឺនុយ (ប្តូរ) គ្រប់គ្រាន់ · ទំព័រទូទាំងក្រុមហ៊ុន (ទំនិញ ការកំណត់…) គ្មានតម្រង
+        if (sc.level === 'branch' || !ownerFilterPage()) return '';
+        const one = sc.level === 'custom' && (sc.branchIds || []).length === 1 ? sc.branchIds[0] : '';
+        const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(one || (sc.branchIds || [])[0]);
         const label = scopeChipLabel(sc);
-        // កុំព្យូទ័រ៖ កាតវិសាលភាពក្នុងរបារចំហៀង + ផ្លូវវិសាលភាព ជំនួសម៉ឺនុយក្បាលទំព័រ (កុំឱ្យស្ទួន) · ទូរស័ព្ទ/តាប្លេត៖ បង្ហាញតែរូប + ឈ្មោះខ្លី
-        const chipIcon = (sc.level === 'branch' && sc.branchId && typeof branchLogoHtml === 'function')
-            ? branchLogoHtml(sc.branchId, 'w-5 h-5')
+        // ប៊ូតុងតម្រង៖ ប្តូរតែទិន្នន័យដែលមើល · មិនប្តូរម៉ឺនុយ (ចូលគ្រប់គ្រងទីតាំង = កាតក្នុងរបារចំហៀង)
+        const chipIcon = one && typeof branchLogoHtml === 'function'
+            ? branchLogoHtml(one, 'w-5 h-5')
             : `<iconify-icon icon="${idn.icon}" class="text-lg flex-shrink-0"></iconify-icon>`;
-        return `<div class="flex lg:hidden items-center gap-1.5">
-            <button id="hdScopeChip" type="button" onclick="openScopePicker()" aria-label="ប្តូរវិសាលភាព · ឥឡូវ ${escapeText(label)}" title="ប្តូរវិសាលភាព" aria-haspopup="dialog"
-                class="h-10 pl-2.5 pr-2.5 rounded-xl border ${idn.border} ${idn.bg} hover:opacity-90 ${idn.text} inline-flex items-center gap-1.5 max-w-[240px] transition cursor-pointer">
+        const filtered = sc.level !== 'all';
+        // តម្រងជាម៉ឺនុយទម្លាក់តូច (ដូចតម្រងផ្សេងៗ) · ខុសពីផ្ទាំងធំ «ចូលគ្រប់គ្រងទីតាំង» ដើម្បីកុំឱ្យច្រឡំ · គ្មានផ្លាកក្រហម
+        const tick = on => on ? '<iconify-icon icon="mdi:check" class="text-lg text-blue-600 flex-shrink-0"></iconify-icon>' : '';
+        const row = (onclick, on, inner, attr, indent) => `<button type="button" role="menuitemradio" aria-checked="${on}" ${attr} onclick="${onclick}"
+            class="w-full flex items-center gap-2.5 ${indent ? 'pl-8 pr-3' : 'px-3'} py-2 rounded-lg text-left sm-td ${on ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'}">${inner}${tick(on)}</button>`;
+        const groups = shopBusinesses().map(z => [z, list.filter(b => branchBusinessId(b) === z.id)]).filter(([, bs]) => bs.length);
+        const menuHtml = `<div id="hdScopeMenu" role="menu" aria-label="តម្រងទិន្នន័យ" class="hidden absolute right-0 top-12 w-[320px] max-h-[70vh] overflow-y-auto bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 z-50 text-left">
+            <div data-filter-title class="px-3 pt-1.5 pb-2 mb-1 border-b border-slate-100 sm-td-sub text-slate-500 flex items-center gap-1.5"><iconify-icon icon="mdi:filter-variant" class="text-base text-slate-400"></iconify-icon>តម្រងទិន្នន័យ · ម៉ឺនុយនៅដដែល</div>
+            ${row("setViewScope({ level: 'all' })", sc.level === 'all', `<span class="flex-1 truncate">${escapeText(allScopeTitle())} <span class="sm-td-sub font-normal text-slate-400">· ${list.length} ទីតាំង</span></span>`, 'data-filter-all="1"')}
+            ${groups.map(([z, bs]) => {
+                const zi = bizIdentityOf(z.type);
+                const one = bs.length === 1;
+                const oneOn = id => sc.level === 'custom' && (sc.branchIds || []).length === 1 && sc.branchIds[0] === id;
+                const bizOn = one ? oneOn(bs[0].id) : (sc.level === 'business' && sc.businessId === z.id);
+                const bizClick = one ? `setViewScope({ level: 'custom', branchIds: ['${bs[0].id}'] })` : `setViewScope({ level: 'business', businessId: '${z.id}' })`;
+                // អាជីវកម្មទាំងអស់មើលឃើញភ្លាម · សាខាបើកដោយ ⌄ (បើកស្រាប់តែអាជីវកម្មដែលកំពុងត្រង)
+                const open = !one && (bizOn || bs.some(b => oneOn(b.id)));
+                return `<div class="mt-1 pt-1 border-t border-slate-100">
+                    <div class="flex items-center gap-1">
+                        <div class="flex-1 min-w-0">${row(bizClick, bizOn, `<iconify-icon icon="${zi.icon}" class="text-base ${zi.text} flex-shrink-0"></iconify-icon><span class="flex-1 min-w-0 leading-snug">${escapeText(bizShortName(z))}${one ? ` <span class="sm-td-sub font-normal text-slate-400">· ${escapeText(branchShortName(bs[0].id))}</span>` : ` <span class="sm-td-sub font-normal text-slate-400">· ${bs.length} សាខា</span>`}</span>`, `data-filter-biz="${z.id}"`)}</div>
+                        ${one ? '' : `<button type="button" onclick="toggleFilterBiz(event, '${z.id}')" data-filter-expand="${z.id}" aria-expanded="${open}" aria-label="បង្ហាញសាខា ${escapeText(bizShortName(z))}" title="បង្ហាញសាខា"
+                            class="w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center flex-shrink-0 cursor-pointer"><iconify-icon icon="mdi:chevron-down" class="text-lg transition-transform ${open ? 'rotate-180' : ''}"></iconify-icon></button>`}
+                    </div>
+                    ${one ? '' : `<div data-filter-branches="${z.id}" class="${open ? '' : 'hidden'}">${bs.map(b => row(`setViewScope({ level: 'custom', branchIds: ['${b.id}'] })`, oneOn(b.id), `<span class="flex-1 min-w-0 leading-snug">${escapeText(branchShortName(b.id))}</span>`, `data-filter-branch="${b.id}"`, true)).join('')}</div>`}
+                </div>`;
+            }).join('')}
+        </div>`;
+        return `<div class="relative flex items-center gap-1">
+            <button id="hdScopeChip" type="button" onclick="toggleRowActionMenu(event, 'hdScopeMenu')" aria-label="តម្រងទិន្នន័យ · ឥឡូវ ${escapeText(label)}" title="តម្រងទិន្នន័យ · មិនប្តូរម៉ឺនុយ" aria-haspopup="menu"
+                class="h-10 pl-2.5 pr-2.5 rounded-xl border ${idn.border} ${idn.bg} hover:opacity-90 ${idn.text} inline-flex items-center gap-1.5 max-w-[260px] transition cursor-pointer">
                 ${chipIcon}
                 <span class="sm-badge font-semibold truncate max-sm:hidden inline">${escapeText(label)}</span>
                 <iconify-icon icon="mdi:chevron-down" class="text-base opacity-60 flex-shrink-0"></iconify-icon>
             </button>
+            ${filtered ? `<button id="hdScopeClear" type="button" onclick="setViewScope({ level: 'all' })" aria-label="ជម្រះតម្រង · មើលទាំងអស់" title="មើលទាំងអស់"
+                class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center flex-shrink-0 cursor-pointer"><iconify-icon icon="mdi:close" class="text-lg"></iconify-icon></button>` : ''}
+            ${menuHtml}
         </div>`;
     }
 
@@ -434,6 +488,8 @@ function branchSwitcherHtml() {
 
 /* ===== ផ្ទាំងជ្រើសវិសាលភាព (Scope Search Picker · Top Sheet លើទូរស័ព្ទ) ===== */
 let SCOPE_PICKER_IDX = 0;
+/* ផ្ទាំងធំនេះ = «ចូលគ្រប់គ្រងទីតាំង» (កាតក្នុងរបារចំហៀង)៖ ចូលគ្រប់គ្រងទីតាំងមួយ ឬត្រឡប់ទៅទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន
+   (ការត្រងទិន្នន័យ = ម៉ឺនុយទម្លាក់តូចលើក្បាលទំព័រ #hdScopeMenu · រចនាខុសគ្នា ដើម្បីកុំឱ្យច្រឡំ) */
 function openScopePicker() {
     if (!isOwnerNavMode()) return;
     closePortalDrawer();
@@ -449,7 +505,7 @@ function openScopePicker() {
     modal.onclick = closeScopePicker;
     SCOPE_PICKER_IDX = 0;
     modal.innerHTML = `
-        <div id="scopePickerSheet" role="dialog" aria-modal="true" aria-label="ជ្រើសវិសាលភាពមើល" onclick="event.stopPropagation()"
+        <div id="scopePickerSheet" role="dialog" aria-modal="true" aria-label="ចូលគ្រប់គ្រងទីតាំង" onclick="event.stopPropagation()"
             class="scope-picker-sheet w-full md:max-w-lg bg-white rounded-b-2xl md:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
             <div class="p-3.5 border-b border-slate-100 flex items-center gap-2.5">
                 <iconify-icon icon="mdi:magnify" class="text-xl text-slate-400 flex-shrink-0"></iconify-icon>
@@ -460,6 +516,10 @@ function openScopePicker() {
                     <iconify-icon icon="mdi:close" class="text-xl"></iconify-icon>
                 </button>
             </div>
+            <p class="px-4 py-2 border-b border-slate-100 bg-slate-50/60 sm-td-sub text-slate-500 flex items-center gap-1.5">
+                <iconify-icon icon="mdi:storefront-edit-outline" class="text-base text-slate-400 flex-shrink-0"></iconify-icon>
+                ចូលគ្រប់គ្រងទីតាំង · ម៉ឺនុយប្តូរទៅការងារទីតាំងនោះ
+            </p>
             <div id="scopePickerList" role="listbox" aria-label="បញ្ជីវិសាលភាព" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
         </div>`;
     renderScopePickerList('');
@@ -518,9 +578,11 @@ function renderScopePickerList(query) {
     const q = String(query || '').trim().toLowerCase();
     const badge = n => n > 0 ? `<span class="scope-red-badge min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-600 text-white text-[12px] font-bold inline-flex items-center justify-center sm-figure" aria-label="${n} បញ្ហាត្រូវពិនិត្យ">${n > 99 ? '99+' : n}</span>` : '';
     const check = on => on ? '<iconify-icon icon="mdi:check" class="text-lg text-blue-600 flex-shrink-0"></iconify-icon>' : '';
+    const pickBranch = bid => `closeScopePicker(); setViewScope({ level: 'branch', branchId: '${bid}' })`;
+    const isCurBranch = bid => sc.level === 'branch' && sc.branchId === bid;
 
     const parts = [];
-    // 1. ថ្មីៗ (3 សាខាចុងក្រោយ · ពេលមិនស្វែងរក)
+    // 1. ថ្មីៗ (3 សាខាចុងក្រោយ · ពេលមិនស្វែងរក · តែពេលចូលគ្រប់គ្រង)
     if (!q) {
         const rec = recentBranches(me).filter(id => mine.includes(id));
         if (rec.length) {
@@ -530,8 +592,8 @@ function renderScopePickerList(query) {
                 if (!b) return;
                 const idn = bizIdentityOf(bid);
                 const cnt = branchAttentionCount(bid, me);
-                const cur = sc.level === 'branch' && sc.branchId === bid;
-                parts.push(`<button type="button" role="option" data-scope-opt data-pick-branch="${bid}" aria-selected="${cur}" onclick="closeScopePicker(); setViewScope({ level: 'branch', branchId: '${bid}' })"
+                const cur = isCurBranch(bid);
+                parts.push(`<button type="button" role="option" data-scope-opt data-pick-branch="${bid}" aria-selected="${cur}" onclick="${pickBranch(bid)}"
                     class="w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-xl text-left transition ${cur ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'}">
                     ${typeof branchLogoHtml === 'function' ? branchLogoHtml(bid, 'w-8 h-8') : `<span class="w-8 h-8 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-lg"></iconify-icon></span>`}
                     <span class="flex-1 min-w-0"><span class="block sm-td truncate">${escapeText(b.name)}</span><span class="block sm-td-sub text-slate-400 truncate">${escapeText(bizShortName(businessOf(bid)))}</span></span>
@@ -546,12 +608,14 @@ function renderScopePickerList(query) {
     const allSub = bizs.length > 1 ? `${bizs.length} អាជីវកម្ម · ${branches.length} ទីតាំង` : siteCountText(branches);
     if (!q || `${allTitle} all ទាំងអស់`.toLowerCase().includes(q)) {
         const totalAlerts = scopeAttentionCount(mine, me);
-        const cur = sc.level === 'all';
-        parts.push(`<p class="px-3 pt-2 pb-1 sm-td-sub font-semibold text-slate-400">ទិដ្ឋភាពរួម</p>
-            <button type="button" role="option" data-scope-opt data-pick-all="1" aria-selected="${cur}" onclick="closeScopePicker(); setViewScope({ level: 'all' })"
+        // «ទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន» = ចេញពីទីតាំង ត្រឡប់ទៅតម្រងមុន
+        const cur = sc.level !== 'branch';
+        const allClick = cur ? 'closeScopePicker()' : 'closeScopePicker(); returnToOverviewScope()';
+        parts.push(`<p class="px-3 pt-2 pb-1 sm-td-sub font-semibold text-slate-400">ម្ចាស់ក្រុមហ៊ុន</p>
+            <button type="button" role="option" data-scope-opt data-pick-all="1" aria-selected="${cur}" onclick="${allClick}"
                 class="w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition ${cur ? 'bg-emerald-50 border border-emerald-200 font-semibold text-slate-900' : 'text-slate-800 hover:bg-slate-50'}">
                 <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0"><iconify-icon icon="mdi:domain" class="text-lg"></iconify-icon></span>
-                <span class="flex-1 min-w-0"><span class="block sm-td font-semibold truncate">${escapeText(allTitle)}</span><span class="block sm-td-sub text-slate-500 truncate">${escapeText(allSub)}</span></span>
+                <span class="flex-1 min-w-0"><span class="block sm-td font-semibold truncate">${escapeText('ទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន')}</span><span class="block sm-td-sub text-slate-500 truncate">${escapeText(allSub)}</span></span>
                 ${badge(totalAlerts)}${check(cur)}
             </button>`);
     }
@@ -564,22 +628,17 @@ function renderScopePickerList(query) {
         const matchedBranches = zBranches.filter(b => bizMatches || `${b.name} ${b.address || ''} ${b.id}`.toLowerCase().includes(q));
         if (!matchedBranches.length) return;
         const bizAlerts = businessAttentionCount(z.id, mine, me);
-        const isBizCur = sc.level === 'business' && sc.businessId === z.id;
         const isSingleWh = zBranches.length === 1 && z.type === 'warehouse';
-        const bizClick = isSingleWh
-            ? `closeScopePicker(); setViewScope({ level: 'branch', branchId: '${zBranches[0].id}' })`
-            : `closeScopePicker(); setViewScope({ level: 'business', businessId: '${z.id}' })`;
-        parts.push(`<div class="pt-2">
-            <button type="button" role="option" data-scope-opt data-pick-biz="${z.id}" aria-selected="${isBizCur}" onclick="${bizClick}"
-                class="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition ${isBizCur ? `${idn.bg} border ${idn.border} font-semibold text-slate-900` : 'hover:bg-slate-50 text-slate-800'}">
-                <span class="w-7 h-7 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-base"></iconify-icon></span>
+        const bizInner = `<span class="w-7 h-7 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-base"></iconify-icon></span>
                 <span class="flex-1 min-w-0 sm-td font-semibold truncate">${escapeText(bizShortName(z))} <span class="sm-td-sub font-normal text-slate-400">· ${isSingleWh ? '1 ឃ្លាំង' : `${zBranches.length} សាខា`}</span></span>
-                ${badge(bizAlerts)}${check(isBizCur)}
-            </button>
+                ${badge(bizAlerts)}`;
+        // អាជីវកម្មជាចំណងជើងប៉ុណ្ណោះ (ចូលគ្រប់គ្រងបានតែទីតាំង)
+        parts.push(`<div class="pt-2">
+            <div data-biz-heading="${z.id}" class="w-full min-h-[36px] flex items-center gap-2.5 px-3 py-1.5 text-slate-800">${bizInner}</div>
             <div class="pl-4 mt-0.5 space-y-0.5">${matchedBranches.map(b => {
                 const cnt = branchAttentionCount(b.id, me);
-                const cur = sc.level === 'branch' && sc.branchId === b.id;
-                return `<button type="button" role="option" data-scope-opt data-pick-branch="${b.id}" aria-selected="${cur}" onclick="closeScopePicker(); setViewScope({ level: 'branch', branchId: '${b.id}' })"
+                const cur = isCurBranch(b.id);
+                return `<button type="button" role="option" data-scope-opt data-pick-branch="${b.id}" aria-selected="${cur}" onclick="${pickBranch(b.id)}"
                     class="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition ${cur ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'}">
                     ${typeof branchLogoHtml === 'function' ? branchLogoHtml(b.id, 'w-7 h-7') : `<span class="w-2 h-2 rounded-full ${idn.dot} flex-shrink-0"></span>`}
                     <span class="flex-1 min-w-0 sm-td truncate">${escapeText(b.name)}</span>
@@ -793,7 +852,7 @@ function ownerHubs() {
         ] },
         { id: 'catalog', label: 'ទំនិញ និងកាតាឡុក', icon: 'mdi:layers-outline', tabs: [
             { label: 'ទំនិញក្រុមហ៊ុន', href: 'ops/catalog/catalog.html?tab=items', also: ['admin/products/create-product.html'] },
-            ...(firstBiz ? [{ label: 'កាតាឡុកអាជីវកម្ម', href: `ops/catalog/catalog.html?tab=biz:${firstBiz.id}`, matchQuery: 'tab=biz:' }] : []),
+            ...(firstBiz ? [{ label: 'កាតាឡុកអាជីវកម្ម', href: `ops/catalog/catalog.html?tab=biz:${firstBiz.id}`, matchQuery: ['tab=biz:', 'tab=branch'] }] : []),
             { label: 'ទំនិញតាមសាខា', href: 'admin/products/assortment.html' },
             { label: 'បញ្ចុះតម្លៃ', href: 'admin/discounts/discounts.html' },
             { label: 'នាំចូល', href: 'admin/products/import-products.html' },
@@ -837,7 +896,7 @@ function hubTabMatches(tab, path, search) {
         return true;
     }
     if (tPath !== path) return false;
-    if (tab.matchQuery) return search.includes(tab.matchQuery);
+    if (tab.matchQuery) return [].concat(tab.matchQuery).some(m => search.includes(m));
     if (!tQuery) return true;
     const want = new URLSearchParams(tQuery);
     const have = new URLSearchParams(search);
@@ -946,30 +1005,33 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
     const idn = sc.level === 'all' ? BIZ_IDENTITY.all : sc.level === 'business' ? bizIdentityOf(sc.businessId) : bizIdentityOf(sc.branchId);
     const alertsHere = scopeAttentionCount(scopeBranchIds(sc, me), me);
     const inBranch = sc.level === 'branch';
+    const isOwner = isOwnerId(me);
 
+    // កាតនេះ = ប្តូររបៀប៖ ទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន ↔ ចូលគ្រប់គ្រងទីតាំង (ការត្រងទិន្នន័យនៅប៊ូតុងលើទំព័រ)
+    const allIdn = BIZ_IDENTITY.all;
+    const allSc = { level: 'all' };
     let scopeCardHtml = inBranch ? ownerBranchCardHtml(sc.branchId, alertsHere) : `<div class="px-3 pt-3 pb-1">
-        <button id="sbScopeCard" type="button" onclick="openScopePicker()" aria-label="ប្តូរវិសាលភាព · ឥឡូវ ${escapeText(scopeChipLabel(sc, me))}" aria-haspopup="dialog"
+        <button id="sbScopeCard" type="button" onclick="openScopePicker()" aria-label="ទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន · ចុចដើម្បីចូលគ្រប់គ្រងទីតាំង" aria-haspopup="dialog"
             class="sb-scope-card w-full p-2.5 rounded-xl text-left flex items-center gap-2.5 transition cursor-pointer">
             <span class="relative flex-shrink-0">
-                <span class="w-9 h-9 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center">
-                    <iconify-icon icon="${idn.icon}" class="text-xl"></iconify-icon>
+                <span class="w-9 h-9 rounded-lg ${allIdn.bg} ${allIdn.text} flex items-center justify-center">
+                    <iconify-icon icon="${allIdn.icon}" class="text-xl"></iconify-icon>
                 </span>
             </span>
             <span class="min-w-0 flex-1">
-                <span class="sb-card-name block text-[14.5px] font-semibold sb-strong leading-snug">${escapeText(scopeChipLabel(sc, me))}</span>
-                <span class="sb-card-sub block sb-sub text-[12px] leading-snug mt-0.5">${escapeText(scopeMetaSubtitle(sc, me))}</span>
+                <span class="sb-card-name block text-[14.5px] font-semibold sb-strong leading-snug">${escapeText(isOwner ? 'ទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន' : scopeChipLabel(allSc, me))}</span>
+                <span class="sb-card-sub block sb-sub text-[12px] leading-snug mt-0.5">${escapeText(scopeMetaSubtitle(allSc, me))}</span>
             </span>
             <iconify-icon icon="mdi:unfold-more-horizontal" class="text-lg sb-muted flex-shrink-0"></iconify-icon>
         </button>
     </div>`;
 
-    const isOwner = isOwnerId(me);
     const topGroup = isOwner ? 'ម្ចាស់ក្រុមហ៊ុន' : 'អ្នកគ្រប់គ្រងតំបន់';
     // ធាតុថេរ 8៖ ទិដ្ឋភាពរួម · សំណើ · និងមជ្ឈមណ្ឌល 6 (ចុច = ផ្ទាំងដំបូងដែលបើកបាន · សកម្មពេលនៅទំព័រណាមួយក្នុងមជ្ឈមណ្ឌល)
     const hubs = ownerHubs().map(h => Object.assign({}, h, { tabs: visibleHubTabs(h, me) })).filter(h => h.tabs.length);
     const curHub = currentOwnerHub(me);
     const topItems = [
-        { id: 'dashboard', label: inBranch ? 'ទិដ្ឋភាពទីតាំង' : `ទិដ្ឋភាពរួម · ${scopeNavSuffix(sc, me)}`, icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html', always: true },
+        { id: 'dashboard', label: inBranch ? 'ទិដ្ឋភាពទីតាំង' : 'ទិដ្ឋភាពរួម', icon: 'mdi:view-dashboard-outline', href: 'admin/dashboard/dashboard.html', always: true },
         { id: 'approvals', match: ['approvals', 'reviews'], label: 'សំណើ និងការពិនិត្យ', icon: 'mdi:shield-check-outline', href: 'manager/approvals/inbox.html', badgeFn: 'inboxBadgeCount', badgeUrgent: true, permAny: ['sale.approve', 'review.mark', 'stock.request.approve', 'bill.pay', 'discount.manage'] }
     ].filter(item => item.always || (item.permAny || []).some(pm => mine.some(bid => canFor(me, pm, { branchId: bid }))))
         .concat(inBranch ? [] : hubs.map(h => ({ id: h.id, hub: true, label: h.label, icon: h.icon, href: h.tabs[0].href })));
@@ -1101,10 +1163,12 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
         </div>`;
     } else {
         const rec = recentBranches(me);
-        const pool = scopeBranchIds(sc, me);
+        const pool = scopeBranchIds({ level: 'all' }, me);
         const list = rec.concat(pool.filter(id => !rec.includes(id))).slice(0, 3);
-        bottomHtml = `<div id="sbBottomSection" data-sb-section="recent-branches" class="pt-4">
-            <p class="sb-group px-3 pb-1">ចូលគ្រប់គ្រងទីតាំង</p>
+        // ទីតាំងប្រើថ្មីៗ 3 · ជួរ «ទីតាំងផ្សេងទៀត…» តែពេលមានច្រើនជាងនេះ
+        const more = pool.length - list.length;
+        bottomHtml = `<div id="sbBottomSection" data-sb-section="recent-branches" class="mt-3 pt-3 border-t" style="border-color:var(--sb-line)">
+            <p class="sb-group px-3 pt-1 pb-1 flex items-center justify-between"><span>ចូលគ្រប់គ្រងទីតាំង</span><span class="sm-figure">${pool.length}</span></p>
             ${list.map(bid => {
                 const bidn = bizIdentityOf(bid);
                 const cnt = branchAttentionCount(bid, me);
@@ -1115,11 +1179,12 @@ function buildOwnerSidebarParts(roleRoot, activeId) {
                     <span data-branch-count="${bid}" class="sb-count sb-count-urgent sm-figure ${cnt ? '' : 'hidden'}">${cnt > 99 ? '99+' : cnt}</span>
                 </button>`;
             }).join('')}
-            <button type="button" onclick="openScopePicker()" data-pick-branch-btn
-                class="mt-1.5 w-full sb-row sb-pick-btn text-left cursor-pointer">
-                <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0"><iconify-icon icon="mdi:magnify" class="text-lg"></iconify-icon></span>
+            ${more > 0 ? `<button type="button" onclick="openScopePicker()" data-pick-branch-btn
+                class="sb-nav-item sb-row relative w-full text-left cursor-pointer">
+                <span class="sb-icon w-5 flex items-center justify-center flex-shrink-0"><iconify-icon icon="mdi:dots-horizontal" class="text-lg"></iconify-icon></span>
                 <span class="sb-label flex-1 truncate">ទីតាំងផ្សេងទៀត…</span>
-            </button>
+                <span class="text-xs sm-figure" style="color:var(--sb-muted)">+${more}</span>
+            </button>` : ''}
         </div>`;
     }
 
@@ -1243,7 +1308,7 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
                 <div class="sb-divider h-px my-1"></div>
                 ${typeof SESSION !== 'undefined' && SESSION && (typeof myRole !== 'function' || (myRole() || {}).multiApp) ? menuItem('mdi:apps', 'ផ្ទាំងកម្មវិធី BMS', `onclick="location.href='${roleRoot}/apps/home/home.html'"`) : ''}
                 ${!ownerMode ? (cfg.views || []).filter(v => !v.current).map(v => menuItem(v.icon, `ប្តូរទៅ${v.label}`, `onclick="location.href='${roleRoot}/${v.href}'"`)).join('') : ''}
-                ${ownerMode ? menuItem('mdi:source-branch', `ប្តូរវិសាលភាព · ${escapeText(scopeChipLabel())}`, 'onclick="closeSidebarMenus(); openScopePicker()"')
+                ${ownerMode ? menuItem('mdi:storefront-edit-outline', 'ចូលគ្រប់គ្រងទីតាំង…', `onclick="closeSidebarMenus(); openScopePicker()"`)
                     : (typeof SESSION !== 'undefined' && SESSION && typeof branchesOf === 'function' && branchesOf(personById(SESSION.userId)).length > 1
                         ? menuItem('mdi:source-branch', `ប្តូរទីតាំង · ${escapeText(MERCHANT.branch)}`, `onclick="location.href='${roleRoot}/index.html?branch=1'"`) : '')}
                 ${menuItem('mdi:lifebuoy', 'ជំនួយ និងទំនាក់ទំនង', 'onclick="closeSidebarMenus(); showSupportInfo()"')}
@@ -1487,8 +1552,7 @@ function appsButtonHtml(tone) {
 
 /* របារវិសាលភាពក្រោមក្បាលទំព័រ (ម្ចាស់ក្រុមហ៊ុន & អ្នកគ្រប់គ្រងតំបន់) — ឧបករណ៍តែមួយ មិនស្ទួន៖
    • គ្រប់គ្រងទីតាំងមួយ → របារពណ៌ប្រភេទអាជីវកម្ម «កំពុងគ្រប់គ្រង [ទីតាំង]» + ប៊ូតុងតែមួយ «← ត្រឡប់ទៅក្រុមហ៊ុន»
-   • អាជីវកម្មមួយ → បន្ទាត់តម្រង «កំពុងមើលតែ [ម៉ាត]» + «មើលទាំងអស់»
-   • ទាំងអស់ → គ្មាន (ចំណងជើងប្រាប់រួចហើយ) */
+   • ទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន → គ្មាន (ប៊ូតុងតម្រងលើក្បាលទំព័របង្ហាញតម្រងរួចហើយ) */
 function ownerContextBarsHtml() {
     if (!isOwnerNavMode()) return '';
     const me = SESSION.userId;
@@ -1511,20 +1575,6 @@ function ownerContextBarsHtml() {
         </div>`;
     }
 
-    if (sc.level === 'business') {
-        const bz = businessById(sc.businessId);
-        const idn = bizIdentityOf(sc.businessId);
-        return `<div id="scopeFilterBar" class="bg-white border-b border-slate-200/80 px-3 md:px-6 py-2 flex items-center justify-between gap-3 flex-shrink-0 no-print">
-            <span class="inline-flex items-center gap-2 text-[13.5px] text-slate-600 min-w-0">
-                <span class="w-6 h-6 rounded-md ${idn.bg} ${idn.text} inline-flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-base"></iconify-icon></span>
-                <span class="truncate">កំពុងមើលតែ <b class="font-semibold text-slate-900">${escapeText(bizShortName(bz))}</b> · ${scopeBranchIds(sc, me).length} ${bz && bz.type === 'warehouse' ? 'ឃ្លាំង' : 'សាខា'}</span>
-            </span>
-            <button type="button" id="scopeShowAllBtn" onclick="setViewScope({ level: 'all' })"
-                class="min-h-[32px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 cursor-pointer">
-                <i class="fas fa-xmark text-[11px]"></i>មើលទាំងអស់
-            </button>
-        </div>`;
-    }
     return '';
 }
 

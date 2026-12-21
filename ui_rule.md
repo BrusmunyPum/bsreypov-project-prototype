@@ -61,7 +61,7 @@ Khmer needs room: do not shrink text below these sizes, do not use `uppercase` o
 
 **Card:** `bg-white rounded-2xl border border-slate-200/80 shadow-sm` (+ `overflow-hidden` when it holds a table). Card header: `px-5 py-4 border-b border-slate-100` with `sm-card-title` + `sm-card-sub`.
 
-**KPI row:** use `kpiCard(label, value, sub, tone, href)` inside `grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up`. KPI cards have **no icons**.
+**KPI row:** use `kpiCard(label, value, sub, tone, href)` inside `grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-2up`. KPI cards have **no icons**. A card with `href` opens its list or report; its → arrow (`.kpi-go`) is hidden until hover, so linked and plain cards look the same at rest. Never add an always-visible arrow to only some cards.
 
 **Tab bar** (the one tab style for the whole app):
 - Container: `bg-white rounded-2xl p-2 border border-slate-200/80 shadow-sm`
@@ -137,6 +137,10 @@ Khmer needs room: do not shrink text below these sizes, do not use `uppercase` o
   - **Company mode** shows the hubs.
   - **Managing one site** shows only that site's tools. Its single way out is the coloured bar «← ត្រឡប់ទៅក្រុមហ៊ុន», and the branch card switches only between sites of the same business.
   - Do not add company hubs to the branch sidebar, and do not add a second back button.
+- Two owner controls, two jobs (never mix them):
+  - **Filter button** in the page header («🏢 ទាំងអស់ ▾»): a small dropdown (`#hdScopeMenu`, same style as other header menus, ✓ on the current choice, no red badges). It narrows the data to all sites, one business or one branch (`level: 'custom'` with one site). The owner menu never changes. It shows only on overview, requests, reports, staff, and suppliers & bills (`ownerFilterPage()`); products, businesses and settings are company-wide. It is remembered across pages. Owner pages must not add their own site dropdown on top of it.
+  - **Sidebar card** «ទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន» (`openScopePicker()`, the big search window with logos and red badges) and the «ចូលគ្រប់គ្រងទីតាំង» shortcuts: the only ways into managing one site. In that window businesses are headings, not choices.
+  - The two must look different so the owner never mistakes filtering for switching site.
 - There is no area manager role in the demo data (only branch managers). The multi-branch code stays so the owner can create such a role later. Sales, purchaser, finance and rider are normal seeded roles.
 - **No keyboard shortcuts or shortcut hints yet** (no Ctrl/⌘+K, no `Esc`/`↑↓` hints in the UI). Focus outlines must stay visible.
 

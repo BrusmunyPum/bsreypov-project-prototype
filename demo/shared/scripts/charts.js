@@ -344,16 +344,7 @@ function chartBindCategoryClick(chart, getCountFn, onIndexFn) {
     });
 }
 
-/* ===== កាត KPI មានរូបតំណាងខាងឆ្វេង និងតួលេខច្បាស់ (គ្មាន sparkline) ===== */
-const KPI_ICON_THEMES = {
-    emerald: { tile: 'bg-emerald-50 text-emerald-700 border border-emerald-200/70' },
-    sky:     { tile: 'bg-sky-50 text-sky-700 border border-sky-200/70' },
-    amber:   { tile: 'bg-amber-50 text-amber-700 border border-amber-200/70' },
-    rose:    { tile: 'bg-rose-50 text-rose-600 border border-rose-200/70' },
-    orange:  { tile: 'bg-orange-50 text-orange-700 border border-orange-200/70' },
-    slate:   { tile: 'bg-slate-100 text-slate-700 border border-slate-200/80' }
-};
-
+/* ===== កាត KPI៖ ស្លាក · តួលេខ · បន្ទាត់រង (គ្មានរូបតំណាង ដូច kpiCard) ===== */
 function kpiSparkCard(opts) {
     opts = opts || {};
     const label = opts.label || '';
@@ -364,29 +355,16 @@ function kpiSparkCard(opts) {
     let valueTone = opts.valueTone || '';
     if (!/rose|red|amber/.test(valueTone)) valueTone = '';
 
-    const themeKey = KPI_ICON_THEMES[opts.theme] ? opts.theme
-        : (valueTone.includes('rose') ? 'rose' : valueTone.includes('amber') ? 'amber' : 'emerald');
-    const theme = KPI_ICON_THEMES[themeKey];
-    const iconHtml = opts.icon
-        ? (opts.icon.includes(':')
-            ? `<iconify-icon icon="${opts.icon}" class="text-[21px]"></iconify-icon>`
-            : `<i class="fas ${opts.icon}"></i>`)
-        : '';
-
+    // កាត KPI គ្មានរូបតំណាង (ui_rule §KPI)៖ opts.icon / opts.theme មិនត្រូវបានប្រើទៀតទេ ដើម្បីឲ្យដូច kpiCard() គ្រប់ទំព័រ
     const tag = href ? `a href="${href}"` : 'div';
     const endTag = href ? 'a' : 'div';
-    return `<${tag} ${extraAttr} class="bms-kpi-card bg-white rounded-2xl p-4 sm:px-4 sm:py-4 border border-slate-200/80 shadow-sm min-w-0 ${href ? 'block group cursor-pointer' : ''}">
-        <div class="bms-kpi-inner">
-            ${iconHtml ? `<span class="bms-kpi-icon ${theme.tile}">${iconHtml}</span>` : ''}
-            <div class="bms-kpi-body">
-                <span class="sm-kpi-label text-slate-500 flex items-center justify-between gap-1.5">
-                    <span>${label}</span>
-                    ${href ? '<i class="fas fa-arrow-right text-[10px] text-slate-300 group-hover:text-slate-600 transition flex-shrink-0"></i>' : ''}
-                </span>
-                <h3 class="sm-kpi-value ${valueTone || 'text-slate-800'} mt-0.5 sm-figure">${value}</h3>
-                <p class="sm-kpi-sub text-slate-500 mt-0.5 leading-snug">${sub}</p>
-            </div>
-        </div>
+    return `<${tag} ${extraAttr} class="bms-kpi-card bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm min-w-0 ${href ? 'block group cursor-pointer' : ''}">
+        <span class="sm-kpi-label text-slate-500 flex items-center justify-between gap-2">
+            <span>${label}</span>
+            ${href ? '<i class="kpi-go fas fa-arrow-right text-[10px] text-slate-300 group-hover:text-slate-600 transition flex-shrink-0"></i>' : ''}
+        </span>
+        <h3 class="sm-kpi-value ${valueTone || 'text-slate-800'} mt-1 sm-figure">${value}</h3>
+        ${sub ? `<p class="sm-kpi-sub text-slate-500 mt-0.5 leading-snug">${sub}</p>` : ''}
     </${endTag}>`;
 }
 

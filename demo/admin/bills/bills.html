@@ -95,7 +95,8 @@
         document.addEventListener('DOMContentLoaded', () => {
             const ids = typeof scopeBranchIds === 'function' ? scopeBranchIds() : [];
             const wrap = document.getElementById('billBranchFilterWrap');
-            if (wrap && ids.length > 1 && typeof bmsSetSelectOptions === 'function') {
+            // ម្ចាស់ក្រុមហ៊ុន៖ ប៊ូតុងតម្រងលើក្បាលទំព័រជំនួស (មិនស្ទួន)
+            if (wrap && ids.length > 1 && typeof bmsSetSelectOptions === 'function' && !(typeof isOwnerNavMode === 'function' && isOwnerNavMode())) {
                 wrap.classList.remove('hidden');
                 bmsSetSelectOptions('billBranchFilter', [{ value: '', label: `គ្រប់សាខា (${ids.length})` }].concat(ids.map(id => ({ value: id, label: branchShortName(id) }))));
             }

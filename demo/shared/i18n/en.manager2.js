@@ -406,6 +406,10 @@
     "ស្នើ {0}": "requested {0}",
     "ត្រងតាមវិសាលភាព": "Filter by scope",
     "តាមវិសាលភាព · អាជីវកម្ម · ទីតាំង": "By scope · business · location",
+    "លម្អិតខាងក្រោម៖": "Detail below:",
+    "តួលេខសរុបនៅតារាងខាងលើ · ចុចសាខាក្នុងតារាងខាងលើ ដើម្បីមើលលម្អិតសាខាផ្សេង": "Totals are in the table above · click a branch there to see its detail",
+    "តួលេខសរុបតាមតម្រង": "totals for the filter",
+    "ចុចសាខា ដើម្បីត្រង": "click a branch to filter",
 
     /* ===== Roster & Monthly Attendance / Leave (manager/roster/roster.html + data.js) ===== */
     "តារាងវត្តមានប្រចាំខែ និងកាលវិភាគវេន": "Monthly attendance & shift roster",

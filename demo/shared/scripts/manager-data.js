@@ -2200,7 +2200,7 @@ function kpiCard(label, value, sub, tone, href) {
     // href៖ កាតក្លាយជាតំណទៅបញ្ជី ឬរបាយការណ៍នៅពីក្រោយតួលេខ
     const tag = href ? `a href="${href}"` : 'div';
     return `<${tag} class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm min-w-0 ${href ? 'block group hover:border-slate-300 transition' : ''}">
-        <span class="sm-kpi-label text-slate-500 flex items-center justify-between gap-2">${label}${href ? '<i class="fas fa-arrow-right text-[10px] text-slate-300 group-hover:text-slate-600 transition"></i>' : ''}</span>
+        <span class="sm-kpi-label text-slate-500 flex items-center justify-between gap-2">${label}${href ? '<i class="kpi-go fas fa-arrow-right text-[10px] text-slate-300 group-hover:text-slate-600 transition"></i>' : ''}</span>
         <h3 class="sm-kpi-value ${tone || 'text-slate-800'} mt-1 sm-figure">${value}</h3>
         <p class="sm-kpi-sub text-slate-500 mt-1">${sub || ''}</p>
     </${href ? 'a' : 'div'}>`;
@@ -2695,22 +2695,40 @@ function loadScopeSummaries(range, id, onUpdate, branchList) {
     });
 }
 
-/* កាតរបាយការណ៍តាមវិសាលភាព៖ kind = sales | profit | stock | shrink · ចាប់ផ្តើមពី viewScope ហើយប្តូរបានក្នុងរបាយការណ៍ */
+/* កាតរបាយការណ៍តាមវិសាលភាព៖ kind = sales | profit | stock | shrink · តាមប៊ូតុងតម្រងលើក្បាលទំព័រ (viewScope) · ចុចជួរ = ប្តូរតម្រង (មិនចូលគ្រប់គ្រងទីតាំង) */
 function defaultScopeFilter() {
     if (typeof viewScope !== 'function') return 'company';
     const sc = viewScope();
     if (sc.level === 'business' && sc.businessId) return `biz:${sc.businessId}`;
     if (sc.level === 'branch' && sc.branchId) return `br:${sc.branchId}`;
+    if (sc.level === 'custom' && (sc.branchIds || []).length === 1) return `br:${sc.branchIds[0]}`;
     return 'company';
 }
 let SCOPE_FILTER = defaultScopeFilter();
+/* ផ្នែកលម្អិតក្រោមកាត (KPI ក្រាប តារាង) ជារបស់សាខាមួយ (ACTIVE_BRANCH_ID) · ពេលតម្រងមានច្រើនទីតាំង ប្រាប់ឱ្យច្បាស់ កុំឱ្យច្រឡំជាតួលេខសរុប */
+function renderScopeDetailBar(host, show) {
+    let bar = document.getElementById('scopeDetailBar');
+    if (!show) { if (bar) bar.remove(); return; }
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'scopeDetailBar';
+        host.insertAdjacentElement('afterend', bar);
+    }
+    bar.className = 'bg-white rounded-2xl border border-slate-200/80 shadow-sm px-4 py-3 flex items-center gap-3';
+    bar.innerHTML = `${typeof branchLogoHtml === 'function' ? branchLogoHtml(ACTIVE_BRANCH_ID, 'w-8 h-8') : ''}
+        <div class="min-w-0">
+            <p class="sm-td text-slate-800">លម្អិតខាងក្រោម៖ <b class="font-semibold text-slate-900">${escapeText(MERCHANT.branch)}</b></p>
+            <p class="sm-td-sub text-slate-500">តួលេខសរុបនៅតារាងខាងលើ · ចុចសាខាក្នុងតារាងខាងលើ ដើម្បីមើលលម្អិតសាខាផ្សេង</p>
+        </div>`;
+}
 function renderScopeCard(hostId, kind, range) {
     const host = document.getElementById(hostId);
     if (!host) return;
     const branches = reportBranches();
-    if (branches.length < 2) { host.classList.add('hidden'); return; }
+    if (branches.length < 2) { host.classList.add('hidden'); renderScopeDetailBar(host, false); return; }
     host.classList.remove('hidden');
     loadScopeSummaries(range, hostId, () => renderScopeCard(hostId, kind, range));
+    SCOPE_FILTER = defaultScopeFilter();
     const bizList = shopBusinesses().filter(z => branches.some(b => branchBusinessId(b) === z.id));
     const validFilter = SCOPE_FILTER === 'company'
         || bizList.some(z => `biz:${z.id}` === SCOPE_FILTER)
@@ -2740,15 +2758,27 @@ function renderScopeCard(hostId, kind, range) {
             return { label: b.name, v, indent: true, branchId: b.id, type: z.type };
         });
         company[0] += sub[0]; company[1] += sub[1];
-        rows.push({ label: z.name, v: sub, biz: true, type: z.type });
+        rows.push({ label: z.name, v: sub, biz: true, type: z.type, bizId: z.id });
         brRows.forEach(r => rows.push(r));
     });
     const allLabel = typeof allScopeTitle === 'function' ? allScopeTitle() : 'ក្រុមហ៊ុនទាំងមូល';
     const opts = [['company', allLabel]].concat(bizList.map(z => [`biz:${z.id}`, `អាជីវកម្ម · ${z.name}`])).concat(branches.map(b => [`br:${b.id}`, `${branchTypeOf(b.id) === 'warehouse' ? 'ឃ្លាំងកណ្តាល' : 'សាខា'} · ${b.name}`]));
     const needList = branches.filter(b => bizList.some(z => branchBusinessId(b) === z.id) && inScope(b));
+    renderScopeDetailBar(host, needList.length > 1);
+    // ចុចជួរ → ប្តូរតម្រងលើក្បាលទំព័រ (ម្ចាស់ក្រុមហ៊ុន · មិនប្តូរម៉ឺនុយ)
+    const canPick = SCOPE_FILTER.indexOf('br:') !== 0 && typeof setViewScope === 'function' && typeof isOwnerNavMode === 'function' && isOwnerNavMode() && viewScope().level !== 'branch';
+    const pickOf = r => {
+        if (!canPick) return '';
+        if (r.branchId) return `setViewScope({ level: 'custom', branchIds: ['${r.branchId}'] })`;
+        if (r.bizId && SCOPE_FILTER === 'company') {
+            const one = branches.filter(b => branchBusinessId(b) === r.bizId);
+            return one.length === 1 ? `setViewScope({ level: 'custom', branchIds: ['${one[0].id}'] })` : `setViewScope({ level: 'business', businessId: '${r.bizId}' })`;
+        }
+        return '';
+    };
     host.innerHTML = `<div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0"><p class="sm-card-title text-slate-800">តាមវិសាលភាព · អាជីវកម្ម · ទីតាំង</p><p class="sm-card-sub text-slate-500">${loaded < need ? `កំពុងគណនា ${loaded}/${need} ទីតាំង…` : `${siteCountText(needList)} · តារាងលម្អិតខាងក្រោមជារបស់ ${escapeText(MERCHANT.branch)}`}</p></div>
-            <select id="reportScopeSelect" aria-label="ត្រងតាមវិសាលភាព" onchange="SCOPE_FILTER=this.value; renderScopeCard('${hostId}', '${kind}', typeof getSelectedRange==='function' ? getSelectedRange() : null)" class="f-input" style="height:38px;max-width:320px">${opts.map(([v, l]) => `<option value="${v}" ${v === SCOPE_FILTER ? 'selected' : ''}>${escapeText(l)}</option>`).join('')}</select></div>
+            <div class="min-w-0"><p class="sm-card-title text-slate-800">តាមវិសាលភាព · អាជីវកម្ម · ទីតាំង</p><p class="sm-card-sub text-slate-500">${loaded < need ? `កំពុងគណនា ${loaded}/${need} ទីតាំង…` : (SCOPE_FILTER.indexOf('br:') === 0 ? `កំពុងមើលតែ ${escapeText(MERCHANT.branch)}` : `${siteCountText(needList)} · តួលេខសរុបតាមតម្រង${canPick ? ' · ចុចសាខា ដើម្បីត្រង' : ''}`)}</p></div>
+</div>
         <div class="overflow-x-auto"><table class="w-full min-w-[520px]"><thead><tr class="border-b border-slate-100 bg-slate-50/60">
             <th class="sm-th py-2.5 px-5 text-left text-slate-500"></th><th class="sm-th py-2.5 px-3 text-right text-slate-500">${cols[0]}</th><th class="sm-th py-2.5 px-5 text-right text-slate-500">${kind === 'profit' && !showCost ? '' : cols[1]}</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
@@ -2758,7 +2788,9 @@ function renderScopeCard(hostId, kind, range) {
                 const lead = r.biz
                     ? `<iconify-icon icon="${idn.icon}" class="align-middle mr-1.5 ${idn.text}"></iconify-icon>`
                     : (r.branchId && typeof branchLogoHtml === 'function' ? `<span class="inline-flex align-middle mr-2">${branchLogoHtml(r.branchId, 'w-5 h-5')}</span>` : '');
-                return `<tr><td class="py-2 ${r.indent ? 'pl-9' : 'pl-5'} pr-3 sm-td ${r.biz ? 'font-semibold text-slate-800' : 'text-slate-600'}">${lead}${escapeText(r.label)}</td>
+                const go = pickOf(r);
+                const chev = go ? '<iconify-icon icon="mdi:chevron-right" class="align-middle ml-1 text-slate-400"></iconify-icon>' : '';
+                return `<tr ${go ? `onclick="${go}" data-scope-pick="${r.branchId || r.bizId}" title="ត្រងតាម ${escapeText(r.label)}" class="cursor-pointer hover:bg-slate-50"` : ''}><td class="py-2 ${r.indent ? 'pl-9' : 'pl-5'} pr-3 sm-td ${r.biz ? 'font-semibold text-slate-800' : 'text-slate-600'}">${lead}${escapeText(r.label)}${chev}</td>
                 <td class="py-2 px-3 text-right sm-td sm-figure ${r.biz ? 'font-semibold' : ''}">${r.v ? fmt2(0, r.v[0]) : '<span class="text-slate-300">…</span>'}</td>
                 <td class="py-2 px-5 text-right sm-td sm-figure ${r.biz ? 'font-semibold' : ''}">${kind === 'profit' && !showCost ? '' : r.v ? fmt2(1, r.v[1]) : ''}</td></tr>`;
             }).join('')}

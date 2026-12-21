@@ -121,7 +121,7 @@
             const mappedFilter = LEGACY_FILTER_MAP[rawFilter] || rawFilter;
             STATE.filter = VALID_FILTERS.includes(mappedFilter) ? mappedFilter : 'todo';
             const validBranches = scopeIds();
-            STATE.branch = validBranches.includes(rawBranch) ? rawBranch : '';
+            STATE.branch = !(typeof isOwnerNavMode === 'function' && isOwnerNavMode()) && validBranches.includes(rawBranch) ? rawBranch : '';
             STATE.from = DATE_RE.test(rawFrom) ? rawFrom : '';
             STATE.to = DATE_RE.test(rawTo) ? rawTo : '';
             syncUrl();
@@ -308,7 +308,8 @@
             // 3. Branch & date filter UI sync
             const ids = scopeIds();
             const wrap = document.getElementById('branchFilterWrap');
-            if (wrap) wrap.classList.toggle('hidden', ids.length <= 1);
+            // ម្ចាស់ក្រុមហ៊ុន៖ ប៊ូតុងតម្រងលើក្បាលទំព័រជំនួស (មិនស្ទួន)
+            if (wrap) wrap.classList.toggle('hidden', ids.length <= 1 || (typeof isOwnerNavMode === 'function' && isOwnerNavMode()));
             if (ids.length > 1 && typeof bmsSetSelect === 'function' && bmsGetSelect('branchFilter') !== STATE.branch) {
                 bmsSetSelect('branchFilter', STATE.branch);
             }

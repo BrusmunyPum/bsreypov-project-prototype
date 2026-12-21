@@ -2235,7 +2235,7 @@ function opsKpi(label, value, sub, tone, href) {
     if (!/rose|red|amber/.test(tone || '')) tone = '';
     const tag = href ? `a href="${href}"` : 'div';
     return `<${tag} class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm min-w-0 ${href ? 'block group hover:border-slate-300 transition' : ''}">
-        <span class="sm-kpi-label text-slate-500 flex items-center justify-between gap-2">${label}${href ? '<i class="fas fa-arrow-right text-[10px] text-slate-300 group-hover:text-slate-600 transition"></i>' : ''}</span>
+        <span class="sm-kpi-label text-slate-500 flex items-center justify-between gap-2">${label}${href ? '<i class="kpi-go fas fa-arrow-right text-[10px] text-slate-300 group-hover:text-slate-600 transition"></i>' : ''}</span>
         <h3 class="sm-kpi-value ${tone || 'text-slate-800'} mt-1 sm-figure">${value}</h3>
         <p class="sm-kpi-sub text-slate-500 mt-1">${sub || ''}</p>
     </${href ? 'a' : 'div'}>`;

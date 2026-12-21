@@ -323,6 +323,7 @@ function openFloatingDropdown(btn, menu) {
     if (isNotif) minWidth = Math.min(380, roomy);
     else if (isProfile) minWidth = Math.min(260, roomy);
     else if (isProductPicker) minWidth = Math.min(340, roomy);
+    else if (menu.id === 'hdScopeMenu') minWidth = Math.min(320, roomy);
 
     const targetWidth = Math.min(Math.max(rect.width, minWidth), vWidth - 32);
 
