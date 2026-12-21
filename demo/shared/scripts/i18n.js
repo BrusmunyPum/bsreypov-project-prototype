@@ -83,6 +83,7 @@
         'បង្ហាញសាខា': 'Show branches',
         'ចូលគ្រប់គ្រងទីតាំង · ម៉ឺនុយប្តូរទៅការងារទីតាំងនោះ': 'Manage a site · the menu switches to that site\'s work',
         'ជម្រះតម្រង · មើលទាំងអស់': 'Clear filter · show all',
+        'មើលទាំងអស់': 'View all',
         'តម្រងទិន្នន័យ · មិនប្តូរម៉ឺនុយ': 'Filter data · menu stays the same',
         'ចុចសាខា ដើម្បីត្រង': 'click a branch to filter',
         'កំពុងមើលតែ': 'Showing only',

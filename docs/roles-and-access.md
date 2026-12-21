@@ -104,6 +104,7 @@ The owner works in **two modes that never mix**, with one control each:
 - **Filtering** to one business or one branch only narrows the numbers; the menu is the same. The filter button shows what is selected. On report pages, clicking a business or branch row in the scope table sets the filter. The business overview's comparison table has a **«គ្រប់គ្រង»** button on each branch.
 
 **Mode 2 · Managing one site (ចូលគ្រប់គ្រង).** The owner temporarily does that site's manager job.
+- **Whole business from the card:** in the manage window, «ម៉ាត»/«គ្លីនិក» (businesses with several sites) show «មើលទាំងអស់ ›». Clicking returns to the owner menu with data filtered to that business; it does not enter manage mode.
 - **How to enter:** a branch row on the overview, «ចូលគ្រប់គ្រងទីតាំង» in the sidebar, the scope picker, or an alert or inbox item. An alert or inbox item opens the exact page (for example the branch's stock page).
 - **Sidebar:**
   - At the top, a **branch card** (logo, name, business). Clicking it switches to **another site of the same business** and keeps the current page, for example FENNA stock → LUMIGLOW stock. It never offers a site of another business type. When the business has only one site, the card cannot be clicked.

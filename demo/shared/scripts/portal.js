@@ -609,8 +609,8 @@ function renderScopePickerList(query) {
     if (!q || `${allTitle} all ទាំងអស់`.toLowerCase().includes(q)) {
         const totalAlerts = scopeAttentionCount(mine, me);
         // «ទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន» = ចេញពីទីតាំង ត្រឡប់ទៅតម្រងមុន
-        const cur = sc.level !== 'branch';
-        const allClick = cur ? 'closeScopePicker()' : 'closeScopePicker(); returnToOverviewScope()';
+        const cur = sc.level !== 'branch' && sc.level !== 'business';
+        const allClick = cur ? 'closeScopePicker()' : sc.level === 'business' ? "closeScopePicker(); setViewScope({ level: 'all' })" : 'closeScopePicker(); returnToOverviewScope()';
         parts.push(`<p class="px-3 pt-2 pb-1 sm-td-sub font-semibold text-slate-400">ម្ចាស់ក្រុមហ៊ុន</p>
             <button type="button" role="option" data-scope-opt data-pick-all="1" aria-selected="${cur}" onclick="${allClick}"
                 class="w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition ${cur ? 'bg-emerald-50 border border-emerald-200 font-semibold text-slate-900' : 'text-slate-800 hover:bg-slate-50'}">
@@ -632,9 +632,16 @@ function renderScopePickerList(query) {
         const bizInner = `<span class="w-7 h-7 rounded-lg ${idn.bg} ${idn.text} flex items-center justify-center flex-shrink-0"><iconify-icon icon="${idn.icon}" class="text-base"></iconify-icon></span>
                 <span class="flex-1 min-w-0 sm-td font-semibold truncate">${escapeText(bizShortName(z))} <span class="sm-td-sub font-normal text-slate-400">· ${isSingleWh ? '1 ឃ្លាំង' : `${zBranches.length} សាខា`}</span></span>
                 ${badge(bizAlerts)}`;
-        // អាជីវកម្មជាចំណងជើងប៉ុណ្ណោះ (ចូលគ្រប់គ្រងបានតែទីតាំង)
+        // អាជីវកម្មមានច្រើនទីតាំង → ចុចបាន៖ ត្រឡប់ទិដ្ឋភាពម្ចាស់ក្រុមហ៊ុន ត្រងតែអាជីវកម្មនេះ (ម៉ឺនុយម្ចាស់ក្រុមហ៊ុននៅដដែល)
+        // អាជីវកម្មមានទីតាំងតែមួយ → ចំណងជើងប៉ុណ្ណោះ (ជួរទីតាំងខាងក្រោមគ្រប់គ្រាន់)
+        const bizCur = sc.level === 'business' && sc.businessId === z.id;
+        const bizHead = zBranches.length > 1
+            ? `<button type="button" role="option" data-scope-opt data-pick-biz="${z.id}" aria-selected="${bizCur}" onclick="closeScopePicker(); setViewScope({ level: 'business', businessId: '${z.id}' })"
+                class="w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition ${bizCur ? 'bg-emerald-50 border border-emerald-200 text-slate-900' : 'text-slate-800 hover:bg-slate-50'}">${bizInner}
+                ${bizCur ? check(true) : '<span class="sm-td-sub text-slate-400 whitespace-nowrap flex-shrink-0">មើលទាំងអស់ <i class="fas fa-chevron-right text-[9px]"></i></span>'}</button>`
+            : `<div data-biz-heading="${z.id}" class="w-full min-h-[36px] flex items-center gap-2.5 px-3 py-1.5 text-slate-800">${bizInner}</div>`;
         parts.push(`<div class="pt-2">
-            <div data-biz-heading="${z.id}" class="w-full min-h-[36px] flex items-center gap-2.5 px-3 py-1.5 text-slate-800">${bizInner}</div>
+            ${bizHead}
             <div class="pl-4 mt-0.5 space-y-0.5">${matchedBranches.map(b => {
                 const cnt = branchAttentionCount(b.id, me);
                 const cur = isCurBranch(b.id);
