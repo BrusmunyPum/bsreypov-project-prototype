@@ -19,7 +19,18 @@ The system is sold to **one business** (one Owner, many branches). There is no S
   9. **Rider (`អ្នកដឹកជញ្ជូន`)** → «ភារកិច្ចថ្មី» (`ops/delivery/tasks.html`), then «ការដឹករបស់ខ្ញុំ» and «ប្រាក់ត្រូវប្រគល់». Delivery is on at BR-01 only; at other sites the rider would land on the apps launcher with a message that nothing is open.
   11. **Consultative OBM / OCM / OSM orders (`ការកម្មង់ OBM/OCM`):** unlocked on Mart and Clinic sites (`ops/online/online-orders.html`) for Owner, Manager, Cashier, and Sales — with 3rd-party carriers (`VET`, `J&T`, `Capitol`, `Taxi`), deposits, `$0` gifts, A5 3-ply Sales Invoice, Delivery Note, and Box Sticker printouts.
 
-**Seeded roles (v9, v13):** owner, branch manager, stock center manager, stock center staff, cashier, kitchen, sales (wholesale), purchaser, finance, rider (all four active). There is no area manager: only branch managers are used. The owner can create a multi-branch role later under **តួនាទី និងសិទ្ធិ** if needed. The owner creates other roles (waiter, bar staff…) under **តួនាទី និងសិទ្ធិ** when they are needed. Their screens are still in the code (`ROLE_REGISTRY`). Owner-only permissions (`bill.pay`, `payment.void`, `invoice.cancel`, …) are never given to purchaser, finance or sales.
+## Demo roles and new company defaults
+
+The 11 roles are examples. A new company starts with six active roles. The owner can enable, edit or remove any of the five optional templates under **តួនាទី និងសិទ្ធិ** (Roles & permissions).
+
+| New company | Roles |
+|---|---|
+| Default (6) | Owner, Branch Manager, Cashier, Kitchen Staff (Cook), Warehouse Manager, Accountant (Finance) |
+| Optional templates (5) | Service Staff (waiter), Warehouse Staff, Purchaser, Wholesale Sales, Delivery Rider |
+
+The demo has accounts for ten roles. Four optional templates are active so you can try them. Service Staff has no demo account. The labels describe the initial setup for a new company. They do not change demo access.
+
+The owner can create other roles, including a multi-branch manager, under **តួនាទី និងសិទ្ធិ**. Owner-only permissions (`bill.pay`, `payment.void`, `invoice.cancel`, …) are never given to purchaser, finance or sales.
 
 **Wholesale invoices (v13, feature `invoices`): Sales only.** Sales (`invoice.create`, `invoice.confirm`, `customer.manage`, `payment.receive`, `stock.view`) works at the sites chosen for that person on the staff page (scope "some"); the picker only offers sites where `invoices` is on. Branch and warehouse managers no longer have wholesale: no menu, no tiles, no dashboard cards, and the URLs are refused (migration v13 removes the permissions from saved data). The owner reaches wholesale through **របាយការណ៍ → លក់ដុំ** and the inbox tab **លក់ដុំ**.
 - **Flow:** draft → confirm. Confirming takes the stock from the invoice's site. The customer's credit balance is counted company-wide.
@@ -168,7 +179,7 @@ The warehouse manager approves stock requests (`stock.request.approve`): approve
 
 ### Sales, purchaser, finance and rider (v9)
 
-All four are active roles and are in the login quick-pick.
+All four have active demo accounts in the login quick-pick. Finance is a default role. Sales, Purchaser and Rider are optional templates.
 
 | Role | Name | Username | Email | Phone | Password | PIN | Scope |
 |---|---|---|---|---|---|---|---|

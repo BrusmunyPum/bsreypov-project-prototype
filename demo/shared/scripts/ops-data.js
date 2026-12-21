@@ -1895,6 +1895,20 @@ function opsSaveClose(lines) {
 const OPS_PERMISSIONS = PERMISSIONS;
 const OPS_ALL_PERMS = ALL_PERMS;
 const OPS_SCOPES = ROLE_SCOPES;
+// ស្លាកបង្ហាញការកំណត់ដំបូងរបស់ក្រុមហ៊ុនថ្មី មិនកំណត់សិទ្ធិ ឬស្ថានភាពគណនីគំរូទេ។
+function demoRoleChip(id) {
+    if (['owner', 'branch_manager', 'cashier', 'kitchen', 'warehouse_manager', 'finance'].includes(id)) {
+        return opsChip('លំនាំដើម', 'green');
+    }
+    if (['waiter', 'warehouse_staff', 'purchaser', 'sales', 'rider'].includes(id)) {
+        return opsChip('គំរូជាជម្រើស');
+    }
+    return '';
+}
+function demoRoleNote() {
+    return '<p class="sm-card-sub text-slate-600">តួនាទីទាំង ១១ នេះជាឧទាហរណ៍។ ក្រុមហ៊ុនថ្មីចាប់ផ្តើមជាមួយតួនាទីលំនាំដើម ៦។ ម្ចាស់ក្រុមហ៊ុនអាចបើកប្រើ កែប្រែ ឬលុបគំរូជាជម្រើសទាំង ៥។ អ្នករត់តុជាគំរូមួយដែលគ្មានគណនីសាកល្បង។</p>';
+}
+
 function opsRoles() { return roles(); }
 function opsRoleById(id) { return roleById(id); }
 function opsSaveRole(role) { saveRole(role); }
