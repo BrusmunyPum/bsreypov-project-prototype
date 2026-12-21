@@ -139,8 +139,8 @@ Object.assign(window.I18N_EN, {
     'សាកល្បងរហ័សតាមតួនាទី': 'Quick try by role',
     'លំនាំដើម': 'Default',
     'គំរូជាជម្រើស': 'Optional template',
-    'តួនាទីទាំង ១១ នេះជាឧទាហរណ៍។ ក្រុមហ៊ុនថ្មីចាប់ផ្តើមជាមួយតួនាទីលំនាំដើម ៦។ ម្ចាស់ក្រុមហ៊ុនអាចបើកប្រើ កែប្រែ ឬលុបគំរូជាជម្រើសទាំង ៥។ អ្នករត់តុជាគំរូមួយដែលគ្មានគណនីសាកល្បង។':
-        'These 11 roles are examples. Companies start with 6 defaults. Owners can enable, edit or remove 5 optional templates. Service Staff has no demo login.',
+    'តួនាទីទាំង ១១ នេះជាឧទាហរណ៍។ ក្រុមហ៊ុនថ្មីចាប់ផ្តើមជាមួយតួនាទីលំនាំដើម ៦។ ម្ចាស់ក្រុមហ៊ុនអាចបើកប្រើ កែប្រែ ឬលុបគំរូជាជម្រើសទាំង ៥។ អ្នករត់តុជាគំរូជាជម្រើសទី ៥ ហើយគ្មានគណនីសាកល្បងទេ។':
+        'These 11 roles are examples. Companies start with 6 defaults. Owners can enable, edit or remove 5 optional templates. Service Staff is the fifth optional template and has no demo login.',
     'ចុងភៅ': 'Chef',
     'អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល': 'Central warehouse manager',
     'បុគ្គលិកឃ្លាំងកណ្តាល': 'Central warehouse staff',
