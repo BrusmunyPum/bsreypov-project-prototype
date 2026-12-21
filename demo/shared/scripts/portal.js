@@ -1096,9 +1096,9 @@ function renderPortalSidebarV2(host, cfg, roleRoot, activeId, sharedRoot, portal
     const avatar = cfg.userId && typeof avatarHtml === 'function'
         ? avatarHtml(cfg.userId, 'w-8 h-8')
         : `<div class="w-8 h-8 rounded-full sb-avatar border flex items-center justify-center font-semibold text-xs flex-shrink-0">${cfg.userInitials}</div>`;
-    // ឈ្មោះតួនាទីពិតរបស់អ្នកប្រើ (ឧ. អ្នកគ្រប់គ្រងឃ្លាំងកណ្តាល) ពេលនៅទិដ្ឋភាពរបស់ខ្លួន · ប្តូរទិដ្ឋភាព = ឈ្មោះទិដ្ឋភាព
+    // ទំព័រប្រើរួមបង្ហាញតួនាទីអ្នកចូលប្រើ។ ប្រើឈ្មោះទិដ្ឋភាពតែពេលរកតួនាទីមិនឃើញ។
     const myRole = cfg.userId && typeof roleOfPerson === 'function' && typeof personById === 'function' ? roleOfPerson(personById(cfg.userId)) : null;
-    const ownRoleName = myRole && ((ROLE_REGISTRY[myRole.base] || {}).portal === portalId || ownerMode) ? myRole.name : '';
+    const ownRoleName = myRole && escapeText(myRole.name);
     const roleLabel = ownRoleName || {
         adminPortal: 'ម្ចាស់ក្រុមហ៊ុន',
         managerPortal: 'អ្នកគ្រប់គ្រងសាខា',
